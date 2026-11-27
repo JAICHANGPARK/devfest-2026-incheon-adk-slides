@@ -1,0 +1,158 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_math/vector_math.dart' as vm;
+
+import '../demo/demo_scenarios.dart';
+import '../theme/deck_theme.dart';
+import '../world/districts.dart';
+import '../world/shot.dart';
+
+/// A 3D world-space label projected onto the 2D HUD overlay.
+class TalkPin {
+  const TalkPin(
+    this.worldPos,
+    this.label, {
+    this.order,
+    this.sub,
+    this.color = DeckPalette.cyan,
+  });
+
+  final vm.Vector3 worldPos;
+  final String label;
+  final int? order;
+  final String? sub;
+  final Color color;
+}
+
+/// Base class for structured visual rows inside a [TalkCard].
+sealed class FactItem {
+  const FactItem({this.beat = 0});
+
+  /// Beat index (0-based within the stop) from which this item is highlighted.
+  final int beat;
+}
+
+/// A compact key-value fact row (`label` → `value`), inspired by `FactRow`.
+class FactRow extends FactItem {
+  const FactRow(
+    this.label,
+    this.value, {
+    this.accent = false,
+    this.accentColor,
+    super.beat = 0,
+  });
+
+  final String label;
+  final String value;
+  final bool accent;
+  final Color? accentColor;
+}
+
+/// A horizontal architectural trade-off scale (`FactScale` homage).
+class FactScale extends FactItem {
+  const FactScale(
+    this.leftLabel,
+    this.rightLabel,
+    this.markers, {
+    super.beat = 0,
+  });
+
+  final String leftLabel;
+  final String rightLabel;
+
+  /// Tuple of `(label, normalizedPosition [-1..1], isHighlighted)`.
+  final List<(String label, double pos, bool highlight)> markers;
+}
+
+/// Minimalist HUD card displayed on the left side of the 3D stage.
+class TalkCard {
+  const TalkCard(
+    this.title,
+    this.summary,
+    this.facts, {
+    this.eyebrow,
+    this.codeTitle,
+    this.codeSnippet,
+    this.runnableScenario,
+  });
+
+  final String title;
+  final String summary;
+  final List<FactItem> facts;
+  final String? eyebrow;
+  final String? codeTitle;
+  final String? codeSnippet;
+  final DemoScenarioId? runnableScenario;
+}
+
+/// Overlay presentation mode for a [TalkBeat].
+enum SlideOverlayMode {
+  /// Standard 3D scene + left-side HUD card.
+  none,
+
+  /// Full-bleed plain 2D opening slide (`IntroSlides`).
+  intro2d,
+
+  /// Seamless 2D→3D zoom-out pullback from the rooftop laptop screen.
+  deskReveal,
+}
+
+/// A single camera beat within a [TalkStop].
+class TalkBeat {
+  const TalkBeat({
+    required this.shot,
+    this.fly = 1.6,
+    this.chapter = false,
+    this.showCard = true,
+    this.district = DistrictId.overview,
+    this.pins = const <TalkPin>[],
+    this.showLivePanel = false,
+    this.livePresetPrompt,
+    this.overlayMode = SlideOverlayMode.none,
+    this.introPage = 0,
+    this.useDeskRevealFlight = false,
+  });
+
+  final Shot shot;
+  final double fly;
+  final bool chapter;
+  final bool showCard;
+  final DistrictId district;
+  final List<TalkPin> pins;
+  final bool showLivePanel;
+  final String? livePresetPrompt;
+  final SlideOverlayMode overlayMode;
+  final int introPage;
+  final bool useDeskRevealFlight;
+}
+
+/// One stop along a section's route, pairing a [TalkCard] with 1+ camera beats.
+class TalkStop {
+  const TalkStop({
+    required this.id,
+    required this.label,
+    required this.card,
+    required this.beats,
+  });
+
+  final String id;
+  final String label;
+  final TalkCard card;
+  final List<TalkBeat> beats;
+}
+
+/// Top-level presentation chapter (`00`–`07`) in the top progress bar.
+class TalkSection {
+  const TalkSection({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+    required this.badges,
+    required this.stops,
+  });
+
+  final String number;
+  final String title;
+  final String subtitle;
+  final List<String> badges;
+  final List<TalkStop> stops;
+}

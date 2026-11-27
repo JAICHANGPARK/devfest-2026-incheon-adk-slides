@@ -1,0 +1,22 @@
+PODS:
+  - flutter_adk (0.0.1):
+    - FlutterMacOS
+  - FlutterMacOS (1.0.0)
+
+DEPENDENCIES:
+  - flutter_adk (from `Flutter/ephemeral/.symlinks/plugins/flutter_adk/macos`)
+  - FlutterMacOS (from `Flutter/ephemeral`)
+
+EXTERNAL SOURCES:
+  flutter_adk:
+    :path: Flutter/ephemeral/.symlinks/plugins/flutter_adk/macos
+  FlutterMacOS:
+    :path: Flutter/ephemeral
+
+SPEC CHECKSUMS:
+  flutter_adk: 646578da06e4d269c8b24df591a11ffd456d8556
+  FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
+
+PODFILE CHECKSUM: 1e95c36afbfd1cb6423ceca4de7a8e1b256fb6ac
+
+COCOAPODS: 1.16.2

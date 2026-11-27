@@ -1,0 +1,242 @@
+import 'package:flutter/foundation.dart';
+
+import '../world/desk_scene.dart';
+import '../world/flight.dart';
+import '../world/math_helpers.dart';
+import 'intro_slides.dart';
+import 'talk_models.dart';
+import 'talk_sections.dart';
+
+/// State machine driving the 3D presentation across sections, stops, and beats.
+class TalkController extends ChangeNotifier {
+  TalkController(this.host, {List<TalkSection>? sections})
+    : sections = sections ?? buildTalkSections() {
+    _applyCurrentBeat(cut: true);
+  }
+
+  final CameraFlightHost host;
+  final List<TalkSection> sections;
+
+  int _sectionIndex = 0;
+  int _stopIndex = 0;
+  int _beatIndex = 0;
+  bool _blank = false;
+  bool _overview = false;
+  bool _helpVisible = false;
+  bool? _livePanelOverride;
+  String? _pendingLivePrompt;
+  double _beatElapsed = 0.0;
+
+  int get sectionIndex => _sectionIndex;
+  int get stopIndex => _stopIndex;
+  int get beatIndex => _beatIndex;
+  bool get isBlank => _blank;
+  bool get isOverview => _overview;
+  bool get helpVisible => _helpVisible;
+  String? get pendingLivePrompt => _pendingLivePrompt;
+  double get beatElapsed => _beatElapsed;
+
+  TalkSection get section => sections[_sectionIndex];
+  TalkStop get stop => section.stops[_stopIndex];
+  TalkBeat get beat => stop.beats[_beatIndex];
+  TalkCard get card => stop.card;
+
+  bool get showLivePanel => _livePanelOverride ?? beat.showLivePanel;
+  bool get isIntro2d =>
+      !_overview && beat.overlayMode == SlideOverlayMode.intro2d;
+  bool get isDeskReveal =>
+      !_overview && beat.overlayMode == SlideOverlayMode.deskReveal;
+
+  /// Opacity (`0..1`) of the full-screen 2D opening canvas.
+  double get introFadeOpacity {
+    if (_overview) return 0.0;
+    return switch (beat.overlayMode) {
+      SlideOverlayMode.intro2d => 1.0,
+      SlideOverlayMode.deskReveal =>
+        1.0 - smoothstep(0.0, 0.34, _beatElapsed),
+      SlideOverlayMode.none => 0.0,
+    };
+  }
+
+  /// Opacity (`0..1`) of the 3D chrome (top progress bar & bottom breadcrumb).
+  double get chromeOpacity {
+    if (isIntro2d) return 0.0;
+    if (isDeskReveal) return smoothstep(1.8, 2.7, _beatElapsed);
+    return 1.0;
+  }
+
+  int get activeIntroPage => isDeskReveal ? IntroSlides.count - 1 : beat.introPage;
+  double get introSlideTime => isDeskReveal ? 999.0 : _beatElapsed;
+
+  /// Advances beat-local animation clock (2D sketch drawing & reveal fade).
+  void tick(double dt) {
+    final active = beat.overlayMode;
+    if (active == SlideOverlayMode.none || _overview) return;
+    if (_beatElapsed < 4.0) {
+      _beatElapsed += dt;
+      notifyListeners();
+    }
+  }
+
+  /// Total number of beats across the entire deck.
+  int get totalBeats => sections.fold<int>(
+    0,
+    (sum, sec) =>
+        sum + sec.stops.fold<int>(0, (s, st) => s + st.beats.length),
+  );
+
+  /// 0-based global beat index across all sections.
+  int get globalBeatIndex {
+    var idx = 0;
+    for (var s = 0; s < _sectionIndex; s++) {
+      for (final st in sections[s].stops) {
+        idx += st.beats.length;
+      }
+    }
+    for (var k = 0; k < _stopIndex; k++) {
+      idx += section.stops[k].beats.length;
+    }
+    return idx + _beatIndex;
+  }
+
+  /// Advances one beat, stop, or section forward.
+  void next() {
+    if (_blank) {
+      _blank = false;
+      notifyListeners();
+      return;
+    }
+    _overview = false;
+    _livePanelOverride = null;
+
+    if (_beatIndex + 1 < stop.beats.length) {
+      _beatIndex++;
+    } else if (_stopIndex + 1 < section.stops.length) {
+      _stopIndex++;
+      _beatIndex = 0;
+    } else if (_sectionIndex + 1 < sections.length) {
+      _sectionIndex++;
+      _stopIndex = 0;
+      _beatIndex = 0;
+    } else {
+      return;
+    }
+    _applyCurrentBeat(back: false);
+  }
+
+  /// Steps one beat, stop, or section backward.
+  void back() {
+    if (_blank) {
+      _blank = false;
+      notifyListeners();
+      return;
+    }
+    _overview = false;
+    _livePanelOverride = null;
+
+    if (_beatIndex > 0) {
+      _beatIndex--;
+    } else if (_stopIndex > 0) {
+      _stopIndex--;
+      _beatIndex = stop.beats.length - 1;
+    } else if (_sectionIndex > 0) {
+      _sectionIndex--;
+      _stopIndex = section.stops.length - 1;
+      _beatIndex = stop.beats.length - 1;
+    } else {
+      return;
+    }
+    _applyCurrentBeat(back: true);
+  }
+
+  /// Jumps directly to section [index] (`0..sections.length - 1`).
+  void jumpToSection(int index) {
+    final target = index.clamp(0, sections.length - 1);
+    _blank = false;
+    _overview = false;
+    _livePanelOverride = null;
+    _sectionIndex = target;
+    _stopIndex = 0;
+    _beatIndex = 0;
+    _applyCurrentBeat(back: false);
+  }
+
+  /// Jumps to stop [stopIdx] inside the current section.
+  void jumpToStop(int stopIdx) {
+    final target = stopIdx.clamp(0, section.stops.length - 1);
+    _blank = false;
+    _overview = false;
+    _livePanelOverride = null;
+    _stopIndex = target;
+    _beatIndex = 0;
+    _applyCurrentBeat(back: false);
+  }
+
+  /// Jumps to the first beat of the current section.
+  void firstInSection() => jumpToStop(0);
+
+  /// Jumps to the last stop of the current section.
+  void lastInSection() => jumpToStop(section.stops.length - 1);
+
+  /// Toggles projector blackout mode (`B` or `.`).
+  void toggleBlank() {
+    _blank = !_blank;
+    notifyListeners();
+  }
+
+  /// Flies up to the aerial overview map (or back to the active beat shot).
+  void toggleOverview() {
+    _blank = false;
+    _overview = !_overview;
+    if (_overview) {
+      host.flyTo(overviewCityShot, fly: 1.5);
+    } else {
+      host.flyTo(beat.shot, fly: 1.4, back: true);
+    }
+    notifyListeners();
+  }
+
+  /// Manually toggles the embedded `flutter_adk` live demo drawer (`L`).
+  void toggleLivePanel() {
+    _blank = false;
+    _livePanelOverride = !showLivePanel;
+    notifyListeners();
+  }
+
+  /// Ensures the embedded `flutter_adk` live demo drawer is open.
+  void openLivePanel() {
+    _blank = false;
+    _livePanelOverride = true;
+    notifyListeners();
+  }
+
+  /// Toggles keyboard shortcut reference (`H`).
+  void toggleHelp() {
+    _helpVisible = !_helpVisible;
+    notifyListeners();
+  }
+
+  /// Consumes any preset prompt queued by the newly entered beat.
+  String? takePendingLivePrompt() {
+    final p = _pendingLivePrompt;
+    _pendingLivePrompt = null;
+    return p;
+  }
+
+  void _applyCurrentBeat({bool back = false, bool cut = false}) {
+    final active = beat;
+    _beatElapsed = 0.0;
+    host.setActiveDistrict(active.district);
+    if (active.useDeskRevealFlight && !cut && !back) {
+      host.flyCurve(DeskScene.computeRevealShot, duration: active.fly);
+    } else {
+      final instant =
+          cut ||
+          (active.overlayMode == SlideOverlayMode.intro2d &&
+              !back);
+      host.flyTo(active.shot, fly: active.fly, back: back, cut: instant);
+    }
+    _pendingLivePrompt = active.livePresetPrompt;
+    notifyListeners();
+  }
+}
