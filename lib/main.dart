@@ -22,7 +22,7 @@ class AdkDart3dSlidesApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ADK Dart 3D Slides — DevFest 2026 Incheon',
+      title: 'ADK Dart 3D Slides (DevFest 2026 Incheon)',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

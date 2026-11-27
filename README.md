@@ -1,4 +1,4 @@
-# ADK Dart 3D Slides — DevFest 2026 인천
+# ADK Dart 3D Slides (DevFest 2026 인천)
 
 > **GDG DevFest 2026 인천 · 세션 3 (15:10–15:50 · 104–106호)**  
 > **발표자**: 박제창 (GDE Dart-Flutter · GDG Golang Korea · Flutter Seoul)  

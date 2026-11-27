@@ -256,7 +256,7 @@ class DemoAdkRuntime extends ChangeNotifier {
         'critic_dash',
         i == 1
             ? '[critic_dash #1] 좋은 시작입니다. 핵심 장점을 한 번 더 압축해 주세요.'
-            : '[critic_dash #2] 피드백 반영 완료 — 핵심 메시지가 1문장으로 명확해졌습니다.',
+            : '[critic_dash #2] 피드백 반영 완료. 핵심 메시지가 1문장으로 명확해졌습니다.',
         buffers,
       );
     }
@@ -299,7 +299,7 @@ class DemoAdkRuntime extends ChangeNotifier {
         '[ADK 2.0 Workflow DAG 완료]\n'
         '• security_dash: ${merged['security_dash']}\n'
         '• perf_dash: ${merged['perf_dash']}\n'
-        '• approval_dash: HITL 게이트 승인 완료 — 배포 준비 끝!';
+        '• approval_dash: HITL 게이트 승인 완료, 배포 준비 끝!';
     buffers.putIfAbsent('approval_dash', StringBuffer.new)
       ..clear()
       ..write(summary);
@@ -330,7 +330,7 @@ class DemoAdkRuntime extends ChangeNotifier {
       _appendTrace('tool_dash', 'FunctionResponse', '$toolName → ${jsonEncode(res)}');
       await _streamFinalText(
         'tool_dash',
-        '[$toolName] 인천 송도 현재 기온 14°C (맑음) — DevFest 발표하기 좋은 날씨입니다!',
+        '[$toolName] 인천 송도 현재 기온 14°C (맑음), DevFest 발표하기 좋은 날씨입니다!',
         buffers,
       );
     } else {

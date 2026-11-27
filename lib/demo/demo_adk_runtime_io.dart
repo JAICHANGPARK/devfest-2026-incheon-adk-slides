@@ -106,7 +106,7 @@ class RoleShowcaseLlm extends BaseLlm {
     final data = res.response;
     return switch (res.name) {
       'get_incheon_weather' =>
-        '[${res.name}] ${data['location']} 현재 기온 ${data['tempC']}°C (${data['sky']}) — DevFest 발표하기 좋은 날씨입니다!',
+        '[${res.name}] ${data['location']} 현재 기온 ${data['tempC']}°C (${data['sky']}), DevFest 발표하기 좋은 날씨입니다!',
       'query_openapi_catalog' =>
         '[${res.name}] OpenAPI 스펙 파싱 완료: ${data['endpoints']} (${data['refStatus']})',
       'call_remote_mcp' =>
@@ -403,7 +403,7 @@ class DemoAdkRuntime extends ChangeNotifier {
             '[ADK 2.0 Workflow DAG 완료]\n'
             '• security_dash: ${merged['security_dash']}\n'
             '• perf_dash: ${merged['perf_dash']}\n'
-            '• approval_dash: HITL 게이트 승인 완료 — 배포 준비 끝!';
+            '• approval_dash: HITL 게이트 승인 완료, 배포 준비 끝!';
         _streamedAnswer = summary;
         _appendTrace('approval_dash', 'FinalText', 'HITL 승인 및 배포 게이트 통과');
         return summary;
@@ -609,7 +609,7 @@ class DemoAdkRuntime extends ChangeNotifier {
             model: modelFor(
               'critic_dash',
               thoughtText: '청중 관점에서 전달력·간결성 평가 중...',
-              responseText: '[critic_dash] 피드백 반영 완료 — 핵심 메시지가 1문장으로 명확해졌습니다.',
+              responseText: '[critic_dash] 피드백 반영 완료. 핵심 메시지가 1문장으로 명확해졌습니다.',
             ),
             instruction: 'Critique and polish the opening line in Korean.',
           ),

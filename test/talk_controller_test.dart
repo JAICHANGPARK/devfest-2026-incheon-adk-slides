@@ -179,7 +179,7 @@ void main() {
     });
   });
 
-  group('DemoAdkRuntime — All 7 Dash Scenarios', () {
+  group('DemoAdkRuntime: All 7 Dash Scenarios', () {
     test('executes every real adk_dart scenario and pulses matching Dash agents', () async {
       final pulsedAgents = <String>{};
       final runtime = DemoAdkRuntime(
