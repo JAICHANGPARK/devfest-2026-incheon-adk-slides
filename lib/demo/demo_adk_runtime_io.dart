@@ -128,6 +128,40 @@ class RoleShowcaseLlm extends BaseLlm {
   }
 }
 
+/// Resilient [BaseLlm] wrapper that streams from [primary] up to [timeout]
+/// and transparently falls back to [fallback] on slow network or API errors.
+class FallbackLlm extends BaseLlm {
+  FallbackLlm({
+    required this.primary,
+    required this.fallback,
+    required this.timeout,
+    this.onFallback,
+  }) : super(model: primary.model);
+
+  final BaseLlm primary;
+  final BaseLlm fallback;
+  final Duration timeout;
+  final void Function(String reason)? onFallback;
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) async* {
+    try {
+      await for (final LlmResponse chunk in primary
+          .generateContent(request, stream: stream)
+          .timeout(timeout)) {
+        yield chunk;
+      }
+      return;
+    } catch (error) {
+      onFallback?.call(summarizeRuntimeError(error, timeout));
+    }
+    yield* fallback.generateContent(request, stream: stream);
+  }
+}
+
 /// Real `adk_dart` / `flutter_adk` multi-scenario runtime embedded inside the
 /// 3D presentation, pulsing matching 3D Dash agents on every [Event].
 class DemoAdkRuntime extends ChangeNotifier {
@@ -138,7 +172,10 @@ class DemoAdkRuntime extends ChangeNotifier {
       defaultValue: kDefaultGeminiModel,
     ),
     String initialMcpUrl = '',
+    this._autoFallback = true,
+    this._liveTimeout = kDefaultLiveTimeout,
     bool readProcessEnv = true,
+    this._liveLlmBuilder,
     this.onAgentPulse,
   }) : _apiKey = _resolveInitialApiKey(initialApiKey, readProcessEnv),
        _model = _resolveInitialModel(initialModel, readProcessEnv),
@@ -171,11 +208,17 @@ class DemoAdkRuntime extends ChangeNotifier {
     return trimmed.isEmpty ? kDefaultGeminiModel : trimmed;
   }
 
+  final BaseLlm Function(String model, String apiKey)? _liveLlmBuilder;
   final void Function(String agentId)? onAgentPulse;
 
   String _apiKey;
   String _model;
   String _mcpUrl;
+  bool _autoFallback;
+  Duration _liveTimeout;
+  bool _lastRunUsedFallback = false;
+  bool _fallbackTraceLogged = false;
+  String? _lastFallbackReason;
   DemoScenarioId _activeScenario = DemoScenarioId.streamSingle;
   String? _activeAgentId;
   bool _running = false;
@@ -186,6 +229,10 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get apiKey => _apiKey;
   String get model => _model;
   String get mcpUrl => _mcpUrl;
+  bool get autoFallback => _autoFallback;
+  Duration get liveTimeout => _liveTimeout;
+  bool get lastRunUsedFallback => _lastRunUsedFallback;
+  String? get lastFallbackReason => _lastFallbackReason;
   bool get isLiveGemini => _apiKey.isNotEmpty;
   DemoScenarioId get activeScenario => _activeScenario;
   String? get activeAgentId => _activeAgentId;
@@ -194,16 +241,24 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
-  /// Updates optional Gemini API key, model ID, & Streamable HTTP MCP endpoint.
+  /// Updates Gemini API key, model ID, MCP endpoint, and fallback settings.
   void configure({
     required String apiKey,
     required String mcpUrl,
     String? model,
+    bool? autoFallback,
+    int? timeoutSeconds,
   }) {
     _apiKey = apiKey.trim();
     _mcpUrl = mcpUrl.trim();
     if (model != null && model.trim().isNotEmpty) {
       _model = model.trim();
+    }
+    if (autoFallback != null) {
+      _autoFallback = autoFallback;
+    }
+    if (timeoutSeconds != null && timeoutSeconds > 0) {
+      _liveTimeout = Duration(seconds: timeoutSeconds);
     }
     notifyListeners();
   }
@@ -226,6 +281,9 @@ class DemoAdkRuntime extends ChangeNotifier {
     _activeScenario = scenario;
     _activeAgentId = null;
     _running = true;
+    _lastRunUsedFallback = false;
+    _fallbackTraceLogged = false;
+    _lastFallbackReason = null;
     _activeUserPrompt = prompt;
     _streamedAnswer = '';
     _traces
@@ -247,14 +305,18 @@ class DemoAdkRuntime extends ChangeNotifier {
         await _runAgentScenario(scenario, prompt);
       }
     } catch (error) {
-      _traces.add(
-        AdkTraceEntry(
-          author: 'runtime',
-          kind: 'Error',
-          summary: error.toString(),
-          timestamp: DateTime.now(),
-        ),
-      );
+      if ((isLiveGemini || _mcpUrl.isNotEmpty) &&
+          _autoFallback &&
+          scenario != DemoScenarioId.workflowDag) {
+        _recordFallback(summarizeRuntimeError(error, _liveTimeout));
+        try {
+          await _runAgentScenario(scenario, prompt, forceOffline: true);
+        } catch (fallbackError) {
+          _appendTrace('runtime', 'Error', fallbackError.toString());
+        }
+      } else {
+        _appendTrace('runtime', 'Error', error.toString());
+      }
     } finally {
       _activeAgentId = null;
       _running = false;
@@ -262,8 +324,16 @@ class DemoAdkRuntime extends ChangeNotifier {
     }
   }
 
-  Future<void> _runAgentScenario(DemoScenarioId scenario, String prompt) async {
-    final BaseAgent rootAgent = _buildAgentForScenario(scenario, prompt);
+  Future<void> _runAgentScenario(
+    DemoScenarioId scenario,
+    String prompt, {
+    bool forceOffline = false,
+  }) async {
+    final BaseAgent rootAgent = _buildAgentForScenario(
+      scenario,
+      prompt,
+      forceOffline: forceOffline,
+    );
     final InMemoryRunner runner = InMemoryRunner(
       agent: rootAgent,
       appName: 'devfest_2026_incheon_slides',
@@ -357,7 +427,11 @@ class DemoAdkRuntime extends ChangeNotifier {
     await workflow.runWorkflow(input: input);
   }
 
-  BaseAgent _buildAgentForScenario(DemoScenarioId scenario, String prompt) {
+  BaseAgent _buildAgentForScenario(
+    DemoScenarioId scenario,
+    String prompt, {
+    bool forceOffline = false,
+  }) {
     BaseLlm modelFor(
       String roleId, {
       String? toolToCall,
@@ -365,22 +439,34 @@ class DemoAdkRuntime extends ChangeNotifier {
       String? thoughtText,
       String? responseText,
     }) {
-      if (isLiveGemini) {
-        return Gemini(
-          model: _model,
-          environment: <String, String>{
-            'GEMINI_API_KEY': _apiKey,
-            'GOOGLE_API_KEY': _apiKey,
-          },
-        );
-      }
-      return RoleShowcaseLlm(
+      final offline = RoleShowcaseLlm(
         roleId: roleId,
         toolToCall: toolToCall,
         toolArgs: toolArgs,
         thoughtText: thoughtText,
         responseText: responseText,
       );
+      if (isLiveGemini && !forceOffline) {
+        final primary =
+            _liveLlmBuilder?.call(_model, _apiKey) ??
+            Gemini(
+              model: _model,
+              environment: <String, String>{
+                'GEMINI_API_KEY': _apiKey,
+                'GOOGLE_API_KEY': _apiKey,
+              },
+            );
+        if (_autoFallback) {
+          return FallbackLlm(
+            primary: primary,
+            fallback: offline,
+            timeout: _liveTimeout,
+            onFallback: _recordFallback,
+          );
+        }
+        return primary;
+      }
+      return offline;
     }
 
     final FunctionTool sessionInfoTool = FunctionTool(
@@ -421,7 +507,7 @@ class DemoAdkRuntime extends ChangeNotifier {
       },
     );
 
-    final List<Object> optionalLiveMcp = _mcpUrl.isNotEmpty
+    final List<Object> optionalLiveMcp = (!forceOffline && _mcpUrl.isNotEmpty)
         ? <Object>[
             McpToolset(
               connectionParams: StreamableHTTPConnectionParams(url: _mcpUrl),
@@ -576,6 +662,21 @@ class DemoAdkRuntime extends ChangeNotifier {
       ),
       DemoScenarioId.workflowDag => throw StateError('Handled by _runWorkflowDagScenario'),
     };
+  }
+
+  void _recordFallback(String reason) {
+    _lastRunUsedFallback = true;
+    _lastFallbackReason = reason;
+    if (!_fallbackTraceLogged) {
+      _fallbackTraceLogged = true;
+      _appendTrace(
+        'runtime',
+        'Fallback',
+        '실시간 API 지연/오류($reason) → 오프라인 내장 러너로 자동 전환',
+      );
+    } else {
+      notifyListeners();
+    }
   }
 
   void _pulseAgent(String agentId) {

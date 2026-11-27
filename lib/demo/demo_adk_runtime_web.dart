@@ -18,6 +18,8 @@ class DemoAdkRuntime extends ChangeNotifier {
       defaultValue: kDefaultGeminiModel,
     ),
     String initialMcpUrl = '',
+    this._autoFallback = true,
+    this._liveTimeout = kDefaultLiveTimeout,
     bool readProcessEnv = true, // Unused on web.
     this.onAgentPulse,
   }) : _apiKey = initialApiKey.trim(),
@@ -31,6 +33,10 @@ class DemoAdkRuntime extends ChangeNotifier {
   String _apiKey;
   String _model;
   String _mcpUrl;
+  bool _autoFallback;
+  Duration _liveTimeout;
+  bool _lastRunUsedFallback = false;
+  String? _lastFallbackReason;
   DemoScenarioId _activeScenario = DemoScenarioId.streamSingle;
   String? _activeAgentId;
   bool _running = false;
@@ -41,6 +47,10 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get apiKey => _apiKey;
   String get model => _model;
   String get mcpUrl => _mcpUrl;
+  bool get autoFallback => _autoFallback;
+  Duration get liveTimeout => _liveTimeout;
+  bool get lastRunUsedFallback => _lastRunUsedFallback;
+  String? get lastFallbackReason => _lastFallbackReason;
   bool get isLiveGemini => _apiKey.isNotEmpty;
   DemoScenarioId get activeScenario => _activeScenario;
   String? get activeAgentId => _activeAgentId;
@@ -49,16 +59,24 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
-  /// Updates optional Gemini API key, model ID, & Streamable HTTP MCP endpoint.
+  /// Updates Gemini API key, model ID, MCP endpoint, and fallback settings.
   void configure({
     required String apiKey,
     required String mcpUrl,
     String? model,
+    bool? autoFallback,
+    int? timeoutSeconds,
   }) {
     _apiKey = apiKey.trim();
     _mcpUrl = mcpUrl.trim();
     if (model != null && model.trim().isNotEmpty) {
       _model = model.trim();
+    }
+    if (autoFallback != null) {
+      _autoFallback = autoFallback;
+    }
+    if (timeoutSeconds != null && timeoutSeconds > 0) {
+      _liveTimeout = Duration(seconds: timeoutSeconds);
     }
     notifyListeners();
   }
@@ -80,6 +98,8 @@ class DemoAdkRuntime extends ChangeNotifier {
     _activeScenario = scenario;
     _activeAgentId = null;
     _running = true;
+    _lastRunUsedFallback = false;
+    _lastFallbackReason = null;
     _activeUserPrompt = prompt;
     _streamedAnswer = '';
     _traces
@@ -379,43 +399,71 @@ class DemoAdkRuntime extends ChangeNotifier {
     String prompt,
     Map<String, StringBuffer> buffers,
   ) async {
-    final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=$_apiKey',
-    );
-    final res = await http.post(
-      uri,
-      headers: const <String, String>{'Content-Type': 'application/json'},
-      body: jsonEncode(<String, Object?>{
-        'contents': <Object?>[
-          <String, Object?>{
-            'role': 'user',
-            'parts': <Object?>[
-              <String, Object?>{'text': '한국어 개발자 톤으로 간결하게 답변해줘: $prompt'},
-            ],
-          },
-        ],
-      }),
-    );
+    try {
+      final uri = Uri.parse(
+        'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=$_apiKey',
+      );
+      final res = await http
+          .post(
+            uri,
+            headers: const <String, String>{'Content-Type': 'application/json'},
+            body: jsonEncode(<String, Object?>{
+              'contents': <Object?>[
+                <String, Object?>{
+                  'role': 'user',
+                  'parts': <Object?>[
+                    <String, Object?>{'text': '한국어 개발자 톤으로 간결하게 답변해줘: $prompt'},
+                  ],
+                },
+              ],
+            }),
+          )
+          .timeout(_liveTimeout);
 
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      _appendTrace('gemini', 'Error', 'Gemini HTTP ${res.statusCode}: ${res.body}');
-      return;
-    }
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        final reason = 'Gemini HTTP ${res.statusCode}';
+        if (_autoFallback) {
+          _lastRunUsedFallback = true;
+          _lastFallbackReason = reason;
+          _appendTrace(
+            'runtime',
+            'Fallback',
+            '실시간 Gemini 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+          );
+        } else {
+          _appendTrace('gemini', 'Error', '$reason: ${res.body}');
+        }
+        return;
+      }
 
-    final decoded = jsonDecode(res.body) as Map<String, Object?>;
-    final candidates = decoded['candidates'] as List<Object?>?;
-    final first = (candidates != null && candidates.isNotEmpty)
-        ? candidates.first as Map<String, Object?>
-        : null;
-    final content = first?['content'] as Map<String, Object?>?;
-    final parts = content?['parts'] as List<Object?>?;
-    final text = (parts != null && parts.isNotEmpty)
-        ? (parts.first as Map<String, Object?>)['text'] as String?
-        : null;
+      final decoded = jsonDecode(res.body) as Map<String, Object?>;
+      final candidates = decoded['candidates'] as List<Object?>?;
+      final first = (candidates != null && candidates.isNotEmpty)
+          ? candidates.first as Map<String, Object?>
+          : null;
+      final content = first?['content'] as Map<String, Object?>?;
+      final parts = content?['parts'] as List<Object?>?;
+      final text = (parts != null && parts.isNotEmpty)
+          ? (parts.first as Map<String, Object?>)['text'] as String?
+          : null;
 
-    if (text != null && text.trim().isNotEmpty) {
-      _pulse('coordinator_dash');
-      await _streamFinalText('gemini_live', text.trim(), buffers);
+      if (text != null && text.trim().isNotEmpty) {
+        _pulse('coordinator_dash');
+        await _streamFinalText('gemini_live', text.trim(), buffers);
+      }
+    } catch (error) {
+      final reason = summarizeRuntimeError(error, _liveTimeout);
+      if (_autoFallback) {
+        _lastRunUsedFallback = true;
+        _lastFallbackReason = reason;
+        _appendTrace(
+          'runtime',
+          'Fallback',
+          '실시간 Gemini 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+        );
+      } else {
+        _appendTrace('gemini', 'Error', reason);
+      }
     }
   }
 

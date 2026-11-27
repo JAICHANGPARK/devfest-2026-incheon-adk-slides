@@ -47,6 +47,8 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
     final keyCtrl = TextEditingController(text: widget.runtime.apiKey);
     final modelCtrl = TextEditingController(text: widget.runtime.model);
     final mcpCtrl = TextEditingController(text: widget.runtime.mcpUrl);
+    var autoFallback = widget.runtime.autoFallback;
+    var timeoutSeconds = widget.runtime.liveTimeout.inSeconds;
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -136,6 +138,65 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                       border: const OutlineInputBorder(),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  SwitchListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    activeThumbColor: DeckPalette.emerald,
+                    title: Text(
+                      '네트워크 지연·오류 시 오프라인 자동 폴백',
+                      style: DeckText.body(13, color: DeckPalette.ink),
+                    ),
+                    subtitle: Text(
+                      '현장 Wi-Fi 지연이나 API 오류 시 중단 없이 내장 러너로 전환합니다.',
+                      style: DeckText.body(11.5, color: DeckPalette.inkDim),
+                    ),
+                    value: autoFallback,
+                    onChanged: (val) {
+                      setDialogState(() {
+                        autoFallback = val;
+                      });
+                    },
+                  ),
+                  if (autoFallback) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '타임아웃:',
+                          style: DeckText.mono(11, color: DeckPalette.inkDim),
+                        ),
+                        for (final sec in kPresetTimeoutSeconds)
+                          ChoiceChip(
+                            selected: timeoutSeconds == sec,
+                            selectedColor:
+                                DeckPalette.amber.withValues(alpha: 0.22),
+                            backgroundColor: DeckPalette.bgDeep,
+                            side: BorderSide(
+                              color: timeoutSeconds == sec
+                                  ? DeckPalette.amber
+                                  : DeckPalette.line,
+                            ),
+                            label: Text(
+                              '$sec초',
+                              style: DeckText.mono(
+                                11,
+                                color: timeoutSeconds == sec
+                                    ? DeckPalette.amber
+                                    : DeckPalette.inkDim,
+                              ),
+                            ),
+                            onSelected: (_) {
+                              setDialogState(() {
+                                timeoutSeconds = sec;
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -153,6 +214,8 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                     apiKey: keyCtrl.text,
                     model: modelCtrl.text,
                     mcpUrl: mcpCtrl.text,
+                    autoFallback: autoFallback,
+                    timeoutSeconds: timeoutSeconds,
                   );
                   Navigator.of(ctx).pop();
                 },
@@ -226,10 +289,17 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                                 style: DeckText.mono(11.5, color: DeckPalette.emerald),
                               ),
                               Text(
-                                rt.isLiveGemini
+                                rt.lastRunUsedFallback
+                                    ? '자동 폴백 적용됨 (${rt.lastFallbackReason ?? '오프라인 전환'})'
+                                    : rt.isLiveGemini
                                     ? '실시간 ${rt.model}${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
                                     : '오프라인 내장 러너 (실제 InMemoryRunner + FunctionTool)',
-                                style: DeckText.body(12.5, color: DeckPalette.inkDim),
+                                style: DeckText.body(
+                                  12.5,
+                                  color: rt.lastRunUsedFallback
+                                      ? DeckPalette.amber
+                                      : DeckPalette.inkDim,
+                                ),
                               ),
                             ],
                           ),
@@ -435,6 +505,7 @@ class _TraceTile extends StatelessWidget {
     'FunctionCall' => DeckPalette.amber,
     'FunctionResponse' => DeckPalette.magenta,
     'FinalText' => DeckPalette.emerald,
+    'Fallback' => DeckPalette.amber,
     _ => DeckPalette.coral,
   };
 
@@ -444,6 +515,7 @@ class _TraceTile extends StatelessWidget {
     'FunctionCall' => '툴 호출',
     'FunctionResponse' => '툴 응답',
     'FinalText' => '응답 완료',
+    'Fallback' => '자동 폴백',
     _ => '오류',
   };
 

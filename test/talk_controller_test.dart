@@ -1,6 +1,8 @@
+import 'package:flutter_adk/flutter_adk.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
+import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
@@ -32,6 +34,34 @@ class _FakeFlightHost implements CameraFlightHost {
   @override
   void setActiveDistrict(Object district) {
     lastDistrict = district;
+  }
+}
+
+class _HangingLlm extends BaseLlm {
+  _HangingLlm() : super(model: kDefaultGeminiModel);
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) async* {
+    await Future<void>.delayed(const Duration(seconds: 5));
+    yield LlmResponse(
+      content: Content.modelText('unreachable'),
+      turnComplete: true,
+    );
+  }
+}
+
+class _ThrowingLlm extends BaseLlm {
+  _ThrowingLlm() : super(model: kDefaultGeminiModel);
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) async* {
+    throw StateError('HTTP 503 Service Unavailable');
   }
 }
 
@@ -188,6 +218,56 @@ void main() {
           );
         }
       }
+    });
+
+    test('falls back to offline RoleShowcaseLlm on live timeout', () async {
+      final pulsedAgents = <String>{};
+      final runtime = io_runtime.DemoAdkRuntime(
+        initialApiKey: 'test-live-key',
+        readProcessEnv: false,
+        autoFallback: true,
+        liveTimeout: const Duration(milliseconds: 60),
+        liveLlmBuilder: (_, _) => _HangingLlm(),
+        onAgentPulse: pulsedAgents.add,
+      );
+      addTearDown(runtime.dispose);
+
+      await runtime.runScenario(DemoScenarioId.streamSingle);
+
+      expect(runtime.isRunning, isFalse);
+      expect(runtime.lastRunUsedFallback, isTrue);
+      expect(runtime.traces.any((t) => t.kind == 'Fallback'), isTrue);
+      expect(runtime.traces.any((t) => t.kind == 'Error'), isFalse);
+      expect(runtime.streamedAnswer.isNotEmpty, isTrue);
+      expect(pulsedAgents.contains('stream_dash'), isTrue);
+    });
+
+    test('falls back cleanly when live LLM throws an API error', () async {
+      final pulsedAgents = <String>{};
+      final runtime = io_runtime.DemoAdkRuntime(
+        initialApiKey: 'test-live-key',
+        readProcessEnv: false,
+        autoFallback: true,
+        liveLlmBuilder: (_, _) => _ThrowingLlm(),
+        onAgentPulse: pulsedAgents.add,
+      );
+      addTearDown(runtime.dispose);
+
+      await runtime.runScenario(DemoScenarioId.sequential);
+
+      expect(runtime.isRunning, isFalse);
+      expect(runtime.lastRunUsedFallback, isTrue);
+      expect(runtime.traces.any((t) => t.kind == 'Fallback'), isTrue);
+      expect(runtime.traces.any((t) => t.kind == 'Error'), isFalse);
+      expect(runtime.streamedAnswer.isNotEmpty, isTrue);
+      expect(
+        pulsedAgents.containsAll(const <String>[
+          'scout_dash',
+          'writer_dash',
+          'reviewer_dash',
+        ]),
+        isTrue,
+      );
     });
   });
 }

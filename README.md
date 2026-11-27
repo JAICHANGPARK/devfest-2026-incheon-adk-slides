@@ -26,7 +26,7 @@ flutter run -d macos --release \
   --dart-define=GEMINI_MODEL=gemini-4-hydrogen
 ```
 
-*(기본 모델은 `gemini-4-hydrogen`이며, `L` 실시간 패널 설정에서 `gemini-4-hydrogen` · `gemini-4-argon` · `gemini-4-neon` · `gemini-4-carbon` 선택 또는 직접 입력을 지원합니다. API 키가 없어도 macOS/VM에서는 실제 `flutter_adk`의 `InMemoryRunner`, `SequentialAgent`, `ParallelAgent`, `LoopAgent`, `Workflow`, `FunctionTool`, `McpToolset`이 내장 오프라인 러너로 바로 동작합니다.)*
+*(기본 모델은 `gemini-4-hydrogen`이며, `L` 실시간 패널 설정에서 `gemini-4-hydrogen` · `gemini-4-argon` · `gemini-4-neon` · `gemini-4-carbon` 선택 및 **자동 폴백(기본 8초 타임아웃 · 오류 시 오프라인 `InMemoryRunner` 자동 전환)** 설정을 지원합니다. API 키가 없어도 macOS/VM에서는 실제 `flutter_adk`가 오프라인 러너로 바로 동작합니다.)*
 
 ### 2. Web 빌드 및 GitHub Pages 배포 (`gh-pages`)
 
