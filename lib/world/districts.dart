@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../theme/deck_theme.dart';
+import 'city_scenery.dart';
 import 'dash_mascot.dart';
 import 'shapes.dart';
 
@@ -35,9 +36,19 @@ class CityAnimationHandles {
   DashInstance? guideDash;
   DashInstance? plazaDash;
   final List<DashInstance> seesawDashes = <DashInstance>[];
+  final List<DashInstance> villageDashes = <DashInstance>[];
   final Map<String, DashInstance> agentDashes = <String, DashInstance>{};
   final List<Node> finaleOrbs = <Node>[];
   final List<Node> pulseRings = <Node>[];
+
+  /// Every [DashInstance] placed anywhere inside the city (plaza, agents, village).
+  Iterable<DashInstance> get allCityDashes sync* {
+    if (guideDash case final g?) yield g;
+    if (plazaDash case final p?) yield p;
+    yield* seesawDashes;
+    yield* villageDashes;
+    yield* agentDashes.values;
+  }
 }
 
 // Matte architectural materials shared across the scale-model diorama.
@@ -59,6 +70,7 @@ CityAnimationHandles buildAdkRuntimeCity(Scene scene) {
   _buildToolsFoundry(scene, handles);
   _buildProtocolBridges(scene, handles);
   _buildTradeOffSeesaw(scene, handles);
+  buildAgentsCityScenery(scene, handles);
 
   // Flying Guide Dash hovering across ADK Runtime City districts.
   final guide = DashMascot.create(
@@ -91,8 +103,8 @@ void _buildGroundAndAvenues(Scene scene) {
 
   // Faint drafting-paper grid lines (staggered Y per axis to prevent z-fighting).
   final gridMat = WorldShapes.darkSlab(const Color(0xFFD2DDE8), roughness: 0.85);
-  const extent = 120.0;
-  for (var i = -5; i <= 5; i++) {
+  const extent = 140.0;
+  for (var i = -6; i <= 6; i++) {
     final coord = i * 12.0;
     scene.add(
       WorldShapes.meshNode(
@@ -110,30 +122,6 @@ void _buildGroundAndAvenues(Scene scene) {
         material: gridMat,
         position: vm.Vector3(coord, 0.014, 0),
         shadowMode: ShadowCastingMode.off,
-      ),
-    );
-  }
-
-  // Clean slate-concrete radial avenues connecting districts to Plaza center.
-  final walkwayMat = WorldShapes.darkSlab(_walkwayStone, roughness: 0.8);
-  final districtCenters = <vm.Vector3>[
-    vm.Vector3(-24, 0.04, 14),
-    vm.Vector3(-16, 0.04, -18),
-    vm.Vector3(12, 0.04, -24),
-    vm.Vector3(28, 0.04, -4),
-    vm.Vector3(22, 0.04, 22),
-    vm.Vector3(-18, 0.04, 28),
-  ];
-  for (var i = 0; i < districtCenters.length; i++) {
-    final yOffset = 0.04 + i * 0.006;
-    final end = districtCenters[i];
-    scene.add(
-      WorldShapes.beam(
-        name: 'avenue_$i',
-        start: vm.Vector3(0, yOffset, 0),
-        end: vm.Vector3(end.x, yOffset, end.z),
-        thickness: 0.22,
-        material: walkwayMat,
       ),
     );
   }
@@ -796,7 +784,8 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
       name: 'bridge_pylon',
       geometry: CuboidGeometry(vm.Vector3(0.6, 7.2, 0.6)),
       material: WorldShapes.darkSlab(_stonePad),
-      position: vm.Vector3(-0.5, 3.6, -1.5),
+      // Clear of `bridges_hub` (radius 4.5 around -3.5, -3.5) to eliminate overlap.
+      position: vm.Vector3(0.9, 3.6, -1.2),
     ),
   );
   final coordinatorDash = DashMascot.create(
@@ -870,7 +859,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
   root.add(
     WorldShapes.beam(
       name: 'pylon_cable_mcp',
-      start: vm.Vector3(-0.5, 6.8, -1.5),
+      start: vm.Vector3(0.9, 6.8, -1.2),
       end: mcpIslandPos + vm.Vector3(-1.0, 1.8, 0.4),
       thickness: 0.06,
       material: cableMat,
@@ -917,7 +906,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
     root.add(
       WorldShapes.beam(
         name: 'pylon_cable_$i',
-        start: vm.Vector3(-0.5, 6.8, -1.5),
+        start: vm.Vector3(0.9, 6.8, -1.2),
         end: pos + vm.Vector3(0, 1.6, 0),
         thickness: 0.06,
         material: cableMat,

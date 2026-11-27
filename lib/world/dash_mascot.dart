@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -9,33 +10,103 @@ import 'districts.dart';
 import 'math_helpers.dart';
 import 'shapes.dart';
 
-/// Handle to an animated procedural 3D Flutter Dash mascot instance.
+/// Handle to an animated 3D Flutter Dash mascot instance.
+///
+/// Renders a fast lightweight placeholder at startup and seamlessly swaps in the
+/// official rigged `assets/models/dash.glb` model once loaded.
 class DashInstance {
   DashInstance({
     required this.root,
     required this.bodyPivot,
     required this.leftWing,
     required this.rightWing,
+    required this.fallbackVisual,
+    required this.modelHost,
     required this.basePosition,
     this.halo,
+    this.phaseOffset = 0.0,
   });
 
   final Node root;
   final Node bodyPivot;
   final Node leftWing;
   final Node rightWing;
+  final Node fallbackVisual;
+  final Node modelHost;
   final vm.Vector3 basePosition;
   final Node? halo;
+  final double phaseOffset;
+
+  AnimationClip? _idleClip;
+  AnimationClip? _jumpClip;
+  AnimationClip? _blinkClip;
 
   /// Active excitation energy (`0..1`) triggered when this Dash's ADK agent runs.
   double energy = 0.0;
 
-  /// Triggers a cheerful hop and ground focus ring when this Dash's agent runs.
-  void excite([double amount = 1.0]) {
-    energy = amount.clamp(0.0, 1.0);
+  bool get hasOfficialModel => modelHost.children.isNotEmpty;
+
+  /// Attaches a cloned official `dash.glb` rig to this Dash instance and starts
+  /// its idle skeletal animation clip.
+  void attachOfficialModel(Node template, {double phase = 0.0}) {
+    if (hasOfficialModel) return;
+
+    final clone = template.clone(recursive: true);
+    // `dash.glb` raw bounds: Y [-0.029, +2.924], facing +Z.
+    // Scaling by 0.36 normalizes Dash to ~1.06m tall with feet planted at y = 0.
+    final normalizedRoot = Node(
+      name: '${root.name}_glb_norm',
+      localTransform: trs(
+        vm.Vector3(0, 0.01, 0),
+        scale: vm.Vector3.all(0.36),
+      ),
+    )..add(clone);
+
+    modelHost.add(normalizedRoot);
+    fallbackVisual.visible = false;
+
+    final idleAnim =
+        clone.findAnimationByName('Idle') ??
+        clone.findAnimationByName('Default');
+    if (idleAnim != null) {
+      final clip = clone.createAnimationClip(idleAnim)
+        ..loop = true
+        ..weight = 1.0
+        ..play();
+      if (idleAnim.endTime > 0) {
+        clip.seek((phase * 0.37) % idleAnim.endTime);
+      }
+      _idleClip = clip;
+    }
+
+    final jumpAnim = clone.findAnimationByName('Jump');
+    if (jumpAnim != null) {
+      _jumpClip = clone.createAnimationClip(jumpAnim)
+        ..loop = true
+        ..weight = 0.0
+        ..play();
+    }
+
+    final blinkAnim = clone.findAnimationByName('Blink');
+    if (blinkAnim != null) {
+      final clip = clone.createAnimationClip(blinkAnim)
+        ..loop = true
+        ..weight = 0.4
+        ..play();
+      if (blinkAnim.endTime > 0) {
+        clip.seek((phase * 0.53) % blinkAnim.endTime);
+      }
+      _blinkClip = clip;
+    }
   }
 
-  /// Advances gentle wing movement, idle breathing, and active hop animation.
+  /// Triggers a cheerful jump + animation blend when this Dash's agent runs.
+  void excite([double amount = 1.0]) {
+    energy = amount.clamp(0.0, 1.0);
+    _jumpClip?.replay();
+  }
+
+  /// Advances Dash animations and active jump/ground focus ring.
   void animate(
     double time, {
     double dt = 0.0,
@@ -45,27 +116,45 @@ class DashInstance {
     double bobAmp = 0.04,
   }) {
     if (dt > 0 && energy > 0) {
-      energy = approach(energy, 0.0, 1.7, dt);
+      energy = approach(energy, 0.0, 1.4, dt);
     }
-    final t = time + phase;
-    final boostSpeed = flapSpeed + energy * 8.0;
-    final boostAmp = flapAmp + energy * 0.30;
-    final flap = math.sin(t * boostSpeed) * boostAmp;
-    leftWing.rotation = vm.Quaternion.euler(0, 0, flap);
-    rightWing.rotation = vm.Quaternion.euler(0, 0, -flap);
+    final t = time + phase + phaseOffset;
 
-    final jump = energy * (0.26 + 0.14 * math.sin(t * 13.0).abs());
-    bodyPivot.position = vm.Vector3(
-      0,
-      math.sin(t * 2.2).abs() * bobAmp + jump,
-      0,
-    );
+    if (hasOfficialModel) {
+      // Blend official GLB Idle -> Jump when excited and boost playback tempo.
+      if (_idleClip != null) {
+        _idleClip!.weight = 1.0 - energy * 0.8;
+        _idleClip!.playbackTimeScale = 1.0 + energy * 0.8;
+      }
+      if (_jumpClip != null) {
+        _jumpClip!.weight = energy;
+        _jumpClip!.playbackTimeScale = 1.15;
+      }
+      if (_blinkClip != null) {
+        _blinkClip!.weight = 0.4;
+      }
+      final hop = energy * (0.22 + 0.12 * math.sin(t * 11.0).abs());
+      bodyPivot.position = vm.Vector3(0, hop, 0);
+    } else {
+      final boostSpeed = flapSpeed + energy * 8.0;
+      final boostAmp = flapAmp + energy * 0.30;
+      final flap = math.sin(t * boostSpeed) * boostAmp;
+      leftWing.rotation = vm.Quaternion.euler(0, 0, flap);
+      rightWing.rotation = vm.Quaternion.euler(0, 0, -flap);
+
+      final jump = energy * (0.26 + 0.14 * math.sin(t * 13.0).abs());
+      bodyPivot.position = vm.Vector3(
+        0,
+        math.sin(t * 2.2).abs() * bobAmp + jump,
+        0,
+      );
+    }
 
     if (halo case final h?) {
       final active = energy > 0.04;
       h.visible = active;
       if (active) {
-        final s = 0.92 + energy * 0.25;
+        final s = 0.94 + energy * 0.24;
         h.scale = vm.Vector3.all(s);
       }
     }
@@ -84,17 +173,40 @@ vm.Vector3 dashPerchFor(DistrictId district) => switch (district) {
   DistrictId.tradeOffSeesaw => vm.Vector3(-15.5, 7.2, 26.5),
 };
 
-/// Builds faithful matte-plush 3D Flutter Dash mascots out of `flutter_scene`
-/// primitives with role-colored scarves instead of neon tints.
+/// Loads and instantiates official 3D `dash.glb` mascots across the scene.
 abstract final class DashMascot {
   static const Color defaultBlue = Color(0xFF58C4F6);
   static const Color deepBlue = Color(0xFF2492E8);
-  static const Color eyeRingTeal = Color(0xFF2EC4B6);
   static const Color bellyWhite = Color(0xFFF8FAFC);
-  static const Color darkEye = Color(0xFF111827);
   static const Color beakBrown = Color(0xFF8C5A32);
 
-  /// Instantiates a matte-plush 3D Dash rooted at [position] facing `+Z`.
+  static Node? _cachedOfficialTemplate;
+  static Future<Node?>? _loadingFuture;
+
+  /// Loads `assets/models/dash.glb` once and caches its node hierarchy + skins.
+  static Future<Node?> loadOfficialTemplate() {
+    if (_cachedOfficialTemplate != null) {
+      return Future<Node?>.value(_cachedOfficialTemplate);
+    }
+    return _loadingFuture ??= _loadInternal();
+  }
+
+  static Future<Node?> _loadInternal() async {
+    try {
+      final node = await Node.fromGlbAsset(
+        'assets/models/dash.glb',
+        maxTextureSize: 512,
+      );
+      _cachedOfficialTemplate = node;
+      return node;
+    } catch (error) {
+      debugPrint('DashMascot: failed to load dash.glb ($error); using fallback.');
+      return null;
+    }
+  }
+
+  /// Instantiates a 3D Dash at [position] facing `+Z` (`rotY`), wearing an
+  /// optional matte role-colored base disc [scarfColor] so agent roles stand out.
   static DashInstance create({
     String name = 'dash',
     vm.Vector3? position,
@@ -105,6 +217,7 @@ abstract final class DashMascot {
     Color? scarfColor,
     Color haloColor = DeckPalette.cyan,
     bool withHalo = true,
+    double phaseOffset = 0.0,
   }) {
     final pos = position ?? vm.Vector3.zero();
     final root = Node(
@@ -118,248 +231,121 @@ abstract final class DashMascot {
     final bodyPivot = Node(name: '${name}_body_pivot');
     root.add(bodyPivot);
 
-    final bodyMat = WorldShapes.pbr(
-      bodyColor,
-      metallic: 0.0,
-      roughness: 0.72,
-    );
-    final maskMat = WorldShapes.pbr(
-      wingColor,
-      metallic: 0.0,
-      roughness: 0.70,
-    );
-    final tealRingMat = WorldShapes.pbr(
-      eyeRingTeal,
-      metallic: 0.02,
-      roughness: 0.45,
-    );
-    final whiteMat = WorldShapes.pbr(
-      bellyWhite,
-      metallic: 0.0,
-      roughness: 0.76,
-    );
-    final eyeMat = WorldShapes.pbr(
-      darkEye,
-      metallic: 0.05,
-      roughness: 0.14,
-    );
-    final beakMat = WorldShapes.pbr(
-      beakBrown,
-      metallic: 0.0,
-      roughness: 0.64,
-    );
+    final modelHost = Node(name: '${name}_glb_host');
+    bodyPivot.add(modelHost);
 
-    // Chubby lower body + seamlessly merged round head (cute pear silhouette).
-    bodyPivot.add(
+    // Lightweight geometric placeholder displayed only until `dash.glb` finishes loading.
+    final fallbackVisual = Node(name: '${name}_fallback');
+    final bodyMat = WorldShapes.pbr(bodyColor, metallic: 0.0, roughness: 0.72);
+    final wingMat = WorldShapes.pbr(wingColor, metallic: 0.0, roughness: 0.70);
+    final whiteMat = WorldShapes.pbr(bellyWhite, metallic: 0.0, roughness: 0.76);
+    final beakMat = WorldShapes.pbr(beakBrown, metallic: 0.0, roughness: 0.64);
+
+    fallbackVisual.add(
       WorldShapes.meshNode(
-        name: '${name}_body',
-        geometry: SphereGeometry(radius: 1.0, segments: 24, rings: 16),
+        name: '${name}_fb_body',
+        geometry: SphereGeometry(radius: 1.0, segments: 14, rings: 10),
         material: bodyMat,
-        position: vm.Vector3(0, 0.40, 0),
-        scale: vm.Vector3(0.47, 0.41, 0.45),
+        position: vm.Vector3(0, 0.44, 0),
+        scale: vm.Vector3(0.42, 0.42, 0.40),
       ),
     );
-    bodyPivot.add(
+    fallbackVisual.add(
       WorldShapes.meshNode(
-        name: '${name}_head',
-        geometry: SphereGeometry(radius: 1.0, segments: 24, rings: 16),
-        material: bodyMat,
-        position: vm.Vector3(0, 0.64, 0.02),
-        scale: vm.Vector3(0.39, 0.34, 0.38),
-      ),
-    );
-
-    // Fluffy white chest & belly patch.
-    bodyPivot.add(
-      WorldShapes.meshNode(
-        name: '${name}_belly',
-        geometry: SphereGeometry(radius: 1.0, segments: 20, rings: 14),
+        name: '${name}_fb_belly',
+        geometry: SphereGeometry(radius: 1.0, segments: 12, rings: 8),
         material: whiteMat,
-        position: vm.Vector3(0, 0.35, 0.16),
-        scale: vm.Vector3(0.33, 0.31, 0.33),
+        position: vm.Vector3(0, 0.36, 0.14),
+        scale: vm.Vector3(0.28, 0.28, 0.28),
       ),
     );
-
-    // Optional matte collar scarf distinguishing multi-agent Dash roles.
-    if (scarfColor != null) {
-      bodyPivot.add(
-        WorldShapes.meshNode(
-          name: '${name}_scarf',
-          geometry: TorusGeometry(radius: 0.31, tubeRadius: 0.042, radialSegments: 24),
-          material: WorldShapes.pbr(scarfColor, metallic: 0.0, roughness: 0.78),
-          position: vm.Vector3(0, 0.49, 0.01),
-        ),
-      );
-    }
-
-    // Cozy swept-back 3-feather crown tuft nestled into top of head.
-    for (final (i, xOff, tiltZ, h) in [
-      (0, -0.065, 0.38, 0.072),
-      (1, 0.0, 0.0, 0.092),
-      (2, 0.065, -0.38, 0.072),
-    ]) {
-      bodyPivot.add(
-        WorldShapes.meshNode(
-          name: '${name}_crest_$i',
-          geometry: SphereGeometry(radius: 1.0, segments: 12, rings: 10),
-          material: maskMat,
-          position: vm.Vector3(xOff, 0.945 + (i == 1 ? 0.015 : 0.0), -0.02),
-          rotX: -0.24,
-          rotZ: tiltZ,
-          scale: vm.Vector3(0.044, h, 0.044),
-        ),
-      );
-    }
-
-    // Authentic Dash eyes: blue face patch + mint-teal outer ring + glossy black pupil.
-    for (final side in [-1.0, 1.0]) {
-      final tag = side > 0 ? 'L' : 'R';
-      bodyPivot.add(
-        WorldShapes.meshNode(
-          name: '${name}_mask_$tag',
-          geometry: SphereGeometry(radius: 1.0, segments: 16, rings: 12),
-          material: maskMat,
-          position: vm.Vector3(side * 0.145, 0.66, 0.285),
-          rotY: side * 0.24,
-          scale: vm.Vector3(0.145, 0.14, 0.11),
-        ),
-      );
-      bodyPivot.add(
-        WorldShapes.meshNode(
-          name: '${name}_eye_ring_$tag',
-          geometry: SphereGeometry(radius: 1.0, segments: 16, rings: 12),
-          material: tealRingMat,
-          position: vm.Vector3(side * 0.145, 0.66, 0.34),
-          rotY: side * 0.24,
-          scale: vm.Vector3(0.095, 0.095, 0.065),
-        ),
-      );
-      bodyPivot.add(
-        WorldShapes.meshNode(
-          name: '${name}_pupil_$tag',
-          geometry: SphereGeometry(radius: 1.0, segments: 16, rings: 12),
-          material: eyeMat,
-          position: vm.Vector3(side * 0.148, 0.66, 0.372),
-          rotY: side * 0.24,
-          scale: vm.Vector3(0.072, 0.076, 0.052),
-        ),
-      );
-      bodyPivot.add(
-        WorldShapes.meshNode(
-          name: '${name}_spark_$tag',
-          geometry: SphereGeometry(radius: 0.018, segments: 10, rings: 8),
-          material: whiteMat,
-          position: vm.Vector3(side * 0.168, 0.684, 0.412),
-          shadowMode: ShadowCastingMode.off,
-        ),
-      );
-    }
-
-    // Short, cute rounded brown beak (+Z).
-    bodyPivot.add(
+    fallbackVisual.add(
       WorldShapes.meshNode(
-        name: '${name}_beak_upper',
-        geometry: SphereGeometry(radius: 1.0, segments: 16, rings: 12),
+        name: '${name}_fb_beak',
+        geometry: SphereGeometry(radius: 1.0, segments: 10, rings: 8),
         material: beakMat,
-        position: vm.Vector3(0, 0.585, 0.405),
-        scale: vm.Vector3(0.078, 0.050, 0.092),
-      ),
-    );
-    bodyPivot.add(
-      WorldShapes.meshNode(
-        name: '${name}_beak_lower',
-        geometry: SphereGeometry(radius: 1.0, segments: 14, rings: 10),
-        material: beakMat,
-        position: vm.Vector3(0, 0.556, 0.388),
-        scale: vm.Vector3(0.056, 0.032, 0.068),
+        position: vm.Vector3(0, 0.50, 0.36),
+        scale: vm.Vector3(0.07, 0.05, 0.08),
       ),
     );
 
-    // Cute rounded tail tucked at back (-Z).
-    bodyPivot.add(
-      WorldShapes.meshNode(
-        name: '${name}_tail',
-        geometry: SphereGeometry(radius: 1.0, segments: 14, rings: 10),
-        material: maskMat,
-        position: vm.Vector3(0, 0.29, -0.41),
-        rotX: 0.35,
-        scale: vm.Vector3(0.11, 0.075, 0.14),
-      ),
-    );
-
-    // Snug teardrop wings hugging the sides cleanly without any air gap.
     final leftWing = Node(
       name: '${name}_wing_L',
-      localTransform: trs(vm.Vector3(0.39, 0.46, -0.02)),
+      localTransform: trs(vm.Vector3(0.36, 0.44, -0.02)),
     );
     leftWing.add(
       WorldShapes.meshNode(
         name: '${name}_wing_L_mesh',
-        geometry: SphereGeometry(radius: 1.0, segments: 16, rings: 12),
-        material: maskMat,
-        position: vm.Vector3(0.05, -0.06, -0.02),
-        rotZ: -0.25,
-        scale: vm.Vector3(0.11, 0.20, 0.21),
+        geometry: SphereGeometry(radius: 1.0, segments: 10, rings: 8),
+        material: wingMat,
+        position: vm.Vector3(0.05, -0.05, -0.02),
+        scale: vm.Vector3(0.10, 0.18, 0.18),
       ),
     );
-    bodyPivot.add(leftWing);
+    fallbackVisual.add(leftWing);
 
     final rightWing = Node(
       name: '${name}_wing_R',
-      localTransform: trs(vm.Vector3(-0.39, 0.46, -0.02)),
+      localTransform: trs(vm.Vector3(-0.36, 0.44, -0.02)),
     );
     rightWing.add(
       WorldShapes.meshNode(
         name: '${name}_wing_R_mesh',
-        geometry: SphereGeometry(radius: 1.0, segments: 16, rings: 12),
-        material: maskMat,
-        position: vm.Vector3(-0.05, -0.06, -0.02),
-        rotZ: 0.25,
-        scale: vm.Vector3(0.11, 0.20, 0.21),
+        geometry: SphereGeometry(radius: 1.0, segments: 10, rings: 8),
+        material: wingMat,
+        position: vm.Vector3(-0.05, -0.05, -0.02),
+        scale: vm.Vector3(0.10, 0.18, 0.18),
       ),
     );
-    bodyPivot.add(rightWing);
+    fallbackVisual.add(rightWing);
+    bodyPivot.add(fallbackVisual);
 
-    // Cute 2-toe rounded brown feet resting on y = 0.
-    for (final side in [-1.0, 1.0]) {
-      final tag = side > 0 ? 'L' : 'R';
-      for (final (toeIdx, xDelta, yaw) in [(0, -0.032, 0.18), (1, 0.032, -0.18)]) {
-        root.add(
-          WorldShapes.meshNode(
-            name: '${name}_foot_${tag}_$toeIdx',
-            geometry: SphereGeometry(radius: 1.0, segments: 12, rings: 10),
-            material: beakMat,
-            position: vm.Vector3(side * 0.145 + xDelta, 0.032, 0.075),
-            rotY: yaw,
-            scale: vm.Vector3(0.044, 0.034, 0.095),
+    // Subtle matte role-colored plinth disc under agent Dashes (zero clipping with rig).
+    if (scarfColor != null) {
+      root.add(
+        WorldShapes.meshNode(
+          name: '${name}_role_disc',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.48,
+            topRadius: 0.45,
+            height: 0.04,
+            radialSegments: 24,
           ),
-        );
-      }
+          material: WorldShapes.pbr(scarfColor, metallic: 0.05, roughness: 0.55),
+          position: vm.Vector3(0, 0.02, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
     }
 
     Node? halo;
     if (withHalo) {
       halo = WorldShapes.meshNode(
         name: '${name}_active_ring',
-        geometry: TorusGeometry(radius: 0.56, tubeRadius: 0.032, radialSegments: 28),
-        material: WorldShapes.pbr(
-          haloColor,
-          metallic: 0.05,
-          roughness: 0.4,
-        ),
-        position: vm.Vector3(0, 0.036, 0),
+        geometry: TorusGeometry(radius: 0.62, tubeRadius: 0.036, radialSegments: 28),
+        material: WorldShapes.pbr(haloColor, metallic: 0.05, roughness: 0.4),
+        position: vm.Vector3(0, 0.04, 0),
         shadowMode: ShadowCastingMode.off,
       )..visible = false;
       root.add(halo);
     }
 
-    return DashInstance(
+    final instance = DashInstance(
       root: root,
       bodyPivot: bodyPivot,
       leftWing: leftWing,
       rightWing: rightWing,
+      fallbackVisual: fallbackVisual,
+      modelHost: modelHost,
       basePosition: pos.clone(),
       halo: halo,
+      phaseOffset: phaseOffset,
     );
+
+    if (_cachedOfficialTemplate case final cached?) {
+      instance.attachOfficialModel(cached, phase: phaseOffset);
+    }
+
+    return instance;
   }
 }

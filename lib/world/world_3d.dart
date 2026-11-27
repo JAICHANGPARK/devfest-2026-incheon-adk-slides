@@ -32,8 +32,19 @@ class World3D implements CameraFlightHost {
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
 
-  /// Bakes procedural 2D-to-3D textures (such as the rooftop laptop slide).
-  Future<void> initTextures() => desk.bakeSlideTexture();
+  /// Bakes 2D→3D textures (laptop slide) and mounts official `dash.glb` rigs.
+  Future<void> initTextures() async {
+    await desk.bakeSlideTexture();
+    final template = await DashMascot.loadOfficialTemplate();
+    if (template != null) {
+      var phase = 0.0;
+      desk.deskDash.attachOfficialModel(template, phase: phase);
+      for (final dash in _handles.allCityDashes) {
+        phase += 0.7;
+        dash.attachOfficialModel(template, phase: phase);
+      }
+    }
+  }
 
   @override
   void flyTo(Shot targetShot, {double fly = 1.6, bool back = false, bool cut = false}) {
@@ -234,6 +245,18 @@ class World3D implements CameraFlightHost {
         flapSpeed: 7.2,
         flapAmp: 0.5,
         bobAmp: 0.05,
+      );
+    }
+
+    // Friendly villager Dashes around courtyards & plaza edges.
+    for (var i = 0; i < _handles.villageDashes.length; i++) {
+      _handles.villageDashes[i].animate(
+        _time,
+        dt: clampedDt,
+        phase: i * 1.3,
+        flapSpeed: 4.8,
+        flapAmp: 0.25,
+        bobAmp: 0.03,
       );
     }
 
