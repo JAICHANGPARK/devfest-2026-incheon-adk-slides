@@ -6,7 +6,6 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../theme/deck_theme.dart';
 import 'dash_mascot.dart';
-import 'math_helpers.dart';
 import 'shapes.dart';
 
 /// Identifiers for the 7 architectural districts in ADK Runtime City.
@@ -41,7 +40,14 @@ class CityAnimationHandles {
   final List<Node> pulseRings = <Node>[];
 }
 
-/// Constructs the entire 3D "ADK Runtime City" architecture on [scene].
+// Matte architectural materials shared across the scale-model diorama.
+const Color _plasterBase = Color(0xFFF3F6FA);
+const Color _stonePad = Color(0xFFE1E8F0);
+const Color _slateStructure = Color(0xFF475569);
+const Color _deepSlate = Color(0xFF334155);
+const Color _walkwayStone = Color(0xFFB6C5D6);
+
+/// Constructs the entire 3D "ADK Runtime City" architectural scale model.
 CityAnimationHandles buildAdkRuntimeCity(Scene scene) {
   final handles = CityAnimationHandles();
 
@@ -72,64 +78,62 @@ void _buildGroundAndAvenues(Scene scene) {
   scene.add(
     WorldShapes.meshNode(
       name: 'ground_plane',
-      geometry: PlaneGeometry(width: 190, depth: 190, segmentsX: 1, segmentsZ: 1),
+      geometry: PlaneGeometry(width: 210, depth: 210, segmentsX: 1, segmentsZ: 1),
       material: WorldShapes.darkSlab(
-        const Color(0xFF0B1222),
-        metallic: 0.35,
-        roughness: 0.65,
+        const Color(0xFFE9EFF5),
+        metallic: 0.0,
+        roughness: 0.92,
       ),
       position: vm.Vector3(0, 0, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
 
-  final gridMat = WorldShapes.pbr(
-    const Color(0xFF1A2842),
-    metallic: 0.2,
-    roughness: 0.5,
-    emissive: const Color(0xFF1E3A5F),
-    emissiveStrength: 0.35,
-  );
+  // Faint drafting-paper grid lines (staggered Y per axis to prevent z-fighting).
+  final gridMat = WorldShapes.darkSlab(const Color(0xFFD2DDE8), roughness: 0.85);
   const extent = 120.0;
   for (var i = -5; i <= 5; i++) {
     final coord = i * 12.0;
     scene.add(
       WorldShapes.meshNode(
         name: 'grid_x_$i',
-        geometry: CuboidGeometry(vm.Vector3(extent, 0.02, 0.08)),
+        geometry: CuboidGeometry(vm.Vector3(extent, 0.012, 0.06)),
         material: gridMat,
-        position: vm.Vector3(0, 0.015, coord),
+        position: vm.Vector3(0, 0.008, coord),
         shadowMode: ShadowCastingMode.off,
       ),
     );
     scene.add(
       WorldShapes.meshNode(
         name: 'grid_z_$i',
-        geometry: CuboidGeometry(vm.Vector3(0.08, 0.02, extent)),
+        geometry: CuboidGeometry(vm.Vector3(0.06, 0.012, extent)),
         material: gridMat,
-        position: vm.Vector3(coord, 0.015, 0),
+        position: vm.Vector3(coord, 0.014, 0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
   }
 
-  final conduitMat = WorldShapes.glow(DeckPalette.cyan, strength: 1.5);
+  // Clean slate-concrete radial avenues connecting districts to Plaza center.
+  final walkwayMat = WorldShapes.darkSlab(_walkwayStone, roughness: 0.8);
   final districtCenters = <vm.Vector3>[
-    vm.Vector3(-24, 0.06, 14),
-    vm.Vector3(-16, 0.06, -18),
-    vm.Vector3(12, 0.06, -24),
-    vm.Vector3(28, 0.06, -4),
-    vm.Vector3(22, 0.06, 22),
-    vm.Vector3(-18, 0.06, 28),
+    vm.Vector3(-24, 0.04, 14),
+    vm.Vector3(-16, 0.04, -18),
+    vm.Vector3(12, 0.04, -24),
+    vm.Vector3(28, 0.04, -4),
+    vm.Vector3(22, 0.04, 22),
+    vm.Vector3(-18, 0.04, 28),
   ];
   for (var i = 0; i < districtCenters.length; i++) {
+    final yOffset = 0.04 + i * 0.006;
+    final end = districtCenters[i];
     scene.add(
       WorldShapes.beam(
         name: 'avenue_$i',
-        start: vm.Vector3(0, 0.06, 0),
-        end: districtCenters[i],
-        thickness: 0.16,
-        material: conduitMat,
+        start: vm.Vector3(0, yOffset, 0),
+        end: vm.Vector3(end.x, yOffset, end.z),
+        thickness: 0.22,
+        material: walkwayMat,
       ),
     );
   }
@@ -148,15 +152,15 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
         height: 0.4,
         radialSegments: 40,
       ),
-      material: WorldShapes.darkSlab(const Color(0xFF132038)),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: vm.Vector3(0, 0.2, 0),
     ),
   );
   root.add(
     WorldShapes.meshNode(
-      name: 'plaza_ring_glow',
-      geometry: TorusGeometry(radius: 8.1, tubeRadius: 0.12, radialSegments: 48),
-      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.4),
+      name: 'plaza_ring_trim',
+      geometry: TorusGeometry(radius: 8.1, tubeRadius: 0.10, radialSegments: 48),
+      material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.1, roughness: 0.45),
       position: vm.Vector3(0, 0.42, 0),
       shadowMode: ShadowCastingMode.off,
     ),
@@ -171,11 +175,7 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
         height: 1.4,
         radialSegments: 8,
       ),
-      material: WorldShapes.pbr(
-        const Color(0xFF1B2E4E),
-        metallic: 0.6,
-        roughness: 0.3,
-      ),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 1.1, 0),
     ),
   );
@@ -183,7 +183,11 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
   final coreNode = WorldShapes.meshNode(
     name: 'plaza_core_crystal',
     geometry: IcosphereGeometry(radius: 1.35, subdivisions: 1),
-    material: WorldShapes.glow(DeckPalette.cyan, strength: 2.6),
+    material: WorldShapes.pbr(
+      DashMascot.defaultBlue,
+      metallic: 0.15,
+      roughness: 0.28,
+    ),
     position: vm.Vector3(0, 3.6, 0),
   );
   root.add(coreNode);
@@ -191,8 +195,8 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
 
   final halo = WorldShapes.meshNode(
     name: 'plaza_halo',
-    geometry: TorusGeometry(radius: 2.6, tubeRadius: 0.08, radialSegments: 40),
-    material: WorldShapes.glow(DeckPalette.indigo, strength: 2.0),
+    geometry: TorusGeometry(radius: 2.6, tubeRadius: 0.07, radialSegments: 40),
+    material: WorldShapes.pbr(_slateStructure, metallic: 0.35, roughness: 0.38),
     position: vm.Vector3(0, 3.6, 0),
     shadowMode: ShadowCastingMode.off,
   );
@@ -213,7 +217,7 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
       WorldShapes.meshNode(
         name: '${name}_frame',
         geometry: CuboidGeometry(dims),
-        material: WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.7),
+        material: WorldShapes.pbr(_deepSlate, metallic: 0.4, roughness: 0.4),
       ),
     );
     pivot.add(
@@ -222,7 +226,7 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
         geometry: CuboidGeometry(
           vm.Vector3(dims.x * 0.84, dims.y * 0.8, dims.z + 0.04),
         ),
-        material: WorldShapes.glow(color, strength: 1.6),
+        material: WorldShapes.pbr(color, metallic: 0.05, roughness: 0.35),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -246,21 +250,16 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
       WorldShapes.meshNode(
         name: name,
         geometry: CuboidGeometry(vm.Vector3(1.25, h, 1.25)),
-        material: WorldShapes.pbr(
-          const Color(0xFF1A2942),
-          metallic: 0.5,
-          roughness: 0.35,
-        ),
+        material: WorldShapes.darkSlab(_stonePad),
         position: vm.Vector3(px, h * 0.5 + 0.4, pz),
       ),
     );
     root.add(
       WorldShapes.meshNode(
         name: '${name}_cap',
-        geometry: CuboidGeometry(vm.Vector3(1.32, 0.22, 1.32)),
-        material: WorldShapes.glow(color, strength: 2.2),
+        geometry: CuboidGeometry(vm.Vector3(1.30, 0.24, 1.30)),
+        material: WorldShapes.pbr(color, metallic: 0.05, roughness: 0.42),
         position: vm.Vector3(px, h + 0.52, pz),
-        shadowMode: ShadowCastingMode.off,
       ),
     );
   }
@@ -274,20 +273,6 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
   );
   root.add(plazaDash.root);
   handles.plazaDash = plazaDash;
-
-  root.add(
-    Node(name: 'plaza_light')
-      ..position = vm.Vector3(0, 7, 0)
-      ..addComponent(
-        PointLightComponent(
-          PointLight(
-            color: linRgb(DeckPalette.cyan),
-            intensity: 28,
-            range: 36,
-          ),
-        ),
-      ),
-  );
 }
 
 void _buildEntryGate(Scene scene, CityAnimationHandles handles) {
@@ -299,14 +284,14 @@ void _buildEntryGate(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'entry_pad',
       geometry: CuboidGeometry(vm.Vector3(13.5, 0.36, 9.5)),
-      material: WorldShapes.darkSlab(const Color(0xFF111C30)),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: vm.Vector3(0, 0.18, 0),
     ),
   );
 
   // LEFT ("Before"): Disconnected legacy server racks + proxy hops.
   final legacyColors = [
-    const Color(0xFF475569),
+    _slateStructure,
     DeckPalette.coral,
     DeckPalette.amber,
     DeckPalette.coral,
@@ -318,27 +303,19 @@ void _buildEntryGate(Scene scene, CityAnimationHandles handles) {
       WorldShapes.meshNode(
         name: 'legacy_block_$i',
         geometry: CuboidGeometry(vm.Vector3(2.8, 0.72, 2.2)),
-        material: WorldShapes.pbr(
-          const Color(0xFF272235),
-          emissive: legacyColors[i],
-          emissiveStrength: 0.75,
-        ),
+        material: WorldShapes.pbr(legacyColors[i], metallic: 0.08, roughness: 0.58),
         position: vm.Vector3(-3.3 + offset, y, 0),
         rotY: (i - 1.5) * 0.12,
       ),
     );
   }
 
-  // RIGHT ("Now"): Unified Dart In-Process Monolith + Studio Arch + working Dash.
+  // RIGHT ("Now"): Unified clean white-and-blue Dart architectural tower + Dash.
   root.add(
     WorldShapes.meshNode(
       name: 'dart_monolith',
       geometry: CuboidGeometry(vm.Vector3(3.0, 6.2, 2.6)),
-      material: WorldShapes.pbr(
-        const Color(0xFF0F2942),
-        metallic: 0.65,
-        roughness: 0.25,
-      ),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(3.2, 3.46, 0),
     ),
   );
@@ -346,10 +323,9 @@ void _buildEntryGate(Scene scene, CityAnimationHandles handles) {
     root.add(
       WorldShapes.meshNode(
         name: 'dart_ring_$i',
-        geometry: CuboidGeometry(vm.Vector3(3.25, 0.16, 2.85)),
-        material: WorldShapes.glow(DeckPalette.cyan, strength: 2.4),
+        geometry: CuboidGeometry(vm.Vector3(3.16, 0.18, 2.76)),
+        material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.08, roughness: 0.4),
         position: vm.Vector3(3.2, 1.6 + i * 1.9, 0),
-        shadowMode: ShadowCastingMode.off,
       ),
     );
   }
@@ -359,6 +335,7 @@ void _buildEntryGate(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(3.2, 0.36, 2.5),
     rotY: 0.2,
     scale: 1.25,
+    scarfColor: DeckPalette.cyan,
     haloColor: DeckPalette.cyan,
   );
   root.add(entryDash.root);
@@ -370,12 +347,12 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
     ..position = vm.Vector3(-16, 0, -18);
   scene.add(root);
 
-  // Elevated viaduct deck.
+  // Elevated matte architectural viaduct deck.
   root.add(
     WorldShapes.meshNode(
       name: 'highway_deck',
       geometry: CuboidGeometry(vm.Vector3(19, 0.5, 5.6)),
-      material: WorldShapes.darkSlab(const Color(0xFF14213A), metallic: 0.5),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: vm.Vector3(0, 2.4, 0),
     ),
   );
@@ -390,22 +367,18 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
           height: 2.2,
           radialSegments: 16,
         ),
-        material: WorldShapes.darkSlab(const Color(0xFF1B2B47)),
+        material: WorldShapes.darkSlab(_stonePad),
         position: vm.Vector3(px, 1.1, 0),
       ),
     );
   }
 
-  // Starting Control Console + stream_dash dispatching Event packets.
+  // Starting Control Desk + stream_dash dispatching Event packets.
   root.add(
     WorldShapes.meshNode(
       name: 'stream_console',
       geometry: CuboidGeometry(vm.Vector3(1.8, 1.1, 2.6)),
-      material: WorldShapes.pbr(
-        const Color(0xFF1B2F4D),
-        emissive: DeckPalette.cyan,
-        emissiveStrength: 0.6,
-      ),
+      material: WorldShapes.darkSlab(const Color(0xFFB88454), roughness: 0.65),
       position: vm.Vector3(-8.2, 3.2, 0),
     ),
   );
@@ -414,17 +387,18 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(-8.2, 3.75, 0),
     rotY: math.pi / 2,
     scale: 1.25,
+    scarfColor: DeckPalette.cyan,
     haloColor: DeckPalette.cyan,
   );
   root.add(streamDash.root);
   handles.agentDashes['stream_dash'] = streamDash;
 
-  // Receiving 3D Flutter UI Monitor Frame at the +X end of the highway.
+  // Receiving 3D Flutter UI Display Board at the +X end of the highway.
   root.add(
     WorldShapes.meshNode(
       name: 'flutter_monitor_frame',
       geometry: CuboidGeometry(vm.Vector3(0.45, 3.2, 4.4)),
-      material: WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.7),
+      material: WorldShapes.pbr(_deepSlate, metallic: 0.4, roughness: 0.4),
       position: vm.Vector3(8.5, 4.3, 0),
     ),
   );
@@ -432,7 +406,7 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'flutter_monitor_screen',
       geometry: CuboidGeometry(vm.Vector3(0.52, 2.6, 3.8)),
-      material: WorldShapes.glow(DeckPalette.emerald, strength: 1.7),
+      material: WorldShapes.pbr(DeckPalette.emerald, metallic: 0.04, roughness: 0.35),
       position: vm.Vector3(8.46, 4.3, 0),
       shadowMode: ShadowCastingMode.off,
     ),
@@ -449,7 +423,7 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
       WorldShapes.meshNode(
         name: 'highway_rail_$i',
         geometry: CuboidGeometry(vm.Vector3(15.2, 0.1, 0.16)),
-        material: WorldShapes.glow(laneColors[i], strength: 1.8),
+        material: WorldShapes.pbr(laneColors[i], metallic: 0.06, roughness: 0.45),
         position: vm.Vector3(0.2, 2.72, z),
         shadowMode: ShadowCastingMode.off,
       ),
@@ -468,8 +442,8 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
     final z = ((i % 3) - 1) * 1.35;
     final packet = WorldShapes.meshNode(
       name: 'event_packet_$i',
-      geometry: SphereGeometry(radius: 0.42, segments: 20, rings: 12),
-      material: WorldShapes.glow(packetColors[i], strength: 3.0),
+      geometry: SphereGeometry(radius: 0.36, segments: 20, rings: 12),
+      material: WorldShapes.pbr(packetColors[i], metallic: 0.05, roughness: 0.32),
       position: vm.Vector3(-7.0 + i * 2.4, 3.25, z),
     );
     root.add(packet);
@@ -486,38 +460,31 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'orch_pad',
       geometry: CuboidGeometry(vm.Vector3(22, 0.4, 16)),
-      material: WorldShapes.darkSlab(const Color(0xFF111B30)),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: vm.Vector3(0, 0.2, 0),
     ),
   );
 
-  // ── 1. SequentialAgent Relay Stage (back-left): 3 arched gates + 3 Dashes ──
+  // 1. SequentialAgent Relay Stage (back-left): 3 stepped pedestals + 3 Dashes.
   const seqIds = ['scout_dash', 'writer_dash', 'reviewer_dash'];
   const seqColors = [DeckPalette.cyan, DeckPalette.indigo, DeckPalette.emerald];
   for (var i = 0; i < 3; i++) {
     final x = -8.0 + i * 2.8;
     const z = -4.6;
-    // Stage pedestal.
     root.add(
       WorldShapes.meshNode(
         name: 'seq_pedestal_$i',
         geometry: CuboidGeometry(vm.Vector3(1.5, 0.9 + i * 0.25, 1.5)),
-        material: WorldShapes.pbr(
-          const Color(0xFF193052),
-          emissive: seqColors[i],
-          emissiveStrength: 0.65,
-        ),
+        material: WorldShapes.darkSlab(_stonePad),
         position: vm.Vector3(x, (0.9 + i * 0.25) * 0.5 + 0.4, z),
       ),
     );
-    // Relay gate arch behind pedestal.
     root.add(
       WorldShapes.meshNode(
         name: 'seq_arch_$i',
         geometry: CuboidGeometry(vm.Vector3(0.2, 2.4, 1.8)),
-        material: WorldShapes.glow(seqColors[i], strength: 1.5),
+        material: WorldShapes.pbr(seqColors[i], metallic: 0.05, roughness: 0.45),
         position: vm.Vector3(x + 1.1, 1.6, z),
-        shadowMode: ShadowCastingMode.off,
       ),
     );
     final dash = DashMascot.create(
@@ -525,7 +492,7 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
       position: vm.Vector3(x, 1.3 + i * 0.25, z),
       rotY: 0.25,
       scale: 1.15,
-      bodyColor: seqColors[i],
+      scarfColor: seqColors[i],
       haloColor: seqColors[i],
     );
     root.add(dash.root);
@@ -537,11 +504,11 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
       start: vm.Vector3(-8.0, 0.9, -4.6),
       end: vm.Vector3(-2.4, 1.4, -4.6),
       thickness: 0.16,
-      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.2),
+      material: WorldShapes.darkSlab(_walkwayStone),
     ),
   );
 
-  // ── 2. ParallelAgent Scout Launchpad (back-right): 1 -> 3 -> 1 + 3 Dashes ──
+  // 2. ParallelAgent Scout Launchpad (back-right): 1 -> 3 -> 1 + 3 Dashes.
   final parPositions = <vm.Vector3>[
     vm.Vector3(1.6, 1.1, -4.6),
     vm.Vector3(4.8, 1.1, -6.5),
@@ -559,35 +526,34 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
           height: 1.4,
           radialSegments: 16,
         ),
-        material: WorldShapes.pbr(
-          const Color(0xFF1B3344),
-          emissive: DeckPalette.emerald,
-          emissiveStrength: 0.8,
-        ),
+        material: WorldShapes.darkSlab(_stonePad),
         position: parPositions[i],
       ),
     );
   }
   const parDashIds = ['web_dash', 'repo_dash', 'docs_dash'];
   const parDashColors = [DeckPalette.cyan, DeckPalette.emerald, DeckPalette.amber];
+  final branchBridgeMat = WorldShapes.darkSlab(_walkwayStone);
   for (var branch = 0; branch < 3; branch++) {
     final p = parPositions[branch + 1];
+    // Slight vertical stagger prevents coplanar overlap at hub entry/exit.
+    final yShift = (branch - 1) * 0.03;
     root.add(
       WorldShapes.beam(
         name: 'par_in_$branch',
-        start: parPositions[0],
-        end: p,
-        thickness: 0.12,
-        material: WorldShapes.glow(DeckPalette.emerald, strength: 2.0),
+        start: parPositions[0] + vm.Vector3(0, yShift, 0),
+        end: p + vm.Vector3(0, yShift, 0),
+        thickness: 0.11,
+        material: branchBridgeMat,
       ),
     );
     root.add(
       WorldShapes.beam(
         name: 'par_out_$branch',
-        start: p,
-        end: parPositions[4],
-        thickness: 0.12,
-        material: WorldShapes.glow(DeckPalette.emerald, strength: 2.0),
+        start: p + vm.Vector3(0, yShift + 0.015, 0),
+        end: parPositions[4] + vm.Vector3(0, yShift + 0.015, 0),
+        thickness: 0.11,
+        material: branchBridgeMat,
       ),
     );
     final dash = DashMascot.create(
@@ -595,26 +561,26 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
       position: vm.Vector3(p.x, p.y + 0.7, p.z),
       rotY: -0.3,
       scale: 1.1,
-      bodyColor: parDashColors[branch],
+      scarfColor: parDashColors[branch],
       haloColor: parDashColors[branch],
     );
     root.add(dash.root);
     handles.agentDashes[parDashIds[branch]] = dash;
   }
 
-  // ── 3. LoopAgent Quality Arena (front-left): Ring + 2 facing Dashes ───────
+  // 3. LoopAgent Quality Arena (front-left): Ring + 2 facing Dashes.
   root.add(
     WorldShapes.meshNode(
       name: 'loop_torus',
-      geometry: TorusGeometry(radius: 2.5, tubeRadius: 0.24, radialSegments: 36),
-      material: WorldShapes.glow(DeckPalette.magenta, strength: 1.9),
+      geometry: TorusGeometry(radius: 2.5, tubeRadius: 0.22, radialSegments: 36),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(-5.2, 1.3, 3.2),
     ),
   );
   final loopBeacon = WorldShapes.meshNode(
     name: 'loop_beacon',
-    geometry: SphereGeometry(radius: 0.42),
-    material: WorldShapes.glow(DeckPalette.amber, strength: 3.0),
+    geometry: SphereGeometry(radius: 0.36),
+    material: WorldShapes.pbr(DeckPalette.amber, metallic: 0.05, roughness: 0.35),
     position: vm.Vector3(-5.2 + 2.5, 1.4, 3.2),
   );
   root.add(loopBeacon);
@@ -625,6 +591,7 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(-6.7, 0.4, 3.2),
     rotY: math.pi / 2,
     scale: 1.25,
+    scarfColor: DeckPalette.cyan,
     haloColor: DeckPalette.cyan,
   );
   final criticDash = DashMascot.create(
@@ -632,8 +599,7 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(-3.7, 0.4, 3.2),
     rotY: -math.pi / 2,
     scale: 1.25,
-    bodyColor: DeckPalette.magenta,
-    wingColor: const Color(0xFFBE185D),
+    scarfColor: DeckPalette.magenta,
     haloColor: DeckPalette.magenta,
   );
   root
@@ -642,7 +608,7 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
   handles.agentDashes['drafter_dash'] = drafterDash;
   handles.agentDashes['critic_dash'] = criticDash;
 
-  // ── 4. ADK 2.0 Workflow DAG Control Tower (front-right): 4 DAG Dashes ─────
+  // 4. ADK 2.0 Workflow DAG Control Tower (front-right): 4 DAG Dashes.
   final dagCoords = <vm.Vector3>[
     vm.Vector3(2.4, 1.4, 1.6), // security_dash
     vm.Vector3(2.4, 1.4, 4.8), // perf_dash
@@ -658,7 +624,6 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
   ];
   for (var i = 0; i < dagCoords.length; i++) {
     final c = dagCoords[i];
-    // Elevated cylindrical platform for each DAG Dash node.
     final nodePlatform = WorldShapes.meshNode(
       name: 'dag_node_$i',
       geometry: CylinderGeometry(
@@ -667,7 +632,7 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
         height: 0.5,
         radialSegments: 20,
       ),
-      material: WorldShapes.glow(dagColors[i], strength: 2.0),
+      material: WorldShapes.pbr(dagColors[i], metallic: 0.06, roughness: 0.48),
       position: c,
     );
     root.add(nodePlatform);
@@ -678,7 +643,7 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
       position: vm.Vector3(c.x, c.y + 0.25, c.z),
       rotY: -0.45,
       scale: 1.12,
-      bodyColor: dagColors[i],
+      scarfColor: dagColors[i],
       haloColor: dagColors[i],
     );
     root.add(dash.root);
@@ -692,34 +657,19 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
         start: dagCoords[a],
         end: dagCoords[b],
         thickness: 0.14,
-        material: WorldShapes.glow(DeckPalette.indigo, strength: 1.8),
+        material: WorldShapes.darkSlab(_walkwayStone),
       ),
     );
   }
-  // HITL Checkpoint Arch over approval_dash.
   root.add(
     WorldShapes.meshNode(
       name: 'hitl_gate_arch',
-      geometry: TorusGeometry(radius: 1.35, tubeRadius: 0.1, radialSegments: 28),
-      material: WorldShapes.glow(DeckPalette.magenta, strength: 2.4),
+      geometry: TorusGeometry(radius: 1.35, tubeRadius: 0.09, radialSegments: 28),
+      material: WorldShapes.pbr(DeckPalette.magenta, metallic: 0.08, roughness: 0.42),
       position: vm.Vector3(8.5, 4.9, 3.2),
       rotX: math.pi / 2,
       shadowMode: ShadowCastingMode.off,
     ),
-  );
-
-  root.add(
-    Node(name: 'orch_light')
-      ..position = vm.Vector3(0, 7, 0)
-      ..addComponent(
-        PointLightComponent(
-          PointLight(
-            color: linRgb(DeckPalette.indigo),
-            intensity: 26,
-            range: 34,
-          ),
-        ),
-      ),
   );
 }
 
@@ -732,32 +682,26 @@ void _buildToolsFoundry(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'tools_pad',
       geometry: CuboidGeometry(vm.Vector3(12.5, 0.36, 12.5)),
-      material: WorldShapes.darkSlab(const Color(0xFF121C30)),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: vm.Vector3(0, 0.18, 0),
     ),
   );
 
-  // Rotating FunctionTool precision core.
+  // Rotating FunctionTool core.
   final gear = Node(name: 'function_tool_core')
     ..position = vm.Vector3(-2.6, 2.7, -2.0);
   gear.add(
     WorldShapes.meshNode(
       name: 'gear_box',
       geometry: CuboidGeometry(vm.Vector3(2.2, 2.2, 2.2)),
-      material: WorldShapes.pbr(
-        const Color(0xFF1D3557),
-        metallic: 0.75,
-        roughness: 0.25,
-        emissive: DeckPalette.amber,
-        emissiveStrength: 0.65,
-      ),
+      material: WorldShapes.pbr(DeckPalette.amber, metallic: 0.18, roughness: 0.42),
     ),
   );
   gear.add(
     WorldShapes.meshNode(
       name: 'gear_ring',
-      geometry: TorusGeometry(radius: 1.9, tubeRadius: 0.14, radialSegments: 32),
-      material: WorldShapes.glow(DeckPalette.amber, strength: 2.2),
+      geometry: TorusGeometry(radius: 1.9, tubeRadius: 0.12, radialSegments: 32),
+      material: WorldShapes.pbr(_slateStructure, metallic: 0.4, roughness: 0.38),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -771,16 +715,16 @@ void _buildToolsFoundry(Scene scene, CityAnimationHandles handles) {
         name: 'openapi_slab_$i',
         geometry: CuboidGeometry(vm.Vector3(3.4 - i * 0.35, 0.55, 2.4 - i * 0.2)),
         material: WorldShapes.pbr(
-          const Color(0xFF1A2D46),
-          emissive: DeckPalette.cyan,
-          emissiveStrength: 0.4 + i * 0.25,
+          i.isEven ? _stonePad : DeckPalette.cyan,
+          metallic: 0.05,
+          roughness: 0.55,
         ),
         position: vm.Vector3(2.8, 0.8 + i * 0.95, -1.6),
       ),
     );
   }
 
-  // SkillToolset crystal cluster.
+  // SkillToolset modular pillars.
   for (var i = 0; i < 3; i++) {
     root.add(
       WorldShapes.meshNode(
@@ -791,22 +735,18 @@ void _buildToolsFoundry(Scene scene, CityAnimationHandles handles) {
           height: 2.5 + i * 0.7,
           radialSegments: 6,
         ),
-        material: WorldShapes.glow(DeckPalette.emerald, strength: 1.8),
+        material: WorldShapes.pbr(DeckPalette.emerald, metallic: 0.06, roughness: 0.45),
         position: vm.Vector3(-1.2 + i * 1.6, 1.4 + i * 0.3, 3.2),
       ),
     );
   }
 
-  // Maker's workbench + tool_dash inspecting the tools.
+  // Warm oak workbench + tool_dash inspecting the tools.
   root.add(
     WorldShapes.meshNode(
       name: 'tools_workbench',
       geometry: CuboidGeometry(vm.Vector3(2.8, 0.65, 1.4)),
-      material: WorldShapes.pbr(
-        const Color(0xFF28374E),
-        emissive: DeckPalette.amber,
-        emissiveStrength: 0.25,
-      ),
+      material: WorldShapes.darkSlab(const Color(0xFFB88454), roughness: 0.65),
       position: vm.Vector3(-2.4, 0.68, 1.5),
     ),
   );
@@ -815,8 +755,7 @@ void _buildToolsFoundry(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(-4.2, 0.36, 2.6),
     rotY: -0.75,
     scale: 1.35,
-    bodyColor: DeckPalette.amber,
-    wingColor: const Color(0xFFD97706),
+    scarfColor: DeckPalette.amber,
     haloColor: DeckPalette.amber,
   );
   root.add(toolDash.root);
@@ -828,41 +767,35 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
     ..position = vm.Vector3(22, 0, 22);
   scene.add(root);
 
-  // Dark harbor water slab underneath the Incheon-bridge-inspired protocol spans.
+  // Calm daylight coastal harbor water under the Incheon-bridge-inspired spans.
   root.add(
     WorldShapes.meshNode(
       name: 'harbor_water',
       geometry: PlaneGeometry(width: 24, depth: 24),
       material: WorldShapes.pbr(
-        const Color(0xFF061124),
-        metallic: 0.75,
-        roughness: 0.2,
+        const Color(0xFF7CA7C9),
+        metallic: 0.08,
+        roughness: 0.24,
       ),
       position: vm.Vector3(0.5, 0.04, 1.5),
       shadowMode: ShadowCastingMode.off,
     ),
   );
 
-  // Main pier + coordinator_dash.
   final hubPos = vm.Vector3(-3.5, 0.25, -3.5);
   root.add(
     WorldShapes.meshNode(
       name: 'bridges_hub',
       geometry: CylinderGeometry(bottomRadius: 4.5, topRadius: 4.2, height: 0.5),
-      material: WorldShapes.darkSlab(const Color(0xFF13223A)),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: hubPos,
     ),
   );
-  // Cable-stayed bridge pylon tower (Incheon Bridge homage).
   root.add(
     WorldShapes.meshNode(
       name: 'bridge_pylon',
       geometry: CuboidGeometry(vm.Vector3(0.6, 7.2, 0.6)),
-      material: WorldShapes.pbr(
-        const Color(0xFF283A5A),
-        metallic: 0.65,
-        roughness: 0.3,
-      ),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(-0.5, 3.6, -1.5),
     ),
   );
@@ -871,6 +804,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(-3.5, 0.5, -3.5),
     rotY: -0.6,
     scale: 1.35,
+    scarfColor: DeckPalette.cyan,
     haloColor: DeckPalette.cyan,
   );
   root.add(coordinatorDash.root);
@@ -882,7 +816,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'mcp_island',
       geometry: CylinderGeometry(bottomRadius: 3.0, topRadius: 2.7, height: 0.6),
-      material: WorldShapes.darkSlab(const Color(0xFF1A2540)),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: mcpIslandPos,
     ),
   );
@@ -890,18 +824,14 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'mcp_tower',
       geometry: CuboidGeometry(vm.Vector3(1.8, 3.8, 1.8)),
-      material: WorldShapes.pbr(
-        const Color(0xFF202B4A),
-        emissive: DeckPalette.magenta,
-        emissiveStrength: 0.85,
-      ),
+      material: WorldShapes.darkSlab(_stonePad),
       position: mcpIslandPos + vm.Vector3(0.6, 2.2, -0.6),
     ),
   );
   final mcpBeacon = WorldShapes.meshNode(
     name: 'mcp_beacon',
-    geometry: SphereGeometry(radius: 0.55),
-    material: WorldShapes.glow(DeckPalette.magenta, strength: 2.8),
+    geometry: SphereGeometry(radius: 0.5),
+    material: WorldShapes.pbr(DeckPalette.magenta, metallic: 0.08, roughness: 0.35),
     position: mcpIslandPos + vm.Vector3(0.6, 4.7, -0.6),
   );
   root.add(mcpBeacon);
@@ -912,21 +842,20 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
     position: mcpIslandPos + vm.Vector3(-1.1, 0.3, 0.9),
     rotY: -0.9,
     scale: 1.25,
-    bodyColor: DeckPalette.magenta,
-    wingColor: const Color(0xFFBE185D),
+    scarfColor: DeckPalette.magenta,
     haloColor: DeckPalette.magenta,
   );
   root.add(mcpDash.root);
   handles.agentDashes['mcp_dash'] = mcpDash;
 
-  // Dual MCP beams + suspension cables.
+  final cableMat = WorldShapes.darkSlab(_slateStructure);
   root.add(
     WorldShapes.beam(
       name: 'mcp_http_beam',
       start: vm.Vector3(-1.5, 1.8, -3.8),
       end: mcpIslandPos + vm.Vector3(-1.0, 1.8, 0.4),
       thickness: 0.22,
-      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.4),
+      material: WorldShapes.pbr(DeckPalette.cyan, roughness: 0.48),
     ),
   );
   root.add(
@@ -935,7 +864,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
       start: vm.Vector3(-1.5, 1.0, -3.0),
       end: mcpIslandPos + vm.Vector3(-1.0, 1.0, 1.1),
       thickness: 0.14,
-      material: WorldShapes.glow(DeckPalette.amber, strength: 1.9),
+      material: WorldShapes.pbr(DeckPalette.amber, roughness: 0.48),
     ),
   );
   root.add(
@@ -944,7 +873,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
       start: vm.Vector3(-0.5, 6.8, -1.5),
       end: mcpIslandPos + vm.Vector3(-1.0, 1.8, 0.4),
       thickness: 0.06,
-      material: WorldShapes.glow(DeckPalette.cyan, strength: 1.2),
+      material: cableMat,
     ),
   );
 
@@ -959,7 +888,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
       WorldShapes.meshNode(
         name: '${name}_pad',
         geometry: CylinderGeometry(bottomRadius: 2.6, topRadius: 2.3, height: 0.5),
-        material: WorldShapes.darkSlab(const Color(0xFF15243D)),
+        material: WorldShapes.darkSlab(_plasterBase),
         position: pos,
       ),
     );
@@ -972,11 +901,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
           height: 2.8,
           radialSegments: 8,
         ),
-        material: WorldShapes.pbr(
-          const Color(0xFF1B2E4E),
-          emissive: color,
-          emissiveStrength: 1.1,
-        ),
+        material: WorldShapes.pbr(color, metallic: 0.06, roughness: 0.48),
         position: pos + vm.Vector3(0.8, 1.65, 0.4),
       ),
     );
@@ -986,7 +911,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
         start: vm.Vector3(-3.0, 1.6, -2.5),
         end: pos + vm.Vector3(0, 1.6, 0),
         thickness: 0.18,
-        material: WorldShapes.glow(color, strength: 2.2),
+        material: WorldShapes.pbr(color, roughness: 0.48),
       ),
     );
     root.add(
@@ -995,7 +920,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
         start: vm.Vector3(-0.5, 6.8, -1.5),
         end: pos + vm.Vector3(0, 1.6, 0),
         thickness: 0.06,
-        material: WorldShapes.glow(color, strength: 1.2),
+        material: cableMat,
       ),
     );
     final a2aDash = DashMascot.create(
@@ -1003,7 +928,7 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
       position: pos + vm.Vector3(-0.8, 0.25, -0.4),
       rotY: -0.7,
       scale: 1.25,
-      bodyColor: color,
+      scarfColor: color,
       haloColor: color,
     );
     root.add(a2aDash.root);
@@ -1011,8 +936,8 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
 
     final pkt = WorldShapes.meshNode(
       name: 'a2a_packet_$i',
-      geometry: SphereGeometry(radius: 0.38),
-      material: WorldShapes.glow(color, strength: 3.0),
+      geometry: SphereGeometry(radius: 0.34),
+      material: WorldShapes.pbr(color, metallic: 0.06, roughness: 0.32),
       position: pos + vm.Vector3(0, 1.6, 0),
     );
     root.add(pkt);
@@ -1029,7 +954,7 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'seesaw_pad',
       geometry: CylinderGeometry(bottomRadius: 7.5, topRadius: 7.2, height: 0.36),
-      material: WorldShapes.darkSlab(const Color(0xFF111C30)),
+      material: WorldShapes.darkSlab(_plasterBase),
       position: vm.Vector3(0, 0.18, 0),
     ),
   );
@@ -1038,11 +963,7 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'seesaw_fulcrum',
       geometry: WedgeGeometry(vm.Vector3(2.2, 2.0, 2.4)),
-      material: WorldShapes.pbr(
-        const Color(0xFF233657),
-        metallic: 0.6,
-        roughness: 0.3,
-      ),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 0.36, 0),
     ),
   );
@@ -1052,18 +973,14 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'seesaw_plank',
       geometry: CuboidGeometry(vm.Vector3(10.6, 0.28, 1.4)),
-      material: WorldShapes.pbr(
-        const Color(0xFF2B4166),
-        metallic: 0.7,
-        roughness: 0.3,
-      ),
+      material: WorldShapes.darkSlab(const Color(0xFFB88454), roughness: 0.62),
     ),
   );
   beam.add(
     WorldShapes.meshNode(
       name: 'weight_inapp',
       geometry: CuboidGeometry(vm.Vector3(1.8, 1.8, 1.1)),
-      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.0),
+      material: WorldShapes.pbr(DeckPalette.cyan, roughness: 0.45),
       position: vm.Vector3(-4.2, 1.04, 0),
     ),
   );
@@ -1071,7 +988,7 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'weight_server',
       geometry: CuboidGeometry(vm.Vector3(1.8, 2.2, 1.1)),
-      material: WorldShapes.glow(DeckPalette.amber, strength: 2.0),
+      material: WorldShapes.pbr(DeckPalette.amber, roughness: 0.45),
       position: vm.Vector3(4.2, 1.24, 0),
     ),
   );
@@ -1081,6 +998,7 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(-4.2, 1.94, 0),
     rotY: 0.45,
     scale: 1.3,
+    scarfColor: DeckPalette.cyan,
     withHalo: false,
   );
   final serverDash = DashMascot.create(
@@ -1088,8 +1006,7 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     position: vm.Vector3(4.2, 2.34, 0),
     rotY: -0.35,
     scale: 1.3,
-    bodyColor: DeckPalette.amber,
-    wingColor: const Color(0xFFD97706),
+    scarfColor: DeckPalette.amber,
     withHalo: false,
   );
   beam
@@ -1113,8 +1030,8 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     final angle = i * (2 * math.pi / orbColors.length);
     final orb = WorldShapes.meshNode(
       name: 'finale_orb_$i',
-      geometry: SphereGeometry(radius: 0.36),
-      material: WorldShapes.glow(orbColors[i], strength: 2.6),
+      geometry: SphereGeometry(radius: 0.34),
+      material: WorldShapes.pbr(orbColors[i], metallic: 0.08, roughness: 0.35),
       position: vm.Vector3(
         math.cos(angle) * 5.2,
         4.6 + (i.isEven ? 0.5 : 0.0),

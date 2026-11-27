@@ -1,22 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Color tokens and typography helpers for the DevFest 2026 Incheon 3D deck.
+/// Daylight architectural editorial palette for the DevFest 2026 Incheon deck.
 abstract final class DeckPalette {
-  static const Color bg = Color(0xFF070C18);
-  static const Color bgDeep = Color(0xFF040711);
-  static const Color panel = Color(0xFF0E1729);
-  static const Color panelElevated = Color(0xFF152238);
-  static const Color ink = Color(0xFFF8FAFC);
-  static const Color inkDim = Color(0xFF94A3B8);
+  static const Color bg = Color(0xFFEDF2F7);
+  static const Color bgDeep = Color(0xFFE2E8F0);
+  static const Color panel = Color(0xFFFFFFFF);
+  static const Color panelElevated = Color(0xFFF8FAFC);
+  static const Color ink = Color(0xFF0F172A);
+  static const Color inkDim = Color(0xFF475569);
   static const Color inkMuted = Color(0xFF64748B);
-  static const Color line = Color(0xFF283548);
+  static const Color line = Color(0xFFCBD5E1);
 
-  static const Color cyan = Color(0xFF38BDF8);
-  static const Color amber = Color(0xFFFBBF24);
-  static const Color emerald = Color(0xFF34D399);
-  static const Color magenta = Color(0xFFF472B6);
-  static const Color indigo = Color(0xFF818CF8);
-  static const Color coral = Color(0xFFFB7185);
+  // Architectural & Flutter editorial accents (restrained, zero neon glare).
+  static const Color cyan = Color(0xFF0B63CE); // Flutter blue
+  static const Color amber = Color(0xFFB45309); // Warm ochre
+  static const Color emerald = Color(0xFF0F766E); // Forest teal
+  static const Color magenta = Color(0xFF9D174D); // Muted plum
+  static const Color indigo = Color(0xFF3730A3); // Architectural indigo
+  static const Color coral = Color(0xFFC2410C); // Terracotta
 }
 
 /// Logical 16:9 stage dimensions matching projector-safe layout.

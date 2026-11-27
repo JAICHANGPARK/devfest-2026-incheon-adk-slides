@@ -8,7 +8,6 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../talk/intro_slides.dart';
-import '../theme/deck_theme.dart';
 import 'dash_mascot.dart';
 import 'math_helpers.dart';
 import 'shapes.dart';
@@ -80,32 +79,32 @@ class DeskScene {
     scene.add(root);
 
     final woodMat = WorldShapes.pbr(
-      const Color(0xFF7B5233),
-      metallic: 0.08,
-      roughness: 0.62,
+      const Color(0xFFB88454),
+      metallic: 0.0,
+      roughness: 0.65,
     );
     final darkSteel = WorldShapes.pbr(
-      const Color(0xFF1F242D),
-      metallic: 0.72,
-      roughness: 0.35,
+      const Color(0xFF334155),
+      metallic: 0.45,
+      roughness: 0.42,
     );
     final slateDeck = WorldShapes.darkSlab(
-      const Color(0xFF151E30),
-      metallic: 0.25,
-      roughness: 0.58,
+      const Color(0xFFE6ECF3),
+      metallic: 0.02,
+      roughness: 0.84,
     );
     final laptopMetal = WorldShapes.pbr(
-      const Color(0xFF94A3B8),
-      metallic: 0.85,
-      roughness: 0.25,
+      const Color(0xFFD5DCE4),
+      metallic: 0.72,
+      roughness: 0.28,
     );
 
-    // Rooftop terrace deck & low architectural support tower beneath it.
+    // Rooftop terrace deck & matte architectural concrete column beneath it.
     root.add(
       WorldShapes.meshNode(
         name: 'deck_tower_core',
         geometry: CuboidGeometry(vm.Vector3(3.6, 13.8, 3.6)),
-        material: WorldShapes.darkSlab(const Color(0xFF0E1729)),
+        material: WorldShapes.darkSlab(const Color(0xFFDCE3EC)),
         position: vm.Vector3(0, -6.95, 0.2),
       ),
     );
@@ -119,11 +118,10 @@ class DeskScene {
     );
     root.add(
       WorldShapes.meshNode(
-        name: 'deck_rim_glow',
-        geometry: CuboidGeometry(vm.Vector3(4.24, 0.05, 0.06)),
-        material: WorldShapes.glow(DeckPalette.cyan, strength: 1.8),
-        position: vm.Vector3(0, 0.02, -1.68),
-        shadowMode: ShadowCastingMode.off,
+        name: 'deck_parapet_trim',
+        geometry: CuboidGeometry(vm.Vector3(4.22, 0.05, 0.08)),
+        material: darkSteel,
+        position: vm.Vector3(0, 0.02, -1.67),
       ),
     );
 

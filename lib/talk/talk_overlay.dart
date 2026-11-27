@@ -42,23 +42,23 @@ class TalkOverlay extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Soft left-side radial/linear vignette so HUD text is crisp over 3D geometry.
+            // Soft left-side mist so editorial cards remain crisp over daylight 3D geometry.
             if (!talk.isOverview && !talk.isIntro2d && beat.showCard)
               Positioned(
                 left: 0,
                 top: 0,
                 bottom: 0,
-                width: 780,
+                width: 760,
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          DeckPalette.bg.withValues(alpha: 0.78),
-                          DeckPalette.bg.withValues(alpha: 0.42),
+                          DeckPalette.bg.withValues(alpha: 0.62),
+                          DeckPalette.bg.withValues(alpha: 0.24),
                           DeckPalette.bg.withValues(alpha: 0.0),
                         ],
-                        stops: const [0.0, 0.58, 1.0],
+                        stops: const [0.0, 0.56, 1.0],
                       ),
                     ),
                   ),
@@ -268,17 +268,17 @@ class _HudCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: DeckPalette.panel.withValues(alpha: 0.80),
+            color: DeckPalette.panel.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: DeckPalette.cyan.withValues(alpha: 0.22),
+              color: DeckPalette.line,
               width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -332,12 +332,12 @@ class _HudCard extends StatelessWidget {
                     onPressed: () => onRunScenario!(card.runnableScenario!),
                     style: FilledButton.styleFrom(
                       backgroundColor: DeckPalette.emerald,
-                      foregroundColor: DeckPalette.bgDeep,
+                      foregroundColor: Colors.white,
                     ),
                     icon: const Icon(Icons.play_arrow, size: 18),
                     label: Text(
                       '바로 실행 (R)',
-                      style: DeckText.mono(12, color: DeckPalette.bgDeep),
+                      style: DeckText.mono(12, color: Colors.white),
                     ),
                   ),
                 ),
@@ -489,9 +489,9 @@ class _CodeBlock extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: DeckPalette.bgDeep.withValues(alpha: 0.92),
+        color: const Color(0xFF1E293B),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: DeckPalette.line),
+        border: Border.all(color: const Color(0xFF334155)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -499,14 +499,17 @@ class _CodeBlock extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: DeckPalette.line)),
+              border: Border(bottom: BorderSide(color: Color(0xFF334155))),
             ),
             child: Row(
               children: [
-                const Icon(Icons.code, size: 14, color: DeckPalette.cyan),
+                const Icon(Icons.code, size: 14, color: Color(0xFF93C5FD)),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(title, style: DeckText.mono(11, color: DeckPalette.inkDim)),
+                  child: Text(
+                    title,
+                    style: DeckText.mono(11, color: const Color(0xFFCBD5E1)),
+                  ),
                 ),
                 if (onRun != null)
                   InkWell(
@@ -515,18 +518,17 @@ class _CodeBlock extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: DeckPalette.emerald.withValues(alpha: 0.2),
+                        color: DeckPalette.emerald,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: DeckPalette.emerald),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.play_arrow, size: 13, color: DeckPalette.emerald),
+                          const Icon(Icons.play_arrow, size: 13, color: Colors.white),
                           const SizedBox(width: 4),
                           Text(
                             '바로 실행 (R)',
-                            style: DeckText.mono(10.5, color: DeckPalette.emerald),
+                            style: DeckText.mono(10.5, color: Colors.white),
                           ),
                         ],
                       ),
@@ -573,13 +575,14 @@ class _WorldPinsLayer extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: DeckPalette.bgDeep.withValues(alpha: 0.84),
+                  color: Colors.white.withValues(alpha: 0.94),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: pin.color.withValues(alpha: 0.7)),
+                  border: Border.all(color: pin.color.withValues(alpha: 0.48)),
                   boxShadow: [
                     BoxShadow(
-                      color: pin.color.withValues(alpha: 0.25),
-                      blurRadius: 12,
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
@@ -597,7 +600,7 @@ class _WorldPinsLayer extends StatelessWidget {
                         ),
                         child: Text(
                           '${pin.order}',
-                          style: DeckText.mono(10, color: DeckPalette.bgDeep),
+                          style: DeckText.mono(10, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -838,7 +841,7 @@ class _HelpModal extends StatelessWidget {
     return GestureDetector(
       onTap: onClose,
       child: ColoredBox(
-        color: DeckPalette.bgDeep.withValues(alpha: 0.8),
+        color: Colors.black.withValues(alpha: 0.28),
         child: Center(
           child: Container(
             width: 520,
@@ -846,7 +849,14 @@ class _HelpModal extends StatelessWidget {
             decoration: BoxDecoration(
               color: DeckPalette.panel,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: DeckPalette.cyan.withValues(alpha: 0.4)),
+              border: Border.all(color: DeckPalette.line),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 28,
+                  offset: const Offset(0, 12),
+                ),
+              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

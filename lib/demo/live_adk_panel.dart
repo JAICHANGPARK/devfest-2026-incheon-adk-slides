@@ -80,8 +80,8 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                       for (final preset in kPresetGeminiModels)
                         ChoiceChip(
                           selected: currentModel == preset,
-                          selectedColor: DeckPalette.cyan.withValues(alpha: 0.22),
-                          backgroundColor: DeckPalette.bgDeep,
+                          selectedColor: DeckPalette.cyan.withValues(alpha: 0.14),
+                          backgroundColor: DeckPalette.panelElevated,
                           side: BorderSide(
                             color: currentModel == preset
                                 ? DeckPalette.cyan
@@ -172,8 +172,8 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                           ChoiceChip(
                             selected: timeoutSeconds == sec,
                             selectedColor:
-                                DeckPalette.amber.withValues(alpha: 0.22),
-                            backgroundColor: DeckPalette.bgDeep,
+                                DeckPalette.amber.withValues(alpha: 0.14),
+                            backgroundColor: DeckPalette.panelElevated,
                             side: BorderSide(
                               color: timeoutSeconds == sec
                                   ? DeckPalette.amber
@@ -244,17 +244,17 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
             child: Container(
               width: 550,
               decoration: BoxDecoration(
-                color: DeckPalette.panel.withValues(alpha: 0.88),
+                color: DeckPalette.panel.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: DeckPalette.emerald.withValues(alpha: 0.45),
-                  width: 1.4,
+                  color: DeckPalette.line,
+                  width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 32,
-                    offset: const Offset(0, 14),
+                    color: Colors.black.withValues(alpha: 0.12),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
                   ),
                 ],
               ),
@@ -331,8 +331,8 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             for (final spec in DemoScenarios.all.values)
                               ChoiceChip(
                                 selected: rt.activeScenario == spec.id,
-                                selectedColor: DeckPalette.cyan.withValues(alpha: 0.22),
-                                backgroundColor: DeckPalette.bgDeep,
+                                selectedColor: DeckPalette.cyan.withValues(alpha: 0.14),
+                                backgroundColor: DeckPalette.panelElevated,
                                 side: BorderSide(
                                   color: rt.activeScenario == spec.id
                                       ? DeckPalette.cyan
@@ -386,7 +386,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: DeckPalette.bgDeep.withValues(alpha: 0.7),
+                              color: DeckPalette.panelElevated,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: DeckPalette.line),
                             ),
@@ -447,7 +447,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             decoration: InputDecoration(
                               isDense: true,
                               filled: true,
-                              fillColor: DeckPalette.bgDeep,
+                              fillColor: DeckPalette.panelElevated,
                               hintText: 'ADK 에이전트에게 직접 질문하기 (Esc로 포커스 해제)',
                               hintStyle: DeckText.body(12.5, color: DeckPalette.inkMuted),
                               border: OutlineInputBorder(
@@ -466,7 +466,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                           onPressed: rt.isRunning ? null : () => _send(),
                           style: FilledButton.styleFrom(
                             backgroundColor: DeckPalette.cyan,
-                            foregroundColor: DeckPalette.bgDeep,
+                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 14,
@@ -476,7 +476,10 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
                                 )
                               : const Icon(Icons.play_arrow, size: 18),
                           label: const Text('실행'),
@@ -524,9 +527,9 @@ class _TraceTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: DeckPalette.bgDeep.withValues(alpha: 0.78),
+        color: DeckPalette.panelElevated,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _color.withValues(alpha: 0.35)),
+        border: Border.all(color: _color.withValues(alpha: 0.28)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

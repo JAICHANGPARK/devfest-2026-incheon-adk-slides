@@ -5,16 +5,15 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'math_helpers.dart';
 
-/// Shared geometry and material builders for ADK Runtime City.
+/// Shared geometry and matte/satin material builders for ADK Runtime City.
 abstract final class WorldShapes {
-  /// Creates a PBR material from an sRGB [color], optional [emissive] glow,
-  /// and surface roughness/metallic tuning.
+  /// Creates a clean physically based material with optional subtle surface tint.
   static PhysicallyBasedMaterial pbr(
     Color color, {
-    double metallic = 0.25,
-    double roughness = 0.45,
+    double metallic = 0.05,
+    double roughness = 0.68,
     Color? emissive,
-    double emissiveStrength = 1.0,
+    double emissiveStrength = 0.0,
     double alpha = 1.0,
   }) {
     final mat = PhysicallyBasedMaterial()
@@ -24,7 +23,7 @@ abstract final class WorldShapes {
     if (alpha < 1.0) {
       mat.alphaMode = AlphaMode.blend;
     }
-    if (emissive != null) {
+    if (emissive != null && emissiveStrength > 0.0) {
       mat
         ..emissiveFactor = linColor(emissive, 1.0)
         ..emissiveStrength = emissiveStrength;
@@ -32,24 +31,24 @@ abstract final class WorldShapes {
     return mat;
   }
 
-  /// Creates an emissive accent material that pops with HDR bloom.
+  /// Creates a crisp painted architectural accent material (matte/satin, no neon bloom).
   static PhysicallyBasedMaterial glow(
     Color color, {
-    double strength = 2.2,
-    double roughness = 0.25,
+    double strength = 0.0,
+    double roughness = 0.42,
   }) => pbr(
     color,
-    metallic: 0.1,
+    metallic: 0.06,
     roughness: roughness,
-    emissive: color,
-    emissiveStrength: strength,
+    emissive: strength > 0 ? color : null,
+    emissiveStrength: (strength * 0.04).clamp(0.0, 0.14),
   );
 
-  /// Creates a dark matte architectural surface material.
+  /// Creates a matte architectural plaster, concrete, or slate slab material.
   static PhysicallyBasedMaterial darkSlab(
     Color color, {
-    double metallic = 0.4,
-    double roughness = 0.55,
+    double metallic = 0.02,
+    double roughness = 0.86,
   }) => pbr(color, metallic: metallic, roughness: roughness);
 
   /// Helper to instantiate a positioned [Node] with a single [Geometry] and [Material].
@@ -79,7 +78,7 @@ abstract final class WorldShapes {
     return node;
   }
 
-  /// Creates a glowing rectangular beam connecting [start] and [end].
+  /// Creates an architectural beam or pathway connecting [start] and [end].
   static Node beam({
     required String name,
     required vm.Vector3 start,
@@ -92,7 +91,6 @@ abstract final class WorldShapes {
     final mid = (start + end) * 0.5;
     final dir = length > 1e-6 ? delta.normalized() : vm.Vector3(0, 0, 1);
 
-    // Align +Z axis of CuboidGeometry with `dir`.
     final forward = vm.Vector3(0, 0, 1);
     final q = vm.Quaternion.fromTwoVectors(forward, dir);
     return Node(

@@ -25,9 +25,9 @@ class AdkDart3dSlidesApp extends StatelessWidget {
       title: 'ADK Dart 3D Slides (DevFest 2026 Incheon)',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: DeckPalette.bgDeep,
-        colorScheme: const ColorScheme.dark(
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: DeckPalette.bg,
+        colorScheme: const ColorScheme.light(
           primary: DeckPalette.cyan,
           secondary: DeckPalette.emerald,
           surface: DeckPalette.panel,
@@ -189,10 +189,10 @@ class _SlidesStageState extends State<_SlidesStage> {
             child: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: RadialGradient(
-                  center: Alignment(0.15, -0.2),
-                  radius: 1.15,
+                  center: Alignment(0.15, -0.25),
+                  radius: 1.25,
                   colors: [
-                    Color(0xFF101C36),
+                    Color(0xFFF5F8FC),
                     DeckPalette.bg,
                     DeckPalette.bgDeep,
                   ],

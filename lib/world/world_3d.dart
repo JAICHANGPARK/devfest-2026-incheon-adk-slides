@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
-import '../theme/deck_theme.dart';
 import 'dash_mascot.dart';
 import 'desk_scene.dart';
 import 'districts.dart';
@@ -55,33 +54,57 @@ class World3D implements CameraFlightHost {
 
   void _configureScene() {
     scene.antiAliasingMode = AntiAliasingMode.auto;
-    scene.exposure = 1.0;
+    scene.exposure = 1.02;
 
-    // Deep atmospheric fog dissolving distant edges smoothly into the navy backdrop.
+    // Bright architectural sky mist softly blending distant horizon edges.
     scene.fog
       ..enabled = true
       ..mode = FogMode.exponential
-      ..color = linRgb(DeckPalette.bgDeep)
-      ..density = 0.0075
-      ..start = 18.0;
+      ..color = linRgb(const Color(0xFFE6EEF7))
+      ..density = 0.0042
+      ..start = 28.0;
 
-    // Subtle HDR bloom so emissive data conduits and Event packets pop.
-    scene.postProcess.bloom
-      ..enabled = true
-      ..threshold = 0.95
-      ..intensity = 0.28
-      ..scatter = 0.68;
+    // Disable artificial HDR neon bloom so the diorama reads crisp and physical.
+    scene.postProcess.bloom.enabled = false;
 
-    // Primary key directional light casting crisp architectural shadows.
+    // Warm daylight sun casting crisp architectural shadows.
     scene.directionalLight = DirectionalLight(
-      direction: vm.Vector3(-0.45, -1.0, -0.35),
-      color: linRgb(const Color(0xFFDCEBFF)),
-      intensity: 2.6,
+      direction: vm.Vector3(-0.42, -1.0, -0.32),
+      color: linRgb(const Color(0xFFFFF8EC)),
+      intensity: 2.5,
       castsShadow: true,
       shadowMaxDistance: 120.0,
       shadowCascadeCount: 3,
       shadowMapResolution: 1024,
       shadowFilter: DirectionalShadowFilter.rotatedPoisson,
+    );
+
+    // Overhead cool sky bounce & warm opposite fill so shadows stay airy.
+    scene.add(
+      Node(name: 'sky_fill_light')
+        ..position = vm.Vector3(16, 42, 26)
+        ..addComponent(
+          PointLightComponent(
+            PointLight(
+              color: linRgb(const Color(0xFFE2EEFF)),
+              intensity: 135,
+              range: 170,
+            ),
+          ),
+        ),
+    );
+    scene.add(
+      Node(name: 'warm_bounce_light')
+        ..position = vm.Vector3(-24, 30, -22)
+        ..addComponent(
+          PointLightComponent(
+            PointLight(
+              color: linRgb(const Color(0xFFFFF2DD)),
+              intensity: 95,
+              range: 150,
+            ),
+          ),
+        ),
     );
   }
 
