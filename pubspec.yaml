@@ -67,6 +67,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/models/dash.glb
+    - assets/sky/sky_2k.hdr
+    - assets/textures/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -9,20 +10,22 @@ import 'desk_scene.dart';
 import 'districts.dart';
 import 'flight.dart';
 import 'math_helpers.dart';
+import 'pbr_materials.dart';
 import 'shot.dart';
 
 /// Top-level 3D world state for ADK Runtime City, coordinating [Scene],
-/// [CameraDirector], and continuous district animations.
+/// [CameraDirector], PBR textures/HDRI skybox, and district animations.
 class World3D implements CameraFlightHost {
   World3D()
     : director = CameraDirector(DeskScene.screenLockShot) {
     _configureScene();
-    _handles = buildAdkRuntimeCity(scene);
+    _handles = buildAdkRuntimeCity(scene, pbrAssets);
     desk = DeskScene(scene);
   }
 
   final Scene scene = Scene();
   final CameraDirector director;
+  final CityPbrAssets pbrAssets = CityPbrAssets();
   late final CityAnimationHandles _handles;
   late final DeskScene desk;
 
@@ -32,9 +35,32 @@ class World3D implements CameraFlightHost {
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
 
-  /// Bakes 2D→3D textures (laptop slide) and mounts official `dash.glb` rigs.
+  /// Loads HDRI sky environment IBL, PBR textures, laptop texture, and `dash.glb`.
   Future<void> initTextures() async {
-    await desk.bakeSlideTexture();
+    await Future.wait<void>(<Future<void>>[
+      _loadSkyEnvironment(),
+      desk.bakeSlideTexture(),
+      pbrAssets.loadTextures(),
+      _loadOfficialDashes(),
+    ]);
+  }
+
+  Future<void> _loadSkyEnvironment() async {
+    try {
+      await scene.loadEnvironment(
+        'assets/sky/sky_2k.hdr',
+        showSkybox: true,
+        rotationY: 2.0,
+        intensity: 0.72,
+        exposure: 0.90,
+      );
+      scene.skybox?.intensity = 1.38;
+    } catch (error) {
+      debugPrint('World3D: failed to load HDRI skybox ($error)');
+    }
+  }
+
+  Future<void> _loadOfficialDashes() async {
     final template = await DashMascot.loadOfficialTemplate();
     if (template != null) {
       var phase = 0.0;
@@ -65,57 +91,29 @@ class World3D implements CameraFlightHost {
 
   void _configureScene() {
     scene.antiAliasingMode = AntiAliasingMode.auto;
-    scene.exposure = 1.02;
+    scene.exposure = 0.90;
 
-    // Bright architectural sky mist softly blending distant horizon edges.
+    // Subtle distance mist dissolving the far horizon smoothly into the HDR sky.
     scene.fog
       ..enabled = true
       ..mode = FogMode.exponential
-      ..color = linRgb(const Color(0xFFE6EEF7))
-      ..density = 0.0042
-      ..start = 28.0;
+      ..color = linRgb(const Color(0xFFDCE6F0))
+      ..density = 0.0024
+      ..start = 44.0;
 
-    // Disable artificial HDR neon bloom so the diorama reads crisp and physical.
+    // Natural physical look (no artificial HDR neon bloom).
     scene.postProcess.bloom.enabled = false;
 
-    // Warm daylight sun casting crisp architectural shadows.
+    // Warm morning directional sunlight balanced with the Kloofendal HDRI sky.
     scene.directionalLight = DirectionalLight(
-      direction: vm.Vector3(-0.42, -1.0, -0.32),
-      color: linRgb(const Color(0xFFFFF8EC)),
-      intensity: 2.5,
+      direction: vm.Vector3(-0.52, -0.78, 0.34).normalized(),
+      color: linRgb(const Color(0xFFFFF5E6)),
+      intensity: 2.85,
       castsShadow: true,
       shadowMaxDistance: 120.0,
       shadowCascadeCount: 3,
-      shadowMapResolution: 1024,
+      shadowMapResolution: kIsWeb ? 1024 : 2048,
       shadowFilter: DirectionalShadowFilter.rotatedPoisson,
-    );
-
-    // Overhead cool sky bounce & warm opposite fill so shadows stay airy.
-    scene.add(
-      Node(name: 'sky_fill_light')
-        ..position = vm.Vector3(16, 42, 26)
-        ..addComponent(
-          PointLightComponent(
-            PointLight(
-              color: linRgb(const Color(0xFFE2EEFF)),
-              intensity: 135,
-              range: 170,
-            ),
-          ),
-        ),
-    );
-    scene.add(
-      Node(name: 'warm_bounce_light')
-        ..position = vm.Vector3(-24, 30, -22)
-        ..addComponent(
-          PointLightComponent(
-            PointLight(
-              color: linRgb(const Color(0xFFFFF2DD)),
-              intensity: 95,
-              range: 150,
-            ),
-          ),
-        ),
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../theme/deck_theme.dart';
 import 'city_scenery.dart';
 import 'dash_mascot.dart';
+import 'pbr_materials.dart';
 import 'shapes.dart';
 
 /// Identifiers for the 7 architectural districts in ADK Runtime City.
@@ -59,18 +60,18 @@ const Color _deepSlate = Color(0xFF334155);
 const Color _walkwayStone = Color(0xFFB6C5D6);
 
 /// Constructs the entire 3D "ADK Runtime City" architectural scale model.
-CityAnimationHandles buildAdkRuntimeCity(Scene scene) {
+CityAnimationHandles buildAdkRuntimeCity(Scene scene, CityPbrAssets pbr) {
   final handles = CityAnimationHandles();
 
-  _buildGroundAndAvenues(scene);
-  _buildFlutterPlaza(scene, handles);
-  _buildEntryGate(scene, handles);
+  _buildGround(scene, pbr);
+  _buildFlutterPlaza(scene, handles, pbr);
+  _buildEntryGate(scene, handles, pbr);
   _buildEventHighway(scene, handles);
-  _buildOrchestrationJunction(scene, handles);
-  _buildToolsFoundry(scene, handles);
-  _buildProtocolBridges(scene, handles);
-  _buildTradeOffSeesaw(scene, handles);
-  buildAgentsCityScenery(scene, handles);
+  _buildOrchestrationJunction(scene, handles, pbr);
+  _buildToolsFoundry(scene, handles, pbr);
+  _buildProtocolBridges(scene, handles, pbr);
+  _buildTradeOffSeesaw(scene, handles, pbr);
+  buildAgentsCityScenery(scene, handles, pbr);
 
   // Flying Guide Dash hovering across ADK Runtime City districts.
   final guide = DashMascot.create(
@@ -86,48 +87,23 @@ CityAnimationHandles buildAdkRuntimeCity(Scene scene) {
   return handles;
 }
 
-void _buildGroundAndAvenues(Scene scene) {
+void _buildGround(Scene scene, CityPbrAssets pbr) {
   scene.add(
     WorldShapes.meshNode(
       name: 'ground_plane',
-      geometry: PlaneGeometry(width: 210, depth: 210, segmentsX: 1, segmentsZ: 1),
-      material: WorldShapes.darkSlab(
-        const Color(0xFFE9EFF5),
-        metallic: 0.0,
-        roughness: 0.92,
-      ),
+      geometry: tiledFlatRect(240, 240, tileW: 6.0, tileD: 6.0),
+      material: pbr.pavement,
       position: vm.Vector3(0, 0, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
-
-  // Faint drafting-paper grid lines (staggered Y per axis to prevent z-fighting).
-  final gridMat = WorldShapes.darkSlab(const Color(0xFFD2DDE8), roughness: 0.85);
-  const extent = 140.0;
-  for (var i = -6; i <= 6; i++) {
-    final coord = i * 12.0;
-    scene.add(
-      WorldShapes.meshNode(
-        name: 'grid_x_$i',
-        geometry: CuboidGeometry(vm.Vector3(extent, 0.012, 0.06)),
-        material: gridMat,
-        position: vm.Vector3(0, 0.008, coord),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    scene.add(
-      WorldShapes.meshNode(
-        name: 'grid_z_$i',
-        geometry: CuboidGeometry(vm.Vector3(0.06, 0.012, extent)),
-        material: gridMat,
-        position: vm.Vector3(coord, 0.014, 0),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-  }
 }
 
-void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
+void _buildFlutterPlaza(
+  Scene scene,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
   final root = Node(name: 'district_plaza')..position = vm.Vector3(0, 0, 0);
   scene.add(root);
 
@@ -140,8 +116,18 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
         height: 0.4,
         radialSegments: 40,
       ),
-      material: WorldShapes.darkSlab(_plasterBase),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 0.2, 0),
+    ),
+  );
+  // Textured stone plaza surface slightly above pedestal rim (zero z-fighting).
+  root.add(
+    WorldShapes.meshNode(
+      name: 'plaza_tiles_top',
+      geometry: tiledFlatDisc(8.15, tileSize: 3.6, segments: 48),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(0, 0.415, 0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
   root.add(
@@ -263,7 +249,11 @@ void _buildFlutterPlaza(Scene scene, CityAnimationHandles handles) {
   handles.plazaDash = plazaDash;
 }
 
-void _buildEntryGate(Scene scene, CityAnimationHandles handles) {
+void _buildEntryGate(
+  Scene scene,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
   final root = Node(name: 'district_entry')
     ..position = vm.Vector3(-24, 0, 14);
   scene.add(root);
@@ -272,8 +262,17 @@ void _buildEntryGate(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'entry_pad',
       geometry: CuboidGeometry(vm.Vector3(13.5, 0.36, 9.5)),
-      material: WorldShapes.darkSlab(_plasterBase),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 0.18, 0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'entry_pad_tiles',
+      geometry: tiledFlatRect(13.3, 9.3, tileW: 3.6, tileD: 3.6),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(0, 0.375, 0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
 
@@ -439,7 +438,11 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
   }
 }
 
-void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
+void _buildOrchestrationJunction(
+  Scene scene,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
   final root = Node(name: 'district_orchestration')
     ..position = vm.Vector3(12, 0, -24);
   scene.add(root);
@@ -448,8 +451,17 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'orch_pad',
       geometry: CuboidGeometry(vm.Vector3(22, 0.4, 16)),
-      material: WorldShapes.darkSlab(_plasterBase),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 0.2, 0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'orch_pad_tiles',
+      geometry: tiledFlatRect(21.7, 15.7, tileW: 4.0, tileD: 4.0),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(0, 0.415, 0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
 
@@ -661,7 +673,11 @@ void _buildOrchestrationJunction(Scene scene, CityAnimationHandles handles) {
   );
 }
 
-void _buildToolsFoundry(Scene scene, CityAnimationHandles handles) {
+void _buildToolsFoundry(
+  Scene scene,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
   final root = Node(name: 'district_tools')
     ..position = vm.Vector3(28, 0, -4);
   scene.add(root);
@@ -670,8 +686,17 @@ void _buildToolsFoundry(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'tools_pad',
       geometry: CuboidGeometry(vm.Vector3(12.5, 0.36, 12.5)),
-      material: WorldShapes.darkSlab(_plasterBase),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 0.18, 0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'tools_pad_tiles',
+      geometry: tiledFlatRect(12.3, 12.3, tileW: 3.6, tileD: 3.6),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(0, 0.375, 0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
 
@@ -750,7 +775,11 @@ void _buildToolsFoundry(Scene scene, CityAnimationHandles handles) {
   handles.agentDashes['tool_dash'] = toolDash;
 }
 
-void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
+void _buildProtocolBridges(
+  Scene scene,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
   final root = Node(name: 'district_bridges')
     ..position = vm.Vector3(22, 0, 22);
   scene.add(root);
@@ -761,9 +790,9 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
       name: 'harbor_water',
       geometry: PlaneGeometry(width: 24, depth: 24),
       material: WorldShapes.pbr(
-        const Color(0xFF7CA7C9),
-        metallic: 0.08,
-        roughness: 0.24,
+        const Color(0xFF5D8BB0),
+        metallic: 0.25,
+        roughness: 0.12,
       ),
       position: vm.Vector3(0.5, 0.04, 1.5),
       shadowMode: ShadowCastingMode.off,
@@ -775,8 +804,17 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'bridges_hub',
       geometry: CylinderGeometry(bottomRadius: 4.5, topRadius: 4.2, height: 0.5),
-      material: WorldShapes.darkSlab(_plasterBase),
+      material: WorldShapes.darkSlab(_stonePad),
       position: hubPos,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'bridges_hub_tiles',
+      geometry: tiledFlatDisc(4.15, tileSize: 3.4, segments: 32),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(-3.5, 0.515, -3.5),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
   root.add(
@@ -934,7 +972,11 @@ void _buildProtocolBridges(Scene scene, CityAnimationHandles handles) {
   }
 }
 
-void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
+void _buildTradeOffSeesaw(
+  Scene scene,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
   final root = Node(name: 'district_seesaw')
     ..position = vm.Vector3(-18, 0, 28);
   scene.add(root);
@@ -943,8 +985,17 @@ void _buildTradeOffSeesaw(Scene scene, CityAnimationHandles handles) {
     WorldShapes.meshNode(
       name: 'seesaw_pad',
       geometry: CylinderGeometry(bottomRadius: 7.5, topRadius: 7.2, height: 0.36),
-      material: WorldShapes.darkSlab(_plasterBase),
+      material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 0.18, 0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'seesaw_pad_tiles',
+      geometry: tiledFlatDisc(7.15, tileSize: 3.6, segments: 40),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(0, 0.375, 0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
 
