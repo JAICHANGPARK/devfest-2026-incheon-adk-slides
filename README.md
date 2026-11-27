@@ -18,13 +18,15 @@ flutter pub get
 flutter run -d macos --release
 ```
 
-실제 Gemini API를 연결해서 시연하려면:
+실제 Gemini 4 API를 연결해서 시연하려면(`GEMINI_API_KEY` / `GOOGLE_API_KEY` 셸 환경변수가 이미 설정되어 있으면 macOS 앱이 자동으로 인식합니다):
 
 ```bash
-flutter run -d macos --release --dart-define=GEMINI_API_KEY=YOUR_API_KEY
+flutter run -d macos --release \
+  --dart-define=GEMINI_API_KEY=YOUR_API_KEY \
+  --dart-define=GEMINI_MODEL=gemini-4-hydrogen
 ```
 
-*(macOS/VM 환경에서는 실제 `flutter_adk`의 `InMemoryRunner`, `SequentialAgent`, `ParallelAgent`, `LoopAgent`, `Workflow`, `FunctionTool`, `McpToolset`이 그대로 동작하며, API 키가 없어도 내장 오프라인 러너로 모든 시나리오를 바로 실행할 수 있습니다.)*
+*(기본 모델은 `gemini-4-hydrogen`이며, `L` 실시간 패널 설정에서 `gemini-4-hydrogen` · `gemini-4-argon` · `gemini-4-neon` · `gemini-4-carbon` 선택 또는 직접 입력을 지원합니다. API 키가 없어도 macOS/VM에서는 실제 `flutter_adk`의 `InMemoryRunner`, `SequentialAgent`, `ParallelAgent`, `LoopAgent`, `Workflow`, `FunctionTool`, `McpToolset`이 내장 오프라인 러너로 바로 동작합니다.)*
 
 ### 2. Web 빌드 및 GitHub Pages 배포 (`gh-pages`)
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_adk/flutter_adk.dart';
@@ -132,14 +133,48 @@ class RoleShowcaseLlm extends BaseLlm {
 class DemoAdkRuntime extends ChangeNotifier {
   DemoAdkRuntime({
     String initialApiKey = const String.fromEnvironment('GEMINI_API_KEY'),
+    String initialModel = const String.fromEnvironment(
+      'GEMINI_MODEL',
+      defaultValue: kDefaultGeminiModel,
+    ),
     String initialMcpUrl = '',
+    bool readProcessEnv = true,
     this.onAgentPulse,
-  }) : _apiKey = initialApiKey.trim(),
+  }) : _apiKey = _resolveInitialApiKey(initialApiKey, readProcessEnv),
+       _model = _resolveInitialModel(initialModel, readProcessEnv),
        _mcpUrl = initialMcpUrl.trim();
+
+  static String _resolveInitialApiKey(
+    String compileTimeKey,
+    bool readProcessEnv,
+  ) {
+    final trimmed = compileTimeKey.trim();
+    if (trimmed.isNotEmpty || !readProcessEnv) return trimmed;
+    final envKey =
+        Platform.environment['GEMINI_API_KEY'] ??
+        Platform.environment['GOOGLE_API_KEY'] ??
+        '';
+    return envKey.trim();
+  }
+
+  static String _resolveInitialModel(
+    String compileTimeModel,
+    bool readProcessEnv,
+  ) {
+    final hasCompileTimeOverride =
+        const String.fromEnvironment('GEMINI_MODEL').isNotEmpty;
+    if (!hasCompileTimeOverride && readProcessEnv) {
+      final envModel = (Platform.environment['GEMINI_MODEL'] ?? '').trim();
+      if (envModel.isNotEmpty) return envModel;
+    }
+    final trimmed = compileTimeModel.trim();
+    return trimmed.isEmpty ? kDefaultGeminiModel : trimmed;
+  }
 
   final void Function(String agentId)? onAgentPulse;
 
   String _apiKey;
+  String _model;
   String _mcpUrl;
   DemoScenarioId _activeScenario = DemoScenarioId.streamSingle;
   String? _activeAgentId;
@@ -149,6 +184,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
 
   String get apiKey => _apiKey;
+  String get model => _model;
   String get mcpUrl => _mcpUrl;
   bool get isLiveGemini => _apiKey.isNotEmpty;
   DemoScenarioId get activeScenario => _activeScenario;
@@ -158,10 +194,17 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
-  /// Updates optional Gemini API key & Streamable HTTP MCP endpoint.
-  void configure({required String apiKey, required String mcpUrl}) {
+  /// Updates optional Gemini API key, model ID, & Streamable HTTP MCP endpoint.
+  void configure({
+    required String apiKey,
+    required String mcpUrl,
+    String? model,
+  }) {
     _apiKey = apiKey.trim();
     _mcpUrl = mcpUrl.trim();
+    if (model != null && model.trim().isNotEmpty) {
+      _model = model.trim();
+    }
     notifyListeners();
   }
 
@@ -324,8 +367,11 @@ class DemoAdkRuntime extends ChangeNotifier {
     }) {
       if (isLiveGemini) {
         return Gemini(
-          model: 'gemini-2.5-flash',
-          environment: <String, String>{'GOOGLE_API_KEY': _apiKey},
+          model: _model,
+          environment: <String, String>{
+            'GEMINI_API_KEY': _apiKey,
+            'GOOGLE_API_KEY': _apiKey,
+          },
         );
       }
       return RoleShowcaseLlm(

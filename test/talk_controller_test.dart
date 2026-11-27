@@ -153,9 +153,17 @@ void main() {
     test('executes every real adk_dart scenario and pulses matching Dash agents', () async {
       final pulsedAgents = <String>{};
       final runtime = DemoAdkRuntime(
+        initialApiKey: '',
+        readProcessEnv: false,
         onAgentPulse: pulsedAgents.add,
       );
       addTearDown(runtime.dispose);
+
+      expect(runtime.model, kDefaultGeminiModel);
+      runtime.configure(apiKey: '', mcpUrl: '', model: 'gemini-4-neon');
+      expect(runtime.model, 'gemini-4-neon');
+      runtime.configure(apiKey: '', mcpUrl: '', model: kDefaultGeminiModel);
+      expect(runtime.model, 'gemini-4-hydrogen');
 
       for (final spec in DemoScenarios.all.values) {
         pulsedAgents.clear();

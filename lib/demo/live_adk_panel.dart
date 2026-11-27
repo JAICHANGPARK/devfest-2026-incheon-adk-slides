@@ -45,66 +45,126 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
 
   Future<void> _openSettings() async {
     final keyCtrl = TextEditingController(text: widget.runtime.apiKey);
+    final modelCtrl = TextEditingController(text: widget.runtime.model);
     final mcpCtrl = TextEditingController(text: widget.runtime.mcpUrl);
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: DeckPalette.panel,
-        title: Text('ADK Runtime 연결 설정', style: DeckText.display(20)),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '비워두면 오프라인 내장 러너(실제 InMemoryRunner + FunctionTool)로 동작합니다.',
-                style: DeckText.body(13),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final currentModel = modelCtrl.text.trim();
+          return AlertDialog(
+            backgroundColor: DeckPalette.panel,
+            title: Text('ADK Runtime 연결 설정', style: DeckText.display(20)),
+            content: SizedBox(
+              width: 470,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'macOS에서는 셸 환경변수(GEMINI_API_KEY / GOOGLE_API_KEY)를 자동 인식합니다. 키를 비워두면 오프라인 내장 러너로 동작합니다.',
+                    style: DeckText.body(13),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Gemini 4 모델 프리셋',
+                    style: DeckText.mono(11, color: DeckPalette.cyan),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final preset in kPresetGeminiModels)
+                        ChoiceChip(
+                          selected: currentModel == preset,
+                          selectedColor: DeckPalette.cyan.withValues(alpha: 0.22),
+                          backgroundColor: DeckPalette.bgDeep,
+                          side: BorderSide(
+                            color: currentModel == preset
+                                ? DeckPalette.cyan
+                                : DeckPalette.line,
+                          ),
+                          label: Text(
+                            preset,
+                            style: DeckText.mono(
+                              11,
+                              color: currentModel == preset
+                                  ? DeckPalette.cyan
+                                  : DeckPalette.inkDim,
+                            ),
+                          ),
+                          onSelected: (_) {
+                            setDialogState(() {
+                              modelCtrl.text = preset;
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: modelCtrl,
+                    onChanged: (_) => setDialogState(() {}),
+                    style: DeckText.mono(13, color: DeckPalette.ink),
+                    decoration: InputDecoration(
+                      labelText: 'Gemini 모델 ID',
+                      hintText: kDefaultGeminiModel,
+                      labelStyle: DeckText.body(13),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: keyCtrl,
+                    obscureText: true,
+                    style: DeckText.mono(13, color: DeckPalette.ink),
+                    decoration: InputDecoration(
+                      labelText: 'Gemini API Key (선택)',
+                      labelStyle: DeckText.body(13),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: mcpCtrl,
+                    style: DeckText.mono(13, color: DeckPalette.ink),
+                    decoration: InputDecoration(
+                      labelText: 'MCP Streamable HTTP URL (선택)',
+                      hintText: 'https://...',
+                      labelStyle: DeckText.body(13),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: keyCtrl,
-                obscureText: true,
-                style: DeckText.mono(13, color: DeckPalette.ink),
-                decoration: InputDecoration(
-                  labelText: 'Gemini API Key (선택)',
-                  labelStyle: DeckText.body(13),
-                  border: const OutlineInputBorder(),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(
+                  '취소',
+                  style: DeckText.mono(12, color: DeckPalette.inkDim),
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: mcpCtrl,
-                style: DeckText.mono(13, color: DeckPalette.ink),
-                decoration: InputDecoration(
-                  labelText: 'MCP Streamable HTTP URL (선택)',
-                  hintText: 'https://...',
-                  labelStyle: DeckText.body(13),
-                  border: const OutlineInputBorder(),
-                ),
+              FilledButton(
+                onPressed: () {
+                  widget.runtime.configure(
+                    apiKey: keyCtrl.text,
+                    model: modelCtrl.text,
+                    mcpUrl: mcpCtrl.text,
+                  );
+                  Navigator.of(ctx).pop();
+                },
+                child: const Text('적용'),
               ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('취소', style: DeckText.mono(12, color: DeckPalette.inkDim)),
-          ),
-          FilledButton(
-            onPressed: () {
-              widget.runtime.configure(
-                apiKey: keyCtrl.text,
-                mcpUrl: mcpCtrl.text,
-              );
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('적용'),
-          ),
-        ],
+          );
+        },
       ),
     );
     keyCtrl.dispose();
+    modelCtrl.dispose();
     mcpCtrl.dispose();
   }
 
@@ -167,7 +227,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               ),
                               Text(
                                 rt.isLiveGemini
-                                    ? '실시간 Gemini 2.5 Flash${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
+                                    ? '실시간 ${rt.model}${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
                                     : '오프라인 내장 러너 (실제 InMemoryRunner + FunctionTool)',
                                 style: DeckText.body(12.5, color: DeckPalette.inkDim),
                               ),

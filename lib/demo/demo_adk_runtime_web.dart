@@ -13,14 +13,23 @@ import 'demo_scenarios.dart';
 class DemoAdkRuntime extends ChangeNotifier {
   DemoAdkRuntime({
     String initialApiKey = const String.fromEnvironment('GEMINI_API_KEY'),
+    String initialModel = const String.fromEnvironment(
+      'GEMINI_MODEL',
+      defaultValue: kDefaultGeminiModel,
+    ),
     String initialMcpUrl = '',
+    bool readProcessEnv = true, // Unused on web.
     this.onAgentPulse,
   }) : _apiKey = initialApiKey.trim(),
+       _model = initialModel.trim().isEmpty
+           ? kDefaultGeminiModel
+           : initialModel.trim(),
        _mcpUrl = initialMcpUrl.trim();
 
   final void Function(String agentId)? onAgentPulse;
 
   String _apiKey;
+  String _model;
   String _mcpUrl;
   DemoScenarioId _activeScenario = DemoScenarioId.streamSingle;
   String? _activeAgentId;
@@ -30,6 +39,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
 
   String get apiKey => _apiKey;
+  String get model => _model;
   String get mcpUrl => _mcpUrl;
   bool get isLiveGemini => _apiKey.isNotEmpty;
   DemoScenarioId get activeScenario => _activeScenario;
@@ -39,10 +49,17 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
-  /// Updates optional Gemini API key & Streamable HTTP MCP endpoint.
-  void configure({required String apiKey, required String mcpUrl}) {
+  /// Updates optional Gemini API key, model ID, & Streamable HTTP MCP endpoint.
+  void configure({
+    required String apiKey,
+    required String mcpUrl,
+    String? model,
+  }) {
     _apiKey = apiKey.trim();
     _mcpUrl = mcpUrl.trim();
+    if (model != null && model.trim().isNotEmpty) {
+      _model = model.trim();
+    }
     notifyListeners();
   }
 
@@ -363,7 +380,7 @@ class DemoAdkRuntime extends ChangeNotifier {
     Map<String, StringBuffer> buffers,
   ) async {
     final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$_apiKey',
+      'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=$_apiKey',
     );
     final res = await http.post(
       uri,

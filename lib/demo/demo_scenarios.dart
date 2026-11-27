@@ -43,7 +43,7 @@ abstract final class DemoScenarios {
           codeTitle: 'core_runner.dart',
           runnableCode: '''final streamDash = Agent(
   name: 'stream_dash',
-  model: Gemini(model: 'gemini-2.5-flash'),
+  model: Gemini(model: 'gemini-4-hydrogen'),
   tools: [FunctionTool(name: 'get_devfest_session_info', func: ...)],
 );
 final runner = InMemoryRunner(agent: streamDash);
