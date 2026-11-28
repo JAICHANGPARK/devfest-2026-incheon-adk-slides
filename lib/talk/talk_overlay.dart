@@ -458,44 +458,51 @@ class _FactFlowDiagram extends StatelessWidget {
               ),
             ),
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              decoration: BoxDecoration(
-                color: DeckPalette.panelElevated,
-                borderRadius: BorderRadius.circular(10),
-                border: Border(
-                  top: BorderSide(color: flow.steps[i].$3, width: 3),
-                  left: const BorderSide(color: DeckPalette.line),
-                  right: const BorderSide(color: DeckPalette.line),
-                  bottom: const BorderSide(color: DeckPalette.line),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: DeckPalette.panelElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: DeckPalette.line),
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    flow.steps[i].$1,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DeckText.mono(
-                      13.0,
-                      color: flow.steps[i].$3,
-                      letterSpacing: 0.1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(height: 3, color: flow.steps[i].$3),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 7, 10, 9),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            flow.steps[i].$1,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DeckText.mono(
+                              13.0,
+                              color: flow.steps[i].$3,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            flow.steps[i].$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DeckText.body(
+                              12.5,
+                              color: DeckPalette.inkDim,
+                              height: 1.25,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    flow.steps[i].$2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DeckText.body(
-                      12.5,
-                      color: DeckPalette.inkDim,
-                      height: 1.25,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
