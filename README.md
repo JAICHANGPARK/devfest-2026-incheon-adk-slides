@@ -1,11 +1,10 @@
-# ADK Dart 3D Slides (DevFest 2026 인천)
+# Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기
 
 > **GDG DevFest 2026 인천 · 세션 3 (15:10–15:50 · 104–106호)**  
-> **발표자**: 박제창 (GDE Dart-Flutter · GDG Golang Korea · Flutter Seoul)  
-> **주제**: Python · TypeScript 백엔드 없는 `adk_dart` 실전 활용기 (`Stream<Event>`, 멀티 에이전트/DAG, `adk_mcp`, A2A, `flutter_adk`)  
+> **발표자**: 박제창 (Google Developer Expert Dart & Flutter · GDG Golang Korea · Flutter Seoul · `adk_dart` 제작/메인테이너)  
 > **웹 슬라이드 (GitHub Pages)**: <https://jaichangpark.github.io/devfest-2026-incheon-adk-slides/>
 
-[`Rahiche/text-rendering-3d-slides`](https://github.com/Rahiche/text-rendering-3d-slides) 스타일을 모티브로, **`flutter_scene` 3D 도시(ADK 런타임 시티)** 와 **실제 `flutter_adk` 앱 내 런타임**을 결합한 Flutter macOS/Web 인터랙티브 발표 앱입니다.
+Google의 오픈소스 **Agent Development Kit (ADK)** 아키텍처를 Dart 네이티브로 구현한 **`adk_dart`** 와 **`flutter_adk`** 를 소개하는 인터랙티브 3D 발표 앱입니다. Python · JS/TS · Java · Go 공식 SDK는 있지만 Dart/Flutter용 ADK 패키지가 없어 직접 만들게 된 배경부터, ADK의 기본 동작 원리(`Agent` · `Tool` · `Session` · `Runner` · `Stream<Event>`), 멀티 에이전트 오케스트레이션(`Sequential`, `Parallel`, `Loop`, `Workflow 2.0 DAG`), `adk_mcp`, `A2A`, Flutter 멀티플랫폼 확장까지 슬라이드 안에서 직접 코드를 실행하며 살펴봅니다.
 
 ---
 
@@ -30,13 +29,13 @@ flutter run -d macos --release \
 
 ### 2. Web 빌드 및 GitHub Pages 배포 (`gh-pages`)
 
-브라우저 환경에서는 `dart:ffi`/`dart:io` 의존성을 분리한 웹 전용 런타임으로 컴파일되어, `flutter_scene` WebGL2 3D 렌더링과 동일한 Dash 에이전트 트레이스·Gemini REST 연동을 지원합니다.
+브라우저 환경에서는 `dart:ffi`/`dart:io` 의존성을 분리한 웹 전용 런타임으로 컴파일되어, `flutter_scene` WebGL2 3D 렌더링과 동일한 Dash 에이전트 트레이스 · Gemini REST 연동을 지원합니다.
 
 ```bash
 flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 ```
 
-`gh-pages` 브랜치로 한 번에 빌드·배포하려면:
+`gh-pages` 브랜치로 한 번에 빌드 · 배포하려면:
 
 ```bash
 ./scripts/deploy_gh_pages.sh
@@ -61,14 +60,18 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 
 ---
 
-## 세션 3D 도시 구성 (Sections `00`–`07`)
+## 세션 구성 (Sections `00`–`07`)
 
-0. **2D 오프닝 → 3D 노트북 줌아웃 (`00` 도입부)**: 평범한 흰색 2D 슬라이드 5장으로 시작해, 마지막 슬라이드에서 카메라가 옥상 책상 위 3D 노트북 화면으로부터 로그 곡선으로 줌아웃되며 **ADK 런타임 시티** 전체가 드러납니다.
-1. **`00` adk_dart 소개**: 전체 구조 + 생태계 패키지 5종(`adk`, `adk_dart`, `flutter_adk`, `adk_mcp`, `adk_litertlm`)
-2. **`01` 왜 Dart인가?**: 기존 이중 스택 vs `adk_dart` 앱 내 직접 실행
-3. **`02` 코어 런타임 · Stream**: `Stream<Event>` 파이프라인 애니메이션 + 실시간 `InMemoryRunner` 트레이스
-4. **`03` 멀티 에이전트 · DAG**: `SequentialAgent`, `ParallelAgent`, `LoopAgent`, ADK 2.0 `Workflow` DAG (`JoinNode`, HITL)
-5. **`04` Tool · OpenAPI · Skill**: `FunctionTool`, `OpenAPI` (`$ref` 자동 참조), `SkillToolset`
-6. **`05` MCP · A2A 연동**: `adk_mcp` (`Streamable HTTP` vs `Stdio`) & `A2A` (Python/Go 에이전트 협업)
-7. **`06` Flutter 멀티플랫폼**: `flutter_adk` Web/WASM + 슬라이드 내 실시간 데모
-8. **`07` 도입 기준 · Q&A**: `앱 내 실행 (flutter_adk)` ⇄ `전용 서버 (adk api_server)` 시소(`FactScale`) + Q&A
+0. **2D 오프닝 → 3D 노트북 줌아웃 (`00` 도입부)**:
+   - 발표 제목: *Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기*
+   - 발표자 소개 (박제창 · GDE Dart-Flutter / GDG Golang Korea / Flutter Seoul)
+   - Google ADK(`adk.dev`) 핵심 개념 소개 (`Agent`, `Tool`, `Session/State`, `Runner`, `Event`)
+   - `adk_dart` 제작 동기: Python · JS/TS · Java · Go에는 공식 ADK가 있지만 Dart/Flutter용이 없어 직접 구현
+   - 3D 노트북 줌아웃으로 **ADK 에이전트 시티** 진입
+1. **`01` 왜 Dart인가**: 이중 스택 구조 제거 & Dart 단일 코드베이스로 UI와 에이전트 통합
+2. **`02` 기본 동작 원리**: ADK 5단계 실행 루프 도식 + 큰 폰트·라인 하이라이트 기반 첫 번째 에이전트 코드 설명 및 실행
+3. **`03` 멀티 에이전트 · DAG**: `SequentialAgent`, `ParallelAgent`, `LoopAgent`, ADK 2.0 `Workflow` DAG (`JoinNode`, HITL)
+4. **`04` 툴 & OpenAPI**: LLM-Runner 간 함수 호출 원리 + `FunctionTool`, `OpenAPI $ref`, `SkillToolset`
+5. **`05` MCP & A2A**: `adk_mcp` (`Streamable HTTP` vs `Stdio`) & `A2A` (`RemoteA2aAgent`로 Python/Go 에이전트 협업)
+6. **`06` Flutter 확장 & 데모**: `flutter_adk` (`adk_core` + 위젯 40여 종) + 슬라이드 내 실시간 실행 데모
+7. **`07` 도입 기준 · Q&A**: `앱 내 실행 (flutter_adk)` ⇄ `전용 서버 (adk api_server)` 트레이드오프 + Q&A

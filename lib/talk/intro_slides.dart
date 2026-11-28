@@ -4,17 +4,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../world/math_helpers.dart';
 
-/// Classic plain 2D opening slides (`#FFFFFF` background, clean typography,
-/// hand-drawn progressive ink diagrams) before zooming out of the 3D laptop
-/// into ADK Runtime City.
+/// Classic plain 2D keynote opening slides (`#FFFFFF` canvas, restrained ink
+/// typography, progressive hand-drawn diagrams) before pulling back out of the
+/// 3D laptop into ADK Agents City.
 abstract final class IntroSlides {
   static const int count = 5;
 
   static const Color _bg = Color(0xFFFFFFFF);
   static const Color _black = Color(0xFF111827);
   static const Color _gray = Color(0xFF4B5563);
-  static const Color _lightGray = Color(0xFFCBD5E1);
-  static const Color _inkBlue = Color(0xFF16204A);
+  static const Color _lightGray = Color(0xFFD1D5DB);
+  static const Color _inkBlue = Color(0xFF0B63CE);
   static const Color _red = Color(0xFFD93025);
   static const Color _teal = Color(0xFF0F766E);
 
@@ -22,19 +22,21 @@ abstract final class IntroSlides {
     'SF Pro Display',
     'Apple SD Gothic Neo',
     'Pretendard',
-    'Arial',
+    'Noto Sans KR',
   ];
 
   static TextStyle _style(
     double size,
     Color color, {
     FontWeight weight = FontWeight.w600,
-    double height = 1.2,
+    double height = 1.25,
+    double letterSpacing = -0.3,
   }) => TextStyle(
     fontSize: size,
     color: color,
     fontWeight: weight,
     height: height,
+    letterSpacing: letterSpacing,
     fontFamilyFallback: _fallbacks,
   );
 
@@ -52,13 +54,13 @@ abstract final class IntroSlides {
       case 0:
         _paintTitleSlide(canvas);
       case 1:
-        _paintDualStackSlide(canvas, t);
+        _paintSpeakerIntroSlide(canvas, t);
       case 2:
-        _paintArchitectureDiagramSlide(canvas, t);
+        _paintWhatIsAdkSlide(canvas, t);
       case 3:
-        _paintDartUnifiedSlide(canvas, t);
+        _paintWhyBuiltAdkDartSlide(canvas, t);
       case 4:
-        _paintProblemTwistSlide(canvas, t);
+        _paintTwistInto3DSlide(canvas, t);
     }
 
     if (safePage > 0) {
@@ -73,98 +75,112 @@ abstract final class IntroSlides {
     canvas.restore();
   }
 
+  // Page 0: Talk Title
   static void _paintTitleSlide(Canvas canvas) {
     _drawCentered(
       canvas,
-      'adk_dart',
-      const Offset(800, 345),
-      _style(104, _black, weight: FontWeight.w700),
+      'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
+      const Offset(800, 265),
+      _style(76, _black, weight: FontWeight.w800, height: 1.18),
+      maxWidth: 1320,
+    );
+    _drawCentered(
+      canvas,
+      'ADK Dart 소개와 실전 활용기',
+      const Offset(800, 505),
+      _style(40, _inkBlue, weight: FontWeight.w600),
       maxWidth: 1200,
     );
     _drawCentered(
       canvas,
-      'Python · TypeScript 백엔드 없이 Dart로 구현하는 AI Agent 런타임',
-      const Offset(800, 475),
-      _style(34, _gray, weight: FontWeight.w400),
-      maxWidth: 1200,
-    );
-    _drawCentered(
-      canvas,
-      'GDG DevFest 2026 Incheon · 세션 3 · 박제창',
+      'GDG DevFest 2026 인천 · 박제창',
       const Offset(800, 770),
-      _style(22, const Color(0xFF9CA3AF), weight: FontWeight.w500),
+      _style(24, _gray, weight: FontWeight.w500),
       maxWidth: 1000,
     );
   }
 
-  static void _paintDualStackSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, 'AI 에이전트를 앱에 붙이려면?');
+  // Page 1: Speaker Self-Introduction
+  static void _paintSpeakerIntroSlide(Canvas canvas, double t) {
+    _drawHeader(canvas, '안녕하세요, 박제창입니다');
 
-    const names = ['Flutter', 'Python', 'FastAPI', 'REST / SSE'];
-    const positions = [290.0, 620.0, 950.0, 1290.0];
-    for (var i = 0; i < names.length; i++) {
-      final appear = smoothstep(0.1 + i * 0.14, 0.35 + i * 0.14, t);
-      if (appear <= 0.01) continue;
-      final color = _black.withValues(alpha: appear);
-      final tp = _layoutCentered(
-        names[i],
-        _style(52, color, weight: FontWeight.w700),
-        340,
+    const lines = <(String, String)>[
+      ('GDE', 'Google Developer Expert · Dart & Flutter'),
+      ('커뮤니티', 'GDG Golang Korea · Flutter Seoul 운영진'),
+      ('오픈소스', 'adk_dart · flutter_adk 제작 및 메인테이너'),
+    ];
+
+    for (var i = 0; i < lines.length; i++) {
+      final (k, v) = lines[i];
+      final a = smoothstep(0.15 + i * 0.25, 0.55 + i * 0.25, t);
+      if (a <= 0.01) continue;
+      final y = 265.0 + i * 110.0;
+      _drawText(
+        canvas,
+        k,
+        Offset(160, y + 4),
+        _style(28, _inkBlue.withValues(alpha: a), weight: FontWeight.w700),
       );
-      tp.paint(canvas, Offset(positions[i] - tp.width / 2, 360));
-      if (i > 0) {
-        final waveProgress = smoothstep(0.55 + i * 0.18, 0.95 + i * 0.18, t);
-        if (waveProgress > 0) {
-          _drawSquiggle(
-            canvas,
-            Offset(positions[i] - tp.width / 2, 428),
-            tp.width * waveProgress,
-          );
-        }
-      }
-      tp.dispose();
+      _drawText(
+        canvas,
+        v,
+        Offset(350, y),
+        _style(36, _black.withValues(alpha: a), weight: FontWeight.w600),
+      );
     }
 
-    final captionAlpha = smoothstep(1.3, 1.9, t);
-    if (captionAlpha > 0) {
+    final noteA = smoothstep(1.1, 1.7, t);
+    if (noteA > 0) {
       _drawCentered(
         canvas,
-        '매번 백엔드 하나 더, 타입 정의 두 번, 배포 파이프라인도 두 배.',
-        const Offset(800, 610),
-        _style(42, _inkBlue.withValues(alpha: captionAlpha), weight: FontWeight.w600),
-        maxWidth: 1300,
+        '"앱은 Dart와 Flutter로 잘 만들고 있는데, AI 에이전트도 내 언어로 직접 짤 수는 없을까?"',
+        const Offset(800, 650),
+        _style(31, _gray.withValues(alpha: noteA), weight: FontWeight.w500),
+        maxWidth: 1320,
       );
     }
   }
 
-  static void _paintArchitectureDiagramSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '익숙한 기존 아키텍처');
+  // Page 2: What is Google ADK? (adk.dev / adk-docs)
+  static void _paintWhatIsAdkSlide(Canvas canvas, double t) {
+    _drawHeader(canvas, '먼저, ADK(Agent Development Kit)란?');
 
-    const boxes = <(String, double, Color)>[
-      ('Flutter 앱', 150, _inkBlue),
-      ('API 게이트웨이', 475, _gray),
-      ('Python / TS 서버', 800, _red),
-      ('ADK + 툴', 1125, _red),
+    final subA = smoothstep(0.05, 0.45, t);
+    if (subA > 0) {
+      _drawText(
+        canvas,
+        'Google이 공개한 코드 중심(Code-First) 오픈소스 AI 에이전트 프레임워크 (adk.dev)',
+        const Offset(110, 195),
+        _style(30, _gray.withValues(alpha: subA), weight: FontWeight.w500),
+      );
+    }
+
+    const boxes = <(String, String, double, Color)>[
+      ('Agent', '추론(LLM) · 흐름 제어', 120, _inkBlue),
+      ('Tool', '함수 · OpenAPI · MCP', 475, _teal),
+      ('Session · State', '대화 맥락과 작업 메모리', 830, _black),
+      ('Runner · Event', '실행 루프 · 스트림 전달', 1185, _inkBlue),
     ];
 
     for (var i = 0; i < boxes.length; i++) {
-      final (label, x, color) = boxes[i];
-      final p = smoothstep(0.15 + i * 0.25, 0.55 + i * 0.25, t);
+      final (title, desc, x, col) = boxes[i];
+      final p = smoothstep(0.25 + i * 0.22, 0.65 + i * 0.22, t);
       if (p <= 0) continue;
       _drawSketchBox(
         canvas,
-        Rect.fromLTWH(x, 340, 260, 140),
-        label,
-        color,
+        Rect.fromLTWH(x, 325, 295, 175),
+        '$title\n$desc',
+        col,
         progress: p,
+        fontSize: 24,
       );
       if (i < boxes.length - 1) {
-        final arrowP = smoothstep(0.35 + i * 0.25, 0.7 + i * 0.25, t);
+        final arrowP = smoothstep(0.45 + i * 0.22, 0.8 + i * 0.22, t);
         if (arrowP > 0) {
           _drawArrow(
             canvas,
-            Offset(x + 270, 410),
-            Offset(x + 315, 410),
+            Offset(x + 305, 412),
+            Offset(x + 345, 412),
             _gray,
             progress: arrowP,
           );
@@ -172,101 +188,114 @@ abstract final class IntroSlides {
       }
     }
 
-    final noteAlpha = smoothstep(1.2, 1.8, t);
-    if (noteAlpha > 0) {
+    final footA = smoothstep(1.3, 1.85, t);
+    if (footA > 0) {
       _drawCentered(
         canvas,
-        '네트워크 구간 추가  ·  API·타입 이중 관리  ·  운영 포인트 증가',
-        const Offset(800, 595),
-        _style(34, _red.withValues(alpha: noteAlpha), weight: FontWeight.w600),
-        maxWidth: 1300,
+        '거대한 프롬프트 한 덩어리가 아니라, 테스트·평가·배포 가능한 코드로 에이전트를 구성합니다.',
+        const Offset(800, 620),
+        _style(32, _inkBlue.withValues(alpha: footA), weight: FontWeight.w600),
+        maxWidth: 1360,
       );
     }
   }
 
-  static void _paintDartUnifiedSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, 'ADK 런타임 자체가 Dart라면?');
+  // Page 3: Why I Built ADK Dart
+  static void _paintWhyBuiltAdkDartSlide(Canvas canvas, double t) {
+    _drawHeader(canvas, '그런데 왜 Dart로 직접 만들었을까요?');
 
-    final frameP = smoothstep(0.15, 0.85, t);
-    if (frameP > 0) {
-      _drawSketchBox(
-        canvas,
-        const Rect.fromLTWH(250, 250, 1100, 340),
-        '',
-        _inkBlue,
-        progress: frameP,
-        strokeWidth: 4,
-      );
+    const langs = <(String, double, bool)>[
+      ('Python', 190, true),
+      ('JS / TS', 470, true),
+      ('Java', 750, true),
+      ('Go', 1005, true),
+      ('Dart / Flutter', 1325, false),
+    ];
+
+    for (var i = 0; i < langs.length; i++) {
+      final (name, cx, supported) = langs[i];
+      final a = smoothstep(0.15 + i * 0.16, 0.45 + i * 0.16, t);
+      if (a <= 0.01) continue;
+      final col = (supported ? _black : _red).withValues(alpha: a);
+      final tp = _layoutCentered(name, _style(42, col, weight: FontWeight.w700), 360);
+      tp.paint(canvas, Offset(cx - tp.width / 2, 330));
+
+      final status = supported ? '지원' : '공식 패키지 없음';
+      final statusCol = (supported ? _teal : _red).withValues(alpha: a);
+      final stp = _layoutCentered(status, _style(24, statusCol, weight: FontWeight.w600), 300);
+      stp.paint(canvas, Offset(cx - stp.width / 2, 415));
+
+      if (!supported) {
+        final waveP = smoothstep(0.95, 1.45, t);
+        if (waveP > 0) {
+          _drawSquiggle(
+            canvas,
+            Offset(cx - tp.width / 2, 390),
+            tp.width * waveP,
+          );
+        }
+      }
+      tp.dispose();
+      stp.dispose();
     }
 
-    const inner = <(String, double, Color)>[
-      ('Flutter UI', 310, _teal),
-      ('adk_dart 러너', 640, _inkBlue),
-      ('Stream<Event> · MCP', 970, _teal),
+    final captionA = smoothstep(1.35, 1.95, t);
+    if (captionA > 0) {
+      _drawCentered(
+        canvas,
+        'Python, JS/TS, Java, Go 라이브러리는 있는데 Dart와 Flutter용만 없었습니다.\n그래서 공식 ADK 아키텍처를 그대로 따르는 adk_dart를 직접 만들었습니다.',
+        const Offset(800, 580),
+        _style(32, _inkBlue.withValues(alpha: captionA), weight: FontWeight.w600, height: 1.45),
+        maxWidth: 1360,
+      );
+    }
+  }
+
+  // Page 4: Bridge into the 3D Interactive World
+  static void _paintTwistInto3DSlide(Canvas canvas, double t) {
+    _drawHeader(canvas, '동작 원리를 글로만 설명하기 아쉬워서');
+
+    const loopSteps = <(String, double, Color)>[
+      ('사용자 입력', 140, _black),
+      ('Runner', 450, _inkBlue),
+      ('Agent (LLM)', 760, _inkBlue),
+      ('Tool 실행', 1070, _teal),
+      ('Stream<Event>', 1350, _teal),
     ];
-    for (var i = 0; i < inner.length; i++) {
-      final (label, x, col) = inner[i];
-      final p = smoothstep(0.55 + i * 0.22, 0.95 + i * 0.22, t);
+
+    for (var i = 0; i < loopSteps.length; i++) {
+      final (label, cx, col) = loopSteps[i];
+      final p = smoothstep(0.1 + i * 0.16, 0.42 + i * 0.16, t);
       if (p <= 0) continue;
       _drawSketchBox(
         canvas,
-        Rect.fromLTWH(x, 345, 300, 145),
+        Rect.fromCenter(center: Offset(cx + 35, 380), width: 225, height: 100),
         label,
         col,
         progress: p,
+        fontSize: 25,
       );
+      if (i < loopSteps.length - 1) {
+        final arrowP = smoothstep(0.25 + i * 0.16, 0.55 + i * 0.16, t);
+        if (arrowP > 0) {
+          _drawArrow(
+            canvas,
+            Offset(cx + 154, 380),
+            Offset(cx + 190, 380),
+            _gray,
+            progress: arrowP,
+          );
+        }
+      }
     }
 
-    final subAlpha = smoothstep(1.25, 1.85, t);
-    if (subAlpha > 0) {
-      _drawCentered(
-        canvas,
-        '별도 백엔드 없이, 앱 안에서 에이전트가 바로 동작합니다.',
-        const Offset(800, 665),
-        _style(38, _inkBlue.withValues(alpha: subAlpha), weight: FontWeight.w700),
-        maxWidth: 1260,
-      );
-    }
-  }
-
-  static void _paintProblemTwistSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '그런데 한 가지 문제가 있습니다');
-
-    // Busy 2D grid of keywords trying to cram everything onto a flat slide.
-    const chips = <(String, Offset, Color)>[
-      ('Stream<Event>', Offset(240, 270), _inkBlue),
-      ('Sequential', Offset(550, 250), _gray),
-      ('Parallel', Offset(840, 270), _gray),
-      ('Loop', Offset(1120, 250), _gray),
-      ('Workflow 2.0 DAG', Offset(350, 410), _teal),
-      ('FunctionTool', Offset(730, 395), _inkBlue),
-      ('OpenAPI \$ref', Offset(1090, 410), _inkBlue),
-      ('adk_mcp', Offset(300, 540), _red),
-      ('A2A', Offset(670, 545), _red),
-      ('flutter_adk WASM', Offset(1060, 535), _teal),
-    ];
-
-    for (var i = 0; i < chips.length; i++) {
-      final (label, pos, col) = chips[i];
-      final p = smoothstep(0.08 * i, 0.35 + 0.08 * i, t);
-      if (p <= 0) continue;
-      _drawSketchBox(
-        canvas,
-        Rect.fromCenter(center: pos + const Offset(95, 36), width: 255, height: 74),
-        label,
-        col.withValues(alpha: 0.78),
-        progress: p,
-        fontSize: 24,
-      );
-    }
-
-    final punchAlpha = smoothstep(1.1, 1.65, t);
+    final punchAlpha = smoothstep(1.05, 1.6, t);
     if (punchAlpha > 0) {
       _drawCentered(
         canvas,
-        '실시간으로 움직이는 멀티 에이전트 런타임… 평면 2D 슬라이드로는 다 못 보여드리겠더라고요.',
-        const Offset(800, 710),
-        _style(34, _inkBlue.withValues(alpha: punchAlpha), weight: FontWeight.w700),
+        '실제로 돌아가는 코드와 에이전트 흐름을 바로 실행해 보려고,\n지금 보시는 이 발표 자료 자체를 Flutter 3D와 ADK Dart로 만들었습니다.',
+        const Offset(800, 575),
+        _style(33, _inkBlue.withValues(alpha: punchAlpha), weight: FontWeight.w700, height: 1.45),
         maxWidth: 1380,
       );
     }
@@ -277,7 +306,7 @@ abstract final class IntroSlides {
       canvas,
       title,
       const Offset(110, 72),
-      _style(50, _black, weight: FontWeight.w700),
+      _style(48, _black, weight: FontWeight.w700),
     );
     canvas.drawLine(
       const Offset(110, 152),
@@ -314,8 +343,8 @@ abstract final class IntroSlides {
       final textAlpha = smoothstep(0.35, 0.8, p);
       final tp = _layoutCentered(
         label,
-        _style(fontSize, color.withValues(alpha: textAlpha), weight: FontWeight.w700),
-        rect.width - 20,
+        _style(fontSize, color.withValues(alpha: textAlpha), weight: FontWeight.w700, height: 1.35),
+        rect.width - 24,
       );
       tp.paint(
         canvas,
@@ -336,7 +365,7 @@ abstract final class IntroSlides {
     final tip = Offset.lerp(start, end, p)!;
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 3.2
+      ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(start, tip, paint);
     if (p > 0.85) {

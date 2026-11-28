@@ -9,7 +9,7 @@ enum DemoScenarioId {
   mcpA2a,
 }
 
-/// Metadata and runnable Dart code shown in slides & the live ADK stage.
+/// Metadata and concise, back-of-room readable Dart code shown in slides.
 class DemoScenarioSpec {
   const DemoScenarioSpec({
     required this.id,
@@ -36,24 +36,24 @@ abstract final class DemoScenarios {
       <DemoScenarioId, DemoScenarioSpec>{
         DemoScenarioId.streamSingle: DemoScenarioSpec(
           id: DemoScenarioId.streamSingle,
-          shortLabel: '단일 Stream',
-          title: 'stream_dash · Stream<Event> 실행',
+          shortLabel: '기본 Runner',
+          title: 'stream_dash · 첫 번째 ADK 에이전트',
           defaultPrompt: 'DevFest 2026 인천 세션 3 핵심 정보를 조회해서 정리해줘',
           dashIds: <String>['stream_dash'],
-          codeTitle: 'core_runner.dart',
-          runnableCode: '''final streamDash = Agent(
+          codeTitle: 'first_agent.dart',
+          runnableCode: '''final agent = Agent(
   name: 'stream_dash',
   model: Gemini(model: 'gemini-4-hydrogen'),
-  tools: [FunctionTool(name: 'get_devfest_session_info', func: ...)],
+  tools: [FunctionTool(func: getSessionInfo)],
 );
-final runner = InMemoryRunner(agent: streamDash);
+final runner = InMemoryRunner(agent: agent);
 
 await for (final event in runner.runAsync(
   userId: 'u1',
   sessionId: session.id,
   newMessage: Content.userText('세션 3 요약해줘'),
 )) {
-  renderToFlutter(event); // Event 패킷이 화면으로 스트리밍
+  renderToUi(event); // 추론·툴 호출·응답 실시간 도착
 }''',
         ),
         DemoScenarioId.sequential: DemoScenarioSpec(
@@ -62,15 +62,15 @@ await for (final event in runner.runAsync(
           title: '3마리 Dash 릴레이 (SequentialAgent)',
           defaultPrompt: 'adk_dart 발표 요약 포스트를 조사·작성·검수해줘',
           dashIds: <String>['scout_dash', 'writer_dash', 'reviewer_dash'],
-          codeTitle: 'sequential_dash_relay.dart',
+          codeTitle: 'sequential_agent.dart',
           runnableCode: '''final pipeline = SequentialAgent(
   name: 'dash_relay',
   subAgents: [
-    Agent(name: 'scout_dash',  instruction: '핵심 기술 키워드 조사'),
-    Agent(name: 'writer_dash', instruction: '한국어 발표 초안 작성'),
-    Agent(name: 'reviewer_dash', instruction: '톤·정확도 최종 검수'),
+    Agent(name: 'scout_dash', instruction: '키워드 조사'),
+    Agent(name: 'writer_dash', instruction: '초안 작성'),
+    Agent(name: 'reviewer_dash', instruction: '최종 검수'),
   ],
-);''',
+); // 앞 에이전트의 Session State를 다음이 이어받음''',
         ),
         DemoScenarioId.parallel: DemoScenarioSpec(
           id: DemoScenarioId.parallel,
@@ -78,15 +78,15 @@ await for (final event in runner.runAsync(
           title: '3마리 Dash 동시 탐색 (ParallelAgent)',
           defaultPrompt: '웹·저장소·문서를 동시에 조사해서 adk_dart 강점을 모아줘',
           dashIds: <String>['web_dash', 'repo_dash', 'docs_dash'],
-          codeTitle: 'parallel_dash_squad.dart',
+          codeTitle: 'parallel_agent.dart',
           runnableCode: '''final squad = ParallelAgent(
   name: 'dash_scouts',
   subAgents: [
-    Agent(name: 'web_dash',  instruction: '생태계·트렌드 조사'),
-    Agent(name: 'repo_dash', instruction: 'GitHub 예제·패키지 확인'),
-    Agent(name: 'docs_dash', instruction: '아키텍처·플랫폼 제약 정리'),
+    Agent(name: 'web_dash', instruction: '생태계 동향'),
+    Agent(name: 'repo_dash', instruction: 'GitHub 예제'),
+    Agent(name: 'docs_dash', instruction: '문서 정리'),
   ],
-); // 3마리 Dash가 동시에 출발해 결과를 모읍니다''',
+); // 3개 브랜치가 동시에 실행되고 Event를 합류''',
         ),
         DemoScenarioId.loop: DemoScenarioSpec(
           id: DemoScenarioId.loop,
@@ -94,15 +94,15 @@ await for (final event in runner.runAsync(
           title: '2마리 Dash 품질 루프 (LoopAgent)',
           defaultPrompt: 'DevFest 발표 오프닝 멘트를 2회 반복 개선해줘',
           dashIds: <String>['drafter_dash', 'critic_dash'],
-          codeTitle: 'loop_dash_arena.dart',
-          runnableCode: '''final loop = LoopAgent(
+          codeTitle: 'loop_agent.dart',
+          runnableCode: '''final reviewLoop = LoopAgent(
   name: 'dash_review_loop',
-  maxIterations: 2,
+  maxIterations: 2, // 무한 반복 안전장치
   subAgents: [
-    Agent(name: 'drafter_dash', instruction: '초안 생성 및 개선'),
-    Agent(name: 'critic_dash',  instruction: '품질 평가 후 통과/재요청'),
+    Agent(name: 'drafter_dash', instruction: '초안 수정'),
+    Agent(name: 'critic_dash', instruction: '기준 평가'),
   ],
-);''',
+); // escalate == true 또는 maxIterations 도달 시 종료''',
         ),
         DemoScenarioId.workflowDag: DemoScenarioSpec(
           id: DemoScenarioId.workflowDag,
@@ -121,11 +121,12 @@ await for (final event in runner.runAsync(
   nodes: [securityDash, perfDash, joinDash, approvalDash],
   edges: [Edge(fromNode: joinDash, toNode: approvalDash)],
 );
-final result = await workflow.runWorkflow(input: 'v2026.11.27');''',
+
+final result = await workflow.runWorkflow(input: 'v1.0');''',
         ),
         DemoScenarioId.toolsFoundry: DemoScenarioSpec(
           id: DemoScenarioId.toolsFoundry,
-          shortLabel: '툴 & OpenAPI',
+          shortLabel: 'Tool · OpenAPI',
           title: 'tool_dash · FunctionTool & OpenAPI',
           defaultPrompt: '인천 송도 날씨와 OpenAPI 카탈로그를 툴로 조회해줘',
           dashIds: <String>['tool_dash'],
@@ -133,10 +134,10 @@ final result = await workflow.runWorkflow(input: 'v2026.11.27');''',
           runnableCode: '''final toolDash = Agent(
   name: 'tool_dash',
   tools: [
-    FunctionTool(name: 'get_incheon_weather', func: ...),
-    FunctionTool(name: 'query_openapi_catalog', func: ...),
+    FunctionTool(name: 'get_weather', func: fetchWeather),
+    OpenApiToolset(specYaml: catalogOpenApiYaml),
   ],
-);''',
+); // Dart 함수 시그니처가 JSON Schema로 자동 변환됨''',
         ),
         DemoScenarioId.mcpA2a: DemoScenarioSpec(
           id: DemoScenarioId.mcpA2a,
@@ -154,8 +155,8 @@ final result = await workflow.runWorkflow(input: 'v2026.11.27');''',
   name: 'bridge_coordinator',
   subAgents: [
     Agent(name: 'coordinator_dash', tools: [mcpToolset]),
-    RemoteA2aAgent(name: 'python_dash', agentCardUrl: '...'),
-    RemoteA2aAgent(name: 'go_dash', agentCardUrl: '...'),
+    RemoteA2aAgent(name: 'python_dash', agentCardUrl: pyUrl),
+    RemoteA2aAgent(name: 'go_dash', agentCardUrl: goUrl),
   ],
 );''',
         ),

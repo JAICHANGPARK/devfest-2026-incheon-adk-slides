@@ -10,9 +10,9 @@ import 'intro_slides.dart';
 import 'talk_controller.dart';
 import 'talk_models.dart';
 
-/// Minimalist HUD layer floating over the 3D scene: top section bar, projected
-/// world pins, left-side [TalkCard], bottom stop breadcrumbs, and blackout/help
-/// overlays.
+/// Restrained keynote overlay layer floating above the 3D scene: thin top
+/// progress track, crisp world pins, readable editorial card with large
+/// syntax-highlighted code, and minimalist bottom stop track.
 class TalkOverlay extends StatelessWidget {
   const TalkOverlay({
     super.key,
@@ -39,33 +39,36 @@ class TalkOverlay extends StatelessWidget {
             ? talk.sections.first.stops[1].beats.first.pins
             : beat.pins;
 
+        final hasCode = card.codeSnippet != null;
+        final cardWidth = (hasCode && !talk.showLivePanel) ? 810.0 : 630.0;
+
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Soft left-side mist so editorial cards remain crisp over daylight 3D geometry.
+            // Soft left-side atmospheric mist so white editorial cards stay legible.
             if (!talk.isOverview && !talk.isIntro2d && beat.showCard)
               Positioned(
                 left: 0,
                 top: 0,
                 bottom: 0,
-                width: 760,
+                width: cardWidth + 190,
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          DeckPalette.bg.withValues(alpha: 0.62),
-                          DeckPalette.bg.withValues(alpha: 0.24),
+                          DeckPalette.bg.withValues(alpha: 0.70),
+                          DeckPalette.bg.withValues(alpha: 0.30),
                           DeckPalette.bg.withValues(alpha: 0.0),
                         ],
-                        stops: const [0.0, 0.56, 1.0],
+                        stops: const [0.0, 0.58, 1.0],
                       ),
                     ),
                   ),
                 ),
               ),
 
-            // Projected 3D world-space pins (fade in smoothly after desk pullback).
+            // Projected 3D world-space labels.
             if (pins.isNotEmpty && chromeAlpha > 0.01)
               Positioned.fill(
                 child: IgnorePointer(
@@ -76,7 +79,7 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
-            // Full-bleed plain 2D intro deck that fades seamlessly into the 3D laptop screen.
+            // Full-bleed plain 2D opening deck fading into the 3D laptop reveal.
             if (introAlpha > 0.001)
               Positioned.fill(
                 child: IgnorePointer(
@@ -92,7 +95,7 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
-            // Top segmented section progress bar (hidden during 2D opening).
+            // Quiet 4px top hairline progress bar (no heavy header chrome).
             if (chromeAlpha > 0.01)
               Positioned(
                 left: 0,
@@ -104,21 +107,21 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
-            // Left-side TalkCard HUD.
+            // Left-side Editorial Keynote Card.
             if (!talk.isOverview && !talk.isIntro2d && beat.showCard)
               Positioned(
                 left: DeckLayout.margin,
-                top: 62,
-                width: DeckLayout.cardWidth,
+                top: 38,
+                width: cardWidth,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 340),
+                  duration: const Duration(milliseconds: 300),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, anim) => FadeTransition(
                     opacity: anim,
                     child: SlideTransition(
                       position: Tween<Offset>(
-                        begin: const Offset(-0.04, 0),
+                        begin: const Offset(-0.03, 0),
                         end: Offset.zero,
                       ).animate(anim),
                       child: child,
@@ -129,26 +132,27 @@ class TalkOverlay extends StatelessWidget {
                     section: section,
                     card: card,
                     beatIndex: talk.beatIndex,
+                    compactWidth: talk.showLivePanel,
                     onRunScenario: onRunScenario,
                   ),
                 ),
               ),
 
-            // Overview badge when flying above the whole city (`O`).
+            // Overview banner when flying above the whole city (`O`).
             if (talk.isOverview)
               Positioned(
                 left: DeckLayout.margin,
-                top: 64,
+                top: 38,
                 child: _OverviewBanner(onReturn: talk.toggleOverview),
               ),
 
-            // Bottom route breadcrumb & controls bar (hidden during 2D opening).
+            // Quiet bottom dotted route bar (`●──●──◉──○`).
             if (chromeAlpha > 0.01)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                height: 92,
+                height: 74,
                 child: Opacity(
                   opacity: chromeAlpha,
                   child: _BottomRouteBar(talk: talk),
@@ -176,6 +180,7 @@ class TalkOverlay extends StatelessWidget {
   }
 }
 
+/// Thin 4px clickable progress track along the top edge (`Rahiche` style).
 class _TopProgressBar extends StatelessWidget {
   const _TopProgressBar({required this.talk});
 
@@ -183,62 +188,28 @@ class _TopProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(DeckLayout.margin, 14, DeckLayout.margin, 10),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            DeckPalette.bg.withValues(alpha: 0.85),
-            DeckPalette.bg.withValues(alpha: 0.0),
-          ],
-        ),
-      ),
+    return SizedBox(
+      height: 12,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < talk.sections.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+          for (var i = 0; i < talk.sections.length; i++)
             Expanded(
-              child: InkWell(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => talk.jumpToSection(i),
-                borderRadius: BorderRadius.circular(4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      height: 4,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(2),
-                        color: i < talk.sectionIndex
-                            ? DeckPalette.cyan.withValues(alpha: 0.7)
-                            : i == talk.sectionIndex
-                            ? DeckPalette.cyan
-                            : DeckPalette.line.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      '${talk.sections[i].number} ${talk.sections[i].title}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DeckText.mono(
-                        10.5,
-                        color: i == talk.sectionIndex
-                            ? DeckPalette.ink
-                            : DeckPalette.inkMuted,
-                        weight: i == talk.sectionIndex
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: i == talk.sectionIndex ? 5 : 4,
+                  margin: EdgeInsets.only(right: i < talk.sections.length - 1 ? 2 : 0),
+                  color: i < talk.sectionIndex
+                      ? DeckPalette.cyan.withValues(alpha: 0.45)
+                      : i == talk.sectionIndex
+                      ? DeckPalette.cyan
+                      : DeckPalette.line.withValues(alpha: 0.7),
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -251,29 +222,37 @@ class _HudCard extends StatelessWidget {
     required this.section,
     required this.card,
     required this.beatIndex,
+    required this.compactWidth,
     this.onRunScenario,
   });
 
   final TalkSection section;
   final TalkCard card;
   final int beatIndex;
+  final bool compactWidth;
   final void Function(DemoScenarioId scenario)? onRunScenario;
 
   @override
   Widget build(BuildContext context) {
+    final hasCode = card.codeSnippet != null;
+    final highlighted = card.codeHighlights[beatIndex] ?? const <int>[];
+    final beatNote = card.beatNotes[beatIndex];
+
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.fromLTRB(
+            30,
+            hasCode ? 22 : 28,
+            30,
+            hasCode ? 22 : 28,
+          ),
           decoration: BoxDecoration(
             color: DeckPalette.panel.withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: DeckPalette.line,
-              width: 1.2,
-            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: DeckPalette.line, width: 1.0),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.08),
@@ -286,59 +265,66 @@ class _HudCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Eyebrow + section badges.
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      card.eyebrow ?? '${section.number} · ${section.title.toUpperCase()}',
-                      style: DeckText.mono(11.5, color: DeckPalette.cyan),
-                    ),
-                  ),
-                ],
+              Text(
+                card.eyebrow ?? section.title,
+                style: DeckText.mono(
+                  13.5,
+                  color: DeckPalette.cyan,
+                  letterSpacing: 0.8,
+                ),
               ),
-              const SizedBox(height: 10),
-              Text(card.title, style: DeckText.display(30)),
+              const SizedBox(height: 8),
+              Text(
+                card.title,
+                style: DeckText.display(
+                  hasCode ? 34 : 40,
+                  height: 1.15,
+                  weight: FontWeight.w800,
+                ),
+              ),
               const SizedBox(height: 10),
               Text(
                 card.summary,
-                style: DeckText.body(14.5, color: DeckPalette.inkDim),
+                style: DeckText.body(
+                  hasCode ? 17.5 : 19.5,
+                  color: DeckPalette.inkDim,
+                  height: 1.45,
+                ),
               ),
-              const SizedBox(height: 18),
-              Container(height: 1, color: DeckPalette.line),
-              const SizedBox(height: 16),
-
-              // Fact items (FactRow & FactScale).
-              for (final item in card.facts) ...[
-                _buildFact(item),
-                const SizedBox(height: 10),
+              if (card.facts.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Container(height: 1, color: DeckPalette.line),
+                const SizedBox(height: 14),
+                for (var i = 0; i < card.facts.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 11),
+                  _buildFact(card.facts[i]),
+                ],
               ],
-
-              // Optional concise code block (with live Run button when runnable).
               if (card.codeSnippet != null) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 16),
                 _CodeBlock(
                   title: card.codeTitle ?? 'example.dart',
                   code: card.codeSnippet!,
+                  fontSize: compactWidth ? 14.5 : 18.0,
+                  highlightLines: highlighted,
+                  beatNote: beatNote,
                   onRun: card.runnableScenario != null && onRunScenario != null
                       ? () => onRunScenario!(card.runnableScenario!)
                       : null,
                 ),
               ] else if (card.runnableScenario != null && onRunScenario != null) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: () => onRunScenario!(card.runnableScenario!),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: DeckPalette.emerald,
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: const Icon(Icons.play_arrow, size: 18),
-                    label: Text(
-                      '바로 실행 (R)',
-                      style: DeckText.mono(12, color: Colors.white),
-                    ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: () => onRunScenario!(card.runnableScenario!),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: DeckPalette.emerald,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  ),
+                  icon: const Icon(Icons.play_arrow, size: 18),
+                  label: Text(
+                    '직접 실행하기 (R)',
+                    style: DeckText.mono(13.5, color: Colors.white),
                   ),
                 ),
               ],
@@ -351,40 +337,125 @@ class _HudCard extends StatelessWidget {
 
   Widget _buildFact(FactItem item) {
     final active = beatIndex >= item.beat;
+    final isCurrentBeatHighlight = item.beat > 0 && beatIndex == item.beat;
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 260),
-      opacity: active ? 1.0 : 0.35,
+      duration: const Duration(milliseconds: 240),
+      opacity: active ? 1.0 : 0.34,
       child: switch (item) {
-        FactRow() => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 112,
-              child: Text(
-                item.label,
-                style: DeckText.mono(
-                  12,
-                  color: item.accent
-                      ? (item.accentColor ?? DeckPalette.cyan)
-                      : DeckPalette.inkMuted,
+        FactRow() => Container(
+          padding: EdgeInsets.only(left: isCurrentBeatHighlight ? 12 : 0),
+          decoration: isCurrentBeatHighlight
+              ? BoxDecoration(
+                  border: Border(
+                    left: BorderSide(
+                      color: item.accentColor ?? DeckPalette.cyan,
+                      width: 3,
+                    ),
+                  ),
+                )
+              : null,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              SizedBox(
+                width: 124,
+                child: Text(
+                  item.label,
+                  style: DeckText.mono(
+                    14.5,
+                    color: item.accent
+                        ? (item.accentColor ?? DeckPalette.cyan)
+                        : DeckPalette.inkMuted,
+                    letterSpacing: 0.2,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                item.value,
-                style: DeckText.body(
-                  14,
-                  color: item.accent ? DeckPalette.ink : DeckPalette.inkDim,
-                  weight: item.accent ? FontWeight.w600 : FontWeight.w400,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  item.value,
+                  style: DeckText.body(
+                    18.0,
+                    color: item.accent ? DeckPalette.ink : DeckPalette.inkDim,
+                    weight: item.accent ? FontWeight.w600 : FontWeight.w400,
+                    height: 1.38,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+        FactFlow() => _FactFlowDiagram(flow: item),
         FactScale() => _FactScaleBar(scale: item),
       },
+    );
+  }
+}
+
+class _FactFlowDiagram extends StatelessWidget {
+  const _FactFlowDiagram({required this.flow});
+
+  final FactFlow flow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < flow.steps.length; i++) ...[
+          if (i > 0)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6),
+              child: Icon(
+                Icons.arrow_forward,
+                size: 16,
+                color: DeckPalette.inkMuted,
+              ),
+            ),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              decoration: BoxDecoration(
+                color: DeckPalette.panelElevated,
+                borderRadius: BorderRadius.circular(10),
+                border: Border(
+                  top: BorderSide(color: flow.steps[i].$3, width: 3),
+                  left: const BorderSide(color: DeckPalette.line),
+                  right: const BorderSide(color: DeckPalette.line),
+                  bottom: const BorderSide(color: DeckPalette.line),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    flow.steps[i].$1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DeckText.mono(
+                      13.0,
+                      color: flow.steps[i].$3,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    flow.steps[i].$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DeckText.body(
+                      12.5,
+                      color: DeckPalette.inkDim,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -397,9 +468,9 @@ class _FactScaleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: DeckPalette.bgDeep.withValues(alpha: 0.6),
+        color: DeckPalette.panelElevated,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: DeckPalette.line),
       ),
@@ -409,13 +480,13 @@ class _FactScaleBar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(scale.leftLabel, style: DeckText.mono(11, color: DeckPalette.cyan)),
-              Text(scale.rightLabel, style: DeckText.mono(11, color: DeckPalette.amber)),
+              Text(scale.leftLabel, style: DeckText.mono(13, color: DeckPalette.cyan)),
+              Text(scale.rightLabel, style: DeckText.mono(13, color: DeckPalette.amber)),
             ],
           ),
           const SizedBox(height: 14),
           SizedBox(
-            height: 46,
+            height: 48,
             child: LayoutBuilder(
               builder: (context, box) {
                 final w = box.maxWidth;
@@ -438,7 +509,7 @@ class _FactScaleBar extends StatelessWidget {
                     ),
                     for (final (label, pos, highlight) in scale.markers)
                       Positioned(
-                        left: ((pos + 1.0) * 0.5 * (w - 86)).clamp(0.0, w - 86),
+                        left: ((pos + 1.0) * 0.5 * (w - 96)).clamp(0.0, w - 96),
                         top: 2,
                         child: Column(
                           children: [
@@ -455,8 +526,9 @@ class _FactScaleBar extends StatelessWidget {
                             Text(
                               label,
                               style: DeckText.mono(
-                                9.5,
+                                10.5,
                                 color: highlight ? DeckPalette.ink : DeckPalette.inkMuted,
+                                letterSpacing: 0.1,
                               ),
                             ),
                           ],
@@ -477,58 +549,75 @@ class _CodeBlock extends StatelessWidget {
   const _CodeBlock({
     required this.title,
     required this.code,
+    required this.fontSize,
+    this.highlightLines = const <int>[],
+    this.beatNote,
     this.onRun,
   });
 
   final String title;
   final String code;
+  final double fontSize;
+  final List<int> highlightLines;
+  final String? beatNote;
   final VoidCallback? onRun;
 
   @override
   Widget build(BuildContext context) {
+    final lines = code.split('\n');
+    final hasFocus = highlightLines.isNotEmpty;
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
+        color: const Color(0xFF141B29),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF334155)),
+        border: Border.all(color: const Color(0xFF2B364B)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF334155))),
+              border: Border(bottom: BorderSide(color: Color(0xFF2B364B))),
             ),
             child: Row(
               children: [
-                const Icon(Icons.code, size: 14, color: Color(0xFF93C5FD)),
-                const SizedBox(width: 6),
+                const Icon(Icons.code, size: 15, color: Color(0xFF93C5FD)),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
-                    style: DeckText.mono(11, color: const Color(0xFFCBD5E1)),
+                    style: DeckText.mono(
+                      12.5,
+                      color: const Color(0xFFCBD5E1),
+                      letterSpacing: 0.2,
+                    ),
                   ),
                 ),
                 if (onRun != null)
                   InkWell(
                     onTap: onRun,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                       decoration: BoxDecoration(
                         color: DeckPalette.emerald,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.play_arrow, size: 13, color: Colors.white),
+                          const Icon(Icons.play_arrow, size: 15, color: Colors.white),
                           const SizedBox(width: 4),
                           Text(
-                            '바로 실행 (R)',
-                            style: DeckText.mono(10.5, color: Colors.white),
+                            '실행 (R)',
+                            style: DeckText.mono(
+                              12.0,
+                              color: Colors.white,
+                              letterSpacing: 0.2,
+                            ),
                           ),
                         ],
                       ),
@@ -538,22 +627,160 @@ class _CodeBlock extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              code,
-              style: DeckText.mono(
-                11.5,
-                color: const Color(0xFFE2E8F0),
-                weight: FontWeight.w400,
-                letterSpacing: 0.1,
-                height: 1.45,
-              ),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var idx = 0; idx < lines.length; idx++)
+                  _CodeLine(
+                    lineNumber: idx + 1,
+                    line: lines[idx],
+                    fontSize: fontSize,
+                    highlighted: highlightLines.contains(idx + 1),
+                    dimmed: hasFocus && !highlightLines.contains(idx + 1),
+                  ),
+              ],
             ),
           ),
+          if (beatNote != null)
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
+              decoration: const BoxDecoration(
+                color: Color(0xFF1A2438),
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(11)),
+                border: Border(top: BorderSide(color: Color(0xFF2B364B))),
+              ),
+              child: Text(
+                beatNote!,
+                style: DeckText.body(
+                  15.5,
+                  color: const Color(0xFF93C5FD),
+                  weight: FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
+}
+
+class _CodeLine extends StatelessWidget {
+  const _CodeLine({
+    required this.lineNumber,
+    required this.line,
+    required this.fontSize,
+    required this.highlighted,
+    required this.dimmed,
+  });
+
+  final int lineNumber;
+  final String line;
+  final double fontSize;
+  final bool highlighted;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = DeckText.mono(
+      fontSize,
+      color: const Color(0xFFF1F5F9),
+      weight: FontWeight.w400,
+      letterSpacing: 0.0,
+      height: 1.48,
+    );
+
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
+      opacity: dimmed ? 0.38 : 1.0,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
+        decoration: highlighted
+            ? BoxDecoration(
+                color: const Color(0xFF3B82F6).withValues(alpha: 0.22),
+                border: const Border(
+                  left: BorderSide(color: Color(0xFF60A5FA), width: 3),
+                ),
+              )
+            : null,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 24,
+              child: Text(
+                '$lineNumber',
+                textAlign: TextAlign.right,
+                style: baseStyle.copyWith(
+                  fontSize: fontSize * 0.72,
+                  color: highlighted
+                      ? const Color(0xFF93C5FD)
+                      : const Color(0xFF475569),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text.rich(
+                TextSpan(children: _tokenizeDartLine(line, baseStyle)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final RegExp _dartTokenPattern = RegExp(
+  r'''//.*$|'[^']*'|"[^"]*"|\b(?:final|await|for|in|async|return|const|var)\b|\b(?:Agent|SequentialAgent|ParallelAgent|LoopAgent|Workflow|InMemoryRunner|FunctionTool|OpenApiToolset|McpToolset|RemoteA2aAgent|StreamableHTTPConnectionParams|Gemini|Content|Edge|JoinNode|Event|Stream)\b''',
+);
+
+List<InlineSpan> _tokenizeDartLine(String line, TextStyle base) {
+  final spans = <InlineSpan>[];
+  var cursor = 0;
+
+  for (final m in _dartTokenPattern.allMatches(line)) {
+    if (m.start > cursor) {
+      spans.add(TextSpan(text: line.substring(cursor, m.start), style: base));
+    }
+    final token = m.group(0)!;
+    final Color color;
+    if (token.startsWith('//')) {
+      color = const Color(0xFF64748B);
+    } else if (token.startsWith("'") || token.startsWith('"')) {
+      color = const Color(0xFF6EE7B7);
+    } else if (const {
+      'final',
+      'await',
+      'for',
+      'in',
+      'async',
+      'return',
+      'const',
+      'var',
+    }.contains(token)) {
+      color = const Color(0xFFC084FC);
+    } else {
+      color = const Color(0xFF60A5FA);
+    }
+    spans.add(
+      TextSpan(
+        text: token,
+        style: base.copyWith(color: color, fontWeight: FontWeight.w500),
+      ),
+    );
+    cursor = m.end;
+  }
+
+  if (cursor < line.length) {
+    spans.add(TextSpan(text: line.substring(cursor), style: base));
+  }
+  if (spans.isEmpty) {
+    spans.add(TextSpan(text: ' ', style: base));
+  }
+  return spans;
 }
 
 class _WorldPinsLayer extends StatelessWidget {
@@ -573,11 +800,11 @@ class _WorldPinsLayer extends StatelessWidget {
               left: pos.dx - 75,
               top: pos.dy - 26,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: pin.color.withValues(alpha: 0.48)),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: pin.color.withValues(alpha: 0.45)),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.08),
@@ -591,8 +818,8 @@ class _WorldPinsLayer extends StatelessWidget {
                   children: [
                     if (pin.order != null) ...[
                       Container(
-                        width: 17,
-                        height: 17,
+                        width: 18,
+                        height: 18,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: pin.color,
@@ -600,7 +827,7 @@ class _WorldPinsLayer extends StatelessWidget {
                         ),
                         child: Text(
                           '${pin.order}',
-                          style: DeckText.mono(10, color: Colors.white),
+                          style: DeckText.mono(10.5, color: Colors.white),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -611,15 +838,20 @@ class _WorldPinsLayer extends StatelessWidget {
                       children: [
                         Text(
                           pin.label,
-                          style: DeckText.mono(10.5, color: DeckPalette.ink),
+                          style: DeckText.mono(
+                            11.5,
+                            color: DeckPalette.ink,
+                            letterSpacing: 0.2,
+                          ),
                         ),
                         if (pin.sub != null)
                           Text(
                             pin.sub!,
                             style: DeckText.mono(
-                              9.5,
+                              10.0,
                               color: pin.color,
                               weight: FontWeight.w500,
+                              letterSpacing: 0.1,
                             ),
                           ),
                       ],
@@ -633,6 +865,7 @@ class _WorldPinsLayer extends StatelessWidget {
   }
 }
 
+/// Minimalist bottom route bar: dotted stop trail (`●──●──◉──○`) + quiet tools.
 class _BottomRouteBar extends StatelessWidget {
   const _BottomRouteBar({required this.talk});
 
@@ -642,100 +875,117 @@ class _BottomRouteBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final section = talk.section;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: DeckLayout.margin, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: DeckLayout.margin, vertical: 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
             DeckPalette.bg.withValues(alpha: 0.0),
-            DeckPalette.bg.withValues(alpha: 0.9),
+            DeckPalette.bg.withValues(alpha: 0.88),
           ],
         ),
       ),
       child: Row(
         children: [
-          // DevFest 2026 Incheon event pill.
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: DeckPalette.panelElevated.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: DeckPalette.line),
-            ),
-            child: Text(
-              'DEVFEST 2026 인천 · 세션 3 · 박제창',
-              style: DeckText.mono(10.5, color: DeckPalette.inkDim),
+          Text(
+            '${section.number}  ${section.title}',
+            style: DeckText.mono(
+              12.5,
+              color: DeckPalette.ink,
+              letterSpacing: 0.3,
             ),
           ),
-          const SizedBox(width: 16),
-
-          // Stop route breadcrumbs within the current section.
+          const SizedBox(width: 22),
           for (var i = 0; i < section.stops.length; i++) ...[
             if (i > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text('→', style: DeckText.mono(12, color: DeckPalette.inkMuted)),
+              Container(
+                width: 18,
+                height: 1.5,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                color: i <= talk.stopIndex
+                    ? DeckPalette.cyan.withValues(alpha: 0.6)
+                    : DeckPalette.line,
               ),
             InkWell(
               onTap: () => talk.jumpToStop(i),
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: i == talk.stopIndex
-                      ? DeckPalette.cyan.withValues(alpha: 0.18)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: i == talk.stopIndex
-                        ? DeckPalette.cyan
-                        : DeckPalette.line,
-                  ),
-                ),
-                child: Text(
-                  section.stops[i].label,
-                  style: DeckText.mono(
-                    11,
-                    color: i == talk.stopIndex ? DeckPalette.cyan : DeckPalette.inkDim,
-                  ),
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: i == talk.stopIndex ? 9 : 7,
+                      height: i == talk.stopIndex ? 9 : 7,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i == talk.stopIndex
+                            ? DeckPalette.cyan
+                            : i < talk.stopIndex
+                            ? DeckPalette.cyan.withValues(alpha: 0.45)
+                            : Colors.transparent,
+                        border: Border.all(
+                          color: i <= talk.stopIndex
+                              ? DeckPalette.cyan
+                              : DeckPalette.inkMuted,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      section.stops[i].label,
+                      style: DeckText.body(
+                        13.0,
+                        color: i == talk.stopIndex
+                            ? DeckPalette.ink
+                            : DeckPalette.inkMuted,
+                        weight: i == talk.stopIndex
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                        height: 1.2,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
-
           const Spacer(),
-
-          // Quick action chips (Live ADK, Overview, Shortcuts, Prev/Next).
-          _ActionPill(
-            label: talk.showLivePanel ? 'L · 데모 닫기' : 'L · 라이브 데모',
+          _QuietLink(
+            label: talk.showLivePanel ? '데모 닫기 (L)' : '라이브 데모 (L)',
             active: talk.showLivePanel,
             color: DeckPalette.emerald,
             onTap: talk.toggleLivePanel,
           ),
-          const SizedBox(width: 8),
-          _ActionPill(
-            label: talk.isOverview ? 'O · 원래 시점' : 'O · 전체 지도',
+          const SizedBox(width: 14),
+          _QuietLink(
+            label: talk.isOverview ? '돌아가기 (O)' : '전체 지도 (O)',
             active: talk.isOverview,
             color: DeckPalette.amber,
             onTap: talk.toggleOverview,
           ),
-          const SizedBox(width: 8),
-          _ActionPill(
-            label: 'H · 단축키',
+          const SizedBox(width: 14),
+          _QuietLink(
+            label: '단축키 (H)',
             active: talk.helpVisible,
             color: DeckPalette.inkDim,
             onTap: talk.toggleHelp,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           IconButton(
             tooltip: '이전 (←)',
             onPressed: talk.back,
             icon: const Icon(Icons.chevron_left, color: DeckPalette.ink),
           ),
           Text(
-            '${talk.globalBeatIndex + 1}/${talk.totalBeats}',
-            style: DeckText.mono(11.5, color: DeckPalette.inkDim),
+            '${talk.globalBeatIndex + 1} / ${talk.totalBeats}',
+            style: DeckText.mono(
+              12.0,
+              color: DeckPalette.inkDim,
+              letterSpacing: 0.2,
+            ),
           ),
           IconButton(
             tooltip: '다음 (→ / Space)',
@@ -748,8 +998,8 @@ class _BottomRouteBar extends StatelessWidget {
   }
 }
 
-class _ActionPill extends StatelessWidget {
-  const _ActionPill({
+class _QuietLink extends StatelessWidget {
+  const _QuietLink({
     required this.label,
     required this.active,
     required this.color,
@@ -765,21 +1015,17 @@ class _ActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          color: active
-              ? color.withValues(alpha: 0.2)
-              : DeckPalette.panel.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? color : DeckPalette.line,
-          ),
-        ),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Text(
           label,
-          style: DeckText.mono(11, color: active ? color : DeckPalette.inkDim),
+          style: DeckText.mono(
+            12.0,
+            color: active ? color : DeckPalette.inkDim,
+            weight: active ? FontWeight.w700 : FontWeight.w500,
+            letterSpacing: 0.2,
+          ),
         ),
       ),
     );
@@ -794,25 +1040,32 @@ class _OverviewBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
       decoration: BoxDecoration(
-        color: DeckPalette.panel.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: DeckPalette.amber.withValues(alpha: 0.7)),
+        color: DeckPalette.panel.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: DeckPalette.line),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.map_outlined, color: DeckPalette.amber, size: 18),
+          const Icon(Icons.map_outlined, color: DeckPalette.cyan, size: 18),
           const SizedBox(width: 10),
           Text(
-            'ADK 런타임 시티 · 전체 지도 (마우스 드래그로 둘러보기 · O 복귀)',
-            style: DeckText.mono(12, color: DeckPalette.ink),
+            'ADK 에이전트 시티 전체 지도 (드래그로 둘러보기 · O 복귀)',
+            style: DeckText.body(14.5, color: DeckPalette.ink, weight: FontWeight.w600),
           ),
           const SizedBox(width: 12),
           TextButton(
             onPressed: onReturn,
-            child: Text('복귀', style: DeckText.mono(11.5, color: DeckPalette.amber)),
+            child: Text('복귀', style: DeckText.mono(12.5, color: DeckPalette.cyan)),
           ),
         ],
       ),
@@ -844,11 +1097,11 @@ class _HelpModal extends StatelessWidget {
         color: Colors.black.withValues(alpha: 0.28),
         child: Center(
           child: Container(
-            width: 520,
+            width: 540,
             padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
               color: DeckPalette.panel,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(color: DeckPalette.line),
               boxShadow: [
                 BoxShadow(
@@ -862,7 +1115,7 @@ class _HelpModal extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('발표 컨트롤 단축키', style: DeckText.display(24)),
+                Text('발표 컨트롤 단축키', style: DeckText.display(26)),
                 const SizedBox(height: 16),
                 for (final (k, desc) in shortcuts) ...[
                   Padding(
@@ -870,11 +1123,11 @@ class _HelpModal extends StatelessWidget {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 190,
-                          child: Text(k, style: DeckText.mono(12, color: DeckPalette.cyan)),
+                          width: 205,
+                          child: Text(k, style: DeckText.mono(13, color: DeckPalette.cyan)),
                         ),
                         Expanded(
-                          child: Text(desc, style: DeckText.body(13.5, color: DeckPalette.ink)),
+                          child: Text(desc, style: DeckText.body(15, color: DeckPalette.ink)),
                         ),
                       ],
                     ),
@@ -885,7 +1138,7 @@ class _HelpModal extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: onClose,
-                    child: Text('닫기 (H / Esc)', style: DeckText.mono(12, color: DeckPalette.amber)),
+                    child: Text('닫기 (H / Esc)', style: DeckText.mono(13, color: DeckPalette.cyan)),
                   ),
                 ),
               ],

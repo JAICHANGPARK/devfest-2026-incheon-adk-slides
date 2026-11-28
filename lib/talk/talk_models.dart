@@ -23,15 +23,15 @@ class TalkPin {
   final Color color;
 }
 
-/// Base class for structured visual rows inside a [TalkCard].
+/// Base class for structured visual rows and diagrams inside a [TalkCard].
 sealed class FactItem {
   const FactItem({this.beat = 0});
 
-  /// Beat index (0-based within the stop) from which this item is highlighted.
+  /// Beat index (0-based within the stop) from which this item is active.
   final int beat;
 }
 
-/// A compact key-value fact row (`label` → `value`), inspired by `FactRow`.
+/// A compact key-value fact row (`label` -> `value`).
 class FactRow extends FactItem {
   const FactRow(
     this.label,
@@ -47,7 +47,15 @@ class FactRow extends FactItem {
   final Color? accentColor;
 }
 
-/// A horizontal architectural trade-off scale (`FactScale` homage).
+/// A connected horizontal pipeline/architecture flow diagram rendered inside a [TalkCard].
+class FactFlow extends FactItem {
+  const FactFlow(this.steps, {super.beat = 0});
+
+  /// Ordered flow nodes `(title, subtitle, accentColor)`.
+  final List<(String title, String sub, Color color)> steps;
+}
+
+/// A horizontal architectural trade-off scale (`FactScale`).
 class FactScale extends FactItem {
   const FactScale(
     this.leftLabel,
@@ -73,6 +81,8 @@ class TalkCard {
     this.codeTitle,
     this.codeSnippet,
     this.runnableScenario,
+    this.codeHighlights = const <int, List<int>>{},
+    this.beatNotes = const <int, String>{},
   });
 
   final String title;
@@ -82,6 +92,12 @@ class TalkCard {
   final String? codeTitle;
   final String? codeSnippet;
   final DemoScenarioId? runnableScenario;
+
+  /// Optional 1-based line numbers to highlight for a given [TalkBeat] index.
+  final Map<int, List<int>> codeHighlights;
+
+  /// Concise 1-line Korean explanation shown below code for a given beat index.
+  final Map<int, String> beatNotes;
 }
 
 /// Overlay presentation mode for a [TalkBeat].
@@ -92,7 +108,7 @@ enum SlideOverlayMode {
   /// Full-bleed plain 2D opening slide (`IntroSlides`).
   intro2d,
 
-  /// Seamless 2D→3D zoom-out pullback from the rooftop laptop screen.
+  /// Seamless 2D->3D zoom-out pullback from the rooftop laptop screen.
   deskReveal,
 }
 
@@ -140,7 +156,7 @@ class TalkStop {
   final List<TalkBeat> beats;
 }
 
-/// Top-level presentation chapter (`00`–`07`) in the top progress bar.
+/// Top-level presentation chapter (`00`–`07`) for keyboard jump & progress bar.
 class TalkSection {
   const TalkSection({
     required this.number,
