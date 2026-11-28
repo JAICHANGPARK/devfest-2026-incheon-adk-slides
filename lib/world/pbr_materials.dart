@@ -41,7 +41,7 @@ class CityPbrAssets {
     roughness: 0.70,
   );
   final PhysicallyBasedMaterial asphalt = _fallback(
-    const Color(0xFF475569),
+    const Color(0xFF2B323C),
     roughness: 0.88,
   );
   final PhysicallyBasedMaterial pavement = _fallback(
@@ -89,7 +89,12 @@ class CityPbrAssets {
         _applyTriplet(facadeClad, 'facade_clad', tint: vm.Vector4(0.97, 0.96, 0.93, 1.0)),
         _applyTriplet(facadeStone, 'facade_stone'),
         _applyTriplet(facadeTile, 'facade_tile'),
-        _applyTriplet(asphalt, 'asphalt', normalScale: 1.15),
+        _applyTriplet(
+          asphalt,
+          'asphalt',
+          tint: vm.Vector4(0.42, 0.45, 0.50, 1.0),
+          normalScale: 1.15,
+        ),
         _applyTriplet(pavement, 'pavement', tint: vm.Vector4(0.96, 0.97, 0.99, 1.0)),
         _applyTriplet(plazaTiles, 'plaza_tiles'),
         _applyTriplet(

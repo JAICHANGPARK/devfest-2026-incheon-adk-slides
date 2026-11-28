@@ -365,7 +365,7 @@ class World3D implements CameraFlightHost {
 
     // Roaming walkers, joggers, sky flyers, workout gym, and playful Dash pairs.
     dashLife.update(_time, clampedDt);
-    cityTraffic.update(_time);
+    cityTraffic.update(clampedDt, _time);
     _handles.ferrisWheelRotor?.rotation = vm.Quaternion.euler(0, 0, _time * 0.14);
 
     // All named ADK agent Dashes (jump & glow when excited by live events).

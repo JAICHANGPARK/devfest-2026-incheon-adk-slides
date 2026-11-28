@@ -6,32 +6,494 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'city_models.dart';
 import 'math_helpers.dart';
+import 'shapes.dart';
 
-class _VehicleAgent {
-  _VehicleAgent({
-    required this.node,
-    required this.loop,
-    required this.speed,
-    required this.startDist,
-    required this.laneOffset,
-    required this.reverse,
-  });
+/// Current aspect color for a traffic signal axis.
+enum SignalAspect { green, yellow, red }
 
-  final Node node;
-  final List<vm.Vector2> loop;
-  final double speed;
-  final double startDist;
-  final double laneOffset;
-  final bool reverse;
+/// Synchronized signal states for East-West and North-South traffic axes.
+class TrafficSignalState {
+  const TrafficSignalState({required this.ew, required this.ns});
+
+  final SignalAspect ew;
+  final SignalAspect ns;
 }
 
-/// Manages city buses, double-deckers, taxis, sedans, and shuttle vans cruising
-/// cleanly along the orthogonal Central Park and Outer Ring boulevards.
+/// Stop line position `(stopDist)` along a closed track for [isEastWest] traffic.
+class TrafficStopLine {
+  const TrafficStopLine({required this.stopDist, required this.isEastWest});
+
+  final double stopDist;
+  final bool isEastWest;
+}
+
+/// Closed polygonal lane track with precomputed segment lengths and stop lines.
+class TrafficTrack {
+  TrafficTrack({
+    required this.id,
+    required this.waypoints,
+    required List<TrafficStopLine> stopLines,
+  }) : stopLines = List<TrafficStopLine>.unmodifiable(stopLines) {
+    final n = waypoints.length;
+    var total = 0.0;
+    for (var i = 0; i < n; i++) {
+      final d = (waypoints[(i + 1) % n] - waypoints[i]).length;
+      _segLens.add(d);
+      total += d;
+    }
+    totalLength = total;
+  }
+
+  final String id;
+  final List<vm.Vector2> waypoints;
+  final List<TrafficStopLine> stopLines;
+  final List<double> _segLens = <double>[];
+  late final double totalLength;
+
+  /// Samples world `(x, z, yaw)` at arc distance [dist] along this track.
+  (double x, double z, double yaw) sampleAt(double dist) {
+    final n = waypoints.length;
+    if (totalLength < 1e-4) return (0.0, 0.0, 0.0);
+
+    var dRem = dist % totalLength;
+    if (dRem < 0) dRem += totalLength;
+    var segIdx = 0;
+    while (segIdx < n - 1 && dRem > _segLens[segIdx]) {
+      dRem -= _segLens[segIdx];
+      segIdx++;
+    }
+
+    final a = waypoints[segIdx];
+    final b = waypoints[(segIdx + 1) % n];
+    final segLen = math.max(1e-4, _segLens[segIdx]);
+    final dir = (b - a) / segLen;
+
+    // Smooth corner yaw easing across the last/first 1.6m of each segment.
+    const cornerBlend = 1.6;
+    final prevSeg = (segIdx - 1 + n) % n;
+    final prevDir = (a - waypoints[prevSeg]).normalized();
+    final nextDir = (waypoints[(segIdx + 2) % n] - b).normalized();
+
+    vm.Vector2 headingDir = dir;
+    if (dRem < cornerBlend && segLen > cornerBlend * 2) {
+      final k = smoothstep(0.0, cornerBlend, dRem) * 0.5 + 0.5;
+      headingDir = (prevDir * (1.0 - k) + dir * k).normalized();
+    } else if (dRem > segLen - cornerBlend && segLen > cornerBlend * 2) {
+      final k = smoothstep(segLen - cornerBlend, segLen, dRem) * 0.5;
+      headingDir = (dir * (1.0 - k) + nextDir * k).normalized();
+    }
+
+    final x = a.x + dir.x * dRem;
+    final z = a.y + dir.y * dRem;
+    final yaw = math.atan2(headingDir.x, headingDir.y);
+    return (x, z, yaw);
+  }
+}
+
+/// Pure-Dart vehicle snapshot & runtime state inside [TrafficSimulation].
+class SimulatedVehicle {
+  SimulatedVehicle({
+    required this.id,
+    required this.asset,
+    required this.tint,
+    required this.trackIndex,
+    required this.dist,
+    required this.maxSpeed,
+    required this.halfLength,
+  }) : speed = maxSpeed;
+
+  final String id;
+  final String asset;
+  final Color? tint;
+  final int trackIndex;
+  double dist;
+  final double maxSpeed;
+  final double halfLength;
+  double speed;
+  double x = 0.0;
+  double z = 0.0;
+  double yaw = 0.0;
+}
+
+/// Deterministic, collision-free traffic simulation enforcing Korean
+/// right-hand-lane driving, car-following headway, and signalized stop lines.
+class TrafficSimulation {
+  TrafficSimulation()
+    : tracks = _buildDefaultTracks(),
+      vehicles = _buildDefaultVehicles() {
+    step(0.0, 0.0);
+  }
+
+  final List<TrafficTrack> tracks;
+  final List<SimulatedVehicle> vehicles;
+
+  static const double cycleSeconds = 16.0;
+
+  /// Evaluates deterministic East-West and North-South traffic light aspects at [time].
+  static TrafficSignalState signalStateAt(double time) {
+    final phase = time % cycleSeconds;
+    if (phase < 6.2) {
+      return const TrafficSignalState(ew: SignalAspect.green, ns: SignalAspect.red);
+    } else if (phase < 7.4) {
+      return const TrafficSignalState(ew: SignalAspect.yellow, ns: SignalAspect.red);
+    } else if (phase < 8.0) {
+      return const TrafficSignalState(ew: SignalAspect.red, ns: SignalAspect.red);
+    } else if (phase < 14.2) {
+      return const TrafficSignalState(ew: SignalAspect.red, ns: SignalAspect.green);
+    } else if (phase < 15.4) {
+      return const TrafficSignalState(ew: SignalAspect.red, ns: SignalAspect.yellow);
+    } else {
+      return const TrafficSignalState(ew: SignalAspect.red, ns: SignalAspect.red);
+    }
+  }
+
+  static TrafficTrack _makeRectTrack({
+    required String id,
+    required double x0,
+    required double x1,
+    required double z0,
+    required double z1,
+    required bool clockwise,
+    double stopSetback = 0.0,
+  }) {
+    final pts = clockwise
+        ? <vm.Vector2>[
+            vm.Vector2(x0, z0),
+            vm.Vector2(x1, z0),
+            vm.Vector2(x1, z1),
+            vm.Vector2(x0, z1),
+          ]
+        : <vm.Vector2>[
+            vm.Vector2(x0, z0),
+            vm.Vector2(x0, z1),
+            vm.Vector2(x1, z1),
+            vm.Vector2(x1, z0),
+          ];
+    final stopLines = <TrafficStopLine>[];
+    if (stopSetback > 0.0) {
+      var cum = 0.0;
+      for (var i = 0; i < pts.length; i++) {
+        final a = pts[i];
+        final b = pts[(i + 1) % pts.length];
+        final len = (b - a).length;
+        final isEw = (b.x - a.x).abs() > (b.y - a.y).abs();
+        if (len > stopSetback + 2.0) {
+          stopLines.add(
+            TrafficStopLine(stopDist: cum + len - stopSetback, isEastWest: isEw),
+          );
+        }
+        cum += len;
+      }
+    }
+    return TrafficTrack(id: id, waypoints: pts, stopLines: stopLines);
+  }
+
+  static List<TrafficTrack> _buildDefaultTracks() {
+    const lane = 1.38;
+    // Right-hand driving in Korea:
+    // - Clockwise loop uses the INSIDE lane (`-lane`),
+    // - Counter-clockwise loop uses the OUTSIDE lane (`+lane`),
+    // guaranteeing >= 2.76m center separation with zero crossing between lanes.
+    return <TrafficTrack>[
+      _makeRectTrack(
+        id: 'inner_cw',
+        x0: -11.6 + lane,
+        x1: 11.6 - lane,
+        z0: -12.6 + lane,
+        z1: 12.2 - lane,
+        clockwise: true,
+        stopSetback: 4.1,
+      ),
+      _makeRectTrack(
+        id: 'inner_ccw',
+        x0: -11.6 - lane,
+        x1: 11.6 + lane,
+        z0: -12.6 - lane,
+        z1: 12.2 + lane,
+        clockwise: false,
+        stopSetback: 5.5,
+      ),
+      _makeRectTrack(
+        id: 'outer_cw',
+        x0: -36.5 + lane,
+        x1: 38.5 - lane,
+        z0: -36.5 + lane,
+        z1: 36.5 - lane,
+        clockwise: true,
+      ),
+      _makeRectTrack(
+        id: 'outer_ccw',
+        x0: -36.5 - lane,
+        x1: 38.5 + lane,
+        z0: -36.5 - lane,
+        z1: 36.5 + lane,
+        clockwise: false,
+      ),
+    ];
+  }
+
+  static List<SimulatedVehicle> _buildDefaultVehicles() => <SimulatedVehicle>[
+    // Track 0: inner_cw (perimeter 84.96m, 3 well-spaced vehicles -> ~28m spacing)
+    SimulatedVehicle(
+      id: 'bus_inner_cw',
+      asset: 'assets/models/vehicle_bus.glb',
+      tint: null,
+      trackIndex: 0,
+      dist: 3.0,
+      maxSpeed: 3.8,
+      halfLength: 2.60,
+    ),
+    SimulatedVehicle(
+      id: 'dbl_inner_cw',
+      asset: 'assets/models/vehicle_double_bus.glb',
+      tint: null,
+      trackIndex: 0,
+      dist: 31.0,
+      maxSpeed: 3.6,
+      halfLength: 2.52,
+    ),
+    SimulatedVehicle(
+      id: 'car_inner_cw_yellow',
+      asset: 'assets/models/vehicle_car.glb',
+      tint: const Color(0xFFF0B429),
+      trackIndex: 0,
+      dist: 60.0,
+      maxSpeed: 4.1,
+      halfLength: 1.60,
+    ),
+    // Track 1: inner_ccw (perimeter 107.04m, 3 vehicles -> ~35m spacing)
+    SimulatedVehicle(
+      id: 'car_inner_ccw_blue',
+      asset: 'assets/models/vehicle_car.glb',
+      tint: const Color(0xFF2B6CB0),
+      trackIndex: 1,
+      dist: 6.0,
+      maxSpeed: 4.2,
+      halfLength: 1.60,
+    ),
+    SimulatedVehicle(
+      id: 'van_inner_ccw_mint',
+      asset: 'assets/models/vehicle_van.glb',
+      tint: const Color(0xFF56C2A3),
+      trackIndex: 1,
+      dist: 42.0,
+      maxSpeed: 3.9,
+      halfLength: 1.85,
+    ),
+    SimulatedVehicle(
+      id: 'car_inner_ccw_taxi',
+      asset: 'assets/models/vehicle_car.glb',
+      tint: const Color(0xFFF59E0B),
+      trackIndex: 1,
+      dist: 78.0,
+      maxSpeed: 4.2,
+      halfLength: 1.60,
+    ),
+    // Track 2: outer_cw (perimeter 284.96m, 4 vehicles)
+    SimulatedVehicle(
+      id: 'bus_outer_cw',
+      asset: 'assets/models/vehicle_bus.glb',
+      tint: null,
+      trackIndex: 2,
+      dist: 12.0,
+      maxSpeed: 4.8,
+      halfLength: 2.60,
+    ),
+    SimulatedVehicle(
+      id: 'dbl_outer_cw',
+      asset: 'assets/models/vehicle_double_bus.glb',
+      tint: null,
+      trackIndex: 2,
+      dist: 86.0,
+      maxSpeed: 4.6,
+      halfLength: 2.52,
+    ),
+    SimulatedVehicle(
+      id: 'van_outer_cw_blue',
+      asset: 'assets/models/vehicle_van.glb',
+      tint: const Color(0xFF4299E1),
+      trackIndex: 2,
+      dist: 162.0,
+      maxSpeed: 5.1,
+      halfLength: 1.85,
+    ),
+    SimulatedVehicle(
+      id: 'car_outer_cw_coral',
+      asset: 'assets/models/vehicle_car.glb',
+      tint: const Color(0xFFE05263),
+      trackIndex: 2,
+      dist: 230.0,
+      maxSpeed: 5.4,
+      halfLength: 1.60,
+    ),
+    // Track 3: outer_ccw (perimeter 307.04m, 5 vehicles)
+    SimulatedVehicle(
+      id: 'dbl_outer_ccw',
+      asset: 'assets/models/vehicle_double_bus.glb',
+      tint: null,
+      trackIndex: 3,
+      dist: 22.0,
+      maxSpeed: 4.6,
+      halfLength: 2.52,
+    ),
+    SimulatedVehicle(
+      id: 'van_outer_ccw_cream',
+      asset: 'assets/models/vehicle_van.glb',
+      tint: const Color(0xFFEADBC8),
+      trackIndex: 3,
+      dist: 84.0,
+      maxSpeed: 5.0,
+      halfLength: 1.85,
+    ),
+    SimulatedVehicle(
+      id: 'car_outer_ccw_taxi',
+      asset: 'assets/models/vehicle_car.glb',
+      tint: const Color(0xFFF6AD3C),
+      trackIndex: 3,
+      dist: 146.0,
+      maxSpeed: 5.6,
+      halfLength: 1.60,
+    ),
+    SimulatedVehicle(
+      id: 'car_outer_ccw_navy',
+      asset: 'assets/models/vehicle_car.glb',
+      tint: const Color(0xFF2C5282),
+      trackIndex: 3,
+      dist: 208.0,
+      maxSpeed: 5.4,
+      halfLength: 1.60,
+    ),
+    SimulatedVehicle(
+      id: 'car_outer_ccw_sage',
+      asset: 'assets/models/vehicle_car.glb',
+      tint: const Color(0xFF48BB78),
+      trackIndex: 3,
+      dist: 268.0,
+      maxSpeed: 5.5,
+      halfLength: 1.60,
+    ),
+  ];
+
+  /// Advances all vehicles by [dt] seconds at elapsed [time] while obeying
+  /// synchronized traffic lights and safe bumper-to-bumper following gaps.
+  void step(double dt, double time) {
+    final signals = signalStateAt(time);
+
+    // Group vehicles by track so car-following order is always clear.
+    for (var ti = 0; ti < tracks.length; ti++) {
+      final track = tracks[ti];
+      final perim = track.totalLength;
+      final laneVehicles = vehicles.where((v) => v.trackIndex == ti).toList();
+
+      for (final v in laneVehicles) {
+        final curDist = ((v.dist % perim) + perim) % perim;
+        var targetSpeed = v.maxSpeed;
+
+        // 1. Same-lane ahead vehicle headway check (never collide or overlap).
+        SimulatedVehicle? leader;
+        var minBumperGap = double.infinity;
+        for (final other in laneVehicles) {
+          if (identical(other, v)) continue;
+          final oDist = ((other.dist % perim) + perim) % perim;
+          var centerDelta = oDist - curDist;
+          if (centerDelta <= 0) centerDelta += perim;
+          final bumperGap = centerDelta - (v.halfLength + other.halfLength);
+          if (bumperGap < minBumperGap) {
+            minBumperGap = bumperGap;
+            leader = other;
+          }
+        }
+        if (leader != null && minBumperGap < 7.2) {
+          if (minBumperGap <= 2.9) {
+            targetSpeed = 0.0;
+          } else {
+            final ratio = ((minBumperGap - 2.9) / 4.3).clamp(0.0, 1.0);
+            targetSpeed = math.min(
+              targetSpeed,
+              leader.speed + (v.maxSpeed - leader.speed) * ratio,
+            );
+          }
+        }
+
+        // 2. Red/Yellow traffic signal stop-line check on signalized intersections.
+        for (final sl in track.stopLines) {
+          final aspect = sl.isEastWest ? signals.ew : signals.ns;
+          if (aspect == SignalAspect.green) continue;
+          var toLine = (sl.stopDist - v.halfLength) - curDist;
+          if (toLine < -perim * 0.5) toLine += perim;
+          if (toLine >= -0.35 && toLine <= 5.5) {
+            if (toLine <= 0.6) {
+              targetSpeed = 0.0;
+            } else {
+              final brakeRatio = ((toLine - 0.6) / 4.9).clamp(0.0, 1.0);
+              targetSpeed = math.min(targetSpeed, v.maxSpeed * brakeRatio);
+            }
+          }
+        }
+
+        if (dt > 0.0) {
+          final accel = targetSpeed < v.speed ? 14.0 : 5.5;
+          v.speed = approach(v.speed, targetSpeed, accel, dt);
+          v.dist = (curDist + v.speed * dt) % perim;
+        }
+      }
+
+      // Hard anti-overlap safeguard after integration along the track.
+      if (laneVehicles.length > 1 && dt > 0.0) {
+        laneVehicles.sort((a, b) => a.dist.compareTo(b.dist));
+        const hardMinGap = 2.7;
+        for (var i = 0; i < laneVehicles.length; i++) {
+          final behind = laneVehicles[i];
+          final ahead = laneVehicles[(i + 1) % laneVehicles.length];
+          var centerDelta = ahead.dist - behind.dist;
+          if (i == laneVehicles.length - 1) centerDelta += perim;
+          final minCenter = behind.halfLength + ahead.halfLength + hardMinGap;
+          if (centerDelta < minCenter) {
+            behind.dist = ((ahead.dist - minCenter) % perim + perim) % perim;
+            behind.speed = math.min(behind.speed, ahead.speed);
+          }
+        }
+      }
+
+      for (final v in laneVehicles) {
+        final (vx, vz, vyaw) = track.sampleAt(v.dist);
+        v.x = vx;
+        v.z = vz;
+        v.yaw = vyaw;
+      }
+    }
+  }
+}
+
+class _VehicleBinding {
+  _VehicleBinding({required this.sim, required this.node});
+
+  final SimulatedVehicle sim;
+  final Node node;
+}
+
+/// Manages 3D Korean cantilever traffic signals and 15 collision-free city
+/// buses, vans, and sedans obeying traffic lights along Songdo's right-hand boulevards.
 class CityTrafficSystem {
   final Node root = Node(name: 'city_traffic');
-  final List<_VehicleAgent> _vehicles = <_VehicleAgent>[];
+  final TrafficSimulation simulation = TrafficSimulation();
+  final List<_VehicleBinding> _bindings = <_VehicleBinding>[];
 
-  /// Clockwise Central Park Ring Boulevard loop.
+  // Shared emissive lamp materials updated live each frame for all intersection gantries.
+  final PhysicallyBasedMaterial _ewRed = _signalMat(const Color(0xFFEF4444));
+  final PhysicallyBasedMaterial _ewYellow = _signalMat(const Color(0xFFF59E0B));
+  final PhysicallyBasedMaterial _ewGreen = _signalMat(const Color(0xFF22C55E));
+  final PhysicallyBasedMaterial _nsRed = _signalMat(const Color(0xFFEF4444));
+  final PhysicallyBasedMaterial _nsYellow = _signalMat(const Color(0xFFF59E0B));
+  final PhysicallyBasedMaterial _nsGreen = _signalMat(const Color(0xFF22C55E));
+
+  static PhysicallyBasedMaterial _signalMat(Color c) => PhysicallyBasedMaterial()
+    ..baseColorFactor = linColor(const Color(0xFF1F2937), 1.0)
+    ..emissiveFactor = linColor(c, 1.0)
+    ..emissiveStrength = 0.0
+    ..roughnessFactor = 0.25;
+
+  /// Clockwise Central Park Ring Boulevard centerline loop (kept for compatibility).
   static final List<vm.Vector2> innerParkLoop = <vm.Vector2>[
     vm.Vector2(-11.6, -12.6),
     vm.Vector2(11.6, -12.6),
@@ -39,13 +501,17 @@ class CityTrafficSystem {
     vm.Vector2(-11.6, 12.2),
   ];
 
-  /// Clockwise Outer Metropolitan Ring Boulevard loop.
+  /// Clockwise Outer Metropolitan Ring Boulevard centerline loop (kept for compatibility).
   static final List<vm.Vector2> outerCityLoop = <vm.Vector2>[
     vm.Vector2(-36.5, -36.5),
     vm.Vector2(38.5, -36.5),
     vm.Vector2(38.5, 36.5),
     vm.Vector2(-36.5, 36.5),
   ];
+
+  /// Exposes [TrafficSimulation.signalStateAt] for tests and callers.
+  static TrafficSignalState signalStateAt(double time) =>
+      TrafficSimulation.signalStateAt(time);
 
   /// Samples position `(x, z)` and tangent heading `yaw` along a closed
   /// orthogonal [loop] at arc distance [dist], applying normal [laneOffset].
@@ -81,7 +547,6 @@ class CityTrafficSystem {
     final rightX = -dir.y;
     final rightZ = dir.x;
 
-    // Smooth corner yaw easing across the last/first 1.6m of each segment.
     const cornerBlend = 1.6;
     final prevSeg = (segIdx - 1 + n) % n;
     final prevDir = (a - pts[prevSeg]).normalized();
@@ -102,72 +567,182 @@ class CityTrafficSystem {
     return (x, z, yaw);
   }
 
-  /// Loads sculpted vehicle GLBs and spawns 14 moving buses, vans, and sedans.
+  /// Loads sculpted vehicle GLBs, builds Korean cantilever traffic lights at
+  /// Songdo intersections, and initializes vehicle bindings.
   Future<void> init(CityModelAssets models) async {
-    final specs =
-        <(
-          String id,
-          String asset,
-          Color? tint,
-          List<vm.Vector2> loop,
-          double speed,
-          double startDist,
-          double laneOffset,
-          bool reverse,
-        )>[
-          // Central Park Ring vehicles (slow, calm urban cruise)
-          ('bus_inner_1', 'assets/models/vehicle_bus.glb', null, innerParkLoop, 3.6, 4.0, 0.96, false),
-          ('dbl_inner_1', 'assets/models/vehicle_double_bus.glb', null, innerParkLoop, 3.4, 48.0, 0.96, false),
-          ('car_inner_yellow', 'assets/models/vehicle_car.glb', const Color(0xFFF0B429), innerParkLoop, 4.4, 24.0, 0.96, true),
-          ('car_inner_blue', 'assets/models/vehicle_car.glb', const Color(0xFF2B6CB0), innerParkLoop, 4.2, 66.0, 0.96, true),
-          ('van_inner_mint', 'assets/models/vehicle_van.glb', const Color(0xFF56C2A3), innerParkLoop, 4.0, 38.0, 0.96, true),
-          // Outer Metropolitan Ring vehicles
-          ('bus_outer_1', 'assets/models/vehicle_bus.glb', null, outerCityLoop, 4.8, 12.0, 0.98, false),
-          ('dbl_outer_1', 'assets/models/vehicle_double_bus.glb', null, outerCityLoop, 4.5, 130.0, 0.98, false),
-          ('dbl_outer_2', 'assets/models/vehicle_double_bus.glb', null, outerCityLoop, 4.5, 225.0, 0.98, true),
-          ('van_outer_blue', 'assets/models/vehicle_van.glb', const Color(0xFF4299E1), outerCityLoop, 5.2, 55.0, 0.98, false),
-          ('van_outer_cream', 'assets/models/vehicle_van.glb', const Color(0xFFEADBC8), outerCityLoop, 5.0, 175.0, 0.98, true),
-          ('car_outer_taxi', 'assets/models/vehicle_car.glb', const Color(0xFFF6AD3C), outerCityLoop, 5.8, 32.0, 0.98, true),
-          ('car_outer_coral', 'assets/models/vehicle_car.glb', const Color(0xFFE05263), outerCityLoop, 5.6, 98.0, 0.98, false),
-          ('car_outer_navy', 'assets/models/vehicle_car.glb', const Color(0xFF2C5282), outerCityLoop, 5.5, 195.0, 0.98, false),
-          ('car_outer_sage', 'assets/models/vehicle_car.glb', const Color(0xFF48BB78), outerCityLoop, 5.7, 255.0, 0.98, true),
-        ];
+    _buildTrafficSignalGantries();
 
     await Future.wait(
-      specs.map((spec) async {
-        final (id, asset, tint, loop, speed, startDist, lane, rev) = spec;
+      simulation.vehicles.map((sim) async {
         final node = await models.loadVehicleNode(
-          asset,
-          name: id,
-          paintTint: tint,
+          sim.asset,
+          name: sim.id,
+          paintTint: sim.tint,
         );
         if (node == null) return;
         root.add(node);
-        _vehicles.add(
-          _VehicleAgent(
-            node: node,
-            loop: loop,
-            speed: speed,
-            startDist: startDist,
-            laneOffset: lane,
-            reverse: rev,
-          ),
-        );
+        _bindings.add(_VehicleBinding(sim: sim, node: node));
       }),
     );
-    update(0.0);
+    update(0.0, 0.0);
   }
 
-  /// Advances all vehicles along their avenue loops at elapsed [time] seconds.
-  void update(double time) {
-    for (final v in _vehicles) {
-      final (x, z, yaw) = sampleRoadLoop(
-        v.loop,
-        v.startDist + time * v.speed,
-        laneOffset: v.laneOffset,
-        reverse: v.reverse,
+  void _buildTrafficSignalGantries() {
+    final steelMat = WorldShapes.pbr(
+      const Color(0xFF94A3B8),
+      metallic: 0.6,
+      roughness: 0.35,
+    );
+    final housingMat = WorldShapes.darkSlab(const Color(0xFF1E293B), roughness: 0.45);
+    final pedGreen = WorldShapes.pbr(
+      const Color(0xFF22C55E),
+      emissive: const Color(0xFF22C55E),
+      emissiveStrength: 0.9,
+      roughness: 0.3,
+    );
+
+    void addGantry({
+      required String id,
+      required double x,
+      required double z,
+      required double yaw,
+      required bool isEastWest,
+    }) {
+      final g = Node(
+        name: 'gantry_$id',
+        localTransform: trs(vm.Vector3(x, 0, z), rotY: yaw),
       );
-      v.node.localTransform = trs(vm.Vector3(x, 0.04, z), rotY: yaw);
+      // Tall galvanized vertical post
+      g.add(
+        WorldShapes.meshNode(
+          name: '${id}_pole',
+          geometry: CylinderGeometry(bottomRadius: 0.11, topRadius: 0.08, height: 4.6, radialSegments: 10),
+          material: steelMat,
+          position: vm.Vector3(0, 2.3, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      // Horizontal cantilever arm extending out over the lane (`+X` in local gantry frame)
+      g.add(
+        WorldShapes.meshNode(
+          name: '${id}_arm',
+          geometry: CylinderGeometry(bottomRadius: 0.065, topRadius: 0.055, height: 3.4, radialSegments: 8),
+          material: steelMat,
+          position: vm.Vector3(1.65, 4.35, 0),
+          rotZ: math.pi * 0.5,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      // Horizontal Korean 3-lamp signal housing (`적-황-녹`)
+      g.add(
+        WorldShapes.meshNode(
+          name: '${id}_box',
+          geometry: CuboidGeometry(vm.Vector3(1.55, 0.46, 0.32)),
+          material: housingMat,
+          position: vm.Vector3(2.25, 4.18, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      final rMat = isEastWest ? _ewRed : _nsRed;
+      final yMat = isEastWest ? _ewYellow : _nsYellow;
+      final gMat = isEastWest ? _ewGreen : _nsGreen;
+      for (final (lx, mat, suffix) in [
+        (1.80, rMat, 'r'),
+        (2.25, yMat, 'y'),
+        (2.70, gMat, 'g'),
+      ]) {
+        for (final lz in [-0.15, 0.15]) {
+          g.add(
+            WorldShapes.meshNode(
+              name: '${id}_${suffix}_$lz',
+              geometry: SphereGeometry(radius: 0.125, segments: 10, rings: 8),
+              material: mat,
+              position: vm.Vector3(lx, 4.18, lz),
+              shadowMode: ShadowCastingMode.off,
+            ),
+          );
+        }
+      }
+      // Sidewalk pedestrian signal box halfway up the pole
+      g.add(
+        WorldShapes.meshNode(
+          name: '${id}_ped',
+          geometry: CuboidGeometry(vm.Vector3(0.24, 0.48, 0.22)),
+          material: housingMat,
+          position: vm.Vector3(0.18, 2.35, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      g.add(
+        WorldShapes.meshNode(
+          name: '${id}_ped_lamp',
+          geometry: SphereGeometry(radius: 0.07, segments: 8, rings: 6),
+          material: isEastWest ? pedGreen : housingMat,
+          position: vm.Vector3(0.28, 2.24, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+
+      root.add(g);
+    }
+
+    // 8 Korean cantilever traffic lights at the 4 Central Park Ring junctions (EW + NS each)
+    const parkCorners = <(String, double, double, double, double)>[
+      // id, cornerX, cornerZ, armDirX (toward road center), armDirZ (toward road center)
+      ('nw', -14.7, -15.7, 0.0, math.pi * 0.5),
+      ('ne', 14.7, -15.7, math.pi, -math.pi * 0.5),
+      ('se', 14.7, 15.3, math.pi, math.pi * 0.5),
+      ('sw', -14.7, 15.3, 0.0, -math.pi * 0.5),
+    ];
+    for (final (name, cx, cz, ewYaw, nsYaw) in parkCorners) {
+      addGantry(id: '${name}_ew', x: cx, z: cz, yaw: ewYaw, isEastWest: true);
+      addGantry(id: '${name}_ns', x: cx, z: cz, yaw: nsYaw, isEastWest: false);
+    }
+    // 2 South Outer Boulevard crosswalk signals (`(-11.6, 36.5)` & `(11.6, 36.5)`)
+    addGantry(id: 'outer_sw_ew', x: -12.6, z: 33.4, yaw: -math.pi * 0.5, isEastWest: true);
+    addGantry(id: 'outer_se_ew', x: 12.6, z: 33.4, yaw: -math.pi * 0.5, isEastWest: true);
+  }
+
+  static void _applyLampAxis(
+    SignalAspect aspect,
+    PhysicallyBasedMaterial red,
+    PhysicallyBasedMaterial yellow,
+    PhysicallyBasedMaterial green,
+  ) {
+    red
+      ..baseColorFactor = linColor(
+        aspect == SignalAspect.red ? const Color(0xFFEF4444) : const Color(0xFF281818),
+        1.0,
+      )
+      ..emissiveStrength = aspect == SignalAspect.red ? 2.4 : 0.0;
+    yellow
+      ..baseColorFactor = linColor(
+        aspect == SignalAspect.yellow ? const Color(0xFFF59E0B) : const Color(0xFF2A2414),
+        1.0,
+      )
+      ..emissiveStrength = aspect == SignalAspect.yellow ? 2.4 : 0.0;
+    green
+      ..baseColorFactor = linColor(
+        aspect == SignalAspect.green ? const Color(0xFF22C55E) : const Color(0xFF14281B),
+        1.0,
+      )
+      ..emissiveStrength = aspect == SignalAspect.green ? 2.4 : 0.0;
+  }
+
+  /// Advances signal phases, runs vehicle AI for [dt] seconds at elapsed
+  /// [time] seconds, and applies transforms to all 3D vehicle nodes.
+  void update(double dt, double time) {
+    final signals = TrafficSimulation.signalStateAt(time);
+    _applyLampAxis(signals.ew, _ewRed, _ewYellow, _ewGreen);
+    _applyLampAxis(signals.ns, _nsRed, _nsYellow, _nsGreen);
+
+    simulation.step(dt, time);
+
+    for (final b in _bindings) {
+      b.node.localTransform = trs(
+        vm.Vector3(b.sim.x, 0.045, b.sim.z),
+        rotY: b.sim.yaw,
+      );
     }
   }
 }

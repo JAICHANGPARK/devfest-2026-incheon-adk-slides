@@ -68,21 +68,8 @@ bool _isProtectedZone(double x, double z, double pad) {
 
 void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
   final curbMat = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
-  final laneDashMat = WorldShapes.darkSlab(const Color(0xFFF1F5F9), roughness: 0.62);
-  final zebraMat = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.58);
-  final poleMat = WorldShapes.darkSlab(const Color(0xFF28303B), roughness: 0.45);
-  final redSigMat = WorldShapes.pbr(
-    const Color(0xFFEF4444),
-    roughness: 0.3,
-    emissive: const Color(0xFFEF4444),
-    emissiveStrength: 0.4,
-  );
-  final greenSigMat = WorldShapes.pbr(
-    const Color(0xFF22C55E),
-    roughness: 0.3,
-    emissive: const Color(0xFF22C55E),
-    emissiveStrength: 0.4,
-  );
+  final yellowLineMat = WorldShapes.darkSlab(const Color(0xFFF59E0B), roughness: 0.52);
+  final zebraMat = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.56);
 
   void addAvenueSegment(
     String id,
@@ -90,16 +77,18 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
     double cz,
     double len,
     double yaw, {
-    double width = 4.2,
-    double yLevel = 0.032,
+    double width = 5.4,
+    double yLevel = 0.038,
   }) {
-    final sidewalkW = width + 1.3;
+    final sidewalkW = width + 1.6;
+    // Place sidewalk curb strictly BELOW the asphalt sheet (`yLevel + 0.004`)
+    // so the dark asphalt surface is never buried by the curb cuboid.
     root.add(
       WorldShapes.meshNode(
         name: '${id}_sidewalk',
-        geometry: CuboidGeometry(vm.Vector3(sidewalkW, 0.036, len + 1.2)),
+        geometry: CuboidGeometry(vm.Vector3(sidewalkW, 0.024, len + 1.6)),
         material: curbMat,
-        position: vm.Vector3(cx, yLevel - 0.012, cz),
+        position: vm.Vector3(cx, yLevel - 0.015, cz),
         rotY: yaw,
         shadowMode: ShadowCastingMode.off,
       ),
@@ -107,25 +96,46 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
     root.add(
       WorldShapes.meshNode(
         name: '${id}_asphalt',
-        geometry: tiledFlatRect(width, len, tileW: 4.0, tileD: 4.0),
+        geometry: tiledFlatRect(width, len, tileW: 4.5, tileD: 4.5),
         material: pbr.asphalt,
-        position: vm.Vector3(cx, yLevel, cz),
+        position: vm.Vector3(cx, yLevel + 0.004, cz),
         rotY: yaw,
         shadowMode: ShadowCastingMode.off,
       ),
     );
 
-    final dashCount = (len / 3.4).floor();
-    final dirX = math.sin(yaw);
-    final dirZ = math.cos(yaw);
-    for (var i = 1; i < dashCount; i++) {
-      final offset = -len * 0.5 + i * (len / dashCount);
+    // Korean double yellow centerline (`중앙선`) & crisp white shoulder stripes.
+    final centerLen = math.max(1.0, len - 4.8);
+    final rightX = math.cos(yaw);
+    final rightZ = -math.sin(yaw);
+    for (final cOff in [-0.11, 0.11]) {
       root.add(
         WorldShapes.meshNode(
-          name: '${id}_dash_$i',
-          geometry: CuboidGeometry(vm.Vector3(0.14, 0.010, 1.35)),
-          material: laneDashMat,
-          position: vm.Vector3(cx + dirX * offset, yLevel + 0.008, cz + dirZ * offset),
+          name: '${id}_yellow_$cOff',
+          geometry: CuboidGeometry(vm.Vector3(0.08, 0.008, centerLen)),
+          material: yellowLineMat,
+          position: vm.Vector3(
+            cx + rightX * cOff,
+            yLevel + 0.008,
+            cz + rightZ * cOff,
+          ),
+          rotY: yaw,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    final edgeOffset = width * 0.5 - 0.14;
+    for (final side in [-1.0, 1.0]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: '${id}_edge_$side',
+          geometry: CuboidGeometry(vm.Vector3(0.09, 0.008, centerLen)),
+          material: zebraMat,
+          position: vm.Vector3(
+            cx + rightX * (side * edgeOffset),
+            yLevel + 0.008,
+            cz + rightZ * (side * edgeOffset),
+          ),
           rotY: yaw,
           shadowMode: ShadowCastingMode.off,
         ),
@@ -133,15 +143,28 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
     }
   }
 
-  void addZebraCrossing(String id, double cx, double cz, double yaw, double yLevel) {
-    final g = Node(name: id, localTransform: trs(vm.Vector3(cx, yLevel + 0.011, cz), rotY: yaw));
-    for (var s = -2; s <= 2; s++) {
+  void addZebraCrossing(
+    String id,
+    double cx,
+    double cz,
+    double yaw,
+    double yLevel, {
+    double width = 5.0,
+  }) {
+    final g = Node(
+      name: id,
+      localTransform: trs(vm.Vector3(cx, yLevel + 0.011, cz), rotY: yaw),
+    );
+    const stripes = 6;
+    final step = (width * 0.86) / stripes;
+    for (var s = 0; s < stripes; s++) {
+      final sx = -width * 0.43 + (s + 0.5) * step;
       g.add(
         WorldShapes.meshNode(
           name: '${id}_bar_$s',
-          geometry: CuboidGeometry(vm.Vector3(0.42, 0.010, 1.65)),
+          geometry: CuboidGeometry(vm.Vector3(0.40, 0.009, 1.65)),
           material: zebraMat,
-          position: vm.Vector3(s * 0.72, 0, 0),
+          position: vm.Vector3(sx, 0, 0),
           shadowMode: ShadowCastingMode.off,
         ),
       );
@@ -149,74 +172,73 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
     root.add(g);
   }
 
-  // 1. Central Park Ring Boulevard (`x = -11.6..11.6`, `z = -12.6..12.2`)
-  addAvenueSegment('inner_north', 0.0, -12.6, 27.6, math.pi * 0.5, yLevel: 0.036);
-  addAvenueSegment('inner_south', 0.0, 12.2, 27.6, math.pi * 0.5, yLevel: 0.038);
-  addAvenueSegment('inner_west', -11.6, -0.2, 24.8, 0.0, yLevel: 0.040);
-  addAvenueSegment('inner_east', 11.6, -0.2, 24.8, 0.0, yLevel: 0.042);
+  void addStopLine(
+    String id,
+    double cx,
+    double cz,
+    double yaw,
+    double yLevel,
+  ) {
+    root.add(
+      WorldShapes.meshNode(
+        name: id,
+        geometry: CuboidGeometry(vm.Vector3(2.35, 0.009, 0.24)),
+        material: zebraMat,
+        position: vm.Vector3(cx, yLevel + 0.011, cz),
+        rotY: yaw,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
 
-  // Zebra crosswalks at Central Park junctions
+  // 1. Central Park Ring Boulevard (`x = -11.6..11.6`, `z = -12.6..12.2`)
+  addAvenueSegment('inner_north', 0.0, -12.6, 28.6, math.pi * 0.5, width: 5.4, yLevel: 0.036);
+  addAvenueSegment('inner_south', 0.0, 12.2, 28.6, math.pi * 0.5, width: 5.4, yLevel: 0.038);
+  addAvenueSegment('inner_west', -11.6, -0.2, 25.0, 0.0, width: 5.4, yLevel: 0.040);
+  addAvenueSegment('inner_east', 11.6, -0.2, 25.0, 0.0, width: 5.4, yLevel: 0.042);
+
+  // Zebra crosswalks & stop bars (`정지선`) at all 4 Central Park Ring junctions
   addZebraCrossing('cross_n_mid', 0.0, -12.6, math.pi * 0.5, 0.038);
   addZebraCrossing('cross_s_mid', 0.0, 12.2, math.pi * 0.5, 0.040);
   addZebraCrossing('cross_w_mid', -11.6, 0.0, math.pi * 0.5, 0.042);
   addZebraCrossing('cross_e_mid', 11.6, 0.0, math.pi * 0.5, 0.044);
   for (final (cx, cz, yaw) in [
-    (-11.6, -9.2, 0.0),
-    (11.6, -9.2, 0.0),
-    (-11.6, 8.8, 0.0),
-    (11.6, 8.8, 0.0),
+    (-7.8, -12.6, math.pi * 0.5),
+    (7.8, -12.6, math.pi * 0.5),
+    (-7.8, 12.2, math.pi * 0.5),
+    (7.8, 12.2, math.pi * 0.5),
+    (-11.6, -8.8, 0.0),
+    (11.6, -8.8, 0.0),
+    (-11.6, 8.4, 0.0),
+    (11.6, 8.4, 0.0),
   ]) {
     addZebraCrossing('cross_c_${cx}_$cz', cx, cz, yaw, 0.044);
   }
-
-  // Traffic light poles at the 4 Central Park corners
-  for (var i = 0; i < 4; i++) {
-    final cx = (i == 0 || i == 3) ? -14.2 : 14.2;
-    final cz = (i < 2) ? -15.0 : 14.8;
-    final sig = Node(name: 'traffic_signal_$i', localTransform: trs(vm.Vector3(cx, 0, cz)));
-    sig.add(
-      WorldShapes.meshNode(
-        name: 'sig_pole_$i',
-        geometry: CylinderGeometry(bottomRadius: 0.07, topRadius: 0.05, height: 3.1, radialSegments: 8),
-        material: poleMat,
-        position: vm.Vector3(0, 1.55, 0),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    sig.add(
-      WorldShapes.meshNode(
-        name: 'sig_head_$i',
-        geometry: CuboidGeometry(vm.Vector3(0.28, 0.68, 0.24)),
-        material: poleMat,
-        position: vm.Vector3(0, 3.12, 0),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    sig.add(
-      WorldShapes.meshNode(
-        name: 'sig_lamp_$i',
-        geometry: SphereGeometry(radius: 0.075, segments: 8, rings: 6),
-        material: i.isEven ? greenSigMat : redSigMat,
-        position: vm.Vector3(0, i.isEven ? 2.95 : 3.25, 0.12),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    root.add(sig);
-  }
+  // White stop lines right before each signalized Central Park junction
+  addStopLine('stop_n_eb', 6.4, -11.22, math.pi * 0.5, 0.045);
+  addStopLine('stop_n_wb', -6.4, -13.98, math.pi * 0.5, 0.045);
+  addStopLine('stop_s_wb', -6.4, 10.82, math.pi * 0.5, 0.045);
+  addStopLine('stop_s_eb', 6.4, 13.58, math.pi * 0.5, 0.045);
+  addStopLine('stop_e_sb', 10.22, 7.0, 0.0, 0.045);
+  addStopLine('stop_e_nb', 12.98, -7.4, 0.0, 0.045);
+  addStopLine('stop_w_nb', -10.22, -7.4, 0.0, 0.045);
+  addStopLine('stop_w_sb', -12.98, 7.0, 0.0, 0.045);
 
   // 2. Outer Metropolitan Ring Boulevard (`x = -36.5..38.5`, `z = -36.5..36.5`)
-  addAvenueSegment('outer_north', 1.0, -36.5, 79.4, math.pi * 0.5, yLevel: 0.026);
-  addAvenueSegment('outer_south', 1.0, 36.5, 79.4, math.pi * 0.5, yLevel: 0.028);
-  addAvenueSegment('outer_west', -36.5, 0.0, 73.0, 0.0, yLevel: 0.030);
-  addAvenueSegment('outer_east', 38.5, 0.0, 73.0, 0.0, yLevel: 0.031);
+  addAvenueSegment('outer_north', 1.0, -36.5, 80.4, math.pi * 0.5, width: 5.4, yLevel: 0.026);
+  addAvenueSegment('outer_south', 1.0, 36.5, 80.4, math.pi * 0.5, width: 5.4, yLevel: 0.028);
+  addAvenueSegment('outer_west', -36.5, 0.0, 74.0, 0.0, width: 5.4, yLevel: 0.030);
+  addAvenueSegment('outer_east', 38.5, 0.0, 74.0, 0.0, width: 5.4, yLevel: 0.031);
 
-  addZebraCrossing('cross_outer_front', 0.0, 36.5, math.pi * 0.5, 0.030);
+  addZebraCrossing('cross_outer_front', 0.0, 36.5, math.pi * 0.5, 0.032);
+  addZebraCrossing('cross_outer_sw', -11.6, 36.5, math.pi * 0.5, 0.032);
+  addZebraCrossing('cross_outer_se', 11.6, 36.5, math.pi * 0.5, 0.032);
 
   // 3. Connector Cross-Avenues (cleanly clear of all 7 district pads)
-  addAvenueSegment('conn_west_ave', -24.0, 2.8, 22.8, math.pi * 0.5, width: 3.6, yLevel: 0.033);
-  addAvenueSegment('conn_north_ctr', -2.8, -24.5, 22.0, 0.0, width: 3.6, yLevel: 0.033);
-  addAvenueSegment('conn_east_ave', 25.0, 11.2, 24.8, math.pi * 0.5, width: 3.6, yLevel: 0.034);
-  addAvenueSegment('conn_south_east', 10.6, 24.4, 21.8, 0.0, width: 3.6, yLevel: 0.035);
+  addAvenueSegment('conn_west_ave', -24.0, 2.8, 22.8, math.pi * 0.5, width: 4.0, yLevel: 0.033);
+  addAvenueSegment('conn_north_ctr', -2.8, -24.5, 22.0, 0.0, width: 4.0, yLevel: 0.033);
+  addAvenueSegment('conn_east_ave', 25.0, 11.2, 24.8, math.pi * 0.5, width: 4.0, yLevel: 0.034);
+  addAvenueSegment('conn_south_east', 10.6, 24.4, 21.8, 0.0, width: 4.0, yLevel: 0.035);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -516,6 +538,9 @@ void _buildCityBlocksAndOffices(Node root, CityPbrAssets pbr) {
   ];
 
   for (var i = 0; i < blocks.length; i++) {
+    // Slots replaced by dedicated Songdo signature landmarks:
+    // 3 -> Gyeongwonjae Hanok, 5 -> G-Tower, 7 -> Songdo Convensia, 10 -> Tri-bowl.
+    if (i == 3 || i == 5 || i == 7 || i == 10) continue;
     final (x, z, w, h, d, facadeIdx, hasAwning) = blocks[i];
     if (_isProtectedZone(x, z, math.max(w, d) * 0.52)) continue;
 
@@ -539,70 +564,380 @@ void _buildCityBlocksAndOffices(Node root, CityPbrAssets pbr) {
     );
   }
 
-  // Signature North-Center 3-Tier Stepped Landmark Tower directly framing the skyline
-  _addSteppedTower(root, pbr);
+  // Authentic Incheon Songdo landmarks matching the DevFest Incheon cityscape:
+  _addPoscoSongdoTower(root, pbr);
+  _addGTower(root, pbr);
+  _addSongdoConvensia(root, pbr);
+  _addGyeongwonjaeHanok(root, pbr);
+  _addTriBowl(root, pbr);
+  _addSongdoCanal(root, pbr);
 }
 
-void _addSteppedTower(Node root, CityPbrAssets pbr) {
+/// POSCO Tower-Songdo silhouette (`~30m` tapered silver-blue glass skyscraper).
+void _addPoscoSongdoTower(Node root, CityPbrAssets pbr) {
   final tower = Node(
-    name: 'skyline_stepped_landmark',
-    localTransform: trs(vm.Vector3(-2.5, 0, -45.0)),
+    name: 'songdo_posco_tower',
+    localTransform: trs(vm.Vector3(-2.5, 0, -45.5)),
   );
-  final creamTrim = WorldShapes.darkSlab(const Color(0xFFC8BEAF), roughness: 0.7);
-  final stoneMat = pbr.facadeClad;
+  final podiumMat = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.65);
+  final glassMat = pbr.facadeGlass;
+  final crownMat = WorldShapes.pbr(const Color(0xFF93C5FD), metallic: 0.62, roughness: 0.22);
 
-  // Tier 1 base (8.6 x 12.5 x 7.4)
   tower.add(
     WorldShapes.meshNode(
-      name: 'step_t1',
-      geometry: tiledFacadeBox(8.6, 12.5, 7.4),
-      material: stoneMat,
+      name: 'posco_apron',
+      geometry: tiledFlatRect(12.0, 10.0, tileW: 3.0, tileD: 3.0),
+      material: pbr.pavement,
+      position: vm.Vector3(0, 0.025, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  tower.add(
+    WorldShapes.meshNode(
+      name: 'posco_podium',
+      geometry: tiledFacadeBox(9.2, 4.2, 7.6),
+      material: pbr.facadeStone,
       position: vm.Vector3(0, 0, 0),
     ),
   );
   tower.add(
     WorldShapes.meshNode(
-      name: 'step_t1_cap',
-      geometry: CuboidGeometry(vm.Vector3(9.0, 0.36, 7.8)),
-      material: creamTrim,
-      position: vm.Vector3(0, 12.68, 0),
-    ),
-  );
-  // Tier 2 mid (6.4 x 7.2 x 5.4)
-  tower.add(
-    WorldShapes.meshNode(
-      name: 'step_t2',
-      geometry: tiledFacadeBox(6.4, 7.2, 5.4),
-      material: stoneMat,
-      position: vm.Vector3(0, 12.86, 0),
+      name: 'posco_shaft_low',
+      geometry: tiledFacadeBox(7.8, 12.0, 6.2),
+      material: glassMat,
+      position: vm.Vector3(0, 4.2, 0),
     ),
   );
   tower.add(
     WorldShapes.meshNode(
-      name: 'step_t2_cap',
-      geometry: CuboidGeometry(vm.Vector3(6.8, 0.34, 5.8)),
-      material: creamTrim,
-      position: vm.Vector3(0, 20.23, 0),
-    ),
-  );
-  // Tier 3 crown (4.0 x 4.4 x 3.6) + spire
-  tower.add(
-    WorldShapes.meshNode(
-      name: 'step_t3',
-      geometry: tiledFacadeBox(4.0, 4.4, 3.6),
-      material: stoneMat,
-      position: vm.Vector3(0, 20.4, 0),
+      name: 'posco_belt',
+      geometry: CuboidGeometry(vm.Vector3(8.0, 0.35, 6.4)),
+      material: podiumMat,
+      position: vm.Vector3(0, 16.35, 0),
     ),
   );
   tower.add(
     WorldShapes.meshNode(
-      name: 'step_spire',
-      geometry: CylinderGeometry(bottomRadius: 0.20, topRadius: 0.04, height: 3.4, radialSegments: 10),
-      material: WorldShapes.darkSlab(const Color(0xFF475569), metallic: 0.6, roughness: 0.35),
-      position: vm.Vector3(0, 26.5, 0),
+      name: 'posco_shaft_high',
+      geometry: tiledFacadeBox(6.2, 10.5, 5.0),
+      material: glassMat,
+      position: vm.Vector3(0, 16.5, 0),
+    ),
+  );
+  // Slanted diamond crown + beacon mast
+  tower.add(
+    WorldShapes.meshNode(
+      name: 'posco_crown',
+      geometry: WedgeGeometry(vm.Vector3(5.6, 3.2, 4.6)),
+      material: crownMat,
+      position: vm.Vector3(0, 28.6, 0),
+    ),
+  );
+  tower.add(
+    WorldShapes.meshNode(
+      name: 'posco_spire',
+      geometry: CylinderGeometry(bottomRadius: 0.16, topRadius: 0.04, height: 3.0, radialSegments: 10),
+      material: podiumMat,
+      position: vm.Vector3(0, 31.4, 0),
     ),
   );
   root.add(tower);
+}
+
+/// Songdo G-Tower (`x = -23.0, z = -43.5`) with its signature hollow mid-tower cutout.
+void _addGTower(Node root, CityPbrAssets pbr) {
+  final gt = Node(
+    name: 'songdo_g_tower',
+    localTransform: trs(vm.Vector3(-23.0, 0, -43.5)),
+  );
+  final glassMat = pbr.facadeGlass;
+  final steelTrim = WorldShapes.darkSlab(const Color(0xFF475569), metallic: 0.5, roughness: 0.35);
+
+  gt.add(
+    WorldShapes.meshNode(
+      name: 'gt_apron',
+      geometry: tiledFlatRect(11.4, 8.6, tileW: 3.0, tileD: 3.0),
+      material: pbr.pavement,
+      position: vm.Vector3(0, 0.025, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  // Lower base block (`y = 0..7.2`)
+  gt.add(
+    WorldShapes.meshNode(
+      name: 'gt_base',
+      geometry: tiledFacadeBox(9.0, 7.2, 5.6),
+      material: glassMat,
+      position: vm.Vector3(0, 0, 0),
+    ),
+  );
+  // Left & right twin columns framing the signature hollow sky-garden cutout (`y = 7.2..14.0`)
+  gt.add(
+    WorldShapes.meshNode(
+      name: 'gt_col_left',
+      geometry: tiledFacadeBox(2.9, 6.8, 5.4),
+      material: glassMat,
+      position: vm.Vector3(-3.05, 7.2, 0),
+    ),
+  );
+  gt.add(
+    WorldShapes.meshNode(
+      name: 'gt_col_right',
+      geometry: tiledFacadeBox(3.1, 6.8, 5.4),
+      material: glassMat,
+      position: vm.Vector3(2.95, 7.2, 0),
+    ),
+  );
+  // Sky-garden green strip inside the cutout
+  gt.add(
+    WorldShapes.meshNode(
+      name: 'gt_skygarden',
+      geometry: CuboidGeometry(vm.Vector3(3.1, 0.25, 4.6)),
+      material: WorldShapes.darkSlab(const Color(0xFF4D8B55), roughness: 0.85),
+      position: vm.Vector3(-0.05, 7.32, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  // Cantilevered upper observatory bridge (`y = 14.0..20.2`)
+  gt.add(
+    WorldShapes.meshNode(
+      name: 'gt_crown',
+      geometry: tiledFacadeBox(10.2, 6.2, 5.8),
+      material: glassMat,
+      position: vm.Vector3(-0.4, 14.0, 0),
+    ),
+  );
+  gt.add(
+    WorldShapes.meshNode(
+      name: 'gt_roof_cap',
+      geometry: CuboidGeometry(vm.Vector3(10.5, 0.36, 6.1)),
+      material: steelTrim,
+      position: vm.Vector3(-0.4, 20.38, 0),
+    ),
+  );
+  root.add(gt);
+}
+
+/// Songdo Convensia (`x = +16.8, z = -43.5`), DevFest Incheon host venue with 5 sculpted wave peaks.
+void _addSongdoConvensia(Node root, CityPbrAssets pbr) {
+  final conv = Node(
+    name: 'songdo_convensia',
+    localTransform: trs(vm.Vector3(16.8, 0, -43.5)),
+  );
+  final hallGlass = WorldShapes.pbr(const Color(0xFF2B4358), metallic: 0.55, roughness: 0.18);
+  final shellWhite = WorldShapes.darkSlab(const Color(0xFFF1F5F9), roughness: 0.42);
+  final shellShade = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.48);
+
+  conv.add(
+    WorldShapes.meshNode(
+      name: 'conv_apron',
+      geometry: tiledFlatRect(15.6, 10.6, tileW: 3.0, tileD: 3.0),
+      material: pbr.pavement,
+      position: vm.Vector3(0, 0.025, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  conv.add(
+    WorldShapes.meshNode(
+      name: 'conv_hall',
+      geometry: CuboidGeometry(vm.Vector3(13.2, 4.2, 7.8)),
+      material: hallGlass,
+      position: vm.Vector3(0, 2.1, 0),
+    ),
+  );
+  // 5 dramatic undulating white wave-shell bays along the roofline
+  for (var b = 0; b < 5; b++) {
+    final bx = -5.0 + b * 2.5;
+    final peakH = (b.isEven ? 3.2 : 2.3);
+    conv.add(
+      WorldShapes.meshNode(
+        name: 'conv_wave_$b',
+        geometry: WedgeGeometry(vm.Vector3(2.45, peakH, 8.6)),
+        material: b.isEven ? shellWhite : shellShade,
+        position: vm.Vector3(bx, 4.2 + peakH * 0.5, 0),
+        rotY: math.pi * 0.5,
+      ),
+    );
+  }
+  root.add(conv);
+}
+
+/// Gyeongwonjae Hanok Hotel (`x = -12.8, z = -29.5`) near Central Park.
+void _addGyeongwonjaeHanok(Node root, CityPbrAssets pbr) {
+  final hanok = Node(
+    name: 'songdo_gyeongwonjae',
+    localTransform: trs(vm.Vector3(-12.8, 0, -29.5)),
+  );
+  final courtStone = pbr.plazaTiles;
+  final timberMat = WorldShapes.darkSlab(const Color(0xFF6B3E26), roughness: 0.72);
+  final plasterMat = WorldShapes.darkSlab(const Color(0xFFF3EFE6), roughness: 0.82);
+  final giwaMat = WorldShapes.darkSlab(const Color(0xFF28303B), roughness: 0.62);
+
+  hanok.add(
+    WorldShapes.meshNode(
+      name: 'hanok_courtyard',
+      geometry: tiledFlatRect(9.2, 7.6, tileW: 2.5, tileD: 2.5),
+      material: courtStone,
+      position: vm.Vector3(0, 0.03, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  // Perimeter low hanok courtyard wall (`담장`)
+  hanok.add(
+    WorldShapes.meshNode(
+      name: 'hanok_wall_s',
+      geometry: CuboidGeometry(vm.Vector3(8.8, 0.85, 0.24)),
+      material: plasterMat,
+      position: vm.Vector3(0, 0.425, 3.6),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (final (id, px, pz, w, d, rot) in [
+    ('main', 0.0, -1.6, 5.8, 2.8, 0.0),
+    ('west', -3.0, 1.0, 2.4, 3.6, 0.0),
+    ('east', 3.0, 1.0, 2.4, 3.6, 0.0),
+  ]) {
+    final wing = Node(
+      name: 'hanok_$id',
+      localTransform: trs(vm.Vector3(px, 0, pz), rotY: rot),
+    );
+    wing.add(
+      WorldShapes.meshNode(
+        name: 'hw_${id}_base',
+        geometry: CuboidGeometry(vm.Vector3(w + 0.3, 0.4, d + 0.3)),
+        material: timberMat,
+        position: vm.Vector3(0, 0.2, 0),
+      ),
+    );
+    wing.add(
+      WorldShapes.meshNode(
+        name: 'hw_${id}_body',
+        geometry: CuboidGeometry(vm.Vector3(w, 2.1, d)),
+        material: plasterMat,
+        position: vm.Vector3(0, 1.45, 0),
+      ),
+    );
+    wing.add(
+      WorldShapes.meshNode(
+        name: 'hw_${id}_roof',
+        geometry: WedgeGeometry(vm.Vector3(w + 0.85, 1.55, d + 0.85)),
+        material: giwaMat,
+        position: vm.Vector3(0, 3.25, 0),
+      ),
+    );
+    hanok.add(wing);
+  }
+  root.add(hanok);
+}
+
+/// Songdo Tri-bowl (`x = +29.8, z = -19.0`): 3 sculpted inverted cones on a water pool.
+void _addTriBowl(Node root, CityPbrAssets pbr) {
+  final tb = Node(
+    name: 'songdo_tribowl',
+    localTransform: trs(vm.Vector3(29.8, 0, -19.0)),
+  );
+  final poolMat = WorldShapes.pbr(
+    const Color(0xFF0EA5E9),
+    metallic: 0.25,
+    roughness: 0.14,
+  );
+  final deckMat = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.72);
+  final bowlMat = WorldShapes.pbr(const Color(0xFFF1F5F9), metallic: 0.48, roughness: 0.26);
+
+  tb.add(
+    WorldShapes.meshNode(
+      name: 'tb_deck_rim',
+      geometry: CuboidGeometry(vm.Vector3(8.4, 0.14, 7.6)),
+      material: deckMat,
+      position: vm.Vector3(0, 0.07, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  tb.add(
+    WorldShapes.meshNode(
+      name: 'tb_water_pool',
+      geometry: CuboidGeometry(vm.Vector3(7.6, 0.08, 6.8)),
+      material: poolMat,
+      position: vm.Vector3(0, 0.15, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (final (idx, bx, bz, topR) in [
+    (0, -1.7, -1.1, 1.75),
+    (1, 1.8, -0.8, 1.65),
+    (2, 0.0, 1.5, 1.85),
+  ]) {
+    tb.add(
+      WorldShapes.meshNode(
+        name: 'tb_bowl_$idx',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.62,
+          topRadius: topR,
+          height: 2.35,
+          radialSegments: 22,
+        ),
+        material: bowlMat,
+        position: vm.Vector3(bx, 1.32, bz),
+      ),
+    );
+  }
+  root.add(tb);
+}
+
+/// Songdo Central Park Canal flowing southeast into Protocol Bridges harbor,
+/// crossed cleanly by a white arched bridge on `conn_south_east` (`x = 10.6`).
+void _addSongdoCanal(Node root, CityPbrAssets pbr) {
+  final waterMat = WorldShapes.pbr(
+    const Color(0xFF38BDF8),
+    metallic: 0.28,
+    roughness: 0.14,
+  );
+  final stoneEdge = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
+  final archWhite = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.45);
+
+  // Waterfront canal segment (`x = 4.0..17.6, z = 17.6`) clear of Central Park, Rooftop Cafe, and Harbor
+  root.add(
+    WorldShapes.meshNode(
+      name: 'songdo_canal_curb',
+      geometry: CuboidGeometry(vm.Vector3(14.2, 0.05, 3.3)),
+      material: stoneEdge,
+      position: vm.Vector3(10.8, 0.025, 17.6),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'songdo_canal_water',
+      geometry: CuboidGeometry(vm.Vector3(13.8, 0.06, 2.7)),
+      material: waterMat,
+      position: vm.Vector3(10.8, 0.055, 17.6),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  // Subtle white arch truss framing `conn_south_east` (`x = 10.6`) over the canal
+  for (final xSide in [-2.1, 2.1]) {
+    root.add(
+      WorldShapes.meshNode(
+        name: 'canal_bridge_arch_$xSide',
+        geometry: TorusGeometry(radius: 1.7, tubeRadius: 0.14, radialSegments: 18),
+        material: archWhite,
+        position: vm.Vector3(10.6 + xSide, 0.05, 17.6),
+        rotY: math.pi * 0.5,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  // Floating Songdo water taxi on east stretch
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_water_taxi',
+      geometry: CuboidGeometry(vm.Vector3(1.5, 0.36, 0.68)),
+      material: WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.35),
+      position: vm.Vector3(14.8, 0.24, 17.6),
+      rotY: 0.08,
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
 }
 
 void _addRealisticBuilding(

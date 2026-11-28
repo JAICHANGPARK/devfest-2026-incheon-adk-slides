@@ -208,6 +208,60 @@ void main() {
       expect(vx1.isFinite && vz1.isFinite && vyaw1.isFinite, isTrue);
       expect(vm.Vector2(vx0, vz0).distanceTo(vm.Vector2(vx1, vz1)), greaterThan(2.0));
     });
+
+    test('CityTrafficSystem signals cycle cleanly and vehicles never collide over 60s', () {
+      // Signal state verification: never both green simultaneously.
+      final seenEw = <SignalAspect>{};
+      final seenNs = <SignalAspect>{};
+      for (var t = 0.0; t < TrafficSimulation.cycleSeconds; t += 0.25) {
+        final s = CityTrafficSystem.signalStateAt(t);
+        expect(s.ew == SignalAspect.green && s.ns == SignalAspect.green, isFalse);
+        seenEw.add(s.ew);
+        seenNs.add(s.ns);
+      }
+      expect(seenEw, containsAll(SignalAspect.values));
+      expect(seenNs, containsAll(SignalAspect.values));
+
+      // Step full traffic simulation for 60s at 30fps and assert zero collisions.
+      final sim = TrafficSimulation();
+      var sawStopAtSignal = false;
+      var minPairDist = double.infinity;
+      const dt = 1.0 / 30.0;
+
+      for (var frame = 0; frame < 1800; frame++) {
+        final time = frame * dt;
+        sim.step(dt, time);
+
+        if (sim.vehicles.any((v) => v.trackIndex <= 1 && v.speed < 0.08)) {
+          sawStopAtSignal = true;
+        }
+
+        for (var i = 0; i < sim.vehicles.length; i++) {
+          for (var j = i + 1; j < sim.vehicles.length; j++) {
+            final a = sim.vehicles[i];
+            final b = sim.vehicles[j];
+            final d = vm.Vector2(a.x, a.z).distanceTo(vm.Vector2(b.x, b.z));
+            if (d < minPairDist) minPairDist = d;
+            if (a.trackIndex == b.trackIndex) {
+              expect(
+                d,
+                greaterThan(a.halfLength + b.halfLength + 0.8),
+                reason: 'Same-lane overlap between ${a.id} and ${b.id} at t=$time',
+              );
+            } else {
+              expect(
+                d,
+                greaterThan(2.4),
+                reason: 'Cross-lane collision between ${a.id} and ${b.id} at t=$time',
+              );
+            }
+          }
+        }
+      }
+
+      expect(sawStopAtSignal, isTrue);
+      expect(minPairDist, greaterThan(2.4));
+    });
   });
 
   group('TalkController & Flight', () {
