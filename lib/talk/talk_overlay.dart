@@ -68,13 +68,19 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
-            // Projected 3D world-space labels.
+            // Projected 3D world-space labels (hidden when covered by left HUD card).
             if (pins.isNotEmpty && chromeAlpha > 0.01)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Opacity(
                     opacity: chromeAlpha,
-                    child: _WorldPinsLayer(pins: pins, camera: camera),
+                    child: _WorldPinsLayer(
+                      pins: pins,
+                      camera: camera,
+                      occludedCardRect: (!talk.isOverview && !talk.isIntro2d && beat.showCard)
+                          ? Rect.fromLTWH(DeckLayout.margin - 20, 20, cardWidth + 95, 580)
+                          : null,
+                    ),
                   ),
                 ),
               ),
@@ -445,16 +451,20 @@ class _FactFlowDiagram extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         for (var i = 0; i < flow.steps.length; i++) ...[
           if (i > 0)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 6),
-              child: Icon(
-                Icons.arrow_forward,
-                size: 16,
-                color: DeckPalette.inkMuted,
+              child: Center(
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: DeckPalette.inkDim,
+                ),
               ),
             ),
           Expanded(
@@ -462,39 +472,47 @@ class _FactFlowDiagram extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: DeckPalette.panelElevated,
+                  color: Color.alphaBlend(
+                    flow.steps[i].$3.withValues(alpha: 0.08),
+                    Colors.white,
+                  ),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: DeckPalette.line),
+                  border: Border.all(
+                    color: flow.steps[i].$3.withValues(alpha: 0.35),
+                    width: 1.2,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(height: 3, color: flow.steps[i].$3),
+                    Container(height: 3.5, color: flow.steps[i].$3),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 7, 10, 9),
+                      padding: const EdgeInsets.fromLTRB(11, 8, 11, 10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             flow.steps[i].$1,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            softWrap: true,
                             style: DeckText.mono(
-                              13.0,
+                              15.0,
                               color: flow.steps[i].$3,
+                              weight: FontWeight.w700,
                               letterSpacing: 0.1,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             flow.steps[i].$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            softWrap: true,
                             style: DeckText.body(
-                              12.5,
-                              color: DeckPalette.inkDim,
+                              13.5,
+                              color: DeckPalette.ink,
+                              weight: FontWeight.w500,
                               height: 1.25,
                             ),
                           ),
@@ -507,7 +525,8 @@ class _FactFlowDiagram extends StatelessWidget {
             ),
           ),
         ],
-      ],
+        ],
+      ),
     );
   }
 }
@@ -836,10 +855,15 @@ List<InlineSpan> _tokenizeDartLine(String line, TextStyle base) {
 }
 
 class _WorldPinsLayer extends StatelessWidget {
-  const _WorldPinsLayer({required this.pins, required this.camera});
+  const _WorldPinsLayer({
+    required this.pins,
+    required this.camera,
+    this.occludedCardRect,
+  });
 
   final List<TalkPin> pins;
   final PerspectiveCamera camera;
+  final Rect? occludedCardRect;
 
   @override
   Widget build(BuildContext context) {
@@ -848,7 +872,8 @@ class _WorldPinsLayer extends StatelessWidget {
         for (final pin in pins)
           if (projectToScreen(pin.worldPos, camera, DeckLayout.canvasSize)
               case final pos?)
-            Positioned(
+            if (occludedCardRect == null || !occludedCardRect!.contains(pos))
+              Positioned(
               left: pos.dx - 75,
               top: pos.dy - 26,
               child: Container(
@@ -917,7 +942,7 @@ class _WorldPinsLayer extends StatelessWidget {
   }
 }
 
-/// Minimalist bottom route bar: dotted stop trail (`●──●──◉──○`) + quiet tools.
+/// Minimalist bottom route bar: dotted stop trail (`●──●──◉──○`) + crisp tools.
 class _BottomRouteBar extends StatelessWidget {
   const _BottomRouteBar({required this.talk});
 
@@ -927,24 +952,26 @@ class _BottomRouteBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final section = talk.section;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: DeckLayout.margin, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: DeckLayout.margin, vertical: 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            DeckPalette.bg.withValues(alpha: 0.0),
-            DeckPalette.bg.withValues(alpha: 0.88),
-          ],
-        ),
+        color: Colors.white.withValues(alpha: 0.94),
+        border: const Border(top: BorderSide(color: DeckPalette.line)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Text(
             '${section.number}  ${section.title}',
             style: DeckText.mono(
-              12.5,
+              13.0,
               color: DeckPalette.ink,
+              weight: FontWeight.w700,
               letterSpacing: 0.3,
             ),
           ),
@@ -956,7 +983,7 @@ class _BottomRouteBar extends StatelessWidget {
                 height: 1.5,
                 margin: const EdgeInsets.symmetric(horizontal: 6),
                 color: i <= talk.stopIndex
-                    ? DeckPalette.cyan.withValues(alpha: 0.6)
+                    ? DeckPalette.cyan.withValues(alpha: 0.65)
                     : DeckPalette.line,
               ),
             InkWell(
@@ -989,13 +1016,13 @@ class _BottomRouteBar extends StatelessWidget {
                     Text(
                       section.stops[i].label,
                       style: DeckText.body(
-                        13.0,
+                        13.5,
                         color: i == talk.stopIndex
                             ? DeckPalette.ink
-                            : DeckPalette.inkMuted,
+                            : DeckPalette.inkDim,
                         weight: i == talk.stopIndex
                             ? FontWeight.w700
-                            : FontWeight.w400,
+                            : FontWeight.w500,
                         height: 1.2,
                       ),
                     ),
@@ -1011,21 +1038,21 @@ class _BottomRouteBar extends StatelessWidget {
             color: DeckPalette.emerald,
             onTap: talk.toggleLivePanel,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           _QuietLink(
             label: talk.isOverview ? '돌아가기 (O)' : '전체 지도 (O)',
             active: talk.isOverview,
             color: DeckPalette.amber,
             onTap: talk.toggleOverview,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           _QuietLink(
             label: '단축키 (H)',
             active: talk.helpVisible,
-            color: DeckPalette.inkDim,
+            color: DeckPalette.cyan,
             onTap: talk.toggleHelp,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           IconButton(
             tooltip: '이전 (←)',
             onPressed: talk.back,
@@ -1034,8 +1061,9 @@ class _BottomRouteBar extends StatelessWidget {
           Text(
             '${talk.globalBeatIndex + 1} / ${talk.totalBeats}',
             style: DeckText.mono(
-              12.0,
-              color: DeckPalette.inkDim,
+              13.0,
+              color: DeckPalette.ink,
+              weight: FontWeight.w600,
               letterSpacing: 0.2,
             ),
           ),
@@ -1067,15 +1095,24 @@ class _QuietLink extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: active
+              ? color.withValues(alpha: 0.12)
+              : Colors.black.withValues(alpha: 0.045),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: active ? color.withValues(alpha: 0.4) : DeckPalette.line,
+          ),
+        ),
         child: Text(
           label,
           style: DeckText.mono(
-            12.0,
-            color: active ? color : DeckPalette.inkDim,
-            weight: active ? FontWeight.w700 : FontWeight.w500,
+            13.0,
+            color: active ? color : DeckPalette.ink,
+            weight: active ? FontWeight.w700 : FontWeight.w600,
             letterSpacing: 0.2,
           ),
         ),

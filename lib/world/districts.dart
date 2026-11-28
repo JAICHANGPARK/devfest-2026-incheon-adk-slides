@@ -8,6 +8,7 @@ import '../theme/deck_theme.dart';
 import 'city_models.dart';
 import 'city_scenery.dart';
 import 'dash_mascot.dart';
+import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
 
@@ -148,67 +149,120 @@ void _buildFlutterPlaza(
     ),
   );
 
+  // Sculpted tiered stone fountain basin with reflective translucent azure water.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'plaza_fountain_rim',
+      geometry: TorusGeometry(radius: 3.15, tubeRadius: 0.22, radialSegments: 44),
+      material: WorldShapes.darkSlab(_stonePad),
+      position: vm.Vector3(0, 0.54, 0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'plaza_fountain_water',
+      geometry: CylinderGeometry(
+        bottomRadius: 3.05,
+        topRadius: 3.05,
+        height: 0.16,
+        radialSegments: 40,
+      ),
+      material: WorldShapes.pbr(
+        const Color(0xFF38BDF8),
+        metallic: 0.18,
+        roughness: 0.08,
+        alpha: 0.84,
+      ),
+      position: vm.Vector3(0, 0.50, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
   root.add(
     WorldShapes.meshNode(
       name: 'plaza_pedestal',
       geometry: CylinderGeometry(
-        bottomRadius: 2.3,
-        topRadius: 1.8,
-        height: 1.4,
-        radialSegments: 8,
+        bottomRadius: 1.55,
+        topRadius: 1.15,
+        height: 1.25,
+        radialSegments: 24,
+      ),
+      material: WorldShapes.darkSlab(_plasterBase),
+      position: vm.Vector3(0, 1.05, 0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'plaza_pedestal_cap',
+      geometry: CylinderGeometry(
+        bottomRadius: 1.32,
+        topRadius: 1.32,
+        height: 0.18,
+        radialSegments: 24,
       ),
       material: WorldShapes.darkSlab(_stonePad),
-      position: vm.Vector3(0, 1.1, 0),
+      position: vm.Vector3(0, 1.74, 0),
     ),
   );
 
+  // Sleek cyan glass finial sculpture + twin thin metallic gimbal rings.
   final coreNode = WorldShapes.meshNode(
     name: 'plaza_core_crystal',
-    geometry: IcosphereGeometry(radius: 1.35, subdivisions: 1),
+    geometry: IcosphereGeometry(radius: 0.85, subdivisions: 2),
     material: WorldShapes.pbr(
-      DashMascot.defaultBlue,
-      metallic: 0.15,
-      roughness: 0.28,
+      const Color(0xFF0EA5E9),
+      metallic: 0.25,
+      roughness: 0.14,
+      alpha: 0.88,
     ),
-    position: vm.Vector3(0, 3.6, 0),
+    position: vm.Vector3(0, 3.25, 0),
   );
   root.add(coreNode);
   handles.plazaCore = coreNode;
 
   final halo = WorldShapes.meshNode(
     name: 'plaza_halo',
-    geometry: TorusGeometry(radius: 2.6, tubeRadius: 0.07, radialSegments: 40),
-    material: WorldShapes.pbr(_slateStructure, metallic: 0.35, roughness: 0.38),
-    position: vm.Vector3(0, 3.6, 0),
+    geometry: TorusGeometry(radius: 1.85, tubeRadius: 0.045, radialSegments: 44),
+    material: WorldShapes.pbr(_slateStructure, metallic: 0.55, roughness: 0.28),
+    position: vm.Vector3(0, 3.25, 0),
     shadowMode: ShadowCastingMode.off,
   );
   root.add(halo);
   handles.pulseRings.add(halo);
 
+  final haloInner = WorldShapes.meshNode(
+    name: 'plaza_halo_inner',
+    geometry: TorusGeometry(radius: 1.40, tubeRadius: 0.036, radialSegments: 40),
+    material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.4, roughness: 0.3),
+    position: vm.Vector3(0, 3.25, 0),
+    shadowMode: ShadowCastingMode.off,
+  );
+  root.add(haloInner);
+  handles.pulseRings.add(haloInner);
+
   final deviceConfigs = <(String, vm.Vector3, Color)>[
-    ('device_mobile', vm.Vector3(1.1, 2.1, 0.24), DeckPalette.cyan),
-    ('device_desktop', vm.Vector3(2.8, 1.75, 0.22), DeckPalette.emerald),
-    ('device_web_wasm', vm.Vector3(2.1, 2.1, 0.22), DeckPalette.indigo),
+    ('device_mobile', vm.Vector3(0.95, 1.85, 0.10), DeckPalette.cyan),
+    ('device_desktop', vm.Vector3(2.45, 1.50, 0.10), DeckPalette.emerald),
+    ('device_web_wasm', vm.Vector3(1.85, 1.85, 0.10), DeckPalette.indigo),
   ];
   for (var i = 0; i < deviceConfigs.length; i++) {
     final (name, dims, color) = deviceConfigs[i];
     final angle = i * (2 * math.pi / 3);
     final pivot = Node(name: name)
-      ..position = vm.Vector3(math.cos(angle) * 5.2, 2.8, math.sin(angle) * 5.2);
+      ..position = vm.Vector3(math.cos(angle) * 5.2, 3.4, math.sin(angle) * 5.2);
     pivot.add(
       WorldShapes.meshNode(
         name: '${name}_frame',
         geometry: CuboidGeometry(dims),
-        material: WorldShapes.pbr(_deepSlate, metallic: 0.4, roughness: 0.4),
+        material: WorldShapes.pbr(_deepSlate, metallic: 0.65, roughness: 0.28),
       ),
     );
     pivot.add(
       WorldShapes.meshNode(
         name: '${name}_screen',
         geometry: CuboidGeometry(
-          vm.Vector3(dims.x * 0.84, dims.y * 0.8, dims.z + 0.04),
+          vm.Vector3(dims.x * 0.86, dims.y * 0.82, dims.z + 0.03),
         ),
-        material: WorldShapes.pbr(color, metallic: 0.05, roughness: 0.35),
+        material: WorldShapes.pbr(color, metallic: 0.12, roughness: 0.25),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -216,34 +270,70 @@ void _buildFlutterPlaza(
     handles.orbitDevices.add(pivot);
   }
 
+  // 5 Open-Framed Glass & Timber Exhibition Pavilions around the north arc.
   final packages = <(String, double, Color)>[
-    ('pkg_adk', 4.6, DeckPalette.amber),
-    ('pkg_adk_dart', 5.8, DeckPalette.cyan),
-    ('pkg_flutter_adk', 5.2, DeckPalette.emerald),
-    ('pkg_adk_mcp', 4.2, DeckPalette.magenta),
-    ('pkg_adk_litertlm', 3.6, DeckPalette.indigo),
+    ('pkg_adk', 3.4, DeckPalette.amber),
+    ('pkg_adk_dart', 4.4, DeckPalette.cyan),
+    ('pkg_flutter_adk', 4.0, DeckPalette.emerald),
+    ('pkg_adk_mcp', 3.2, DeckPalette.magenta),
+    ('pkg_adk_litertlm', 2.8, DeckPalette.indigo),
   ];
   for (var i = 0; i < packages.length; i++) {
     final (name, h, color) = packages[i];
     final angle = -math.pi * 0.78 + i * (math.pi * 0.14);
-    final px = math.cos(angle) * 7.2;
-    final pz = math.sin(angle) * 7.2;
-    root.add(
+    final px = math.cos(angle) * 7.15;
+    final pz = math.sin(angle) * 7.15;
+    final facing = math.atan2(-px, -pz);
+    final pavilion = Node(
+      name: name,
+      localTransform: trs(vm.Vector3(px, 0.40, pz), rotY: facing),
+    );
+    pavilion.add(
       WorldShapes.meshNode(
-        name: name,
-        geometry: CuboidGeometry(vm.Vector3(1.25, h, 1.25)),
+        name: '${name}_plinth',
+        geometry: CuboidGeometry(vm.Vector3(1.55, 0.34, 1.35)),
         material: WorldShapes.darkSlab(_stonePad),
-        position: vm.Vector3(px, h * 0.5 + 0.4, pz),
+        position: vm.Vector3(0, 0.17, 0),
       ),
     );
-    root.add(
+    for (final sx in [-0.62, 0.62]) {
+      for (final sz in [-0.52, 0.52]) {
+        pavilion.add(
+          WorldShapes.meshNode(
+            name: '${name}_post_${sx}_$sz',
+            geometry: CuboidGeometry(vm.Vector3(0.08, h, 0.08)),
+            material: WorldShapes.pbr(_deepSlate, metallic: 0.6, roughness: 0.35),
+            position: vm.Vector3(sx, 0.34 + h * 0.5, sz),
+          ),
+        );
+      }
+    }
+    pavilion.add(
       WorldShapes.meshNode(
-        name: '${name}_cap',
-        geometry: CuboidGeometry(vm.Vector3(1.30, 0.24, 1.30)),
-        material: WorldShapes.pbr(color, metallic: 0.05, roughness: 0.42),
-        position: vm.Vector3(px, h + 0.52, pz),
+        name: '${name}_glass',
+        geometry: CuboidGeometry(vm.Vector3(1.12, h - 0.18, 0.92)),
+        material: WorldShapes.pbr(color, metallic: 0.15, roughness: 0.18, alpha: 0.76),
+        position: vm.Vector3(0, 0.34 + h * 0.5, 0),
+        shadowMode: ShadowCastingMode.off,
       ),
     );
+    pavilion.add(
+      WorldShapes.meshNode(
+        name: '${name}_canopy',
+        geometry: CuboidGeometry(vm.Vector3(1.85, 0.16, 1.65)),
+        material: WorldShapes.darkSlab(_plasterBase),
+        position: vm.Vector3(0, 0.34 + h + 0.08, 0),
+      ),
+    );
+    pavilion.add(
+      WorldShapes.meshNode(
+        name: '${name}_trim',
+        geometry: CuboidGeometry(vm.Vector3(1.88, 0.10, 1.68)),
+        material: WorldShapes.pbr(color, metallic: 0.15, roughness: 0.35),
+        position: vm.Vector3(0, 0.34 + h + 0.21, 0),
+      ),
+    );
+    root.add(pavilion);
   }
 
   // Friendly Plaza Dash welcoming the audience in front of the core pedestal.
@@ -342,44 +432,133 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
     ..position = vm.Vector3(-16, 0, -18);
   scene.add(root);
 
-  // Elevated matte architectural viaduct deck.
+  // Elevated steel-arch monorail viaduct deck + box girder + glass balustrades.
   root.add(
     WorldShapes.meshNode(
       name: 'highway_deck',
-      geometry: CuboidGeometry(vm.Vector3(19, 0.5, 5.6)),
+      geometry: CuboidGeometry(vm.Vector3(19.6, 0.36, 5.8)),
       material: WorldShapes.darkSlab(_plasterBase),
-      position: vm.Vector3(0, 2.4, 0),
+      position: vm.Vector3(0, 2.48, 0),
     ),
   );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'highway_girder',
+      geometry: CuboidGeometry(vm.Vector3(19.0, 0.55, 3.0)),
+      material: WorldShapes.darkSlab(_deepSlate, roughness: 0.65),
+      position: vm.Vector3(0, 2.04, 0),
+    ),
+  );
+  for (final sideZ in [-2.78, 2.78]) {
+    root.add(
+      WorldShapes.meshNode(
+        name: 'highway_parapet_$sideZ',
+        geometry: CuboidGeometry(vm.Vector3(19.6, 0.24, 0.22)),
+        material: WorldShapes.darkSlab(_stonePad),
+        position: vm.Vector3(0, 2.78, sideZ),
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'highway_glass_rail_$sideZ',
+        geometry: CuboidGeometry(vm.Vector3(16.0, 0.52, 0.08)),
+        material: WorldShapes.pbr(
+          const Color(0xFF93C5FD),
+          metallic: 0.25,
+          roughness: 0.14,
+          alpha: 0.48,
+        ),
+        position: vm.Vector3(0, 3.16, sideZ),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
+  // Twin graceful parabolic steel arch ribs over the central viaduct span.
+  final archMat = WorldShapes.pbr(_slateStructure, metallic: 0.65, roughness: 0.32);
+  for (final sideZ in [-2.65, 2.65]) {
+    const segs = 10;
+    for (var s = 0; s < segs; s++) {
+      final t0 = -1.0 + (s / segs) * 2.0;
+      final t1 = -1.0 + ((s + 1) / segs) * 2.0;
+      final x0 = t0 * 6.4;
+      final x1 = t1 * 6.4;
+      final y0 = 2.66 + (1.0 - t0 * t0) * 2.65;
+      final y1 = 2.66 + (1.0 - t1 * t1) * 2.65;
+      root.add(
+        WorldShapes.beam(
+          name: 'viaduct_arch_${sideZ}_$s',
+          start: vm.Vector3(x0, y0, sideZ),
+          end: vm.Vector3(x1, y1, sideZ),
+          thickness: 0.16,
+          material: archMat,
+        ),
+      );
+    }
+  }
 
   for (final px in [-7.2, 0.0, 7.2]) {
     root.add(
       WorldShapes.meshNode(
         name: 'highway_pylon_$px',
         geometry: CylinderGeometry(
-          bottomRadius: 0.55,
-          topRadius: 0.4,
-          height: 2.2,
+          bottomRadius: 0.62,
+          topRadius: 0.44,
+          height: 1.75,
           radialSegments: 16,
         ),
         material: WorldShapes.darkSlab(_stonePad),
-        position: vm.Vector3(px, 1.1, 0),
+        position: vm.Vector3(px, 0.88, 0),
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'highway_pier_cap_$px',
+        geometry: CuboidGeometry(vm.Vector3(1.15, 0.28, 3.4)),
+        material: WorldShapes.darkSlab(_stonePad),
+        position: vm.Vector3(px, 1.82, 0),
       ),
     );
   }
 
-  // Starting Control Desk + stream_dash dispatching Event packets.
+  // Modern Glass & Timber Dispatcher Pavilion + stream_dash dispatching events.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'stream_console_plinth',
+      geometry: CuboidGeometry(vm.Vector3(2.2, 0.22, 3.0)),
+      material: WorldShapes.darkSlab(_stonePad),
+      position: vm.Vector3(-8.2, 2.77, 0),
+    ),
+  );
   root.add(
     WorldShapes.meshNode(
       name: 'stream_console',
-      geometry: CuboidGeometry(vm.Vector3(1.8, 1.1, 2.6)),
-      material: WorldShapes.darkSlab(const Color(0xFFB88454), roughness: 0.65),
-      position: vm.Vector3(-8.2, 3.2, 0),
+      geometry: CuboidGeometry(vm.Vector3(1.1, 0.55, 1.9)),
+      material: WorldShapes.pbr(_deepSlate, metallic: 0.45, roughness: 0.35),
+      position: vm.Vector3(-8.0, 3.16, 0),
     ),
   );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'stream_canopy',
+      geometry: CuboidGeometry(vm.Vector3(2.4, 0.14, 3.2)),
+      material: WorldShapes.darkSlab(const Color(0xFFB88454), roughness: 0.62),
+      position: vm.Vector3(-8.2, 5.15, 0),
+    ),
+  );
+  for (final sz in [-1.35, 1.35]) {
+    root.add(
+      WorldShapes.meshNode(
+        name: 'stream_pillar_$sz',
+        geometry: CuboidGeometry(vm.Vector3(0.10, 2.25, 0.10)),
+        material: archMat,
+        position: vm.Vector3(-9.1, 3.98, sz),
+      ),
+    );
+  }
   final streamDash = DashMascot.create(
     name: 'stream_dash',
-    position: vm.Vector3(-8.2, 3.75, 0),
+    position: vm.Vector3(-8.2, 2.88, 0),
     rotY: math.pi / 2,
     scale: 1.25,
     scarfColor: DeckPalette.cyan,
@@ -392,16 +571,16 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
   root.add(
     WorldShapes.meshNode(
       name: 'flutter_monitor_frame',
-      geometry: CuboidGeometry(vm.Vector3(0.45, 3.2, 4.4)),
-      material: WorldShapes.pbr(_deepSlate, metallic: 0.4, roughness: 0.4),
+      geometry: CuboidGeometry(vm.Vector3(0.32, 3.1, 4.4)),
+      material: WorldShapes.pbr(_deepSlate, metallic: 0.55, roughness: 0.32),
       position: vm.Vector3(8.5, 4.3, 0),
     ),
   );
   root.add(
     WorldShapes.meshNode(
       name: 'flutter_monitor_screen',
-      geometry: CuboidGeometry(vm.Vector3(0.52, 2.6, 3.8)),
-      material: WorldShapes.pbr(DeckPalette.emerald, metallic: 0.04, roughness: 0.35),
+      geometry: CuboidGeometry(vm.Vector3(0.38, 2.6, 3.9)),
+      material: WorldShapes.pbr(DeckPalette.emerald, metallic: 0.1, roughness: 0.24),
       position: vm.Vector3(8.46, 4.3, 0),
       shadowMode: ShadowCastingMode.off,
     ),
@@ -418,13 +597,14 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
       WorldShapes.meshNode(
         name: 'highway_rail_$i',
         geometry: CuboidGeometry(vm.Vector3(15.2, 0.1, 0.16)),
-        material: WorldShapes.pbr(laneColors[i], metallic: 0.06, roughness: 0.45),
+        material: WorldShapes.pbr(laneColors[i], metallic: 0.25, roughness: 0.35),
         position: vm.Vector3(0.2, 2.72, z),
         shadowMode: ShadowCastingMode.off,
       ),
     );
   }
 
+  // Streamlined monorail Event Capsule Pods gliding along the 3 rails.
   final packetColors = [
     DeckPalette.cyan,
     DeckPalette.amber,
@@ -435,14 +615,32 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
   ];
   for (var i = 0; i < packetColors.length; i++) {
     final z = ((i % 3) - 1) * 1.35;
-    final packet = WorldShapes.meshNode(
+    final pod = Node(
       name: 'event_packet_$i',
-      geometry: SphereGeometry(radius: 0.36, segments: 20, rings: 12),
-      material: WorldShapes.pbr(packetColors[i], metallic: 0.05, roughness: 0.32),
-      position: vm.Vector3(-7.0 + i * 2.4, 3.25, z),
+      localTransform: trs(vm.Vector3(-7.0 + i * 2.4, 3.25, z)),
     );
-    root.add(packet);
-    handles.eventPackets.add(packet);
+    pod.add(
+      WorldShapes.meshNode(
+        name: 'event_pod_hull_$i',
+        geometry: CuboidGeometry(vm.Vector3(0.95, 0.34, 0.44)),
+        material: WorldShapes.pbr(packetColors[i], metallic: 0.2, roughness: 0.28),
+      ),
+    );
+    pod.add(
+      WorldShapes.meshNode(
+        name: 'event_pod_canopy_$i',
+        geometry: CuboidGeometry(vm.Vector3(0.56, 0.22, 0.34)),
+        material: WorldShapes.pbr(
+          const Color(0xFFE0F2FE),
+          metallic: 0.45,
+          roughness: 0.15,
+        ),
+        position: vm.Vector3(0.06, 0.22, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    root.add(pod);
+    handles.eventPackets.add(pod);
   }
 }
 
