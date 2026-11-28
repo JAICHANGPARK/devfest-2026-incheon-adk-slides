@@ -206,24 +206,46 @@ class World3D implements CameraFlightHost {
       dev.rotation = vm.Quaternion.euler(-angle + math.pi * 0.5, 0, 0);
     }
 
-    // 3. Event Highway packets gliding continuously (+ boost on live ADK events).
+    // 3. Courier Dashes sprinting Stream<Event> parcels across Event Highway (+ boost on live events).
     final highwayPhase = _time * (1.0 + _eventSpeedBoost);
-    for (var i = 0; i < _handles.eventPackets.length; i++) {
-      final pkt = _handles.eventPackets[i];
-      final laneZ = ((i % 3) - 1) * 1.35;
-      final t = ((highwayPhase * 0.22 + i / _handles.eventPackets.length) % 1.0);
-      final x = -8.4 + t * 16.8;
-      pkt.position = vm.Vector3(x, 3.25 + math.sin(_time * 3.0 + i) * 0.1, laneZ);
+    for (var i = 0; i < _handles.highwayCouriers.length; i++) {
+      final courier = _handles.highwayCouriers[i];
+      final laneZ = (i - 1) * 1.35;
+      final t = (highwayPhase * 0.16 + i / 3.0) % 1.0;
+      final x = -6.8 + t * 14.2;
+      final delivering = t > 0.86;
+      final hop = delivering
+          ? math.sin(((t - 0.86) / 0.14) * math.pi) * 0.42
+          : 0.0;
+      courier.motionMode = delivering ? DashMotionMode.jump : DashMotionMode.run;
+      courier.motionSpeed = 1.2 + _eventSpeedBoost * 0.4;
+      courier.pitch = delivering ? 0.0 : 0.12;
+      courier.root.position = vm.Vector3(x, 2.74 + hop, laneZ);
+      courier.root.rotation = vm.Quaternion.euler(math.pi * 0.5, 0, 0);
+      courier.animate(
+        _time,
+        dt: clampedDt,
+        phase: i * 1.2,
+        flapSpeed: 8.5 + _eventSpeedBoost * 3.0,
+        flapAmp: 0.36,
+      );
     }
 
-    // 4. LoopAgent critic beacon orbiting the torus.
-    if (_handles.loopBeacon case final beacon?) {
-      final a = _time * 1.6;
-      beacon.position = vm.Vector3(
-        -4.8 + math.cos(a) * 2.3,
-        2.6,
-        2.6 + math.sin(a) * 2.3,
+    // 4. LoopAgent runner Dash circling the iteration torus ring.
+    if (_handles.loopRunnerDash case final runner?) {
+      final a = _time * 1.35;
+      final yaw = math.atan2(-math.sin(a), math.cos(a));
+      runner.motionMode = DashMotionMode.run;
+      runner.motionSpeed = 1.25;
+      runner.roll = 0.14;
+      runner.pitch = 0.08;
+      runner.root.position = vm.Vector3(
+        -5.2 + math.cos(a) * 2.5,
+        1.52,
+        3.2 + math.sin(a) * 2.5,
       );
+      runner.root.rotation = vm.Quaternion.euler(yaw, 0, 0);
+      runner.animate(_time, dt: clampedDt, flapSpeed: 8.0, flapAmp: 0.32);
     }
 
     // 5. DAG nodes subtle vertical breathing pulse.
@@ -247,29 +269,49 @@ class World3D implements CameraFlightHost {
       );
     }
 
-    // 8. A2A JSON-RPC packets traveling back and forth between hubs.
-    final a2aTargets = [vm.Vector3(-4.0, 1.6, 6.0), vm.Vector3(3.8, 1.6, 5.2)];
-    for (var i = 0; i < _handles.a2aPackets.length; i++) {
-      final pkt = _handles.a2aPackets[i];
-      final start = vm.Vector3(-3.0, 1.6, -2.5);
+    // 8. A2A flying messenger Dashes ferrying AgentCards back and forth.
+    final a2aTargets = [vm.Vector3(-4.0, 2.1, 6.0), vm.Vector3(3.8, 2.1, 5.2)];
+    for (var i = 0; i < _handles.a2aCouriers.length; i++) {
+      final courier = _handles.a2aCouriers[i];
+      final start = vm.Vector3(-3.0, 2.1, -2.5);
       final end = a2aTargets[i];
-      final pingPong = 0.5 - 0.5 * math.cos(_time * 1.5 + i * math.pi * 0.7);
-      pkt.position = start + (end - start) * pingPong;
+      final phase = _time * 1.15 + i * math.pi * 0.7;
+      final pingPong = 0.5 - 0.5 * math.cos(phase);
+      final goingOut = math.sin(phase) >= 0;
+      final arcY = math.sin(pingPong * math.pi) * 1.15;
+      final pos = start + (end - start) * pingPong + vm.Vector3(0, arcY, 0);
+      final dir = goingOut ? (end - start) : (start - end);
+      final yaw = math.atan2(dir.x, dir.z);
+
+      courier.motionMode = DashMotionMode.fly;
+      courier.motionSpeed = 1.15;
+      courier.pitch = 0.18;
+      courier.roll = math.sin(phase * 2.0) * 0.14;
+      courier.root.position = pos;
+      courier.root.rotation = vm.Quaternion.euler(yaw, 0, 0);
+      courier.animate(_time, dt: clampedDt, flapSpeed: 10.5, flapAmp: 0.52);
     }
 
-    // 9. Trade-off Seesaw gentle rocking + floating Q&A orbs + all Dash mascots.
+    // 9. Trade-off Seesaw gentle rocking + flying celebration Dashes.
     if (_handles.seesawBeam case final beam?) {
       final tilt = math.sin(_time * 0.9) * 0.11;
       beam.rotation = vm.Quaternion.euler(0, 0, tilt);
     }
-    for (var i = 0; i < _handles.finaleOrbs.length; i++) {
-      final orb = _handles.finaleOrbs[i];
-      final angle = _time * 0.45 + i * (2 * math.pi / _handles.finaleOrbs.length);
-      orb.position = vm.Vector3(
-        math.cos(angle) * 5.2,
-        4.4 + math.sin(_time * 1.7 + i) * 0.55,
-        math.sin(angle) * 5.2,
+    for (var i = 0; i < _handles.finaleDashes.length; i++) {
+      final flyer = _handles.finaleDashes[i];
+      final angle = _time * 0.55 + i * (2 * math.pi / _handles.finaleDashes.length);
+      final yaw = math.atan2(-math.sin(angle), math.cos(angle));
+      flyer.motionMode = DashMotionMode.fly;
+      flyer.motionSpeed = 1.1;
+      flyer.pitch = 0.16;
+      flyer.roll = 0.18;
+      flyer.root.position = vm.Vector3(
+        math.cos(angle) * 5.4,
+        4.6 + math.sin(_time * 1.8 + i) * 0.45,
+        math.sin(angle) * 5.4,
       );
+      flyer.root.rotation = vm.Quaternion.euler(yaw, 0, 0);
+      flyer.animate(_time, dt: clampedDt, flapSpeed: 10.0, flapAmp: 0.5);
     }
 
     // Desk figurine gentle idle flap.

@@ -27,12 +27,12 @@ enum DistrictId {
 /// Holds animated handles into the 3D scene graph so [World3D] can animate
 /// packets, orbits, DAG beacons, the seesaw, and every named ADK agent Dash.
 class CityAnimationHandles {
-  final List<Node> eventPackets = <Node>[];
+  final List<DashInstance> highwayCouriers = <DashInstance>[];
   final List<Node> orbitDevices = <Node>[];
   final List<Node> dagNodes = <Node>[];
-  final List<Node> a2aPackets = <Node>[];
+  final List<DashInstance> a2aCouriers = <DashInstance>[];
   Node? plazaCore;
-  Node? loopBeacon;
+  DashInstance? loopRunnerDash;
   Node? functionGear;
   Node? mcpBeacon;
   Node? seesawBeam;
@@ -43,7 +43,7 @@ class CityAnimationHandles {
   final List<DashInstance> villageDashes = <DashInstance>[];
   final List<DashInstance> citizenDashes = <DashInstance>[];
   final Map<String, DashInstance> agentDashes = <String, DashInstance>{};
-  final List<Node> finaleOrbs = <Node>[];
+  final List<DashInstance> finaleDashes = <DashInstance>[];
   final List<Node> pulseRings = <Node>[];
   final List<TreePlacement> treePlacements = <TreePlacement>[];
   final List<PropPlacement> bushPlacements = <PropPlacement>[];
@@ -54,6 +54,10 @@ class CityAnimationHandles {
   Iterable<DashInstance> get allCityDashes sync* {
     if (guideDash case final g?) yield g;
     if (plazaDash case final p?) yield p;
+    if (loopRunnerDash case final l?) yield l;
+    yield* highwayCouriers;
+    yield* a2aCouriers;
+    yield* finaleDashes;
     yield* seesawDashes;
     yield* villageDashes;
     yield* citizenDashes;
@@ -604,43 +608,42 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
     );
   }
 
-  // Streamlined monorail Event Capsule Pods gliding along the 3 rails.
-  final packetColors = [
+  // 3 Animated Courier Dashes carrying Stream<Event> parcels across the viaduct.
+  const courierColors = [
     DeckPalette.cyan,
     DeckPalette.amber,
-    DeckPalette.magenta,
     DeckPalette.emerald,
-    DeckPalette.cyan,
-    DeckPalette.indigo,
   ];
-  for (var i = 0; i < packetColors.length; i++) {
-    final z = ((i % 3) - 1) * 1.35;
-    final pod = Node(
-      name: 'event_packet_$i',
-      localTransform: trs(vm.Vector3(-7.0 + i * 2.4, 3.25, z)),
-    );
-    pod.add(
+  for (var i = 0; i < 3; i++) {
+    final z = (i - 1) * 1.35;
+    final courier = DashMascot.create(
+      name: 'highway_courier_$i',
+      position: vm.Vector3(-6.8 + i * 4.5, 2.74, z),
+      rotY: math.pi * 0.5,
+      scale: 0.92,
+      scarfColor: courierColors[i],
+      withHalo: false,
+      phaseOffset: i * 1.1,
+    )..motionMode = DashMotionMode.run;
+    courier.propAttach.add(
       WorldShapes.meshNode(
-        name: 'event_pod_hull_$i',
-        geometry: CuboidGeometry(vm.Vector3(0.95, 0.34, 0.44)),
-        material: WorldShapes.pbr(packetColors[i], metallic: 0.2, roughness: 0.28),
+        name: 'highway_parcel_$i',
+        geometry: CuboidGeometry(vm.Vector3(0.34, 0.24, 0.24)),
+        material: WorldShapes.pbr(courierColors[i], metallic: 0.12, roughness: 0.36),
+        position: vm.Vector3(0, 0.48, 0.34),
       ),
     );
-    pod.add(
+    courier.propAttach.add(
       WorldShapes.meshNode(
-        name: 'event_pod_canopy_$i',
-        geometry: CuboidGeometry(vm.Vector3(0.56, 0.22, 0.34)),
-        material: WorldShapes.pbr(
-          const Color(0xFFE0F2FE),
-          metallic: 0.45,
-          roughness: 0.15,
-        ),
-        position: vm.Vector3(0.06, 0.22, 0),
+        name: 'highway_parcel_ribbon_$i',
+        geometry: CuboidGeometry(vm.Vector3(0.36, 0.05, 0.08)),
+        material: WorldShapes.darkSlab(const Color(0xFFF8FAFC)),
+        position: vm.Vector3(0, 0.58, 0.34),
         shadowMode: ShadowCastingMode.off,
       ),
     );
-    root.add(pod);
-    handles.eventPackets.add(pod);
+    root.add(courier.root);
+    handles.highwayCouriers.add(courier);
   }
 }
 
@@ -783,14 +786,16 @@ void _buildOrchestrationJunction(
       position: vm.Vector3(-5.2, 1.3, 3.2),
     ),
   );
-  final loopBeacon = WorldShapes.meshNode(
-    name: 'loop_beacon',
-    geometry: SphereGeometry(radius: 0.36),
-    material: WorldShapes.pbr(DeckPalette.amber, metallic: 0.05, roughness: 0.35),
-    position: vm.Vector3(-5.2 + 2.5, 1.4, 3.2),
-  );
-  root.add(loopBeacon);
-  handles.loopBeacon = loopBeacon;
+  final loopRunner = DashMascot.create(
+    name: 'loop_runner_dash',
+    position: vm.Vector3(-5.2 + 2.5, 1.52, 3.2),
+    scale: 0.88,
+    scarfColor: DeckPalette.amber,
+    withHalo: false,
+    phaseOffset: 0.5,
+  )..motionMode = DashMotionMode.run;
+  root.add(loopRunner.root);
+  handles.loopRunnerDash = loopRunner;
 
   final drafterDash = DashMascot.create(
     name: 'drafter_dash',
@@ -1167,14 +1172,25 @@ void _buildProtocolBridges(
     root.add(a2aDash.root);
     handles.agentDashes[dashId] = a2aDash;
 
-    final pkt = WorldShapes.meshNode(
-      name: 'a2a_packet_$i',
-      geometry: SphereGeometry(radius: 0.34),
-      material: WorldShapes.pbr(color, metallic: 0.06, roughness: 0.32),
-      position: pos + vm.Vector3(0, 1.6, 0),
+    final a2aCourier = DashMascot.create(
+      name: 'a2a_courier_$i',
+      position: pos + vm.Vector3(0, 2.1, 0),
+      scale: 0.88,
+      scarfColor: color,
+      withHalo: false,
+      phaseOffset: i * 1.4,
+    )..motionMode = DashMotionMode.fly;
+    a2aCourier.propAttach.add(
+      WorldShapes.meshNode(
+        name: 'a2a_envelope_$i',
+        geometry: CuboidGeometry(vm.Vector3(0.30, 0.20, 0.08)),
+        material: WorldShapes.darkSlab(const Color(0xFFF8FAFC)),
+        position: vm.Vector3(0, 0.46, 0.32),
+        shadowMode: ShadowCastingMode.off,
+      ),
     );
-    root.add(pkt);
-    handles.a2aPackets.add(pkt);
+    root.add(a2aCourier.root);
+    handles.a2aCouriers.add(a2aCourier);
   }
 }
 
@@ -1265,26 +1281,26 @@ void _buildTradeOffSeesaw(
   root.add(beam);
   handles.seesawBeam = beam;
 
-  final orbColors = [
+  final flyerColors = [
     DeckPalette.cyan,
     DeckPalette.emerald,
     DeckPalette.amber,
-    DeckPalette.magenta,
-    DeckPalette.indigo,
   ];
-  for (var i = 0; i < orbColors.length; i++) {
-    final angle = i * (2 * math.pi / orbColors.length);
-    final orb = WorldShapes.meshNode(
-      name: 'finale_orb_$i',
-      geometry: SphereGeometry(radius: 0.34),
-      material: WorldShapes.pbr(orbColors[i], metallic: 0.08, roughness: 0.35),
+  for (var i = 0; i < flyerColors.length; i++) {
+    final angle = i * (2 * math.pi / flyerColors.length);
+    final flyer = DashMascot.create(
+      name: 'finale_flyer_$i',
       position: vm.Vector3(
-        math.cos(angle) * 5.2,
-        4.6 + (i.isEven ? 0.5 : 0.0),
-        math.sin(angle) * 5.2,
+        math.cos(angle) * 5.4,
+        4.6 + (i.isEven ? 0.3 : 0.0),
+        math.sin(angle) * 5.4,
       ),
-    );
-    root.add(orb);
-    handles.finaleOrbs.add(orb);
+      scale: 0.95,
+      scarfColor: flyerColors[i],
+      withHalo: false,
+      phaseOffset: i * 1.3,
+    )..motionMode = DashMotionMode.fly;
+    root.add(flyer.root);
+    handles.finaleDashes.add(flyer);
   }
 }
