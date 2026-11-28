@@ -11,6 +11,7 @@ import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
 import 'package:adk_dart_3d_slides/talk/talk_sections.dart';
+import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
 import 'package:adk_dart_3d_slides/world/dash_life.dart';
 import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
@@ -261,6 +262,24 @@ void main() {
 
       expect(sawStopAtSignal, isTrue);
       expect(minPairDist, greaterThan(2.4));
+    });
+
+    test('buildCuratedTreeSpots places trees inside park lawns and never on roads or buildings', () {
+      final spots = buildCuratedTreeSpots();
+      expect(spots.length, greaterThanOrEqualTo(40));
+
+      // Verify all 4 Central Park corner lawn trees exist (`r ~ 10.5m`) cleanly inside park grass.
+      final centralParkTrees = spots.where((t) => t.$1.abs() < 8.5 && t.$2.abs() < 8.5).toList();
+      expect(centralParkTrees.length, 4);
+
+      for (final (x, z, _, _) in spots) {
+        final isCentralCorner = x.abs() < 8.5 && z.abs() < 8.5;
+        expect(
+          isBlockedForTree(x, z, pad: isCentralCorner ? 0.20 : 1.2),
+          isFalse,
+          reason: 'Tree at ($x, $z) overlaps road, sidewalk, or building',
+        );
+      }
     });
   });
 

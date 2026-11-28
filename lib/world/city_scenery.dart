@@ -79,6 +79,7 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
     double yaw, {
     double width = 5.4,
     double yLevel = 0.038,
+    double? centerLineLen,
   }) {
     final sidewalkW = width + 1.6;
     // Place sidewalk curb strictly BELOW the asphalt sheet (`yLevel + 0.004`)
@@ -104,15 +105,16 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
       ),
     );
 
-    // Korean double yellow centerline (`중앙선`) & crisp white shoulder stripes.
-    final centerLen = math.max(1.0, len - 4.8);
+    // Korean double yellow centerline (`중앙선`) & shoulder stripes stop cleanly
+    // before corner crosswalks and intersection boxes.
+    final lineLen = centerLineLen ?? math.max(1.0, len - 6.4);
     final rightX = math.cos(yaw);
     final rightZ = -math.sin(yaw);
     for (final cOff in [-0.11, 0.11]) {
       root.add(
         WorldShapes.meshNode(
           name: '${id}_yellow_$cOff',
-          geometry: CuboidGeometry(vm.Vector3(0.08, 0.008, centerLen)),
+          geometry: CuboidGeometry(vm.Vector3(0.08, 0.008, lineLen)),
           material: yellowLineMat,
           position: vm.Vector3(
             cx + rightX * cOff,
@@ -129,7 +131,7 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
       root.add(
         WorldShapes.meshNode(
           name: '${id}_edge_$side',
-          geometry: CuboidGeometry(vm.Vector3(0.09, 0.008, centerLen)),
+          geometry: CuboidGeometry(vm.Vector3(0.09, 0.008, lineLen)),
           material: zebraMat,
           position: vm.Vector3(
             cx + rightX * (side * edgeOffset),
@@ -149,7 +151,7 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
     double cz,
     double yaw,
     double yLevel, {
-    double width = 5.0,
+    double width = 4.9,
   }) {
     final g = Node(
       name: id,
@@ -162,7 +164,7 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
       g.add(
         WorldShapes.meshNode(
           name: '${id}_bar_$s',
-          geometry: CuboidGeometry(vm.Vector3(0.40, 0.009, 1.65)),
+          geometry: CuboidGeometry(vm.Vector3(0.38, 0.009, 1.55)),
           material: zebraMat,
           position: vm.Vector3(sx, 0, 0),
           shadowMode: ShadowCastingMode.off,
@@ -192,45 +194,113 @@ void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
   }
 
   // 1. Central Park Ring Boulevard (`x = -11.6..11.6`, `z = -12.6..12.2`)
-  addAvenueSegment('inner_north', 0.0, -12.6, 28.6, math.pi * 0.5, width: 5.4, yLevel: 0.036);
-  addAvenueSegment('inner_south', 0.0, 12.2, 28.6, math.pi * 0.5, width: 5.4, yLevel: 0.038);
-  addAvenueSegment('inner_west', -11.6, -0.2, 25.0, 0.0, width: 5.4, yLevel: 0.040);
-  addAvenueSegment('inner_east', 11.6, -0.2, 25.0, 0.0, width: 5.4, yLevel: 0.042);
+  addAvenueSegment(
+    'inner_north',
+    0.0,
+    -12.6,
+    28.6,
+    math.pi * 0.5,
+    width: 5.4,
+    yLevel: 0.036,
+    centerLineLen: 11.2,
+  );
+  addAvenueSegment(
+    'inner_south',
+    0.0,
+    12.2,
+    28.6,
+    math.pi * 0.5,
+    width: 5.4,
+    yLevel: 0.038,
+    centerLineLen: 11.2,
+  );
+  addAvenueSegment(
+    'inner_west',
+    -11.6,
+    -0.2,
+    25.0,
+    0.0,
+    width: 5.4,
+    yLevel: 0.040,
+    centerLineLen: 12.2,
+  );
+  addAvenueSegment(
+    'inner_east',
+    11.6,
+    -0.2,
+    25.0,
+    0.0,
+    width: 5.4,
+    yLevel: 0.042,
+    centerLineLen: 12.2,
+  );
 
-  // Zebra crosswalks & stop bars (`정지선`) at all 4 Central Park Ring junctions
-  addZebraCrossing('cross_n_mid', 0.0, -12.6, math.pi * 0.5, 0.038);
-  addZebraCrossing('cross_s_mid', 0.0, 12.2, math.pi * 0.5, 0.040);
-  addZebraCrossing('cross_w_mid', -11.6, 0.0, math.pi * 0.5, 0.042);
-  addZebraCrossing('cross_e_mid', 11.6, 0.0, math.pi * 0.5, 0.044);
+  // Corner-only zebra crosswalks aligned cleanly across every intersection approach
   for (final (cx, cz, yaw) in [
-    (-7.8, -12.6, math.pi * 0.5),
-    (7.8, -12.6, math.pi * 0.5),
-    (-7.8, 12.2, math.pi * 0.5),
-    (7.8, 12.2, math.pi * 0.5),
-    (-11.6, -8.8, 0.0),
-    (11.6, -8.8, 0.0),
-    (-11.6, 8.4, 0.0),
-    (11.6, 8.4, 0.0),
+    (-7.6, -12.6, math.pi * 0.5),
+    (7.6, -12.6, math.pi * 0.5),
+    (-7.6, 12.2, math.pi * 0.5),
+    (7.6, 12.2, math.pi * 0.5),
+    (-11.6, -8.4, 0.0),
+    (11.6, -8.4, 0.0),
+    (-11.6, 8.0, 0.0),
+    (11.6, 8.0, 0.0),
   ]) {
     addZebraCrossing('cross_c_${cx}_$cz', cx, cz, yaw, 0.044);
   }
-  // White stop lines right before each signalized Central Park junction
-  addStopLine('stop_n_eb', 6.4, -11.22, math.pi * 0.5, 0.045);
-  addStopLine('stop_n_wb', -6.4, -13.98, math.pi * 0.5, 0.045);
-  addStopLine('stop_s_wb', -6.4, 10.82, math.pi * 0.5, 0.045);
-  addStopLine('stop_s_eb', 6.4, 13.58, math.pi * 0.5, 0.045);
-  addStopLine('stop_e_sb', 10.22, 7.0, 0.0, 0.045);
-  addStopLine('stop_e_nb', 12.98, -7.4, 0.0, 0.045);
-  addStopLine('stop_w_nb', -10.22, -7.4, 0.0, 0.045);
-  addStopLine('stop_w_sb', -12.98, 7.0, 0.0, 0.045);
+  // White stop lines right before each corner crosswalk on the right-hand lane
+  addStopLine('stop_n_eb', 6.1, -11.22, math.pi * 0.5, 0.045);
+  addStopLine('stop_n_wb', -6.1, -13.98, math.pi * 0.5, 0.045);
+  addStopLine('stop_s_wb', -6.1, 10.82, math.pi * 0.5, 0.045);
+  addStopLine('stop_s_eb', 6.1, 13.58, math.pi * 0.5, 0.045);
+  addStopLine('stop_e_sb', 10.22, 6.5, 0.0, 0.045);
+  addStopLine('stop_e_nb', 12.98, -6.9, 0.0, 0.045);
+  addStopLine('stop_w_nb', -10.22, -6.9, 0.0, 0.045);
+  addStopLine('stop_w_sb', -12.98, 6.5, 0.0, 0.045);
 
   // 2. Outer Metropolitan Ring Boulevard (`x = -36.5..38.5`, `z = -36.5..36.5`)
-  addAvenueSegment('outer_north', 1.0, -36.5, 80.4, math.pi * 0.5, width: 5.4, yLevel: 0.026);
-  addAvenueSegment('outer_south', 1.0, 36.5, 80.4, math.pi * 0.5, width: 5.4, yLevel: 0.028);
-  addAvenueSegment('outer_west', -36.5, 0.0, 74.0, 0.0, width: 5.4, yLevel: 0.030);
-  addAvenueSegment('outer_east', 38.5, 0.0, 74.0, 0.0, width: 5.4, yLevel: 0.031);
+  addAvenueSegment(
+    'outer_north',
+    1.0,
+    -36.5,
+    80.4,
+    math.pi * 0.5,
+    width: 5.4,
+    yLevel: 0.026,
+    centerLineLen: 68.0,
+  );
+  addAvenueSegment(
+    'outer_south',
+    1.0,
+    36.5,
+    80.4,
+    math.pi * 0.5,
+    width: 5.4,
+    yLevel: 0.028,
+    centerLineLen: 68.0,
+  );
+  addAvenueSegment(
+    'outer_west',
+    -36.5,
+    0.0,
+    74.0,
+    0.0,
+    width: 5.4,
+    yLevel: 0.030,
+    centerLineLen: 62.0,
+  );
+  addAvenueSegment(
+    'outer_east',
+    38.5,
+    0.0,
+    74.0,
+    0.0,
+    width: 5.4,
+    yLevel: 0.031,
+    centerLineLen: 62.0,
+  );
 
-  addZebraCrossing('cross_outer_front', 0.0, 36.5, math.pi * 0.5, 0.032);
+  // Clean outer south signalized crosswalks aligned with the outer pedestrian signals
   addZebraCrossing('cross_outer_sw', -11.6, 36.5, math.pi * 0.5, 0.032);
   addZebraCrossing('cross_outer_se', 11.6, 36.5, math.pi * 0.5, 0.032);
 
@@ -914,18 +984,46 @@ void _addSongdoCanal(Node root, CityPbrAssets pbr) {
       shadowMode: ShadowCastingMode.off,
     ),
   );
-  // Subtle white arch truss framing `conn_south_east` (`x = 10.6`) over the canal
-  for (final xSide in [-2.1, 2.1]) {
-    root.add(
-      WorldShapes.meshNode(
-        name: 'canal_bridge_arch_$xSide',
-        geometry: TorusGeometry(radius: 1.7, tubeRadius: 0.14, radialSegments: 18),
-        material: archWhite,
-        position: vm.Vector3(10.6 + xSide, 0.05, 17.6),
-        rotY: math.pi * 0.5,
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
+  // Raised bridge deck + upright Songdo arch trusses crossing `conn_south_east` (`x = 10.6`) over the canal
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_bridge_deck',
+      geometry: CuboidGeometry(vm.Vector3(4.3, 0.14, 3.6)),
+      material: stoneEdge,
+      position: vm.Vector3(10.6, 0.10, 17.6),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_bridge_road',
+      geometry: tiledFlatRect(3.8, 3.6, tileW: 3.8, tileD: 3.6),
+      material: pbr.asphalt,
+      position: vm.Vector3(10.6, 0.175, 17.6),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  const archPts = <(double z, double y)>[
+    (15.85, 0.18),
+    (16.55, 1.15),
+    (17.60, 1.52),
+    (18.65, 1.15),
+    (19.35, 0.18),
+  ];
+  for (final xSide in [-2.05, 2.05]) {
+    for (var s = 0; s < archPts.length - 1; s++) {
+      final (z0, y0) = archPts[s];
+      final (z1, y1) = archPts[s + 1];
+      root.add(
+        WorldShapes.beam(
+          name: 'canal_arch_${xSide}_$s',
+          start: vm.Vector3(10.6 + xSide, y0, z0),
+          end: vm.Vector3(10.6 + xSide, y1, z1),
+          thickness: 0.15,
+          material: archWhite,
+        ),
+      );
+    }
   }
   // Floating Songdo water taxi on east stretch
   root.add(
@@ -1382,62 +1480,134 @@ void _buildHorizonAndFerrisWheel(Node root, CityAnimationHandles handles) {
 // 110+ Sculpted Multi-Species City Trees & Boulevard Street Lamps
 // ─────────────────────────────────────────────────────────────────────────────
 
-void _buildTreesAndLamps(CityAnimationHandles handles) {
-  final treeSpots = <(double, double, CityTreeKind)>[
-    // 1. Central Park Cherry Blossom & Zelkova canopy framing (inside the park grass quadrants)
-    (-6.8, -6.5, CityTreeKind.sakura),
-    (-9.2, -4.0, CityTreeKind.sakura),
-    (-4.2, -9.0, CityTreeKind.zelkova),
-    (6.8, -6.5, CityTreeKind.sakura),
-    (9.2, -4.0, CityTreeKind.sakura),
-    (4.2, -9.0, CityTreeKind.zelkova),
-    (-6.8, 6.2, CityTreeKind.sakura),
-    (-9.2, 4.0, CityTreeKind.sakura),
-    (-4.2, 8.8, CityTreeKind.ginkgo),
-    (6.8, 6.2, CityTreeKind.sakura),
-    (9.2, 4.0, CityTreeKind.sakura),
-    (4.2, 8.8, CityTreeKind.ginkgo),
-    // 2. Central Park Outer Ring Boulevard Perimeter (golden ginkgo + zelkova)
-    for (var i = 0; i < 16; i++)
-      (
-        math.cos(i * (2 * math.pi / 16) + 0.18) * 15.6,
-        math.sin(i * (2 * math.pi / 16) + 0.18) * 15.6,
-        i.isEven ? CityTreeKind.ginkgo : CityTreeKind.zelkova,
-      ),
-    // 3. Outer Metro Avenue & District Parks
-    (-19.5, 4.8, CityTreeKind.sakura),
-    (-28.0, 4.8, CityTreeKind.ginkgo),
-    (-32.0, -4.5, CityTreeKind.zelkova),
-    (-32.5, -18.5, CityTreeKind.ginkgo),
-    (-25.5, -24.5, CityTreeKind.zelkova),
-    (-16.5, -24.5, CityTreeKind.sakura),
-    (-6.0, -24.0, CityTreeKind.ginkgo),
-    (2.5, -18.5, CityTreeKind.zelkova),
-    (23.5, -17.0, CityTreeKind.pine),
-    (24.5, 4.8, CityTreeKind.sakura),
-    (24.0, 8.2, CityTreeKind.zelkova),
-    (16.2, 8.2, CityTreeKind.ginkgo),
-    (15.2, 14.5, CityTreeKind.zelkova),
-    (15.0, 28.5, CityTreeKind.sakura),
-    (-15.5, 16.5, CityTreeKind.sakura),
-    (-32.5, 16.5, CityTreeKind.pine),
-    (-32.5, 29.0, CityTreeKind.zelkova),
-    // 4. Outer Residential Village Yards (`x < -38`, `x > 40`)
-    for (var i = 0; i < 6; i++) (-40.5, -12.0 + i * 9.5, i.isEven ? CityTreeKind.pine : CityTreeKind.zelkova),
-    for (var i = 0; i < 6; i++) (41.5, -18.0 + i * 9.5, i.isEven ? CityTreeKind.sakura : CityTreeKind.pine),
-    // 5. Lush Green Park Outskirts Belt wrapping North, West, East, and South corners (`r = 47..68`)
+/// Returns `true` if world `(x, z)` lies within [pad] meters of any road,
+/// sidewalk, plaza stone pad, district platform, Songdo landmark, canal, or
+/// the Rooftop Cafe building / reveal sightline.
+bool isBlockedForTree(double x, double z, {double pad = 1.45}) {
+  // 1. Central Plaza stone pedestal (`r = 8.6`)
+  if (math.sqrt(x * x + z * z) < 8.65 + pad * 0.45) return true;
+
+  // 2. Central Park Ring & Outer Metropolitan Ring boulevards (`width 5.4 + 1.6 sidewalk = 7.0`)
+  final innerRingHalf = 3.55 + pad;
+  if ((z - (-12.6)).abs() < innerRingHalf && x.abs() < 14.8 + pad) return true;
+  if ((z - 12.2).abs() < innerRingHalf && x.abs() < 14.8 + pad) return true;
+  if ((x - (-11.6)).abs() < innerRingHalf && z >= -15.0 - pad && z <= 14.6 + pad) return true;
+  if ((x - 11.6).abs() < innerRingHalf && z >= -15.0 - pad && z <= 14.6 + pad) return true;
+
+  final outerHalf = 3.55 + pad;
+  if ((z - (-36.5)).abs() < outerHalf && x >= -39.5 - pad && x <= 41.5 + pad) return true;
+  if ((z - 36.5).abs() < outerHalf && x >= -39.5 - pad && x <= 41.5 + pad) return true;
+  if ((x - (-36.5)).abs() < outerHalf && z.abs() < 39.5 + pad) return true;
+  if ((x - 38.5).abs() < outerHalf && z.abs() < 39.5 + pad) return true;
+
+  // 3. Connector cross-avenues (`width 4.0 + 1.6 sidewalk = 5.6`)
+  final connHalf = 2.85 + pad;
+  if ((z - 2.8).abs() < connHalf && x >= -36.5 && x <= -12.0) return true;
+  if ((x - (-2.8)).abs() < connHalf && z >= -36.5 && z <= -12.6) return true;
+  if ((z - 11.2).abs() < connHalf && x >= 12.0 && x <= 38.5) return true;
+  if ((x - 10.6).abs() < connHalf && z >= 12.2 && z <= 36.5) return true;
+
+  // 4. Rooftop Cafe building (`-1.8, 25.0`, w=8.4, d=6.8 + apron) & camera aisle
+  if (x >= -7.0 - pad && x <= 3.4 + pad && z >= 20.4 - pad && z <= 29.6 + pad) {
+    return true;
+  }
+  if (x >= -5.5 && x <= 4.5 && z >= 29.0 && z <= 46.0) return true;
+
+  // 5. All 6 outer ADK districts, East Gym, Songdo Canal, and Landmarks
+  final exclusionRects = <(double x0, double x1, double z0, double z1)>[
+    (-32.5, -14.0, 8.0, 29.5), // Entry Gate
+    (-26.0, -6.5, -22.5, -14.5), // Event Highway (strictly north of inner_north)
+    (0.0, 24.5, -33.5, -14.5), // Orchestration Junction (strictly north of inner_north)
+    (15.5, 35.5, -11.5, 11.5), // Tools Foundry & East Gym
+    (9.0, 35.5, 9.0, 38.5), // Protocol Bridges
+    (-27.0, -7.5, 19.5, 42.5), // Trade-off Seesaw
+    (3.2, 18.2, 15.2, 20.0), // Songdo Canal
+    (-8.8, 3.8, -51.0, -40.0), // POSCO Tower-Songdo
+    (-29.0, -17.0, -48.5, -38.5), // G-Tower
+    (8.8, 24.8, -49.2, -37.8), // Songdo Convensia
+    (-17.8, -7.8, -34.0, -25.0), // Gyeongwonjae Hanok
+    (25.2, 34.4, -23.2, -14.8), // Tri-bowl
+    (-34.5, -24.5, -14.5, -6.5), // Northwest storefronts
+    (-34.0, -17.0, -34.0, -24.5), // North blocks
+    (2.0, 35.0, -47.5, -23.5), // Northeast towers
+    (-31.0, -13.5, -8.5, -1.0), // Mid-west blocks
+    (14.5, 22.0, -21.0, -14.0), // Mid-east block
+    (-34.0, -13.5, 39.0, 47.0), // South-west framing blocks
+    (12.5, 33.0, 38.5, 47.0), // South-east framing blocks
+  ];
+  for (final (x0, x1, z0, z1) in exclusionRects) {
+    if (x >= x0 - pad && x <= x1 + pad && z >= z0 - pad && z <= z1 + pad) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Curated, collision-free tree placements across Central Park corners, city
+/// park pockets, Gyeongwonjae courtyard, residential lanes, and outer outskirts.
+List<(double x, double z, CityTreeKind kind, double scale)> buildCuratedTreeSpots() {
+  final spots = <(double x, double z, CityTreeKind kind, double scale)>[];
+
+  // 1. Central Park 4 grass lawn corners (compact manicured sakura & ginkgo, `pad = 0.25`)
+  const parkCorners = <(double, double, CityTreeKind, double)>[
+    (-7.3, -7.6, CityTreeKind.sakura, 0.56),
+    (7.3, -7.6, CityTreeKind.ginkgo, 0.56),
+    (-7.3, 7.2, CityTreeKind.ginkgo, 0.56),
+    (7.3, 7.2, CityTreeKind.sakura, 0.56),
+  ];
+  for (final (x, z, kind, sc) in parkCorners) {
+    if (!isBlockedForTree(x, z, pad: 0.20)) {
+      spots.add((x, z, kind, sc));
+    }
+  }
+
+  // 2. City park pockets & Songdo greenway strips (strict `pad = 1.45` clearance)
+  final candidates = <(double, double, CityTreeKind)>[
+    // West & North Park green pockets
+    (-17.8, -1.6, CityTreeKind.sakura),
+    (-22.5, -1.4, CityTreeKind.zelkova),
+    (-30.5, -2.0, CityTreeKind.ginkgo),
+    (-19.5, 7.2, CityTreeKind.sakura),
+    (-28.5, 7.0, CityTreeKind.zelkova),
+    (-24.0, -24.5, CityTreeKind.ginkgo),
+    (-18.5, -24.5, CityTreeKind.sakura),
+    (-7.6, -18.8, CityTreeKind.zelkova),
+    (-7.6, -24.0, CityTreeKind.ginkgo),
+    (2.6, -18.8, CityTreeKind.sakura),
+    // South & East green corridors around Cafe, Canal, and Districts
+    (-8.2, 18.0, CityTreeKind.sakura),
+    (5.6, 23.2, CityTreeKind.ginkgo),
+    (5.6, 28.8, CityTreeKind.zelkova),
+    (24.0, 15.8, CityTreeKind.sakura),
+    // Gyeongwonjae & Northern Songdo Promenade green pockets
+    (-17.5, -18.5, CityTreeKind.pine),
+    (22.0, -14.8, CityTreeKind.pine),
+    // Outer Residential Village Yards (`x < -42`, `x > 44`)
+    for (var i = 0; i < 6; i++)
+      (-43.5, -14.0 + i * 9.5, i.isEven ? CityTreeKind.pine : CityTreeKind.zelkova),
+    for (var i = 0; i < 6; i++)
+      (45.5, -18.0 + i * 9.5, i.isEven ? CityTreeKind.sakura : CityTreeKind.pine),
+    // Lush Green Park Outskirts Belt wrapping horizon cleanly outside skyline (`r = 66..75`)
     for (var i = 0; i < 36; i++)
       (
-        math.cos(i * (2 * math.pi / 36) + 0.08) * (49.0 + (i % 3) * 5.0),
-        math.sin(i * (2 * math.pi / 36) + 0.08) * (49.0 + (i % 3) * 5.0),
+        math.cos(i * (2 * math.pi / 36) + 0.08) * (66.0 + (i % 3) * 4.5),
+        math.sin(i * (2 * math.pi / 36) + 0.08) * (66.0 + (i % 3) * 4.5),
         CityTreeKind.values[i % CityTreeKind.values.length],
       ),
   ];
 
+  for (var i = 0; i < candidates.length; i++) {
+    final (x, z, kind) = candidates[i];
+    if (isBlockedForTree(x, z, pad: 1.45)) continue;
+    spots.add((x, z, kind, 0.72 + (i % 4) * 0.08));
+  }
+  return spots;
+}
+
+void _buildTreesAndLamps(CityAnimationHandles handles) {
+  final treeSpots = buildCuratedTreeSpots();
   for (var idx = 0; idx < treeSpots.length; idx++) {
-    final (x, z, kind) = treeSpots[idx];
-    if (_isProtectedZone(x, z, 0.9)) continue;
-    final treeScale = 0.70 + (idx % 5) * 0.09;
+    final (x, z, kind, treeScale) = treeSpots[idx];
     final rotY = (idx * 1.618) % (math.pi * 2);
     final shade = 0.86 + (idx % 4) * 0.05;
     handles.treePlacements.add(
