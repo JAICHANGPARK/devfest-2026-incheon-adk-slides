@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'demo/demo_adk_runtime.dart';
 import 'demo/demo_scenarios.dart';
 import 'demo/live_adk_panel.dart';
+import 'talk/intro_slides.dart';
 import 'talk/talk_controller.dart';
 import 'talk/talk_overlay.dart';
 import 'theme/deck_theme.dart';
@@ -60,6 +61,9 @@ class _SlidesStageState extends State<_SlidesStage> {
     _talk.addListener(_onTalkChanged);
     HardwareKeyboard.instance.addHandler(_onKey);
     Scene.initializeStaticResources().then((_) => _world.initTextures());
+    IntroSlides.loadAssets().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override

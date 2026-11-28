@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../world/math_helpers.dart';
@@ -9,6 +11,27 @@ import '../world/math_helpers.dart';
 /// 3D laptop into ADK Agents City.
 abstract final class IntroSlides {
   static const int count = 5;
+
+  static const String speakerPhotoAsset = 'assets/images/speaker_profile.jpg';
+  static ui.Image? _speakerPhoto;
+  static Future<void>? _loadFuture;
+
+  /// Cached decoded portrait image once [loadAssets] completes.
+  static ui.Image? get speakerPhoto => _speakerPhoto;
+
+  /// Preloads raster assets painted on 2D intro slides.
+  static Future<void> loadAssets() {
+    return _loadFuture ??= () async {
+      try {
+        final data = await rootBundle.load(speakerPhotoAsset);
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        final frame = await codec.getNextFrame();
+        _speakerPhoto = frame.image;
+      } catch (_) {
+        // Leave null in headless tests when asset bundles are absent.
+      }
+    }();
+  }
 
   static const Color _bg = Color(0xFFFFFFFF);
   static const Color _black = Color(0xFF111827);
@@ -104,6 +127,43 @@ abstract final class IntroSlides {
   static void _paintSpeakerIntroSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '안녕하세요, 박제창입니다');
 
+    final photoA = smoothstep(0.05, 0.45, t);
+    if (photoA > 0.01) {
+      const photoRect = Rect.fromLTWH(120, 220, 320, 320);
+      final photoRRect = RRect.fromRectAndRadius(
+        photoRect,
+        const Radius.circular(28),
+      );
+      canvas.drawRRect(
+        photoRRect.shift(const Offset(0, 10)),
+        Paint()
+          ..color = const Color(0xFF111827).withValues(alpha: 0.12 * photoA)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+      );
+      canvas.drawRRect(
+        photoRRect,
+        Paint()..color = const Color(0xFFF3F4F6).withValues(alpha: photoA),
+      );
+      final photo = _speakerPhoto;
+      if (photo != null) {
+        _drawCoverImage(canvas, photo, photoRRect, photoA);
+      }
+      canvas.drawRRect(
+        photoRRect,
+        Paint()
+          ..color = const Color(0xFFE5E7EB).withValues(alpha: photoA)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      _drawCentered(
+        canvas,
+        '박제창 · Jaichang Park',
+        const Offset(280, 558),
+        _style(22, _gray.withValues(alpha: photoA), weight: FontWeight.w600),
+        maxWidth: 340,
+      );
+    }
+
     const lines = <(String, String)>[
       ('GDE', 'Google Developer Expert · Dart & Flutter'),
       ('커뮤니티', 'GDG Golang Korea · Flutter Seoul 운영진'),
@@ -112,33 +172,71 @@ abstract final class IntroSlides {
 
     for (var i = 0; i < lines.length; i++) {
       final (k, v) = lines[i];
-      final a = smoothstep(0.15 + i * 0.25, 0.55 + i * 0.25, t);
+      final a = smoothstep(0.15 + i * 0.22, 0.52 + i * 0.22, t);
       if (a <= 0.01) continue;
-      final y = 265.0 + i * 110.0;
+      final y = 248.0 + i * 106.0;
       _drawText(
         canvas,
         k,
-        Offset(160, y + 4),
-        _style(28, _inkBlue.withValues(alpha: a), weight: FontWeight.w700),
+        Offset(505, y + 4),
+        _style(26, _inkBlue.withValues(alpha: a), weight: FontWeight.w700),
       );
-      _drawText(
-        canvas,
-        v,
-        Offset(350, y),
-        _style(36, _black.withValues(alpha: a), weight: FontWeight.w600),
-      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: v,
+          style: _style(34, _black.withValues(alpha: a), weight: FontWeight.w600),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: 825);
+      tp.paint(canvas, Offset(665, y));
+      tp.dispose();
     }
 
-    final noteA = smoothstep(1.1, 1.7, t);
+    final noteA = smoothstep(1.05, 1.60, t);
     if (noteA > 0) {
       _drawCentered(
         canvas,
         '"앱은 Dart와 Flutter로 잘 만들고 있는데, AI 에이전트도 내 언어로 직접 짤 수는 없을까?"',
-        const Offset(800, 650),
-        _style(31, _gray.withValues(alpha: noteA), weight: FontWeight.w500),
-        maxWidth: 1320,
+        const Offset(800, 665),
+        _style(30, _gray.withValues(alpha: noteA), weight: FontWeight.w500),
+        maxWidth: 1360,
       );
     }
+  }
+
+  static void _drawCoverImage(
+    Canvas canvas,
+    ui.Image img,
+    RRect dst,
+    double alpha,
+  ) {
+    final imgW = img.width.toDouble();
+    final imgH = img.height.toDouble();
+    final srcAspect = imgW / imgH;
+    final dstAspect = dst.width / dst.height;
+
+    final Rect src;
+    if (srcAspect > dstAspect) {
+      final cropW = imgH * dstAspect;
+      final cropX = (imgW - cropW) * 0.5;
+      src = Rect.fromLTWH(cropX, 0, cropW, imgH);
+    } else {
+      final cropH = imgW / dstAspect;
+      final cropY = (imgH - cropH) * 0.25;
+      src = Rect.fromLTWH(0, cropY, imgW, cropH);
+    }
+
+    canvas.save();
+    canvas.clipRRect(dst);
+    canvas.drawImageRect(
+      img,
+      src,
+      dst.outerRect,
+      Paint()
+        ..filterQuality = FilterQuality.high
+        ..color = Color.fromRGBO(255, 255, 255, alpha),
+    );
+    canvas.restore();
   }
 
   // Page 2: What is Google ADK? (adk.dev / adk-docs)

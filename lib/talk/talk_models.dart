@@ -47,6 +47,20 @@ class FactRow extends FactItem {
   final Color? accentColor;
 }
 
+/// A speaker bio strip with avatar photo inside a [TalkCard].
+class FactSpeaker extends FactItem {
+  const FactSpeaker({
+    required this.name,
+    required this.role,
+    required this.avatarAsset,
+    super.beat = 0,
+  });
+
+  final String name;
+  final String role;
+  final String avatarAsset;
+}
+
 /// A connected horizontal pipeline/architecture flow diagram rendered inside a [TalkCard].
 class FactFlow extends FactItem {
   const FactFlow(this.steps, {super.beat = 0});

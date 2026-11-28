@@ -110,7 +110,11 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
           'ADK Dart 소개와 실전 활용기 · GDG DevFest 2026 인천',
           [
-            FactRow('발표자', '박제창 (GDE Dart & Flutter · GDG Golang Korea · Flutter Seoul)'),
+            FactSpeaker(
+              name: '박제창',
+              role: 'GDE Dart & Flutter · GDG Golang Korea · Flutter Seoul · adk_dart 메인테이너',
+              avatarAsset: IntroSlides.speakerPhotoAsset,
+            ),
             FactRow('다룰 내용', 'Google ADK 소개 → adk_dart 동작 원리 → 멀티 에이전트 · MCP · Flutter 데모'),
             FactRow('라이브 환경', '이 발표 앱 자체가 Flutter 3D + flutter_adk 런타임으로 동작합니다', accent: true, accentColor: DeckPalette.cyan),
           ],

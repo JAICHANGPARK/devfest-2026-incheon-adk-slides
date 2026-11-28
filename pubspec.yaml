@@ -69,6 +69,7 @@ flutter:
     - assets/models/dash.glb
     - assets/sky/sky_2k.hdr
     - assets/textures/
+    - assets/images/speaker_profile.jpg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

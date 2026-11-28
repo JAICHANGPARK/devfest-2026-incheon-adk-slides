@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
@@ -89,6 +89,7 @@ class TalkOverlay extends StatelessWidget {
                       painter: _IntroSlidePainter(
                         page: talk.activeIntroPage,
                         time: talk.introSlideTime,
+                        speakerPhotoToken: IntroSlides.speakerPhoto,
                       ),
                     ),
                   ),
@@ -241,7 +242,7 @@ class _HudCard extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
           padding: EdgeInsets.fromLTRB(
             30,
@@ -385,6 +386,50 @@ class _HudCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        FactSpeaker() => Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: DeckPalette.line, width: 1.0),
+                color: DeckPalette.panelElevated,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                item.avatarAsset,
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.15),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.name,
+                    style: DeckText.display(20, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.role,
+                    style: DeckText.body(
+                      15.5,
+                      color: DeckPalette.inkDim,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         FactFlow() => _FactFlowDiagram(flow: item),
         FactScale() => _FactScaleBar(scale: item),
@@ -1151,10 +1196,15 @@ class _HelpModal extends StatelessWidget {
 }
 
 class _IntroSlidePainter extends CustomPainter {
-  const _IntroSlidePainter({required this.page, required this.time});
+  const _IntroSlidePainter({
+    required this.page,
+    required this.time,
+    required this.speakerPhotoToken,
+  });
 
   final int page;
   final double time;
+  final Object? speakerPhotoToken;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1163,5 +1213,7 @@ class _IntroSlidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_IntroSlidePainter oldDelegate) =>
-      oldDelegate.page != page || (oldDelegate.time - time).abs() > 1e-4;
+      oldDelegate.page != page ||
+      (oldDelegate.time - time).abs() > 1e-4 ||
+      oldDelegate.speakerPhotoToken != speakerPhotoToken;
 }
