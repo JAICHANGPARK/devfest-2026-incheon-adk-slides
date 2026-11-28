@@ -115,7 +115,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
               role: 'GDE Dart & Flutter · GDG Golang Korea · Flutter Seoul · adk_dart 메인테이너',
               avatarAsset: IntroSlides.speakerPhotoAsset,
             ),
-            FactRow('다룰 내용', 'Google ADK 소개 → adk_dart 동작 원리 → 멀티 에이전트 · MCP · Flutter 데모'),
+            FactRow('다룰 내용', 'ADK 소개 → adk_dart 동작 원리 → 멀티 에이전트 · MCP · Flutter 데모'),
             FactRow('라이브 환경', '이 발표 앱 자체가 Flutter 3D + flutter_adk 런타임으로 동작합니다', accent: true, accentColor: DeckPalette.cyan),
           ],
           eyebrow: 'GDG DEVFEST 2026 인천 · 세션 3',
@@ -133,7 +133,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         id: 'what_is_adk',
         label: 'ADK란?',
         card: const TalkCard(
-          'Google ADK란 무엇인가요?',
+          'ADK란 무엇인가요?',
           'Agent Development Kit(adk.dev)은 AI 에이전트를 만들고, 평가하고, 배포하는 오픈소스 프레임워크입니다.',
           [
             FactFlow([

@@ -239,7 +239,7 @@ abstract final class IntroSlides {
     canvas.restore();
   }
 
-  // Page 2: What is Google ADK? (adk.dev / adk-docs)
+  // Page 2: What is ADK? (adk.dev / adk-docs)
   static void _paintWhatIsAdkSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '먼저, ADK(Agent Development Kit)란?');
 
@@ -247,7 +247,7 @@ abstract final class IntroSlides {
     if (subA > 0) {
       _drawText(
         canvas,
-        'Google이 공개한 코드 중심(Code-First) 오픈소스 AI 에이전트 프레임워크 (adk.dev)',
+        '코드 중심(Code-First) 오픈소스 AI 에이전트 프레임워크 (adk.dev)',
         const Offset(110, 195),
         _style(30, _gray.withValues(alpha: subA), weight: FontWeight.w500),
       );
