@@ -14,6 +14,7 @@ import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
 import 'shot.dart';
+import 'songdo_plan.dart';
 
 /// Persistent 3-story Rooftop Cafe & Terrace (`ADK Rooftop Cafe`) situated
 /// south of Central Park, topped with the presenter table and glowing 3D laptop.
@@ -27,7 +28,7 @@ class DeskScene {
   }
 
   /// World-space center of the rooftop terrace deck (`local y = 0`).
-  static final vm.Vector3 deckOrigin = vm.Vector3(-1.8, 8.8, 25.0);
+  static final vm.Vector3 deckOrigin = SongdoPlan.cafeDeckOrigin;
 
   static const double _buildingW = 8.4;
   static const double _buildingD = 6.8;
@@ -38,8 +39,8 @@ class DeskScene {
 
   static const double _fov0 = 30.0;
   static const double _fov1 = 44.0;
-  static final vm.Vector3 _endEye = vm.Vector3(2.2, 26.0, 44.0);
-  static final vm.Vector3 _endTarget = vm.Vector3(1.2, 3.2, 2.5);
+  static final vm.Vector3 _endEye = vm.Vector3(2.2, 26.0, 48.0);
+  static final vm.Vector3 _endTarget = vm.Vector3(0.0, 2.8, 0.0);
 
   /// Local and world-space center of the 16:9 laptop screen plus outward normal.
   static final vm.Vector3 _screenLocal = vm.Vector3(0, _tableTopY + 0.32, -0.22);
@@ -117,7 +118,7 @@ class DeskScene {
         name: 'cafe_sidewalk_apron',
         geometry: tiledFlatRect(w + 2.0, d + 2.0, tileW: 3.0, tileD: 3.0),
         material: pbr.pavement,
-        position: vm.Vector3(0, baseY + 0.028, 0),
+        position: vm.Vector3(0, baseY + SongdoPlan.sidewalkY + 0.008, 0),
         shadowMode: ShadowCastingMode.off,
       ),
     );

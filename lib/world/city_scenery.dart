@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_scene/scene.dart';
@@ -6,17 +7,19 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../theme/deck_theme.dart';
 import 'city_models.dart';
-import 'dash_mascot.dart';
 import 'districts.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
+import 'songdo_plan.dart';
 
-/// Constructs **ADK Agents City & Village** on a sunlit green park landscape:
-/// orthogonal PBR asphalt boulevards with white zebra crosswalks and traffic
-/// lights, stone park paths, an outdoor Dash workout park, dense storefronts
-/// with colorful awnings, a 3-tier stepped skyline landmark tower, a rotating
-/// northeast Ferris wheel, rolling green horizon hills, and 110+ sculpted trees.
+/// Constructs **Incheon Songdo International City** for ADK Runtime City:
+/// an orthogonal asphalt boulevard grid recessed beneath granite sidewalks
+/// and raised stone curbs (InstancedMesh), synchronized intersection markings,
+/// Central Park + Seawater Canal with Gyeongwonjae Hanok & Tri-bowl,
+/// authentic Songdo skyline landmarks (POSCO Tower, G-Tower, Convensia),
+/// commercial urban infill blocks, Incheon coastal sea, smooth distant ridge
+/// mountains, rotating Northeast Ferris wheel, and 70+ species-curated trees.
 void buildAgentsCityScenery(
   Scene scene,
   CityAnimationHandles handles,
@@ -25,331 +28,355 @@ void buildAgentsCityScenery(
   final root = Node(name: 'agents_city_scenery');
   scene.add(root);
 
-  _buildStreetsAndCrosswalks(root, pbr);
-  _buildParkWalksAndGymPad(root, pbr);
+  _buildStreetsCurbsAndMarkings(root, pbr);
+  _buildCentralParkAndGymPad(root, pbr);
+  _buildSongdoWaterfrontPark(root, handles, pbr);
   _buildPlazaParkProps(handles);
-  _buildAgentVillage(root, handles, pbr);
-  _buildCityBlocksAndOffices(root, pbr);
-  _buildDistantSkyline(root, pbr);
-  _buildHorizonAndFerrisWheel(root, handles);
+  _buildSongdoSkylineAndBlocks(root, pbr);
+  _buildCoastalHorizonAndFerrisWheel(root, handles);
   _buildTreesAndLamps(handles);
   _buildHarborBoats(root);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Exclusion Zones (District pads + Camera Sweep Corridors)
+// Disjoint Orthogonal Streets, Granite Sidewalks, Raised Curbs & Road Markings
 // ─────────────────────────────────────────────────────────────────────────────
 
-bool _isProtectedZone(double x, double z, double pad) {
-  // Keep front overview & rooftop laptop reveal corridor completely clear.
-  if (x.abs() < 8.5 + pad && z > 10.5 && z < 56.0) return true;
-  if (math.sqrt(x * x + z * z) < 12.8 + pad) return true;
+void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
+  final curbMat = WorldShapes.darkSlab(const Color(0xFFB5B2AA), roughness: 0.80);
+  final yellowMat = WorldShapes.darkSlab(const Color(0xFFF59E0B), roughness: 0.52);
+  final whiteMat = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.56);
 
-  final boxes = <(double x0, double x1, double z0, double z1)>[
-    (-32.5, -14.0, 8.0, 29.5), // Entry Gate
-    (-27.0, -5.0, -22.5, -3.5), // Event Highway
-    (0.0, 24.5, -33.5, -9.5), // Orchestration Junction
-    (15.5, 35.5, -11.5, 11.5), // Tools Foundry
-    (9.0, 35.5, 9.0, 38.5), // Protocol Bridges
-    (-27.0, -7.5, 19.5, 42.5), // Trade-off Seesaw
-  ];
-
-  for (final (x0, x1, z0, z1) in boxes) {
-    if (x >= x0 - pad && x <= x1 + pad && z >= z0 - pad && z <= z1 + pad) {
-      return true;
-    }
-  }
-  return false;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Orthogonal Asphalt Street Grid, Zebra Crosswalks & Traffic Signals
-// ─────────────────────────────────────────────────────────────────────────────
-
-void _buildStreetsAndCrosswalks(Node root, CityPbrAssets pbr) {
-  final curbMat = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
-  final yellowLineMat = WorldShapes.darkSlab(const Color(0xFFF59E0B), roughness: 0.52);
-  final zebraMat = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.56);
-
-  void addAvenueSegment(
-    String id,
-    double cx,
-    double cz,
-    double len,
-    double yaw, {
-    double width = 5.4,
-    double yLevel = 0.038,
-    double? centerLineLen,
-  }) {
-    final sidewalkW = width + 1.6;
-    // Place sidewalk curb strictly BELOW the asphalt sheet (`yLevel + 0.004`)
-    // so the dark asphalt surface is never buried by the curb cuboid.
+  // 1. Disjoint Asphalt Surface (`y = SongdoPlan.roadY = -0.05`, zero Z-fighting)
+  const ewSpan = SongdoPlan.roadEastEdge - SongdoPlan.roadWestEdge;
+  const ewCx = (SongdoPlan.roadEastEdge + SongdoPlan.roadWestEdge) * 0.5;
+  for (final ez in SongdoPlan.ewZs) {
     root.add(
       WorldShapes.meshNode(
-        name: '${id}_sidewalk',
-        geometry: CuboidGeometry(vm.Vector3(sidewalkW, 0.024, len + 1.6)),
-        material: curbMat,
-        position: vm.Vector3(cx, yLevel - 0.015, cz),
-        rotY: yaw,
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    root.add(
-      WorldShapes.meshNode(
-        name: '${id}_asphalt',
-        geometry: tiledFlatRect(width, len, tileW: 4.5, tileD: 4.5),
+        name: 'road_ew_$ez',
+        geometry: tiledFlatRect(ewSpan, SongdoPlan.roadWidth, tileW: 3.6, tileD: 3.6),
         material: pbr.asphalt,
-        position: vm.Vector3(cx, yLevel + 0.004, cz),
-        rotY: yaw,
+        position: vm.Vector3(ewCx, SongdoPlan.roadY, ez),
         shadowMode: ShadowCastingMode.off,
       ),
     );
+  }
 
-    // Korean double yellow centerline (`중앙선`) & shoulder stripes stop cleanly
-    // before corner crosswalks and intersection boxes.
-    final lineLen = centerLineLen ?? math.max(1.0, len - 6.4);
-    final rightX = math.cos(yaw);
-    final rightZ = -math.sin(yaw);
-    for (final cOff in [-0.11, 0.11]) {
+  // N-S avenue spans cut strictly between E-W boulevards so zero asphalt overlaps.
+  final nsSpans = <(double z0, double z1)>[
+    (SongdoPlan.roadNorthEdge, SongdoPlan.outerNorthZ - SongdoPlan.roadHalf),
+    (SongdoPlan.outerNorthZ + SongdoPlan.roadHalf, SongdoPlan.innerNorthZ - SongdoPlan.roadHalf),
+    (SongdoPlan.innerNorthZ + SongdoPlan.roadHalf, SongdoPlan.innerSouthZ - SongdoPlan.roadHalf),
+    (SongdoPlan.innerSouthZ + SongdoPlan.roadHalf, SongdoPlan.outerSouthZ - SongdoPlan.roadHalf),
+    (SongdoPlan.outerSouthZ + SongdoPlan.roadHalf, SongdoPlan.roadSouthEdge),
+  ];
+  for (final nx in SongdoPlan.nsXs) {
+    for (var s = 0; s < nsSpans.length; s++) {
+      final (z0, z1) = nsSpans[s];
+      final d = z1 - z0;
+      if (d <= 0.2) continue;
       root.add(
         WorldShapes.meshNode(
-          name: '${id}_yellow_$cOff',
-          geometry: CuboidGeometry(vm.Vector3(0.08, 0.008, lineLen)),
-          material: yellowLineMat,
-          position: vm.Vector3(
-            cx + rightX * cOff,
-            yLevel + 0.008,
-            cz + rightZ * cOff,
-          ),
-          rotY: yaw,
-          shadowMode: ShadowCastingMode.off,
-        ),
-      );
-    }
-    final edgeOffset = width * 0.5 - 0.14;
-    for (final side in [-1.0, 1.0]) {
-      root.add(
-        WorldShapes.meshNode(
-          name: '${id}_edge_$side',
-          geometry: CuboidGeometry(vm.Vector3(0.09, 0.008, lineLen)),
-          material: zebraMat,
-          position: vm.Vector3(
-            cx + rightX * (side * edgeOffset),
-            yLevel + 0.008,
-            cz + rightZ * (side * edgeOffset),
-          ),
-          rotY: yaw,
+          name: 'road_ns_${nx}_$s',
+          geometry: tiledFlatRect(SongdoPlan.roadWidth, d, tileW: 3.6, tileD: 3.6),
+          material: pbr.asphalt,
+          position: vm.Vector3(nx, SongdoPlan.roadY, (z0 + z1) * 0.5),
           shadowMode: ShadowCastingMode.off,
         ),
       );
     }
   }
 
-  void addZebraCrossing(
-    String id,
-    double cx,
-    double cz,
-    double yaw,
-    double yLevel, {
-    double width = 4.9,
-  }) {
-    final g = Node(
-      name: id,
-      localTransform: trs(vm.Vector3(cx, yLevel + 0.011, cz), rotY: yaw),
-    );
-    const stripes = 6;
-    final step = (width * 0.86) / stripes;
-    for (var s = 0; s < stripes; s++) {
-      final sx = -width * 0.43 + (s + 0.5) * step;
-      g.add(
-        WorldShapes.meshNode(
-          name: '${id}_bar_$s',
-          geometry: CuboidGeometry(vm.Vector3(0.38, 0.009, 1.55)),
-          material: zebraMat,
-          position: vm.Vector3(sx, 0, 0),
-          shadowMode: ShadowCastingMode.off,
-        ),
-      );
-    }
-    root.add(g);
-  }
-
-  void addStopLine(
-    String id,
-    double cx,
-    double cz,
-    double yaw,
-    double yLevel,
-  ) {
+  // 2. Elevated Granite Sidewalks (`y = SongdoPlan.sidewalkY = +0.02`, 7cm above road)
+  void addPavedSlab(String id, double x0, double z0, double x1, double z1) {
+    final w = x1 - x0;
+    final d = z1 - z0;
+    if (w <= 0.1 || d <= 0.1) return;
     root.add(
       WorldShapes.meshNode(
         name: id,
-        geometry: CuboidGeometry(vm.Vector3(2.35, 0.009, 0.24)),
-        material: zebraMat,
-        position: vm.Vector3(cx, yLevel + 0.011, cz),
-        rotY: yaw,
+        geometry: tiledFlatRect(w, d, tileW: 2.6, tileD: 2.6),
+        material: pbr.pavement,
+        position: vm.Vector3((x0 + x1) * 0.5, SongdoPlan.sidewalkY, (z0 + z1) * 0.5),
         shadowMode: ShadowCastingMode.off,
       ),
     );
   }
 
-  // 1. Central Park Ring Boulevard (`x = -11.6..11.6`, `z = -12.6..12.2`)
-  addAvenueSegment(
-    'inner_north',
-    0.0,
-    -12.6,
-    28.6,
-    math.pi * 0.5,
-    width: 5.4,
-    yLevel: 0.036,
-    centerLineLen: 11.2,
-  );
-  addAvenueSegment(
-    'inner_south',
-    0.0,
-    12.2,
-    28.6,
-    math.pi * 0.5,
-    width: 5.4,
-    yLevel: 0.038,
-    centerLineLen: 11.2,
-  );
-  addAvenueSegment(
-    'inner_west',
-    -11.6,
-    -0.2,
-    25.0,
-    0.0,
-    width: 5.4,
-    yLevel: 0.040,
-    centerLineLen: 12.2,
-  );
-  addAvenueSegment(
-    'inner_east',
-    11.6,
-    -0.2,
-    25.0,
-    0.0,
-    width: 5.4,
-    yLevel: 0.042,
-    centerLineLen: 12.2,
-  );
-
-  // Corner-only zebra crosswalks aligned cleanly across every intersection approach
-  for (final (cx, cz, yaw) in [
-    (-7.6, -12.6, math.pi * 0.5),
-    (7.6, -12.6, math.pi * 0.5),
-    (-7.6, 12.2, math.pi * 0.5),
-    (7.6, 12.2, math.pi * 0.5),
-    (-11.6, -8.4, 0.0),
-    (11.6, -8.4, 0.0),
-    (-11.6, 8.0, 0.0),
-    (11.6, 8.0, 0.0),
-  ]) {
-    addZebraCrossing('cross_c_${cx}_$cz', cx, cz, yaw, 0.044);
+  // 2a. Full-width sidewalk rings around the 9 core Songdo urban blocks
+  const sw = SongdoPlan.sidewalkW;
+  for (var i = 0; i < SongdoPlan.coreLots.length; i++) {
+    final lot = SongdoPlan.coreLots[i];
+    if (lot == SongdoPlan.southEastLot || lot == SongdoPlan.centerParkLot) {
+      // Center Park & Protocol Bridges Harbor keep lawns / water inside the collar
+      addPavedSlab('sw_n_$i', lot.x0 - sw, lot.z0 - sw, lot.x1 + sw, lot.z0);
+      addPavedSlab('sw_s_$i', lot.x0 - sw, lot.z1, lot.x1 + sw, lot.z1 + sw);
+      addPavedSlab('sw_w_$i', lot.x0 - sw, lot.z0, lot.x0, lot.z1);
+      addPavedSlab('sw_e_$i', lot.x1, lot.z0, lot.x1 + sw, lot.z1);
+    } else if (lot == SongdoPlan.northCenterLot) {
+      // Keep north-center granite perimeter plus plaza promenade around landmarks
+      addPavedSlab('sw_n_$i', lot.x0 - sw, lot.z0 - sw, lot.x1 + sw, lot.z0 + 0.5);
+      addPavedSlab('sw_s_$i', lot.x0 - sw, lot.z1 - 0.5, lot.x1 + sw, lot.z1 + sw);
+      addPavedSlab('sw_w_$i', lot.x0 - sw, lot.z0 + 0.5, lot.x0, lot.z1 - 0.5);
+      addPavedSlab('sw_e_$i', lot.x1, lot.z0 + 0.5, lot.x1 + sw, lot.z1 - 0.5);
+    } else {
+      addPavedSlab('sw_lot_$i', lot.x0 - sw, lot.z0 - sw, lot.x1 + sw, lot.z1 + sw);
+    }
   }
-  // White stop lines right before each corner crosswalk on the right-hand lane
-  addStopLine('stop_n_eb', 6.1, -11.22, math.pi * 0.5, 0.045);
-  addStopLine('stop_n_wb', -6.1, -13.98, math.pi * 0.5, 0.045);
-  addStopLine('stop_s_wb', -6.1, 10.82, math.pi * 0.5, 0.045);
-  addStopLine('stop_s_eb', 6.1, 13.58, math.pi * 0.5, 0.045);
-  addStopLine('stop_e_sb', 10.22, 6.5, 0.0, 0.045);
-  addStopLine('stop_e_nb', 12.98, -6.9, 0.0, 0.045);
-  addStopLine('stop_w_nb', -10.22, -6.9, 0.0, 0.045);
-  addStopLine('stop_w_sb', -12.98, 6.5, 0.0, 0.045);
 
-  // 2. Outer Metropolitan Ring Boulevard (`x = -36.5..38.5`, `z = -36.5..36.5`)
-  addAvenueSegment(
-    'outer_north',
-    1.0,
-    -36.5,
-    80.4,
-    math.pi * 0.5,
-    width: 5.4,
-    yLevel: 0.026,
-    centerLineLen: 68.0,
-  );
-  addAvenueSegment(
-    'outer_south',
-    1.0,
-    36.5,
-    80.4,
-    math.pi * 0.5,
-    width: 5.4,
-    yLevel: 0.028,
-    centerLineLen: 68.0,
-  );
-  addAvenueSegment(
-    'outer_west',
-    -36.5,
-    0.0,
-    74.0,
-    0.0,
-    width: 5.4,
-    yLevel: 0.030,
-    centerLineLen: 62.0,
-  );
-  addAvenueSegment(
-    'outer_east',
-    38.5,
-    0.0,
-    74.0,
-    0.0,
-    width: 5.4,
-    yLevel: 0.031,
-    centerLineLen: 62.0,
+  // 2b. Paved urban granite slabs under all outer commercial & skyscraper blocks
+  addPavedSlab('urban_north_west', -46.0, -96.0, -19.2, -47.2);
+  addPavedSlab('urban_north_ctr', -12.8, -96.0, 12.8, -47.2);
+  addPavedSlab('urban_north_east', 19.2, -96.0, 45.8, -47.2);
+  addPavedSlab('urban_far_west_n', -114.0, -94.0, -52.2, -47.2);
+  addPavedSlab('urban_far_west_m1', -114.0, -40.8, -52.2, -18.2);
+  addPavedSlab('urban_far_west_m2', -114.0, -11.8, -52.2, 11.8);
+  addPavedSlab('urban_far_west_m3', -114.0, 18.2, -52.2, 40.8);
+  addPavedSlab('urban_far_west_s', -114.0, 47.2, -52.2, 68.0);
+  addPavedSlab('urban_far_east_n', 52.2, -94.0, 114.0, -47.2);
+  addPavedSlab('urban_far_east_m1', 52.2, -40.8, 114.0, -18.2);
+  addPavedSlab('urban_far_east_m2', 52.2, -11.8, 114.0, 11.8);
+  addPavedSlab('urban_far_east_m3', 52.2, 18.2, 114.0, 40.8);
+  addPavedSlab('urban_far_east_s', 52.2, 47.2, 114.0, 68.0);
+  addPavedSlab('urban_south_sw', -45.8, 47.2, -19.2, 66.0);
+  addPavedSlab('urban_south_se', 19.2, 47.2, 45.8, 66.0);
+  // Subtle sidewalk strips flanking southern camera corridor
+  addPavedSlab('urban_south_ctr_w', -12.8, 47.2, -6.5, 58.0);
+  addPavedSlab('urban_south_ctr_e', 6.5, 47.2, 12.8, 58.0);
+
+  // 3. Raised Granite Curbs (`InstancedMesh`) edging every roadblock
+  final curbs = InstancedMesh(geometry: CuboidGeometry(vm.Vector3.all(1)), material: curbMat);
+  void addCurb(double x0, double z0, double x1, double z1) {
+    final w = math.max(0.22, (x1 - x0).abs());
+    final d = math.max(0.22, (z1 - z0).abs());
+    curbs.addInstance(
+      trs(
+        vm.Vector3((x0 + x1) * 0.5, -0.025, (z0 + z1) * 0.5),
+        scale: vm.Vector3(w, 0.14, d),
+      ),
+    );
+  }
+
+  for (final lot in SongdoPlan.coreLots) {
+    final cx0 = lot.x0 - sw;
+    final cx1 = lot.x1 + sw;
+    final cz0 = lot.z0 - sw;
+    final cz1 = lot.z1 + sw;
+    addCurb(cx0, cz0, cx1, cz0);
+    addCurb(cx0, cz1, cx1, cz1);
+    addCurb(cx0, cz0, cx0, cz1);
+    addCurb(cx1, cz0, cx1, cz1);
+  }
+  // Outer ring perimeter curbs facing into outer boulevards
+  for (final (a, b) in [(-112.0, -52.2), (-45.8, -19.2), (-12.8, 12.8), (19.2, 45.8), (52.2, 112.0)]) {
+    addCurb(a, -47.2, b, -47.2);
+    if (a.abs() > 15) addCurb(a, 47.2, b, 47.2);
+  }
+  for (final (a, b) in [(-94.0, -47.2), (-40.8, -18.2), (-11.8, 11.8), (18.2, 40.8), (47.2, 66.0)]) {
+    addCurb(-52.2, a, -52.2, b);
+    addCurb(52.2, a, 52.2, b);
+  }
+  root.add(
+    Node(name: 'songdo_curbs')
+      ..shadowCastingMode = ShadowCastingMode.off
+      ..addComponent(InstancedMeshComponent(curbs)),
   );
 
-  // Clean outer south signalized crosswalks aligned with the outer pedestrian signals
-  addZebraCrossing('cross_outer_sw', -11.6, 36.5, math.pi * 0.5, 0.032);
-  addZebraCrossing('cross_outer_se', 11.6, 36.5, math.pi * 0.5, 0.032);
+  // 4. Korean Road Markings (double yellow centerlines, white shoulder edges, crosswalks, stop bars)
+  final yellowMarks = InstancedMesh(geometry: CuboidGeometry(vm.Vector3.all(1)), material: yellowMat);
+  final whiteMarks = InstancedMesh(geometry: CuboidGeometry(vm.Vector3.all(1)), material: whiteMat);
 
-  // 3. Connector Cross-Avenues (cleanly clear of all 7 district pads)
-  addAvenueSegment('conn_west_ave', -24.0, 2.8, 22.8, math.pi * 0.5, width: 4.0, yLevel: 0.033);
-  addAvenueSegment('conn_north_ctr', -2.8, -24.5, 22.0, 0.0, width: 4.0, yLevel: 0.033);
-  addAvenueSegment('conn_east_ave', 25.0, 11.2, 24.8, math.pi * 0.5, width: 4.0, yLevel: 0.034);
-  addAvenueSegment('conn_south_east', 10.6, 24.4, 21.8, 0.0, width: 4.0, yLevel: 0.035);
+  void addMark(InstancedMesh target, double x, double z, double w, double d) {
+    target.addInstance(
+      trs(
+        vm.Vector3(x, SongdoPlan.roadMarkY, z),
+        scale: vm.Vector3(w, 0.012, d),
+      ),
+    );
+  }
+
+  // Horizontal boulevard mid-block segments between intersections (`±6.2m` setback around nsXs)
+  final ewMarkRanges = <(double x0, double x1)>[
+    (-112.0, SongdoPlan.outerWestX - 6.2),
+    (SongdoPlan.outerWestX + 6.2, SongdoPlan.innerWestX - 6.2),
+    (SongdoPlan.innerWestX + 6.2, SongdoPlan.innerEastX - 6.2),
+    (SongdoPlan.innerEastX + 6.2, SongdoPlan.outerEastX - 6.2),
+    (SongdoPlan.outerEastX + 6.2, 112.0),
+  ];
+  for (final ez in SongdoPlan.ewZs) {
+    for (final (x0, x1) in ewMarkRanges) {
+      final len = x1 - x0;
+      if (len < 1.5) continue;
+      final mx = (x0 + x1) * 0.5;
+      addMark(yellowMarks, mx, ez - 0.12, len, 0.09);
+      addMark(yellowMarks, mx, ez + 0.12, len, 0.09);
+      addMark(whiteMarks, mx, ez - (SongdoPlan.roadHalf - 0.18), len, 0.10);
+      addMark(whiteMarks, mx, ez + (SongdoPlan.roadHalf - 0.18), len, 0.10);
+    }
+  }
+
+  // Vertical avenue mid-block segments between intersections (`±6.2m` setback around ewZs)
+  final nsMarkRanges = <(double z0, double z1)>[
+    (-96.0, SongdoPlan.outerNorthZ - 6.2),
+    (SongdoPlan.outerNorthZ + 6.2, SongdoPlan.innerNorthZ - 6.2),
+    (SongdoPlan.innerNorthZ + 6.2, SongdoPlan.innerSouthZ - 6.2),
+    (SongdoPlan.innerSouthZ + 6.2, SongdoPlan.outerSouthZ - 6.2),
+    (SongdoPlan.outerSouthZ + 6.2, 78.0),
+  ];
+  for (final nx in SongdoPlan.nsXs) {
+    for (final (z0, z1) in nsMarkRanges) {
+      final len = z1 - z0;
+      if (len < 1.5) continue;
+      final mz = (z0 + z1) * 0.5;
+      addMark(yellowMarks, nx - 0.12, mz, 0.09, len);
+      addMark(yellowMarks, nx + 0.12, mz, 0.09, len);
+      addMark(whiteMarks, nx - (SongdoPlan.roadHalf - 0.18), mz, 0.10, len);
+      addMark(whiteMarks, nx + (SongdoPlan.roadHalf - 0.18), mz, 0.10, len);
+    }
+  }
+
+  // Zebra crosswalks (`6` stripes) + right-hand stop lines at every Central Park Ring junction
+  // and main Outer North/South boulevard junctions.
+  void addIntersectionCrosswalks(double ix, double iz) {
+    const off = SongdoPlan.roadHalf + 1.5; // 4.7m from junction center (cleanly outside asphalt box)
+    const stripes = 6;
+    const roadSpan = SongdoPlan.roadWidth - 0.6;
+    const step = roadSpan / stripes;
+
+    // Crosswalks across EW road on West & East legs
+    for (final sx in [-off, off]) {
+      for (var k = 0; k < stripes; k++) {
+        final sz = iz - roadSpan * 0.5 + (k + 0.5) * step;
+        addMark(whiteMarks, ix + sx, sz, 1.85, 0.42);
+      }
+    }
+    // Crosswalks across NS road on North & South legs
+    for (final sz in [-off, off]) {
+      for (var k = 0; k < stripes; k++) {
+        final sx = ix - roadSpan * 0.5 + (k + 0.5) * step;
+        addMark(whiteMarks, sx, iz + sz, 0.42, 1.85);
+      }
+    }
+
+    // Right-hand lane stop bars 1.6m behind each crosswalk
+    const stopOff = off + 1.5; // 6.2m from junction center
+    const l = SongdoPlan.laneOffset;
+    // Approaching Eastbound on South half (`+l`): stops on West leg (`ix - stopOff`)
+    addMark(whiteMarks, ix - stopOff, iz + l, 0.28, 2.75);
+    // Approaching Westbound on North half (`-l`): stops on East leg (`ix + stopOff`)
+    addMark(whiteMarks, ix + stopOff, iz - l, 0.28, 2.75);
+    // Approaching Southbound on West half (`-l`): stops on North leg (`iz - stopOff`)
+    addMark(whiteMarks, ix - l, iz - stopOff, 2.75, 0.28);
+    // Approaching Northbound on East half (`+l`): stops on South leg (`iz + stopOff`)
+    addMark(whiteMarks, ix + l, iz + stopOff, 2.75, 0.28);
+  }
+
+  for (final ix in [SongdoPlan.innerWestX, SongdoPlan.innerEastX]) {
+    for (final iz in [SongdoPlan.innerNorthZ, SongdoPlan.innerSouthZ]) {
+      addIntersectionCrosswalks(ix, iz);
+    }
+  }
+  for (final ix in [SongdoPlan.innerWestX, SongdoPlan.innerEastX]) {
+    addIntersectionCrosswalks(ix, SongdoPlan.outerNorthZ);
+    addIntersectionCrosswalks(ix, SongdoPlan.outerSouthZ);
+  }
+
+  root.add(
+    Node(name: 'road_marks_yellow')
+      ..shadowCastingMode = ShadowCastingMode.off
+      ..addComponent(InstancedMeshComponent(yellowMarks)),
+  );
+  root.add(
+    Node(name: 'road_marks_white')
+      ..shadowCastingMode = ShadowCastingMode.off
+      ..addComponent(InstancedMeshComponent(whiteMarks)),
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Central Park Walkways & East Park Outdoor Dash Gym
+// Central Park Lawn, Plaza Walkways, Bollards & East Park Outdoor Dash Gym
 // ─────────────────────────────────────────────────────────────────────────────
 
-void _buildParkWalksAndGymPad(Node root, CityPbrAssets pbr) {
+void _buildCentralParkAndGymPad(Node root, CityPbrAssets pbr) {
   final curbMat = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
   final rubberMat = WorldShapes.darkSlab(const Color(0xFF282D35), roughness: 0.88);
   final oakMat = WorldShapes.darkSlab(const Color(0xFFA87D52), roughness: 0.65);
   final rackSteelMat = WorldShapes.darkSlab(const Color(0xFF334155), metallic: 0.7, roughness: 0.35);
 
-  // Cardinal sandy-stone walkways linking Central Plaza to the 4 crosswalks
+  // Raised manicured lawn filling Central Park lot cleanly inside its sidewalks
+  root.add(
+    WorldShapes.meshNode(
+      name: 'central_park_lawn',
+      geometry: tiledFlatRect(SongdoPlan.centerParkLot.width, SongdoPlan.centerParkLot.depth, tileW: 5.0, tileD: 5.0),
+      material: pbr.grass,
+      position: vm.Vector3(0, SongdoPlan.parkLawnY, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // Cardinal granite walkways linking Central Plaza to all 4 sidewalks
   for (final (id, x, z, w, d) in [
-    ('walk_n', 0.0, -9.2, 2.2, 2.6),
-    ('walk_s', 0.0, 9.0, 2.2, 2.4),
-    ('walk_w', -8.8, 0.0, 2.8, 2.2),
-    ('walk_e', 8.8, 0.0, 2.8, 2.2),
+    ('walk_n', 0.0, -10.0, 2.4, 3.8),
+    ('walk_s', 0.0, 10.0, 2.4, 3.8),
+    ('walk_w', -10.5, 0.0, 4.8, 2.4),
+    ('walk_e', 10.5, 0.0, 4.8, 2.4),
   ]) {
     root.add(
       WorldShapes.meshNode(
         name: id,
         geometry: tiledFlatRect(w, d, tileW: 2.2, tileD: 2.2),
         material: pbr.plazaTiles,
-        position: vm.Vector3(x, 0.022, z),
+        position: vm.Vector3(x, SongdoPlan.sidewalkY + 0.004, z),
         shadowMode: ShadowCastingMode.off,
       ),
     );
   }
 
-  // East Park Outdoor Dash Workout Pad (at 20.2, 0, 5.4: clear of Tools Foundry & Protocol Bridges)
+  // Low dark-steel illuminated plaza bollards along North & South sidewalk fronts
+  final bollardPostMat = WorldShapes.pbr(const Color(0xFF334155), metallic: 0.55, roughness: 0.42);
+  final bollardCapMat = WorldShapes.pbr(
+    const Color(0xFFFEF08A),
+    emissive: const Color(0xFFFDE047),
+    emissiveStrength: 0.35,
+    roughness: 0.25,
+  );
+  final posts = InstancedMesh(
+    geometry: CylinderGeometry(bottomRadius: 0.10, topRadius: 0.10, height: 0.68, radialSegments: 10),
+    material: bollardPostMat,
+  );
+  final caps = InstancedMesh(
+    geometry: CylinderGeometry(bottomRadius: 0.11, topRadius: 0.11, height: 0.14, radialSegments: 10),
+    material: bollardCapMat,
+  );
+  for (final sz in [-10.8, 10.8]) {
+    for (var bx = -9.6; bx <= 9.61; bx += 3.2) {
+      if (bx.abs() < 1.8) continue; // Keep cardinal walkway open
+      posts.addInstance(trs(vm.Vector3(bx, 0.36, sz)));
+      caps.addInstance(trs(vm.Vector3(bx, 0.74, sz)));
+    }
+  }
+  root.add(
+    Node(name: 'plaza_bollard_posts')
+      ..shadowCastingMode = ShadowCastingMode.off
+      ..addComponent(InstancedMeshComponent(posts)),
+  );
+  root.add(
+    Node(name: 'plaza_bollard_caps')
+      ..shadowCastingMode = ShadowCastingMode.off
+      ..addComponent(InstancedMeshComponent(caps)),
+  );
+
+  // East Park Outdoor Dash Workout Pad (`(25.0, 0, 5.4)` inside eastCenterLot)
   final gym = Node(
     name: 'dash_outdoor_gym',
-    localTransform: trs(vm.Vector3(20.2, 0, 5.4), rotY: -0.18),
+    localTransform: trs(SongdoPlan.eastGymCenter, rotY: 0.0),
   );
   gym.add(
     WorldShapes.meshNode(
       name: 'gym_apron_curb',
       geometry: CuboidGeometry(vm.Vector3(5.6, 0.08, 4.4)),
       material: curbMat,
-      position: vm.Vector3(0, 0.04, 0),
+      position: vm.Vector3(0, 0.06, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -358,7 +385,7 @@ void _buildParkWalksAndGymPad(Node root, CityPbrAssets pbr) {
       name: 'gym_rubber_mat',
       geometry: CuboidGeometry(vm.Vector3(4.6, 0.05, 3.2)),
       material: rubberMat,
-      position: vm.Vector3(0, 0.10, 0),
+      position: vm.Vector3(0, 0.12, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -367,7 +394,7 @@ void _buildParkWalksAndGymPad(Node root, CityPbrAssets pbr) {
       name: 'gym_oak_platform',
       geometry: CuboidGeometry(vm.Vector3(1.85, 0.06, 1.45)),
       material: oakMat,
-      position: vm.Vector3(-0.7, 0.145, 0.0),
+      position: vm.Vector3(-0.7, 0.165, 0.0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -377,7 +404,7 @@ void _buildParkWalksAndGymPad(Node root, CityPbrAssets pbr) {
         name: 'gym_rack_post_$sx',
         geometry: CuboidGeometry(vm.Vector3(0.08, 0.56, 0.34)),
         material: rackSteelMat,
-        position: vm.Vector3(1.55 + sx, 0.41, -1.05),
+        position: vm.Vector3(1.55 + sx, 0.43, -1.05),
       ),
     );
   }
@@ -386,10 +413,291 @@ void _buildParkWalksAndGymPad(Node root, CityPbrAssets pbr) {
       name: 'gym_rack_rail',
       geometry: CuboidGeometry(vm.Vector3(1.48, 0.06, 0.30)),
       material: rackSteelMat,
-      position: vm.Vector3(1.55, 0.58, -1.05),
+      position: vm.Vector3(1.55, 0.60, -1.05),
     ),
   );
   root.add(gym);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Songdo Waterfront Park (North-Center Block: Canal, Bridge, Hanok, Tri-bowl)
+// ─────────────────────────────────────────────────────────────────────────────
+
+void _buildSongdoWaterfrontPark(
+  Node root,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
+  final waterMat = WorldShapes.pbr(
+    const Color(0xFF286C8C),
+    metallic: 0.20,
+    roughness: 0.06,
+  );
+  final stoneEdge = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
+  final seawallDark = WorldShapes.darkSlab(const Color(0xFF2C3B47), roughness: 0.88);
+  final archWhite = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.42);
+  final timberDeck = WorldShapes.darkSlab(const Color(0xFFA9794E), roughness: 0.70);
+
+  // Raised manicured grass lawn across North-Center Waterfront Park block
+  root.add(
+    WorldShapes.meshNode(
+      name: 'waterfront_park_lawn',
+      geometry: tiledFlatRect(SongdoPlan.northCenterLot.width, SongdoPlan.northCenterLot.depth, tileW: 5.0, tileD: 5.0),
+      material: pbr.grass,
+      position: vm.Vector3(SongdoPlan.northCenterLot.cx, SongdoPlan.parkLawnY, SongdoPlan.northCenterLot.cz),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // Granite lakeside path linking the arched bridge north to Gyeongwonjae & Tri-bowl
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_north_promenade',
+      geometry: tiledFlatRect(19.6, 2.2, tileW: 2.4, tileD: 2.2),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(0, SongdoPlan.sidewalkY + 0.004, -28.0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // Continuous Songdo Seawater Canal (`x: -10.2..+10.2, z: -26.8..-21.6`)
+  final c = SongdoPlan.canalRect;
+  const rimT = 0.45;
+  for (final (id, px, pz, w, d) in [
+    ('canal_rim_n', c.cx, c.z0 + rimT * 0.5, c.width, rimT),
+    ('canal_rim_s', c.cx, c.z1 - rimT * 0.5, c.width, rimT),
+    ('canal_rim_w', c.x0 + rimT * 0.5, c.cz, rimT, c.depth - rimT * 2),
+    ('canal_rim_e', c.x1 - rimT * 0.5, c.cz, rimT, c.depth - rimT * 2),
+  ]) {
+    root.add(
+      WorldShapes.meshNode(
+        name: id,
+        geometry: CuboidGeometry(vm.Vector3(w, 0.16, d)),
+        material: stoneEdge,
+        position: vm.Vector3(px, 0.00, pz),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  root.add(
+    WorldShapes.meshNode(
+      name: 'songdo_canal_bed',
+      geometry: CuboidGeometry(vm.Vector3(c.width - rimT, 0.04, c.depth - rimT)),
+      material: seawallDark,
+      position: vm.Vector3(c.cx, -0.09, c.cz),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'songdo_canal_water',
+      geometry: CuboidGeometry(vm.Vector3(c.width - rimT * 2, 0.05, c.depth - rimT * 2)),
+      material: waterMat,
+      position: vm.Vector3(c.cx, -0.045, c.cz),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // Songdo Pedestrian Arch Bridge spanning the canal at `x = 0.0`
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_bridge_deck',
+      geometry: CuboidGeometry(vm.Vector3(3.0, 0.16, c.depth + 0.8)),
+      material: stoneEdge,
+      position: vm.Vector3(0.0, 0.16, c.cz),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_bridge_walkway',
+      geometry: CuboidGeometry(vm.Vector3(2.4, 0.04, c.depth + 0.9)),
+      material: timberDeck,
+      position: vm.Vector3(0.0, 0.25, c.cz),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  const archPts = <(double z, double y)>[
+    (-27.0, 0.24),
+    (-25.8, 1.45),
+    (-24.2, 1.95),
+    (-22.6, 1.45),
+    (-21.4, 0.24),
+  ];
+  for (final xSide in [-1.42, 1.42]) {
+    for (var s = 0; s < archPts.length - 1; s++) {
+      final (z0, y0) = archPts[s];
+      final (z1, y1) = archPts[s + 1];
+      root.add(
+        WorldShapes.beam(
+          name: 'canal_arch_${xSide}_$s',
+          start: vm.Vector3(xSide, y0, z0),
+          end: vm.Vector3(xSide, y1, z1),
+          thickness: 0.14,
+          material: archWhite,
+        ),
+      );
+    }
+  }
+
+  // Timber boat dock + Songdo water taxi & moon-boat
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_west_pier',
+      geometry: CuboidGeometry(vm.Vector3(2.4, 0.14, 1.3)),
+      material: timberDeck,
+      position: vm.Vector3(-8.4, 0.05, -22.5),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_water_taxi',
+      geometry: CuboidGeometry(vm.Vector3(1.8, 0.34, 0.72)),
+      material: WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.32),
+      position: vm.Vector3(5.6, 0.16, -24.2),
+      rotY: 0.06,
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'canal_moon_boat',
+      geometry: SphereGeometry(radius: 0.42, segments: 12, rings: 8),
+      material: WorldShapes.pbr(DeckPalette.amber, roughness: 0.35),
+      position: vm.Vector3(-4.8, 0.12, -24.4),
+      scale: vm.Vector3(1.3, 0.6, 0.9),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // Cultural Landmarks along the north waterfront: Gyeongwonjae Hanok + Tri-bowl
+  _addGyeongwonjaeHanok(root, pbr);
+  _addTriBowl(root, pbr);
+}
+
+/// Gyeongwonjae Hanok Hotel (`(-4.6, 0, -33.2)`) facing South toward Songdo Canal.
+void _addGyeongwonjaeHanok(Node root, CityPbrAssets pbr) {
+  final hanok = Node(
+    name: 'songdo_gyeongwonjae',
+    localTransform: trs(SongdoPlan.hanokCenter),
+  );
+  final courtStone = pbr.plazaTiles;
+  final timberMat = WorldShapes.darkSlab(const Color(0xFF6B3E26), roughness: 0.72);
+  final plasterMat = WorldShapes.darkSlab(const Color(0xFFF3EFE6), roughness: 0.82);
+  final giwaMat = WorldShapes.darkSlab(const Color(0xFF28303B), roughness: 0.62);
+
+  hanok.add(
+    WorldShapes.meshNode(
+      name: 'hanok_courtyard',
+      geometry: tiledFlatRect(8.4, 7.0, tileW: 2.4, tileD: 2.4),
+      material: courtStone,
+      position: vm.Vector3(0, 0.032, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  // Traditional Korean courtyard wall (`담장`) with central South gate opening
+  for (final sx in [-2.6, 2.6]) {
+    hanok.add(
+      WorldShapes.meshNode(
+        name: 'hanok_wall_s_$sx',
+        geometry: CuboidGeometry(vm.Vector3(3.1, 0.85, 0.24)),
+        material: plasterMat,
+        position: vm.Vector3(sx, 0.44, 3.4),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  for (final (id, px, pz, w, d) in [
+    ('main', 0.0, -1.6, 5.6, 2.5),
+    ('west', -2.8, 0.9, 2.2, 3.4),
+    ('east', 2.8, 0.9, 2.2, 3.4),
+  ]) {
+    final wing = Node(
+      name: 'hanok_$id',
+      localTransform: trs(vm.Vector3(px, 0, pz)),
+    );
+    wing.add(
+      WorldShapes.meshNode(
+        name: 'hw_${id}_base',
+        geometry: CuboidGeometry(vm.Vector3(w + 0.28, 0.38, d + 0.28)),
+        material: timberMat,
+        position: vm.Vector3(0, 0.20, 0),
+      ),
+    );
+    wing.add(
+      WorldShapes.meshNode(
+        name: 'hw_${id}_body',
+        geometry: CuboidGeometry(vm.Vector3(w, 2.0, d)),
+        material: plasterMat,
+        position: vm.Vector3(0, 1.38, 0),
+      ),
+    );
+    wing.add(
+      WorldShapes.meshNode(
+        name: 'hw_${id}_roof',
+        geometry: WedgeGeometry(vm.Vector3(w + 0.80, 1.45, d + 0.80)),
+        material: giwaMat,
+        position: vm.Vector3(0, 3.08, 0),
+      ),
+    );
+    hanok.add(wing);
+  }
+  root.add(hanok);
+}
+
+/// Songdo Tri-bowl (`(+5.6, 0, -33.0)`): 3 sculpted inverted cones on a reflecting pool.
+void _addTriBowl(Node root, CityPbrAssets pbr) {
+  final tb = Node(
+    name: 'songdo_tribowl',
+    localTransform: trs(SongdoPlan.triBowlCenter),
+  );
+  final poolMat = WorldShapes.pbr(
+    const Color(0xFF1D6285),
+    metallic: 0.25,
+    roughness: 0.08,
+  );
+  final deckMat = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.72);
+  final bowlMat = WorldShapes.pbr(const Color(0xFFF1F5F9), metallic: 0.48, roughness: 0.26);
+
+  tb.add(
+    WorldShapes.meshNode(
+      name: 'tb_deck_rim',
+      geometry: CuboidGeometry(vm.Vector3(8.2, 0.14, 7.4)),
+      material: deckMat,
+      position: vm.Vector3(0, 0.07, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  tb.add(
+    WorldShapes.meshNode(
+      name: 'tb_water_pool',
+      geometry: CuboidGeometry(vm.Vector3(7.4, 0.08, 6.6)),
+      material: poolMat,
+      position: vm.Vector3(0, 0.15, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (final (idx, bx, bz, topR) in [
+    (0, -1.65, -1.05, 1.68),
+    (1, 1.75, -0.75, 1.58),
+    (2, 0.0, 1.45, 1.78),
+  ]) {
+    tb.add(
+      WorldShapes.meshNode(
+        name: 'tb_bowl_$idx',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.58,
+          topRadius: topR,
+          height: 2.30,
+          radialSegments: 22,
+        ),
+        material: bowlMat,
+        position: vm.Vector3(bx, 1.32, bz),
+      ),
+    );
+  }
+  root.add(tb);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -418,236 +726,184 @@ void _buildPlazaParkProps(CityAnimationHandles handles) {
     }
   }
 
-  // Park benches inside the Central Park grass lawns & East Gym
+  // Park benches inside Central Park grass lawns, Canal promenade, and East Gym
   for (final (x, z, rotY) in <(double, double, double)>[
-    (-6.8, 9.6, math.pi),
-    (6.8, 9.6, math.pi),
-    (-6.8, -9.6, 0.0),
-    (6.8, -9.6, 0.0),
-    (-9.6, 4.5, math.pi * 0.5),
-    (9.6, -4.5, -math.pi * 0.5),
-    (20.2, 8.2, math.pi),
+    (-6.0, 8.6, math.pi),
+    (6.0, 8.6, math.pi),
+    (-6.0, -8.6, 0.0),
+    (6.0, -8.6, 0.0),
+    (-9.2, 4.0, math.pi * 0.5),
+    (9.2, -4.0, -math.pi * 0.5),
+    (-5.5, -27.8, 0.0),
+    (5.5, -27.8, 0.0),
+    (SongdoPlan.eastGymCenter.x, SongdoPlan.eastGymCenter.z + 2.8, math.pi),
   ]) {
     handles.benchPlacements.add(
-      PropPlacement(vm.Vector3(x, 0.0, z), rotY: rotY, scale: 0.90),
+      PropPlacement(vm.Vector3(x, 0.015, z), rotY: rotY, scale: 0.90),
     );
   }
 
-  // Border shrubs dotting the park lawn corners & village yards
+  // Border shrubs framing Central Park corners & Canal walkways
   final shrubCoords = <(double, double, double)>[
-    (-9.0, 9.2, 0.90),
-    (-4.2, 9.4, 0.82),
-    (4.2, 9.4, 0.82),
-    (9.0, 9.2, 0.90),
-    (-9.0, -9.2, 0.86),
-    (9.0, -9.2, 0.88),
-    (-8.8, 5.2, 0.78),
-    (8.8, -5.2, 0.78),
-    (-32.2, 11.2, 0.92),
-    (-32.2, 22.8, 0.92),
-    (34.2, -4.5, 0.90),
-    (34.2, 11.5, 0.90),
-    (17.0, 4.2, 0.82),
-    (23.5, 4.2, 0.85),
-    (17.2, 7.6, 0.80),
+    (-9.4, 8.6, 0.88),
+    (-4.0, 8.8, 0.80),
+    (4.0, 8.8, 0.80),
+    (9.4, 8.6, 0.88),
+    (-9.4, -8.6, 0.86),
+    (9.4, -8.6, 0.88),
+    (-9.2, -21.0, 0.84),
+    (9.2, -21.0, 0.84),
+    (SongdoPlan.eastGymCenter.x - 3.2, SongdoPlan.eastGymCenter.z - 1.2, 0.82),
+    (SongdoPlan.eastGymCenter.x + 3.2, SongdoPlan.eastGymCenter.z - 1.2, 0.82),
   ];
   for (var i = 0; i < shrubCoords.length; i++) {
     final (x, z, sc) = shrubCoords[i];
     handles.bushPlacements.add(
-      PropPlacement(vm.Vector3(x, 0.0, z), rotY: i * 1.3, scale: sc),
+      PropPlacement(vm.Vector3(x, 0.015, z), rotY: i * 1.3, scale: sc),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Cozy Agent Village (PBR Masonry Facades + Base Trim + Pitched Roofs)
+// Songdo Signature Skyline, Streetside Commercial Blocks & Urban Infill
 // ─────────────────────────────────────────────────────────────────────────────
 
-void _buildAgentVillage(
-  Node root,
-  CityAnimationHandles handles,
-  CityPbrAssets pbr,
-) {
-  final cottages =
-      <(double x, double z, double w, double h, double d, double yaw, int facadeIdx, Color roof)>[
-        (-42.5, 4.5, 4.4, 3.2, 3.8, 0.0, 2, const Color(0xFFA94D32)),
-        (-43.0, 12.5, 4.0, 3.0, 4.4, 0.0, 3, const Color(0xFF2E6B5E)),
-        (-42.5, 21.0, 4.5, 3.4, 3.8, 0.0, 4, const Color(0xFF9E5A28)),
-        (-42.0, 30.0, 4.2, 3.0, 3.8, 0.0, 1, const Color(0xFF3B495B)),
-        (-29.5, 43.0, 4.6, 3.2, 4.0, 0.0, 2, const Color(0xFFA94D32)),
-        (-13.5, 8.2, 3.4, 2.7, 3.2, 0.0, 3, const Color(0xFF28558A)),
-        (43.5, -14.0, 4.4, 3.2, 3.8, 0.0, 2, const Color(0xFF9E5A28)),
-        (44.0, -5.0, 4.6, 3.5, 4.2, 0.0, 3, const Color(0xFF2E6B5E)),
-        (43.5, 5.0, 4.0, 3.0, 3.6, 0.0, 4, const Color(0xFFA94D32)),
-        (44.0, 15.0, 4.4, 3.1, 3.8, 0.0, 1, const Color(0xFF3B495B)),
-        (43.0, 26.0, 4.5, 3.3, 3.8, 0.0, 2, const Color(0xFF28558A)),
-      ];
-
-  final plinthMat = WorldShapes.darkSlab(const Color(0xFF6B7075), roughness: 0.85);
-  final cornerMat = WorldShapes.darkSlab(const Color(0xFFC2BBAE), roughness: 0.72);
-  final doorMat = WorldShapes.darkSlab(const Color(0xFF3A414A), roughness: 0.55);
-
-  for (var i = 0; i < cottages.length; i++) {
-    final (x, z, w, h, d, yaw, fIdx, roofColor) = cottages[i];
-    if (_isProtectedZone(x, z, math.max(w, d) * 0.5)) continue;
-
-    final house = Node(
-      name: 'village_house_$i',
-      localTransform: trs(vm.Vector3(x, 0, z), rotY: yaw),
-    );
-    house.add(
-      WorldShapes.meshNode(
-        name: 'vh_${i}_plinth',
-        geometry: CuboidGeometry(vm.Vector3(w + 0.34, 0.55, d + 0.34)),
-        material: plinthMat,
-        position: vm.Vector3(0, 0.275, 0),
-      ),
-    );
-    house.add(
-      WorldShapes.meshNode(
-        name: 'vh_${i}_facade',
-        geometry: tiledFacadeBox(w, h, d, tileW: 9.0, tileH: 13.0),
-        material: pbr.facades[fIdx % pbr.facades.length],
-        position: vm.Vector3(0, 0.55, 0),
-      ),
-    );
-    for (final sx in [-1.0, 1.0]) {
-      for (final sz in [-1.0, 1.0]) {
-        house.add(
-          WorldShapes.meshNode(
-            name: 'vh_${i}_pil_${sx}_$sz',
-            geometry: CuboidGeometry(vm.Vector3(0.24, h, 0.24)),
-            material: cornerMat,
-            position: vm.Vector3(
-              sx * (w * 0.5 - 0.02),
-              0.55 + h * 0.5,
-              sz * (d * 0.5 - 0.02),
-            ),
-          ),
-        );
-      }
-    }
-    house.add(
-      WorldShapes.meshNode(
-        name: 'vh_${i}_eaves',
-        geometry: CuboidGeometry(vm.Vector3(w + 0.44, 0.16, d + 0.44)),
-        material: cornerMat,
-        position: vm.Vector3(0, 0.55 + h + 0.08, 0),
-      ),
-    );
-    house.add(
-      WorldShapes.meshNode(
-        name: 'vh_${i}_roof',
-        geometry: WedgeGeometry(vm.Vector3(w + 0.38, h * 0.48, d + 0.38)),
-        material: WorldShapes.pbr(roofColor, metallic: 0.04, roughness: 0.62),
-        position: vm.Vector3(0, 0.55 + h + 0.16 + h * 0.24, 0),
-      ),
-    );
-    house.add(
-      WorldShapes.meshNode(
-        name: 'vh_${i}_door',
-        geometry: CuboidGeometry(vm.Vector3(0.95, 1.5, 0.14)),
-        material: doorMat,
-        position: vm.Vector3(0, 1.05, d * 0.5 + 0.08),
-      ),
-    );
-    root.add(house);
-  }
-
-  final citizens = <(String, vm.Vector3, double, Color)>[
-    ('villager_plaza_east', vm.Vector3(6.8, 0.02, 5.2), -1.1, DeckPalette.emerald),
-    ('villager_plaza_west', vm.Vector3(-6.8, 0.02, -3.5), 1.2, DeckPalette.amber),
-    ('villager_entry_courtyard', vm.Vector3(-39.5, 0.0, 9.2), 1.4, DeckPalette.cyan),
-    ('villager_foundry_courtyard', vm.Vector3(41.2, 0.0, -7.8), -1.3, DeckPalette.indigo),
-  ];
-  for (var i = 0; i < citizens.length; i++) {
-    final (name, pos, rotY, badgeColor) = citizens[i];
-    final dash = DashMascot.create(
-      name: name,
-      position: pos,
-      rotY: rotY,
-      scale: 1.04,
-      scarfColor: badgeColor,
-      withHalo: false,
-      phaseOffset: i * 1.1,
-    );
-    root.add(dash.root);
-    handles.villageDashes.add(dash);
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Orthogonal City Blocks, Ground-Floor Storefronts & Stepped Skyline Tower
-// ─────────────────────────────────────────────────────────────────────────────
-
-void _buildCityBlocksAndOffices(Node root, CityPbrAssets pbr) {
-  final blocks = <(double x, double z, double w, double h, double d, int facadeIdx, bool awning)>[
-    // Northwest Tech Quarter (aligned along North Inner & Outer Avenues)
-    (-31.0, -10.5, 5.8, 8.6, 5.2, 2, true),
-    (-29.5, -28.5, 7.2, 13.4, 6.2, 0, false),
-    (-21.0, -30.0, 6.8, 11.2, 5.8, 3, true),
-    (-12.5, -29.5, 7.0, 14.2, 6.0, 0, false),
-    (-12.2, -43.0, 7.4, 15.8, 6.4, 1, false),
-    (-22.5, -43.5, 7.2, 14.0, 6.2, 4, true),
-    // Northeast Business & Studio Blocks
-    (6.2, -42.5, 7.4, 15.4, 6.2, 0, false),
-    (16.8, -43.5, 8.2, 18.2, 6.8, 2, true),
-    (28.5, -42.0, 7.6, 13.8, 6.4, 4, true),
-    (29.5, -28.0, 6.8, 12.6, 6.0, 0, false),
-    (31.5, -18.5, 5.8, 9.2, 5.4, 3, true),
-    // Inner Boulevard Framing Corners (zero intersection with Park Ring or districts)
-    (-19.5, -5.5, 5.2, 7.4, 4.6, 2, true),
-    (-27.5, -4.5, 5.4, 8.2, 4.8, 1, true),
-    (17.5, -17.5, 4.8, 7.6, 4.4, 4, true),
-    (17.8, 16.2, 5.2, 6.8, 4.6, 2, true),
-    // South Framing Corners along Outer South Ave (left/right outside camera aisle)
-    (-29.5, 42.5, 6.4, 10.6, 5.6, 3, true),
-    (-17.5, 43.0, 6.8, 12.2, 5.8, 0, false),
-    (16.5, 42.5, 6.8, 11.4, 5.8, 4, true),
-    (28.5, 42.5, 7.2, 13.0, 6.2, 2, true),
-  ];
-
-  for (var i = 0; i < blocks.length; i++) {
-    // Slots replaced by dedicated Songdo signature landmarks:
-    // 3 -> Gyeongwonjae Hanok, 5 -> G-Tower, 7 -> Songdo Convensia, 10 -> Tri-bowl.
-    if (i == 3 || i == 5 || i == 7 || i == 10) continue;
-    final (x, z, w, h, d, facadeIdx, hasAwning) = blocks[i];
-    if (_isProtectedZone(x, z, math.max(w, d) * 0.52)) continue;
-
-    final facadeMat = pbr.facades[facadeIdx % pbr.facades.length];
-    final isGlass = facadeIdx == 0;
-    _addRealisticBuilding(
-      root,
-      name: 'city_block_$i',
-      position: vm.Vector3(x, 0, z),
-      yaw: 0.0,
-      w: w,
-      h: h,
-      d: d,
-      facadeMat: facadeMat,
-      isGlass: isGlass,
-      hasAwning: hasAwning,
-      hasBillboard: i % 4 == 1,
-      seed: i + 1,
-      castShadow: true,
-      pbr: pbr,
-    );
-  }
-
-  // Authentic Incheon Songdo landmarks matching the DevFest Incheon cityscape:
+void _buildSongdoSkylineAndBlocks(Node root, CityPbrAssets pbr) {
+  // 1. 3 Signature Songdo North Landmarks along Outer North Boulevard
   _addPoscoSongdoTower(root, pbr);
   _addGTower(root, pbr);
   _addSongdoConvensia(root, pbr);
-  _addGyeongwonjaeHanok(root, pbr);
-  _addTriBowl(root, pbr);
-  _addSongdoCanal(root, pbr);
+
+  // 2. Streetside Commercial Blocks aligned flush along Songdo's paved avenues
+  for (var i = 0; i < SongdoPlan.streetsideBuildingRects.length; i++) {
+    final r = SongdoPlan.streetsideBuildingRects[i];
+    final w = r.width;
+    final d = r.depth;
+    final h = 10.5 + ((i * 5) % 9) * 1.4 + (r.cz < -48 ? 4.0 : 0.0);
+    final facadeIdx = (i * 5 + 2) % pbr.facades.length;
+    final yaw = switch (true) {
+      _ when r.cz < -48 => 0.0, // Face +Z south toward POSCO/park boulevard
+      _ when r.cx < -50 => math.pi * 0.5, // Face +X east toward outerWestX
+      _ when r.cx > 50 => -math.pi * 0.5, // Face -X west toward outerEastX
+      _ => math.pi, // South corners face -Z toward outerSouthZ
+    };
+    final localW = yaw.abs() > 0.5 && (yaw.abs() - math.pi).abs() > 0.5 ? d : w;
+    final localD = yaw.abs() > 0.5 && (yaw.abs() - math.pi).abs() > 0.5 ? w : d;
+    _addRealisticBuilding(
+      root,
+      name: 'songdo_block_$i',
+      position: vm.Vector3(r.cx, 0, r.cz),
+      yaw: yaw,
+      w: localW,
+      h: h,
+      d: localD,
+      facadeMat: pbr.facades[facadeIdx],
+      isGlass: facadeIdx == 0 || facadeIdx == 5,
+      hasAwning: facadeIdx != 0 && facadeIdx != 5 && i.isEven,
+      hasBillboard: i % 4 == 1,
+      seed: i + 11,
+      castShadow: true,
+    );
+  }
+
+  // 3. Dense Urban Infill Offices & Residential High-Rises (east/west/north backdrop, zero shadow cost)
+  _buildUrbanInfill(root, pbr);
 }
 
-/// POSCO Tower-Songdo silhouette (`~30m` tapered silver-blue glass skyscraper).
+void _buildUrbanInfill(Node root, CityPbrAssets pbr) {
+  final capMat = WorldShapes.darkSlab(const Color(0xFFC2BBAE), roughness: 0.72);
+  final roofHouseMat = WorldShapes.darkSlab(const Color(0xFF9EA5AF), roughness: 0.78);
+
+  // Paved Songdo infill districts on outer West (`-110..-66`), East (`+66..+110`), and North (`-94..-70`)
+  final clusters = <(double x, double z, double w, double d, List<double> tierHs, int seed)>[];
+  var seed = 200;
+
+  // East & West Songdo Residential/Office Courts
+  for (final side in [-1.0, 1.0]) {
+    for (final zBand in [-80.0, -56.0, -30.0, -2.0, 28.0, 56.0]) {
+      for (final xRing in [72.0, 89.0, 106.0]) {
+        seed++;
+        if ((side > 0 && xRing > 68 && zBand < -52 && zBand > -84)) {
+          // Leave clean plaza space around the Northeast Ferris Wheel (`76, -68`)
+          continue;
+        }
+        final x = side * (xRing + ((seed % 3) - 1) * 1.8);
+        final z = zBand + ((seed % 5) - 2) * 1.2;
+        final w = 9.0 + (seed % 4) * 1.4;
+        final d = 8.4 + ((seed + 2) % 3) * 1.3;
+        final h1 = 14.0 + ((seed * 7) % 18);
+        final tiers = (seed % 3 == 0) ? <double>[4.5, h1 + 6.0] : <double>[h1];
+        clusters.add((x, z, w, d, tiers, seed));
+      }
+    }
+  }
+
+  // Northern Songdo High-Rise Horizon Wall (z = -76..-96, dramatic stepped skyline behind landmarks)
+  for (var x = -58.0; x <= 58.01; x += 14.5) {
+    seed++;
+    final h1 = 18.0 + ((seed * 11) % 24);
+    final tiers = (seed % 2 == 0) ? <double>[h1, 5.0] : <double>[h1];
+    clusters.add((x, -76.0 - (seed % 3) * 7.5, 11.0, 9.0, tiers, seed));
+  }
+
+  for (var c = 0; c < clusters.length; c++) {
+    final (x, z, w, d, tiers, s) = clusters[c];
+    final facadeIdx = s % pbr.facades.length;
+    final facadeMat = pbr.facades[facadeIdx];
+    var y = 0.0;
+    var topW = w;
+    var topD = d;
+    for (var t = 0; t < tiers.length; t++) {
+      final tw = w - t * 2.4;
+      final td = d - t * 2.0;
+      final th = tiers[t];
+      root.add(
+        WorldShapes.meshNode(
+          name: 'infill_${c}_$t',
+          geometry: tiledFacadeBox(
+            tw,
+            th,
+            td,
+            uOffset: (s % 8) / 8.0,
+            vOffset: ((s + t) % 8) / 8.0,
+          ),
+          material: facadeMat,
+          position: vm.Vector3(x, y, z),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      y += th;
+      topW = tw;
+      topD = td;
+    }
+    root.add(
+      WorldShapes.meshNode(
+        name: 'infill_cap_$c',
+        geometry: CuboidGeometry(vm.Vector3(topW + 0.35, 0.45, topD + 0.35)),
+        material: capMat,
+        position: vm.Vector3(x, y + 0.225, z),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    if (s % 2 == 0) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'infill_pent_$c',
+          geometry: CuboidGeometry(vm.Vector3(topW * 0.34, 1.5, topD * 0.34)),
+          material: roofHouseMat,
+          position: vm.Vector3(x - topW * 0.18, y + 1.15, z + topD * 0.16),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+  }
+}
+
+/// POSCO Tower-Songdo silhouette (`(0, 0, -58.5)`, ~34m tapered glass skyscraper).
 void _addPoscoSongdoTower(Node root, CityPbrAssets pbr) {
   final tower = Node(
     name: 'songdo_posco_tower',
-    localTransform: trs(vm.Vector3(-2.5, 0, -45.5)),
+    localTransform: trs(SongdoPlan.poscoCenter),
   );
   final podiumMat = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.65);
   final glassMat = pbr.facadeGlass;
@@ -655,17 +911,8 @@ void _addPoscoSongdoTower(Node root, CityPbrAssets pbr) {
 
   tower.add(
     WorldShapes.meshNode(
-      name: 'posco_apron',
-      geometry: tiledFlatRect(12.0, 10.0, tileW: 3.0, tileD: 3.0),
-      material: pbr.pavement,
-      position: vm.Vector3(0, 0.025, 0),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  tower.add(
-    WorldShapes.meshNode(
       name: 'posco_podium',
-      geometry: tiledFacadeBox(9.2, 4.2, 7.6),
+      geometry: tiledFacadeBox(9.6, 4.4, 7.8),
       material: pbr.facadeStone,
       position: vm.Vector3(0, 0, 0),
     ),
@@ -673,126 +920,126 @@ void _addPoscoSongdoTower(Node root, CityPbrAssets pbr) {
   tower.add(
     WorldShapes.meshNode(
       name: 'posco_shaft_low',
-      geometry: tiledFacadeBox(7.8, 12.0, 6.2),
+      geometry: tiledFacadeBox(8.0, 12.6, 6.4),
       material: glassMat,
-      position: vm.Vector3(0, 4.2, 0),
+      position: vm.Vector3(0, 4.4, 0),
     ),
   );
   tower.add(
     WorldShapes.meshNode(
       name: 'posco_belt',
-      geometry: CuboidGeometry(vm.Vector3(8.0, 0.35, 6.4)),
+      geometry: CuboidGeometry(vm.Vector3(8.2, 0.38, 6.6)),
       material: podiumMat,
-      position: vm.Vector3(0, 16.35, 0),
+      position: vm.Vector3(0, 17.18, 0),
     ),
   );
   tower.add(
     WorldShapes.meshNode(
       name: 'posco_shaft_high',
-      geometry: tiledFacadeBox(6.2, 10.5, 5.0),
+      geometry: tiledFacadeBox(6.4, 11.2, 5.2),
       material: glassMat,
-      position: vm.Vector3(0, 16.5, 0),
+      position: vm.Vector3(0, 17.35, 0),
     ),
   );
-  // Slanted diamond crown + beacon mast
   tower.add(
     WorldShapes.meshNode(
       name: 'posco_crown',
-      geometry: WedgeGeometry(vm.Vector3(5.6, 3.2, 4.6)),
+      geometry: WedgeGeometry(vm.Vector3(5.8, 3.4, 4.8)),
       material: crownMat,
-      position: vm.Vector3(0, 28.6, 0),
+      position: vm.Vector3(0, 30.2, 0),
     ),
   );
   tower.add(
     WorldShapes.meshNode(
       name: 'posco_spire',
-      geometry: CylinderGeometry(bottomRadius: 0.16, topRadius: 0.04, height: 3.0, radialSegments: 10),
+      geometry: CylinderGeometry(bottomRadius: 0.16, topRadius: 0.04, height: 3.4, radialSegments: 10),
       material: podiumMat,
-      position: vm.Vector3(0, 31.4, 0),
+      position: vm.Vector3(0, 33.4, 0),
+    ),
+  );
+  tower.add(
+    WorldShapes.meshNode(
+      name: 'posco_beacon',
+      geometry: SphereGeometry(radius: 0.20, segments: 10, rings: 8),
+      material: WorldShapes.pbr(
+        const Color(0xFFEF4444),
+        emissive: const Color(0xFFEF4444),
+        emissiveStrength: 1.6,
+        roughness: 0.3,
+      ),
+      position: vm.Vector3(0, 35.1, 0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
   root.add(tower);
 }
 
-/// Songdo G-Tower (`x = -23.0, z = -43.5`) with its signature hollow mid-tower cutout.
+/// Songdo G-Tower (`(-32.5, 0, -56.5)`) with sea-green glass and hollow mid-tower cutout.
 void _addGTower(Node root, CityPbrAssets pbr) {
   final gt = Node(
     name: 'songdo_g_tower',
-    localTransform: trs(vm.Vector3(-23.0, 0, -43.5)),
+    localTransform: trs(SongdoPlan.gTowerCenter),
   );
-  final glassMat = pbr.facadeGlass;
+  final glassMat = pbr.facadeGlassGreen;
   final steelTrim = WorldShapes.darkSlab(const Color(0xFF475569), metallic: 0.5, roughness: 0.35);
 
   gt.add(
     WorldShapes.meshNode(
-      name: 'gt_apron',
-      geometry: tiledFlatRect(11.4, 8.6, tileW: 3.0, tileD: 3.0),
-      material: pbr.pavement,
-      position: vm.Vector3(0, 0.025, 0),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  // Lower base block (`y = 0..7.2`)
-  gt.add(
-    WorldShapes.meshNode(
       name: 'gt_base',
-      geometry: tiledFacadeBox(9.0, 7.2, 5.6),
+      geometry: tiledFacadeBox(9.2, 7.6, 5.8),
       material: glassMat,
       position: vm.Vector3(0, 0, 0),
     ),
   );
-  // Left & right twin columns framing the signature hollow sky-garden cutout (`y = 7.2..14.0`)
   gt.add(
     WorldShapes.meshNode(
       name: 'gt_col_left',
-      geometry: tiledFacadeBox(2.9, 6.8, 5.4),
+      geometry: tiledFacadeBox(3.0, 7.0, 5.6),
       material: glassMat,
-      position: vm.Vector3(-3.05, 7.2, 0),
+      position: vm.Vector3(-3.1, 7.6, 0),
     ),
   );
   gt.add(
     WorldShapes.meshNode(
       name: 'gt_col_right',
-      geometry: tiledFacadeBox(3.1, 6.8, 5.4),
+      geometry: tiledFacadeBox(3.2, 7.0, 5.6),
       material: glassMat,
-      position: vm.Vector3(2.95, 7.2, 0),
+      position: vm.Vector3(3.0, 7.6, 0),
     ),
   );
-  // Sky-garden green strip inside the cutout
   gt.add(
     WorldShapes.meshNode(
       name: 'gt_skygarden',
-      geometry: CuboidGeometry(vm.Vector3(3.1, 0.25, 4.6)),
+      geometry: CuboidGeometry(vm.Vector3(3.1, 0.25, 4.8)),
       material: WorldShapes.darkSlab(const Color(0xFF4D8B55), roughness: 0.85),
-      position: vm.Vector3(-0.05, 7.32, 0),
+      position: vm.Vector3(-0.05, 7.72, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
-  // Cantilevered upper observatory bridge (`y = 14.0..20.2`)
   gt.add(
     WorldShapes.meshNode(
       name: 'gt_crown',
-      geometry: tiledFacadeBox(10.2, 6.2, 5.8),
+      geometry: tiledFacadeBox(10.6, 6.4, 6.0),
       material: glassMat,
-      position: vm.Vector3(-0.4, 14.0, 0),
+      position: vm.Vector3(-0.4, 14.6, 0),
     ),
   );
   gt.add(
     WorldShapes.meshNode(
       name: 'gt_roof_cap',
-      geometry: CuboidGeometry(vm.Vector3(10.5, 0.36, 6.1)),
+      geometry: CuboidGeometry(vm.Vector3(10.9, 0.36, 6.3)),
       material: steelTrim,
-      position: vm.Vector3(-0.4, 20.38, 0),
+      position: vm.Vector3(-0.4, 21.18, 0),
     ),
   );
   root.add(gt);
 }
 
-/// Songdo Convensia (`x = +16.8, z = -43.5`), DevFest Incheon host venue with 5 sculpted wave peaks.
+/// Songdo Convensia (`(+32.5, 0, -56.5)`), DevFest Incheon host venue with 5 wave peaks.
 void _addSongdoConvensia(Node root, CityPbrAssets pbr) {
   final conv = Node(
     name: 'songdo_convensia',
-    localTransform: trs(vm.Vector3(16.8, 0, -43.5)),
+    localTransform: trs(SongdoPlan.convensiaCenter),
   );
   final hallGlass = WorldShapes.pbr(const Color(0xFF2B4358), metallic: 0.55, roughness: 0.18);
   final shellWhite = WorldShapes.darkSlab(const Color(0xFFF1F5F9), roughness: 0.42);
@@ -800,242 +1047,26 @@ void _addSongdoConvensia(Node root, CityPbrAssets pbr) {
 
   conv.add(
     WorldShapes.meshNode(
-      name: 'conv_apron',
-      geometry: tiledFlatRect(15.6, 10.6, tileW: 3.0, tileD: 3.0),
-      material: pbr.pavement,
-      position: vm.Vector3(0, 0.025, 0),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  conv.add(
-    WorldShapes.meshNode(
       name: 'conv_hall',
-      geometry: CuboidGeometry(vm.Vector3(13.2, 4.2, 7.8)),
+      geometry: CuboidGeometry(vm.Vector3(13.8, 4.4, 8.2)),
       material: hallGlass,
-      position: vm.Vector3(0, 2.1, 0),
+      position: vm.Vector3(0, 2.2, 0),
     ),
   );
-  // 5 dramatic undulating white wave-shell bays along the roofline
   for (var b = 0; b < 5; b++) {
-    final bx = -5.0 + b * 2.5;
-    final peakH = (b.isEven ? 3.2 : 2.3);
+    final bx = -5.2 + b * 2.6;
+    final peakH = (b.isEven ? 3.4 : 2.4);
     conv.add(
       WorldShapes.meshNode(
         name: 'conv_wave_$b',
-        geometry: WedgeGeometry(vm.Vector3(2.45, peakH, 8.6)),
+        geometry: WedgeGeometry(vm.Vector3(2.55, peakH, 9.0)),
         material: b.isEven ? shellWhite : shellShade,
-        position: vm.Vector3(bx, 4.2 + peakH * 0.5, 0),
+        position: vm.Vector3(bx, 4.4 + peakH * 0.5, 0),
         rotY: math.pi * 0.5,
       ),
     );
   }
   root.add(conv);
-}
-
-/// Gyeongwonjae Hanok Hotel (`x = -12.8, z = -29.5`) near Central Park.
-void _addGyeongwonjaeHanok(Node root, CityPbrAssets pbr) {
-  final hanok = Node(
-    name: 'songdo_gyeongwonjae',
-    localTransform: trs(vm.Vector3(-12.8, 0, -29.5)),
-  );
-  final courtStone = pbr.plazaTiles;
-  final timberMat = WorldShapes.darkSlab(const Color(0xFF6B3E26), roughness: 0.72);
-  final plasterMat = WorldShapes.darkSlab(const Color(0xFFF3EFE6), roughness: 0.82);
-  final giwaMat = WorldShapes.darkSlab(const Color(0xFF28303B), roughness: 0.62);
-
-  hanok.add(
-    WorldShapes.meshNode(
-      name: 'hanok_courtyard',
-      geometry: tiledFlatRect(9.2, 7.6, tileW: 2.5, tileD: 2.5),
-      material: courtStone,
-      position: vm.Vector3(0, 0.03, 0),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  // Perimeter low hanok courtyard wall (`담장`)
-  hanok.add(
-    WorldShapes.meshNode(
-      name: 'hanok_wall_s',
-      geometry: CuboidGeometry(vm.Vector3(8.8, 0.85, 0.24)),
-      material: plasterMat,
-      position: vm.Vector3(0, 0.425, 3.6),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  for (final (id, px, pz, w, d, rot) in [
-    ('main', 0.0, -1.6, 5.8, 2.8, 0.0),
-    ('west', -3.0, 1.0, 2.4, 3.6, 0.0),
-    ('east', 3.0, 1.0, 2.4, 3.6, 0.0),
-  ]) {
-    final wing = Node(
-      name: 'hanok_$id',
-      localTransform: trs(vm.Vector3(px, 0, pz), rotY: rot),
-    );
-    wing.add(
-      WorldShapes.meshNode(
-        name: 'hw_${id}_base',
-        geometry: CuboidGeometry(vm.Vector3(w + 0.3, 0.4, d + 0.3)),
-        material: timberMat,
-        position: vm.Vector3(0, 0.2, 0),
-      ),
-    );
-    wing.add(
-      WorldShapes.meshNode(
-        name: 'hw_${id}_body',
-        geometry: CuboidGeometry(vm.Vector3(w, 2.1, d)),
-        material: plasterMat,
-        position: vm.Vector3(0, 1.45, 0),
-      ),
-    );
-    wing.add(
-      WorldShapes.meshNode(
-        name: 'hw_${id}_roof',
-        geometry: WedgeGeometry(vm.Vector3(w + 0.85, 1.55, d + 0.85)),
-        material: giwaMat,
-        position: vm.Vector3(0, 3.25, 0),
-      ),
-    );
-    hanok.add(wing);
-  }
-  root.add(hanok);
-}
-
-/// Songdo Tri-bowl (`x = +29.8, z = -19.0`): 3 sculpted inverted cones on a water pool.
-void _addTriBowl(Node root, CityPbrAssets pbr) {
-  final tb = Node(
-    name: 'songdo_tribowl',
-    localTransform: trs(vm.Vector3(29.8, 0, -19.0)),
-  );
-  final poolMat = WorldShapes.pbr(
-    const Color(0xFF0EA5E9),
-    metallic: 0.25,
-    roughness: 0.14,
-  );
-  final deckMat = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.72);
-  final bowlMat = WorldShapes.pbr(const Color(0xFFF1F5F9), metallic: 0.48, roughness: 0.26);
-
-  tb.add(
-    WorldShapes.meshNode(
-      name: 'tb_deck_rim',
-      geometry: CuboidGeometry(vm.Vector3(8.4, 0.14, 7.6)),
-      material: deckMat,
-      position: vm.Vector3(0, 0.07, 0),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  tb.add(
-    WorldShapes.meshNode(
-      name: 'tb_water_pool',
-      geometry: CuboidGeometry(vm.Vector3(7.6, 0.08, 6.8)),
-      material: poolMat,
-      position: vm.Vector3(0, 0.15, 0),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  for (final (idx, bx, bz, topR) in [
-    (0, -1.7, -1.1, 1.75),
-    (1, 1.8, -0.8, 1.65),
-    (2, 0.0, 1.5, 1.85),
-  ]) {
-    tb.add(
-      WorldShapes.meshNode(
-        name: 'tb_bowl_$idx',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.62,
-          topRadius: topR,
-          height: 2.35,
-          radialSegments: 22,
-        ),
-        material: bowlMat,
-        position: vm.Vector3(bx, 1.32, bz),
-      ),
-    );
-  }
-  root.add(tb);
-}
-
-/// Songdo Central Park Canal flowing southeast into Protocol Bridges harbor,
-/// crossed cleanly by a white arched bridge on `conn_south_east` (`x = 10.6`).
-void _addSongdoCanal(Node root, CityPbrAssets pbr) {
-  final waterMat = WorldShapes.pbr(
-    const Color(0xFF38BDF8),
-    metallic: 0.28,
-    roughness: 0.14,
-  );
-  final stoneEdge = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
-  final archWhite = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.45);
-
-  // Waterfront canal segment (`x = 4.0..17.6, z = 17.6`) clear of Central Park, Rooftop Cafe, and Harbor
-  root.add(
-    WorldShapes.meshNode(
-      name: 'songdo_canal_curb',
-      geometry: CuboidGeometry(vm.Vector3(14.2, 0.05, 3.3)),
-      material: stoneEdge,
-      position: vm.Vector3(10.8, 0.025, 17.6),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  root.add(
-    WorldShapes.meshNode(
-      name: 'songdo_canal_water',
-      geometry: CuboidGeometry(vm.Vector3(13.8, 0.06, 2.7)),
-      material: waterMat,
-      position: vm.Vector3(10.8, 0.055, 17.6),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  // Raised bridge deck + upright Songdo arch trusses crossing `conn_south_east` (`x = 10.6`) over the canal
-  root.add(
-    WorldShapes.meshNode(
-      name: 'canal_bridge_deck',
-      geometry: CuboidGeometry(vm.Vector3(4.3, 0.14, 3.6)),
-      material: stoneEdge,
-      position: vm.Vector3(10.6, 0.10, 17.6),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  root.add(
-    WorldShapes.meshNode(
-      name: 'canal_bridge_road',
-      geometry: tiledFlatRect(3.8, 3.6, tileW: 3.8, tileD: 3.6),
-      material: pbr.asphalt,
-      position: vm.Vector3(10.6, 0.175, 17.6),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  const archPts = <(double z, double y)>[
-    (15.85, 0.18),
-    (16.55, 1.15),
-    (17.60, 1.52),
-    (18.65, 1.15),
-    (19.35, 0.18),
-  ];
-  for (final xSide in [-2.05, 2.05]) {
-    for (var s = 0; s < archPts.length - 1; s++) {
-      final (z0, y0) = archPts[s];
-      final (z1, y1) = archPts[s + 1];
-      root.add(
-        WorldShapes.beam(
-          name: 'canal_arch_${xSide}_$s',
-          start: vm.Vector3(10.6 + xSide, y0, z0),
-          end: vm.Vector3(10.6 + xSide, y1, z1),
-          thickness: 0.15,
-          material: archWhite,
-        ),
-      );
-    }
-  }
-  // Floating Songdo water taxi on east stretch
-  root.add(
-    WorldShapes.meshNode(
-      name: 'canal_water_taxi',
-      geometry: CuboidGeometry(vm.Vector3(1.5, 0.36, 0.68)),
-      material: WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.35),
-      position: vm.Vector3(14.8, 0.24, 17.6),
-      rotY: 0.08,
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
 }
 
 void _addRealisticBuilding(
@@ -1052,7 +1083,6 @@ void _addRealisticBuilding(
   required bool castShadow,
   bool hasAwning = false,
   bool hasBillboard = false,
-  CityPbrAssets? pbr,
 }) {
   final shadow = castShadow ? ShadowCastingMode.on : ShadowCastingMode.off;
   final trimMat = WorldShapes.darkSlab(
@@ -1079,25 +1109,12 @@ void _addRealisticBuilding(
     localTransform: trs(position, rotY: yaw),
   );
 
-  // Sidewalk concrete apron around building footprint
-  if (pbr != null) {
-    bldg.add(
-      WorldShapes.meshNode(
-        name: '${name}_sidewalk_apron',
-        geometry: tiledFlatRect(w + 1.4, d + 1.4, tileW: 3.0, tileD: 3.0),
-        material: pbr.pavement,
-        position: vm.Vector3(0, 0.025, 0),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-  }
-
   const groundFloorH = 2.45;
   const ledgeH = 0.22;
   final upperY = groundFloorH + ledgeH;
   final upperH = math.max(2.6, h - upperY);
 
-  // 1. Dark ground floor lobby + glazed street-facing retail windows
+  // 1. Dark ground floor lobby + street-facing retail glazing
   bldg.add(
     WorldShapes.meshNode(
       name: '${name}_lobby',
@@ -1117,7 +1134,6 @@ void _addRealisticBuilding(
     ),
   );
 
-  // Colorful striped ground-floor cloth awning facing +Z street
   if (hasAwning) {
     final awningPalette = [
       const Color(0xFF2563EB),
@@ -1152,11 +1168,17 @@ void _addRealisticBuilding(
     ),
   );
 
-  // 2. Real PBR tiled-window facade above ledge
+  // 2. Real PBR tiled-window facade above ledge with seeded bay offsets
   bldg.add(
     WorldShapes.meshNode(
       name: '${name}_facade',
-      geometry: tiledFacadeBox(w, upperH, d),
+      geometry: tiledFacadeBox(
+        w,
+        upperH,
+        d,
+        uOffset: (seed % 8) / 8.0,
+        vOffset: ((seed * 3) % 8) / 8.0,
+      ),
       material: facadeMat,
       position: vm.Vector3(0, upperY, 0),
       shadowMode: shadow,
@@ -1182,7 +1204,7 @@ void _addRealisticBuilding(
     }
   }
 
-  // 4. Roof cornice, gravel deck, 4-sided raised parapet wall
+  // 4. Roof cornice, gravel deck, and 4-sided raised parapet wall
   final roofY = upperY + upperH;
   bldg.add(
     WorldShapes.meshNode(
@@ -1223,7 +1245,7 @@ void _addRealisticBuilding(
     );
   }
 
-  // 5. Rooftop HVAC + water tank / stair penthouse + optional city billboard
+  // 5. Rooftop HVAC + stair penthouse / water tank + optional city rooftop sign
   final roofTop = roofY + 0.46;
   if (w >= 5.2 && d >= 4.8) {
     final sideSign = seed.isEven ? 1.0 : -1.0;
@@ -1312,101 +1334,57 @@ void _addRealisticBuilding(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 360-Degree Horizon Skyline Ring
+// Smooth Distant Incheon Mountain Ridge, West Sea Bay & Northeast Ferris Wheel
 // ─────────────────────────────────────────────────────────────────────────────
 
-void _buildDistantSkyline(Node root, CityPbrAssets pbr) {
-  final capMat = WorldShapes.darkSlab(const Color(0xFFB8B4AC), roughness: 0.75);
+void _buildCoastalHorizonAndFerrisWheel(Node root, CityAnimationHandles handles) {
+  // 1. Incheon West Sea bay beyond outer west edge (`x < -118`) and coastal south bay (`z > 90`)
+  final seaMat = WorldShapes.pbr(
+    const Color(0xFF476B84),
+    metallic: 0.18,
+    roughness: 0.08,
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'incheon_west_sea',
+      geometry: CuboidGeometry(vm.Vector3(160.0, 0.08, 360.0)),
+      material: seaMat,
+      position: vm.Vector3(-196.0, -0.14, -20.0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'incheon_south_sea',
+      geometry: CuboidGeometry(vm.Vector3(360.0, 0.08, 120.0)),
+      material: seaMat,
+      position: vm.Vector3(0.0, -0.14, 152.0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
 
-  const count = 30;
-  for (var i = 0; i < count; i++) {
-    final angle = i * (2 * math.pi / count) + 0.11;
-    final x = math.cos(angle) * (58.0 + (i % 3) * 5.0);
-    final z = math.sin(angle) * (58.0 + (i % 3) * 5.0);
-    if (z > 28 && x.abs() < 16) continue;
+  // 2. Smooth vertex-colored Incheon & Cheongnyangsan ridge ring (`r = 165..245m`)
+  _buildIncheonMountainRing(root);
 
-    final h = 14.0 + ((i * 7) % 16).toDouble();
-    final w = 6.2 + (i % 3) * 1.4;
-    final d = 5.6 + ((i + 1) % 3) * 1.3;
-    final mat = pbr.facades[i % pbr.facades.length];
-
-    root.add(
-      WorldShapes.meshNode(
-        name: 'skyline_tower_$i',
-        geometry: tiledFacadeBox(w, h, d),
-        material: mat,
-        position: vm.Vector3(x, 0, z),
-        rotY: angle,
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    root.add(
-      WorldShapes.meshNode(
-        name: 'skyline_cap_$i',
-        geometry: CuboidGeometry(vm.Vector3(w + 0.3, 0.5, d + 0.3)),
-        material: capMat,
-        position: vm.Vector3(x, h + 0.25, z),
-        rotY: angle,
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Rolling Green Horizon Hills + Giant Rotating Northeast Ferris Wheel
-// ─────────────────────────────────────────────────────────────────────────────
-
-void _buildHorizonAndFerrisWheel(Node root, CityAnimationHandles handles) {
-  final hillMats = [
-    WorldShapes.darkSlab(const Color(0xFF4F7950), roughness: 0.94),
-    WorldShapes.darkSlab(const Color(0xFF5D855A), roughness: 0.94),
-    WorldShapes.darkSlab(const Color(0xFF436A47), roughness: 0.94),
-  ];
-
-  // Soft distant meadow hills wrapping the horizon cleanly beyond skyscrapers
-  for (var i = 0; i < 18; i++) {
-    final a = i * (2 * math.pi / 18) + 0.15;
-    final r = 104.0 + (i % 3) * 14.0;
-    final hx = math.cos(a) * r;
-    final hz = math.sin(a) * r;
-    if (hz > 50 && hx.abs() < 26) continue;
-    final rx = 24.0 + (i % 3) * 8.0;
-    final ry = 10.0 + (i % 4) * 3.5;
-    final rz = 18.0 + ((i + 1) % 3) * 7.0;
-    root.add(
-      WorldShapes.meshNode(
-        name: 'horizon_hill_$i',
-        geometry: SphereGeometry(radius: 1.0, segments: 18, rings: 10),
-        material: hillMats[i % hillMats.length],
-        position: vm.Vector3(hx, -2.5, hz),
-        rotY: a,
-        scale: vm.Vector3(rx, ry, rz),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-  }
-
-  // Giant Rotating Ferris Wheel on the Northeast Skyline (like reference city skyline)
+  // 3. Giant Rotating Ferris Wheel on the Northeast Songdo Skyline (`76, 0, -68`)
   final wheelBase = Node(
     name: 'skyline_ferris_wheel',
-    localTransform: trs(vm.Vector3(48.0, 0, -48.0), rotY: -0.62),
+    localTransform: trs(SongdoPlan.ferrisWheelCenter, rotY: -0.58),
   );
   final steelWhite = WorldShapes.darkSlab(const Color(0xFFF1F5F9), metallic: 0.25, roughness: 0.4);
   final steelDark = WorldShapes.darkSlab(const Color(0xFF334155), metallic: 0.55, roughness: 0.38);
 
-  const hubY = 16.5;
-  const wheelR = 13.5;
+  const hubY = 17.5;
+  const wheelR = 14.0;
 
-  // Twin A-frame support legs
   for (final sz in [-1.5, 1.5]) {
     for (final side in [-1.0, 1.0]) {
       wheelBase.add(
         WorldShapes.beam(
           name: 'ferris_leg_${sz}_$side',
-          start: vm.Vector3(side * 6.8, 0.0, sz * 1.3),
+          start: vm.Vector3(side * 7.2, 0.0, sz * 1.3),
           end: vm.Vector3(0.0, hubY, sz),
-          thickness: 0.42,
+          thickness: 0.44,
           material: steelWhite,
         ),
       );
@@ -1423,7 +1401,6 @@ void _buildHorizonAndFerrisWheel(Node root, CityAnimationHandles handles) {
     ),
   );
 
-  // Rotating wheel rotor + rims + 16 spokes + 16 colorful cabins
   final rotor = Node(name: 'ferris_rotor')..position = vm.Vector3(0, hubY, 0);
   for (final sz in [-0.85, 0.85]) {
     rotor.add(
@@ -1476,84 +1453,98 @@ void _buildHorizonAndFerrisWheel(Node root, CityAnimationHandles handles) {
   handles.ferrisWheelRotor = rotor;
 }
 
+void _buildIncheonMountainRing(Node root) {
+  const steps = 120;
+  const rings = <(double r, double k)>[
+    (162.0, 0.0),
+    (176.0, 0.28),
+    (194.0, 0.72),
+    (212.0, 1.0),
+    (234.0, 0.65),
+    (256.0, 0.0),
+  ];
+
+  double ridgeHeight(double a) {
+    // Open coastal gap to the South/West sea (`a` around +pi/2..+pi or cos(a) > 0.35)
+    final seaFade = (1.0 - smoothstep(0.15, 0.65, math.cos(a))).clamp(0.15, 1.0);
+    final base =
+        18.0 +
+        11.0 * (0.5 + 0.5 * math.sin(a * 3.0 + 0.4)) +
+        9.0 * (0.5 + 0.5 * math.sin(a * 7.0 + 1.9)) +
+        5.5 * (0.5 + 0.5 * math.sin(a * 13.0 + 2.8));
+    return base * seaFade;
+  }
+
+  final pos = <double>[];
+  final col = <double>[];
+  final idx = <int>[];
+
+  for (var s = 0; s <= steps; s++) {
+    final a = s / steps * math.pi * 2.0;
+    final peak = ridgeHeight(a);
+    for (final (r, k) in rings) {
+      final y = k == 0.0 ? -1.5 : peak * k + 1.8 * math.sin(a * 19.0 + r * 0.04);
+      pos.addAll([math.sin(a) * r, y, math.cos(a) * r - 18.0]);
+      final color = y < 12.0
+          ? const Color(0xFF4F6B54)
+          : y < 26.0
+          ? const Color(0xFF566E6B)
+          : const Color(0xFF5C7285);
+      final lin = linColor(color, 1.0);
+      col.addAll([lin.x, lin.y, lin.z, 1.0]);
+    }
+  }
+
+  final n = rings.length;
+  for (var s = 0; s < steps; s++) {
+    for (var k = 0; k + 1 < n; k++) {
+      final a = s * n + k;
+      final b = (s + 1) * n + k;
+      idx.addAll([a, a + 1, b + 1, a, b + 1, b]);
+    }
+  }
+
+  final mountainGeo = MeshGeometry.fromArrays(
+    positions: Float32List.fromList(pos),
+    colors: Float32List.fromList(col),
+    indices: idx,
+  );
+  final mountainMat = PhysicallyBasedMaterial()
+    ..baseColorFactor = vm.Vector4(1.0, 1.0, 1.0, 1.0)
+    ..roughnessFactor = 0.96
+    ..metallicFactor = 0.0;
+
+  root.add(
+    WorldShapes.meshNode(
+      name: 'incheon_mountain_ridge',
+      geometry: mountainGeo,
+      material: mountainMat,
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// 110+ Sculpted Multi-Species City Trees & Boulevard Street Lamps
+// Curated Multi-Species Songdo Trees & Boulevard Street Lamps
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Returns `true` if world `(x, z)` lies within [pad] meters of any road,
 /// sidewalk, plaza stone pad, district platform, Songdo landmark, canal, or
-/// the Rooftop Cafe building / reveal sightline.
-bool isBlockedForTree(double x, double z, {double pad = 1.45}) {
-  // 1. Central Plaza stone pedestal (`r = 8.6`)
-  if (math.sqrt(x * x + z * z) < 8.65 + pad * 0.45) return true;
+/// building footprint.
+bool isBlockedForTree(double x, double z, {double pad = 1.45}) =>
+    SongdoPlan.isBlockedForTree(x, z, pad: pad);
 
-  // 2. Central Park Ring & Outer Metropolitan Ring boulevards (`width 5.4 + 1.6 sidewalk = 7.0`)
-  final innerRingHalf = 3.55 + pad;
-  if ((z - (-12.6)).abs() < innerRingHalf && x.abs() < 14.8 + pad) return true;
-  if ((z - 12.2).abs() < innerRingHalf && x.abs() < 14.8 + pad) return true;
-  if ((x - (-11.6)).abs() < innerRingHalf && z >= -15.0 - pad && z <= 14.6 + pad) return true;
-  if ((x - 11.6).abs() < innerRingHalf && z >= -15.0 - pad && z <= 14.6 + pad) return true;
-
-  final outerHalf = 3.55 + pad;
-  if ((z - (-36.5)).abs() < outerHalf && x >= -39.5 - pad && x <= 41.5 + pad) return true;
-  if ((z - 36.5).abs() < outerHalf && x >= -39.5 - pad && x <= 41.5 + pad) return true;
-  if ((x - (-36.5)).abs() < outerHalf && z.abs() < 39.5 + pad) return true;
-  if ((x - 38.5).abs() < outerHalf && z.abs() < 39.5 + pad) return true;
-
-  // 3. Connector cross-avenues (`width 4.0 + 1.6 sidewalk = 5.6`)
-  final connHalf = 2.85 + pad;
-  if ((z - 2.8).abs() < connHalf && x >= -36.5 && x <= -12.0) return true;
-  if ((x - (-2.8)).abs() < connHalf && z >= -36.5 && z <= -12.6) return true;
-  if ((z - 11.2).abs() < connHalf && x >= 12.0 && x <= 38.5) return true;
-  if ((x - 10.6).abs() < connHalf && z >= 12.2 && z <= 36.5) return true;
-
-  // 4. Rooftop Cafe building (`-1.8, 25.0`, w=8.4, d=6.8 + apron) & camera aisle
-  if (x >= -7.0 - pad && x <= 3.4 + pad && z >= 20.4 - pad && z <= 29.6 + pad) {
-    return true;
-  }
-  if (x >= -5.5 && x <= 4.5 && z >= 29.0 && z <= 46.0) return true;
-
-  // 5. All 6 outer ADK districts, East Gym, Songdo Canal, and Landmarks
-  final exclusionRects = <(double x0, double x1, double z0, double z1)>[
-    (-32.5, -14.0, 8.0, 29.5), // Entry Gate
-    (-26.0, -6.5, -22.5, -14.5), // Event Highway (strictly north of inner_north)
-    (0.0, 24.5, -33.5, -14.5), // Orchestration Junction (strictly north of inner_north)
-    (15.5, 35.5, -11.5, 11.5), // Tools Foundry & East Gym
-    (9.0, 35.5, 9.0, 38.5), // Protocol Bridges
-    (-27.0, -7.5, 19.5, 42.5), // Trade-off Seesaw
-    (3.2, 18.2, 15.2, 20.0), // Songdo Canal
-    (-8.8, 3.8, -51.0, -40.0), // POSCO Tower-Songdo
-    (-29.0, -17.0, -48.5, -38.5), // G-Tower
-    (8.8, 24.8, -49.2, -37.8), // Songdo Convensia
-    (-17.8, -7.8, -34.0, -25.0), // Gyeongwonjae Hanok
-    (25.2, 34.4, -23.2, -14.8), // Tri-bowl
-    (-34.5, -24.5, -14.5, -6.5), // Northwest storefronts
-    (-34.0, -17.0, -34.0, -24.5), // North blocks
-    (2.0, 35.0, -47.5, -23.5), // Northeast towers
-    (-31.0, -13.5, -8.5, -1.0), // Mid-west blocks
-    (14.5, 22.0, -21.0, -14.0), // Mid-east block
-    (-34.0, -13.5, 39.0, 47.0), // South-west framing blocks
-    (12.5, 33.0, 38.5, 47.0), // South-east framing blocks
-  ];
-  for (final (x0, x1, z0, z1) in exclusionRects) {
-    if (x >= x0 - pad && x <= x1 + pad && z >= z0 - pad && z <= z1 + pad) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/// Curated, collision-free tree placements across Central Park corners, city
-/// park pockets, Gyeongwonjae courtyard, residential lanes, and outer outskirts.
+/// Curated, collision-free tree placements across Central Park, Canal promenade,
+/// Gyeongwonjae Hanok gardens, district pockets, ginkgo boulevards, and outskirts.
 List<(double x, double z, CityTreeKind kind, double scale)> buildCuratedTreeSpots() {
   final spots = <(double x, double z, CityTreeKind kind, double scale)>[];
 
-  // 1. Central Park 4 grass lawn corners (compact manicured sakura & ginkgo, `pad = 0.25`)
+  // 1. Central Park 4 manicured corner lawn trees (sakura & ginkgo inside centerParkLot)
   const parkCorners = <(double, double, CityTreeKind, double)>[
-    (-7.3, -7.6, CityTreeKind.sakura, 0.56),
-    (7.3, -7.6, CityTreeKind.ginkgo, 0.56),
-    (-7.3, 7.2, CityTreeKind.ginkgo, 0.56),
-    (7.3, 7.2, CityTreeKind.sakura, 0.56),
+    (-8.4, -7.8, CityTreeKind.sakura, 0.62),
+    (8.4, -7.8, CityTreeKind.ginkgo, 0.62),
+    (-8.4, 7.8, CityTreeKind.ginkgo, 0.62),
+    (8.4, 7.8, CityTreeKind.sakura, 0.62),
   ];
   for (final (x, z, kind, sc) in parkCorners) {
     if (!isBlockedForTree(x, z, pad: 0.20)) {
@@ -1561,37 +1552,53 @@ List<(double x, double z, CityTreeKind kind, double scale)> buildCuratedTreeSpot
     }
   }
 
-  // 2. City park pockets & Songdo greenway strips (strict `pad = 1.45` clearance)
+  // 2. Songdo Waterfront Park, District Pocket Parks & Outskirts Green Belt
   final candidates = <(double, double, CityTreeKind)>[
-    // West & North Park green pockets
-    (-17.8, -1.6, CityTreeKind.sakura),
-    (-22.5, -1.4, CityTreeKind.zelkova),
-    (-30.5, -2.0, CityTreeKind.ginkgo),
-    (-19.5, 7.2, CityTreeKind.sakura),
-    (-28.5, 7.0, CityTreeKind.zelkova),
-    (-24.0, -24.5, CityTreeKind.ginkgo),
-    (-18.5, -24.5, CityTreeKind.sakura),
-    (-7.6, -18.8, CityTreeKind.zelkova),
-    (-7.6, -24.0, CityTreeKind.ginkgo),
-    (2.6, -18.8, CityTreeKind.sakura),
-    // South & East green corridors around Cafe, Canal, and Districts
-    (-8.2, 18.0, CityTreeKind.sakura),
-    (5.6, 23.2, CityTreeKind.ginkgo),
-    (5.6, 28.8, CityTreeKind.zelkova),
-    (24.0, 15.8, CityTreeKind.sakura),
-    // Gyeongwonjae & Northern Songdo Promenade green pockets
-    (-17.5, -18.5, CityTreeKind.pine),
-    (22.0, -14.8, CityTreeKind.pine),
-    // Outer Residential Village Yards (`x < -42`, `x > 44`)
-    for (var i = 0; i < 6; i++)
-      (-43.5, -14.0 + i * 9.5, i.isEven ? CityTreeKind.pine : CityTreeKind.zelkova),
-    for (var i = 0; i < 6; i++)
-      (45.5, -18.0 + i * 9.5, i.isEven ? CityTreeKind.sakura : CityTreeKind.pine),
-    // Lush Green Park Outskirts Belt wrapping horizon cleanly outside skyline (`r = 66..75`)
+    // Waterfront Canal & Hanok courtyard edges (northCenterLot)
+    (-8.6, -28.4, CityTreeKind.pine),
+    (-2.2, -28.4, CityTreeKind.sakura),
+    (2.4, -28.4, CityTreeKind.sakura),
+    (8.4, -28.4, CityTreeKind.pine),
+    (0.6, -34.2, CityTreeKind.pine),
+    // South-Center Block flanking ADK Rooftop Cafe east & west garden edges
+    (7.6, 22.8, CityTreeKind.sakura),
+    (7.6, 28.2, CityTreeKind.ginkgo),
+    (7.6, 34.4, CityTreeKind.zelkova),
+    (-8.8, 22.6, CityTreeKind.ginkgo),
+    (-8.8, 34.6, CityTreeKind.sakura),
+    // West-Center Entry Gate pocket park corners
+    (-41.8, -7.2, CityTreeKind.zelkova),
+    (-41.8, 7.2, CityTreeKind.ginkgo),
+    (-23.2, -7.2, CityTreeKind.sakura),
+    (-23.2, 7.2, CityTreeKind.zelkova),
+    // North-West Event Highway viaduct park strips
+    (-39.5, -23.2, CityTreeKind.ginkgo),
+    (-32.5, -23.2, CityTreeKind.zelkova),
+    (-24.5, -23.2, CityTreeKind.sakura),
+    (-39.5, -35.8, CityTreeKind.pine),
+    (-24.5, -35.8, CityTreeKind.ginkgo),
+    // South-West Trade-off Seesaw Park corners
+    (-41.6, 22.4, CityTreeKind.sakura),
+    (-23.4, 22.4, CityTreeKind.ginkgo),
+    (-41.6, 36.6, CityTreeKind.zelkova),
+    (-23.4, 36.6, CityTreeKind.pine),
+    // East-Center Tools Foundry & Outdoor Gym green corners
+    (24.5, -7.2, CityTreeKind.ginkgo),
+    (41.6, 7.0, CityTreeKind.sakura),
+    // Outer North & Outer South parkway medians (strictly clear of buildings & camera corridor)
+    (-43.2, -55.0, CityTreeKind.ginkgo),
+    (-17.8, -50.2, CityTreeKind.ginkgo),
+    (17.8, -50.2, CityTreeKind.ginkgo),
+    (43.2, -55.0, CityTreeKind.ginkgo),
+    (-41.0, 62.5, CityTreeKind.zelkova),
+    (-27.0, 62.5, CityTreeKind.sakura),
+    (27.0, 62.5, CityTreeKind.sakura),
+    (41.0, 62.5, CityTreeKind.zelkova),
+    // Outer Coastal Green Belt wrapping the cityscape (`r = 122..145m`, clear of roads & infill)
     for (var i = 0; i < 36; i++)
       (
-        math.cos(i * (2 * math.pi / 36) + 0.08) * (66.0 + (i % 3) * 4.5),
-        math.sin(i * (2 * math.pi / 36) + 0.08) * (66.0 + (i % 3) * 4.5),
+        math.cos(i * (2 * math.pi / 36) + 0.08) * (122.0 + (i % 3) * 6.0),
+        math.sin(i * (2 * math.pi / 36) + 0.08) * (122.0 + (i % 3) * 6.0) - 10.0,
         CityTreeKind.values[i % CityTreeKind.values.length],
       ),
   ];
@@ -1599,7 +1606,7 @@ List<(double x, double z, CityTreeKind kind, double scale)> buildCuratedTreeSpot
   for (var i = 0; i < candidates.length; i++) {
     final (x, z, kind) = candidates[i];
     if (isBlockedForTree(x, z, pad: 1.45)) continue;
-    spots.add((x, z, kind, 0.72 + (i % 4) * 0.08));
+    spots.add((x, z, kind, 0.76 + (i % 4) * 0.08));
   }
   return spots;
 }
@@ -1613,7 +1620,7 @@ void _buildTreesAndLamps(CityAnimationHandles handles) {
     handles.treePlacements.add(
       TreePlacement(
         kind,
-        vm.Vector3(x, 0, z),
+        vm.Vector3(x, SongdoPlan.parkLawnY, z),
         rotY: rotY,
         scale: treeScale,
         shade: shade,
@@ -1621,35 +1628,39 @@ void _buildTreesAndLamps(CityAnimationHandles handles) {
     );
   }
 
-  // Street lamps along Central Park Ring (arms facing street) & Outer Ring sidewalks
+  // Street lamps along Central Park Ring sidewalks (arms facing road centerline) & Outer Ring sidewalks
   for (final (x, z, rotY) in <(double, double, double)>[
-    (-6.0, -10.2, 0.0),
-    (6.0, -10.2, 0.0),
-    (-6.0, 9.8, math.pi),
-    (6.0, 9.8, math.pi),
-    (-9.2, -5.0, math.pi * 0.5),
-    (-9.2, 5.0, math.pi * 0.5),
-    (9.2, -5.0, -math.pi * 0.5),
-    (9.2, 5.0, -math.pi * 0.5),
-    // Outer avenue curbs
-    (-22.0, -34.0, 0.0),
-    (8.0, -34.0, 0.0),
-    (26.0, -34.0, 0.0),
-    (-24.0, 34.0, math.pi),
-    (22.0, 34.0, math.pi),
-    (-34.0, -20.0, math.pi * 0.5),
-    (-34.0, 14.0, math.pi * 0.5),
-    (36.0, -14.0, -math.pi * 0.5),
-    (36.0, 18.0, -math.pi * 0.5),
+    // Inner Ring (`x = ±16, z = ±15`)
+    (-7.5, -11.4, 0.0),
+    (7.5, -11.4, 0.0),
+    (-7.5, 11.4, math.pi),
+    (7.5, 11.4, math.pi),
+    (-12.2, -6.5, math.pi * 0.5),
+    (-12.2, 6.5, math.pi * 0.5),
+    (12.2, -6.5, -math.pi * 0.5),
+    (12.2, 6.5, -math.pi * 0.5),
+    // Outer North & South Boulevards (`z = ±44`)
+    (-32.5, -40.2, 0.0),
+    (0.0, -40.2, 0.0),
+    (32.5, -40.2, 0.0),
+    (-32.5, 40.2, math.pi),
+    (32.5, 40.2, math.pi),
+    // Outer West & East Avenues (`x = -49, +49`)
+    (-45.2, -29.5, math.pi * 0.5),
+    (-45.2, 1.0, math.pi * 0.5),
+    (-45.2, 29.5, math.pi * 0.5),
+    (45.2, -29.5, -math.pi * 0.5),
+    (45.2, 1.0, -math.pi * 0.5),
+    (45.2, 29.5, -math.pi * 0.5),
   ]) {
     handles.lampPlacements.add(
-      PropPlacement(vm.Vector3(x, 0.04, z), rotY: rotY, scale: 0.88),
+      PropPlacement(vm.Vector3(x, SongdoPlan.sidewalkY, z), rotY: rotY, scale: 0.90),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Harbor Boats near Protocol Bridges (22, 0, 22)
+// Harbor Sailboats inside Protocol Bridges Basin (`(32.5, 0, 29.5)`)
 // ─────────────────────────────────────────────────────────────────────────────
 
 void _buildHarborBoats(Node root) {
@@ -1660,10 +1671,11 @@ void _buildHarborBoats(Node root) {
     WorldShapes.pbr(DeckPalette.emerald, roughness: 0.6),
   ];
 
+  final c = SongdoPlan.protocolBridgesCenter;
   final boats = <(vm.Vector3, double)>[
-    (vm.Vector3(16.5, 0.06, 15.5), 0.4),
-    (vm.Vector3(29.0, 0.06, 13.8), -0.6),
-    (vm.Vector3(30.5, 0.06, 29.0), 0.9),
+    (vm.Vector3(c.x - 8.2, -0.02, c.z - 6.0), 0.35),
+    (vm.Vector3(c.x + 8.0, -0.02, c.z + 0.5), -0.55),
+    (vm.Vector3(c.x + 7.5, -0.02, c.z + 6.4), 0.85),
   ];
 
   for (var i = 0; i < boats.length; i++) {

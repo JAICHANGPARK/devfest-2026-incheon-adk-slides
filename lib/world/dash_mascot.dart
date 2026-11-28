@@ -199,13 +199,13 @@ class DashInstance {
 /// Hovering world-space perch coordinates for the flying Guide Dash per district.
 vm.Vector3 dashPerchFor(DistrictId district) => switch (district) {
   DistrictId.overview => vm.Vector3(4.2, 6.8, 4.0),
-  DistrictId.entryGate => vm.Vector3(-21.0, 8.2, 16.0),
-  DistrictId.eventHighway => vm.Vector3(-13.0, 6.2, -14.5),
-  DistrictId.orchestration => vm.Vector3(14.0, 7.6, -18.5),
-  DistrictId.toolsFoundry => vm.Vector3(26.5, 6.8, -1.0),
-  DistrictId.protocolBridges => vm.Vector3(21.5, 7.2, 19.5),
+  DistrictId.entryGate => vm.Vector3(-29.5, 8.2, 3.0),
+  DistrictId.eventHighway => vm.Vector3(-29.5, 6.4, -26.0),
+  DistrictId.orchestration => vm.Vector3(34.5, 7.6, -24.0),
+  DistrictId.toolsFoundry => vm.Vector3(33.5, 6.8, 0.5),
+  DistrictId.protocolBridges => vm.Vector3(32.0, 7.2, 27.0),
   DistrictId.flutterPlaza => vm.Vector3(3.6, 6.4, 3.6),
-  DistrictId.tradeOffSeesaw => vm.Vector3(-15.5, 7.2, 26.5),
+  DistrictId.tradeOffSeesaw => vm.Vector3(-30.0, 7.2, 28.0),
 };
 
 /// Loads and instantiates official 3D `dash.glb` mascots across the scene.

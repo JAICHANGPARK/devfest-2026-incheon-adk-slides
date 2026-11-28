@@ -9,40 +9,40 @@ import 'intro_slides.dart';
 import 'talk_models.dart';
 
 /// Panoramic aerial framing of the entire ADK Agents City.
-final Shot overviewCityShot = Shot.at(0, 38, 52, 0, 2, 0, fov: 46, drift: 0.35);
+final Shot overviewCityShot = Shot.at(0, 40, 58, 0, 2, -4, fov: 46, drift: 0.35);
 
 /// World-space 3D pins for the aerial overview map.
 final List<TalkPin> _cityOverviewPins = <TalkPin>[
   TalkPin(
-    vm.Vector3(-24, 8.2, 14),
+    vm.Vector3(-32.5, 8.2, 1.0),
     '01 왜 Dart인가',
     order: 1,
     sub: '앱 내 직접 실행',
     color: DeckPalette.cyan,
   ),
   TalkPin(
-    vm.Vector3(-16, 6.0, -18),
+    vm.Vector3(-32.5, 6.2, -29.5),
     '02 동작 원리',
     order: 2,
     sub: 'Runner · Stream<Event>',
     color: DeckPalette.amber,
   ),
   TalkPin(
-    vm.Vector3(12, 7.2, -24),
+    vm.Vector3(32.5, 7.2, -29.5),
     '03 멀티 에이전트',
     order: 3,
     sub: 'Seq · Par · Loop · DAG',
     color: DeckPalette.indigo,
   ),
   TalkPin(
-    vm.Vector3(28, 6.2, -4),
+    vm.Vector3(35.0, 6.2, -2.5),
     '04 Tool & OpenAPI',
     order: 4,
     sub: 'FunctionTool · 스키마 연동',
     color: DeckPalette.amber,
   ),
   TalkPin(
-    vm.Vector3(22, 7.0, 22),
+    vm.Vector3(32.5, 7.2, 29.5),
     '05 MCP · A2A',
     order: 5,
     sub: '원격 툴 · 에이전트 연동',
@@ -56,14 +56,14 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
     color: DeckPalette.emerald,
   ),
   TalkPin(
-    vm.Vector3(-18, 6.5, 28),
+    vm.Vector3(-32.5, 6.5, 29.5),
     '07 아키텍처 선택',
     order: 7,
     sub: '인앱 vs 서버 분리',
     color: DeckPalette.coral,
   ),
   TalkPin(
-    vm.Vector3(-1.8, 12.4, 25.0),
+    vm.Vector3(-1.8, 12.4, 27.5),
     'ADK 루프탑 카페',
     sub: '발표 노트북 테라스',
     color: DeckPalette.amber,
@@ -221,20 +221,20 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-29, 9.5, 29, -24.5, 3.2, 14, fov: 40),
+            shot: Shot.at(-37.5, 9.5, 16.0, -33.0, 3.2, 1.0, fov: 40),
             chapter: true,
             district: DistrictId.entryGate,
             pins: [
-              TalkPin(vm.Vector3(-27.3, 6.8, 14), '기존: 이중 스택 (Flutter + Python/TS)', color: DeckPalette.coral),
-              TalkPin(vm.Vector3(-20.8, 7.6, 14), 'adk_dart: Dart 단일 런타임', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-35.8, 6.8, 1.0), '기존: 이중 스택 (Flutter + Python/TS)', color: DeckPalette.coral),
+              TalkPin(vm.Vector3(-29.3, 7.6, 1.0), 'adk_dart: Dart 단일 런타임', color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-15.5, 7.0, 24.5, -20.8, 3.6, 14, fov: 36),
+            shot: Shot.at(-24.0, 7.0, 11.5, -29.3, 3.6, 1.0, fov: 36),
             fly: 1.3,
             district: DistrictId.entryGate,
             pins: [
-              TalkPin(vm.Vector3(-20.8, 7.6, 14), 'Dart 단일 스택 · 프록시 레이어 제거', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-29.3, 7.6, 1.0), 'Dart 단일 스택 · 프록시 레이어 제거', color: DeckPalette.cyan),
             ],
           ),
         ],
@@ -322,48 +322,48 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-27.5, 10.5, -6.5, -21.5, 3.4, -18, fov: 40),
+            shot: Shot.at(-44.0, 10.5, -18.0, -38.0, 3.4, -29.5, fov: 40),
             chapter: true,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-24.2, 6.2, -18), '1. User -> Content', order: 1, color: DeckPalette.ink),
-              TalkPin(vm.Vector3(-16, 4.8, -18), 'Stream<Event> 파이프라인', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-40.7, 6.2, -29.5), '1. User -> Content', order: 1, color: DeckPalette.ink),
+              TalkPin(vm.Vector3(-32.5, 4.8, -29.5), 'Stream<Event> 파이프라인', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-25.0, 10.2, -5.8, -19.5, 3.4, -18, fov: 40),
+            shot: Shot.at(-41.5, 10.2, -17.3, -36.0, 3.4, -29.5, fov: 40),
             fly: 1.0,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-24.2, 6.2, -18), '2. Runner · Session', order: 2, color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(-16, 4.8, -18), 'InvocationContext', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-40.7, 6.2, -29.5), '2. Runner · Session', order: 2, color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-32.5, 4.8, -29.5), 'InvocationContext', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-22.0, 9.6, -5.2, -17.0, 3.4, -18, fov: 39),
+            shot: Shot.at(-38.5, 9.6, -16.7, -33.5, 3.4, -29.5, fov: 39),
             fly: 1.0,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-24.2, 6.2, -18), '3. Agent (LLM 추론)', order: 3, color: DeckPalette.indigo),
-              TalkPin(vm.Vector3(-16, 4.8, -18), 'LlmRequest + Tools', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-40.7, 6.2, -29.5), '3. Agent (LLM 추론)', order: 3, color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(-32.5, 4.8, -29.5), 'LlmRequest + Tools', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-18.5, 9.2, -5.2, -14.5, 3.4, -18, fov: 39),
+            shot: Shot.at(-35.0, 9.2, -16.7, -31.0, 3.4, -29.5, fov: 39),
             fly: 1.0,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-20.0, 5.2, -18), '4. FunctionTool 실행', order: 4, color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(-12.5, 5.0, -18), 'FunctionResponse 재주입', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-36.5, 5.2, -29.5), '4. FunctionTool 실행', order: 4, color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(-29.0, 5.0, -29.5), 'FunctionResponse 재주입', color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-12.5, 8.8, -5.5, -11.0, 3.4, -18, fov: 38),
+            shot: Shot.at(-29.0, 8.8, -17.0, -27.5, 3.4, -29.5, fov: 38),
             fly: 1.1,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-16, 4.8, -18), 'Stream<Event>', color: DeckPalette.amber),
-              TalkPin(vm.Vector3(-7.5, 6.8, -18), '5. Flutter UI 스트리밍', order: 5, color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(-32.5, 4.8, -29.5), 'Stream<Event>', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-24.0, 6.8, -29.5), '5. Flutter UI 스트리밍', order: 5, color: DeckPalette.emerald),
             ],
           ),
         ],
@@ -391,23 +391,23 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-23, 8.8, -6.5, -18.5, 3.4, -18, fov: 38),
+            shot: Shot.at(-39.5, 8.8, -18.0, -35.0, 3.4, -29.5, fov: 38),
             fly: 1.2,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-24.2, 6.2, -18), 'Agent + Tool 선언', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-40.7, 6.2, -29.5), 'Agent + Tool 선언', color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-14, 8.4, -5.5, -14.5, 3.4, -18, fov: 38),
+            shot: Shot.at(-30.5, 8.4, -17.0, -31.0, 3.4, -29.5, fov: 38),
             fly: 1.1,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-16, 4.8, -18), 'await for (final event in ...)', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-32.5, 4.8, -29.5), 'await for (final event in ...)', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-8, 8.2, -5.5, -16, 3.3, -18, fov: 38),
+            shot: Shot.at(-24.5, 8.2, -17.0, -32.5, 3.3, -29.5, fov: 38),
             fly: 1.3,
             district: DistrictId.eventHighway,
             showLivePanel: true,
@@ -485,29 +485,29 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(2.0, 7.6, -15.5, 4.5, 2.2, -28.6, fov: 38),
+            shot: Shot.at(22.5, 7.6, -21.0, 25.0, 2.2, -34.1, fov: 38),
             chapter: true,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(4.0, 3.8, -28.6), '1. scout_dash', order: 1, color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(24.5, 3.8, -34.1), '1. scout_dash', order: 1, color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(4.5, 7.6, -15.5, 6.8, 2.2, -28.6, fov: 38),
+            shot: Shot.at(25.0, 7.6, -21.0, 27.3, 2.2, -34.1, fov: 38),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(6.8, 4.1, -28.6), '2. writer_dash', order: 2, color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(27.3, 4.1, -34.1), '2. writer_dash', order: 2, color: DeckPalette.indigo),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(7.0, 7.8, -15.5, 9.0, 2.2, -28.6, fov: 38),
+            shot: Shot.at(27.5, 7.8, -21.0, 29.5, 2.2, -34.1, fov: 38),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(4.0, 3.8, -28.6), 'scout_dash', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(6.8, 4.1, -28.6), 'writer_dash', color: DeckPalette.indigo),
-              TalkPin(vm.Vector3(9.6, 4.4, -28.6), '3. reviewer_dash', order: 3, color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(24.5, 3.8, -34.1), 'scout_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(27.3, 4.1, -34.1), 'writer_dash', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(30.1, 4.4, -34.1), '3. reviewer_dash', order: 3, color: DeckPalette.emerald),
             ],
           ),
         ],
@@ -572,29 +572,29 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(11.5, 8.2, -15.0, 16.8, 2.2, -28.6, fov: 39),
+            shot: Shot.at(32.0, 8.2, -20.5, 37.3, 2.2, -34.1, fov: 39),
             fly: 1.2,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(14.5, 3.6, -28.6), '1. Parallel 팬아웃', order: 1, color: DeckPalette.ink),
+              TalkPin(vm.Vector3(35.0, 3.6, -34.1), '1. Parallel 팬아웃', order: 1, color: DeckPalette.ink),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(12.5, 8.0, -14.5, 16.8, 2.2, -28.6, fov: 38),
+            shot: Shot.at(33.0, 8.0, -20.0, 37.3, 2.2, -34.1, fov: 38),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(16.8, 3.8, -30.5), 'web_dash', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(16.8, 3.8, -28.6), 'repo_dash', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(16.8, 3.8, -26.7), 'docs_dash', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(37.3, 3.8, -36.0), 'web_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(37.3, 3.8, -34.1), 'repo_dash', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(37.3, 3.8, -32.2), 'docs_dash', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(15.0, 8.0, -14.5, 18.2, 2.2, -28.6, fov: 38),
+            shot: Shot.at(35.5, 8.0, -20.0, 38.7, 2.2, -34.1, fov: 38),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(19.2, 3.8, -28.6), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(39.7, 3.8, -34.1), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
             ],
           ),
         ],
@@ -659,28 +659,28 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(1.2, 6.8, -11.5, 5.5, 1.8, -20.8, fov: 36),
+            shot: Shot.at(21.7, 6.8, -17.0, 26.0, 1.8, -26.3, fov: 36),
             fly: 1.2,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(5.3, 2.8, -20.8), '1. drafter_dash', order: 1, color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(25.8, 2.8, -26.3), '1. drafter_dash', order: 1, color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(2.5, 6.8, -11.5, 8.0, 1.8, -20.8, fov: 36),
+            shot: Shot.at(23.0, 6.8, -17.0, 28.5, 1.8, -26.3, fov: 36),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(8.3, 2.8, -20.8), '2. critic_dash', order: 2, color: DeckPalette.magenta),
+              TalkPin(vm.Vector3(28.8, 2.8, -26.3), '2. critic_dash', order: 2, color: DeckPalette.magenta),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(1.5, 7.2, -12.0, 6.8, 1.8, -20.8, fov: 37),
+            shot: Shot.at(22.0, 7.2, -17.5, 27.3, 1.8, -26.3, fov: 37),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(5.3, 2.8, -20.8), 'drafter_dash', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(8.3, 2.8, -20.8), 'escalate / maxIterations', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(25.8, 2.8, -26.3), 'drafter_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(28.8, 2.8, -26.3), 'escalate / maxIterations', color: DeckPalette.amber),
             ],
           ),
         ],
@@ -745,29 +745,29 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(21.0, 8.8, -11.0, 15.0, 3.0, -20.8, fov: 37),
+            shot: Shot.at(41.5, 8.8, -16.5, 35.5, 3.0, -26.3, fov: 37),
             fly: 1.2,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(14.4, 3.4, -22.4), 'security_dash', color: DeckPalette.indigo),
-              TalkPin(vm.Vector3(14.4, 3.4, -19.2), 'perf_dash', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(34.9, 3.4, -27.9), 'security_dash', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(34.9, 3.4, -24.7), 'perf_dash', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(22.5, 8.8, -10.5, 17.5, 3.0, -20.8, fov: 36),
+            shot: Shot.at(43.0, 8.8, -16.0, 38.0, 3.0, -26.3, fov: 36),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(17.6, 4.5, -20.8), '2. join_dash (JoinNode)', order: 2, color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), '2. join_dash (JoinNode)', order: 2, color: DeckPalette.emerald),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(23.8, 8.8, -10.5, 19.5, 3.2, -20.8, fov: 36),
+            shot: Shot.at(44.3, 8.8, -16.0, 40.0, 3.2, -26.3, fov: 36),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(17.6, 4.5, -20.8), 'join_dash', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(20.5, 5.8, -20.8), '3. approval_dash (HITL)', order: 3, color: DeckPalette.magenta),
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'join_dash', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(41.0, 5.8, -26.3), '3. approval_dash (HITL)', order: 3, color: DeckPalette.magenta),
             ],
           ),
         ],
@@ -842,30 +842,30 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(16.5, 10.5, 10.5, 26.5, 2.8, -4, fov: 40),
+            shot: Shot.at(23.5, 10.5, 12.0, 33.5, 2.8, -2.5, fov: 40),
             chapter: true,
             district: DistrictId.toolsFoundry,
             pins: [
-              TalkPin(vm.Vector3(23.8, 3.2, -1.4), '1. tool_dash (LLM 판단)', order: 1, color: DeckPalette.amber),
-              TalkPin(vm.Vector3(25.4, 5.6, -6.0), 'FunctionTool 스키마', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(30.8, 3.2, 0.1), '1. tool_dash (LLM 판단)', order: 1, color: DeckPalette.amber),
+              TalkPin(vm.Vector3(32.4, 5.6, -4.5), 'FunctionTool 스키마', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(18.0, 10.2, 9.5, 28.5, 3.0, -4.5, fov: 39),
+            shot: Shot.at(25.0, 10.2, 11.0, 35.5, 3.0, -3.0, fov: 39),
             fly: 1.0,
             district: DistrictId.toolsFoundry,
             pins: [
-              TalkPin(vm.Vector3(25.4, 5.6, -6.0), 'FunctionTool', color: DeckPalette.amber),
-              TalkPin(vm.Vector3(30.8, 5.2, -5.6), 'OpenApiToolset', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(32.4, 5.6, -4.5), 'FunctionTool', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(37.8, 5.2, -4.1), 'OpenApiToolset', color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(17.0, 9.8, 8.8, 27.5, 2.8, -3.0, fov: 39),
+            shot: Shot.at(24.0, 9.8, 10.3, 34.5, 2.8, -1.5, fov: 39),
             fly: 1.0,
             district: DistrictId.toolsFoundry,
             pins: [
-              TalkPin(vm.Vector3(28.0, 4.4, -0.8), 'SkillToolset', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(23.8, 3.2, -1.4), '3. FunctionResponse 완료', order: 3, color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(35.0, 4.4, 0.7), 'SkillToolset', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(30.8, 3.2, 0.1), '3. FunctionResponse 완료', order: 3, color: DeckPalette.emerald),
             ],
           ),
         ],
@@ -907,14 +907,14 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(14, 10.5, 36, 23, 2.6, 20, fov: 40),
+            shot: Shot.at(24.5, 10.5, 43.5, 33.5, 2.6, 27.5, fov: 40),
             chapter: true,
             district: DistrictId.protocolBridges,
             pins: [
-              TalkPin(vm.Vector3(18.5, 3.5, 18.5), 'coordinator_dash', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(27.5, 6.8, 17.5), 'mcp_dash (MCP 서버)', color: DeckPalette.magenta),
-              TalkPin(vm.Vector3(18.0, 5.2, 28.0), 'python_dash (A2A)', color: DeckPalette.indigo),
-              TalkPin(vm.Vector3(25.8, 5.2, 27.2), 'go_dash (A2A)', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(29.0, 3.5, 26.0), 'coordinator_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(38.0, 6.8, 25.3), 'mcp_dash (MCP 서버)', color: DeckPalette.magenta),
+              TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(36.3, 5.2, 34.3), 'go_dash (A2A)', color: DeckPalette.emerald),
             ],
           ),
         ],
@@ -979,28 +979,28 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(12.5, 8.6, 36.5, 20.0, 2.5, 22.0, fov: 39),
+            shot: Shot.at(23.0, 8.6, 44.0, 30.5, 2.5, 29.5, fov: 39),
             fly: 1.1,
             district: DistrictId.protocolBridges,
             pins: [
-              TalkPin(vm.Vector3(18.5, 3.5, 18.5), '1. coordinator_dash', order: 1, color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(29.0, 3.5, 26.0), '1. coordinator_dash', order: 1, color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(11.5, 8.4, 37.5, 21.8, 2.5, 24.5, fov: 38),
+            shot: Shot.at(22.0, 8.4, 45.0, 32.3, 2.5, 32.0, fov: 38),
             fly: 1.0,
             district: DistrictId.protocolBridges,
             pins: [
-              TalkPin(vm.Vector3(18.0, 5.2, 28.0), '2. AgentCard / SSE', order: 2, color: DeckPalette.magenta),
+              TalkPin(vm.Vector3(28.5, 5.2, 34.7), '2. AgentCard / SSE', order: 2, color: DeckPalette.magenta),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(11.0, 8.2, 37.5, 22.0, 2.5, 25.0, fov: 38),
+            shot: Shot.at(21.5, 8.2, 45.0, 32.5, 2.5, 32.5, fov: 38),
             fly: 1.0,
             district: DistrictId.protocolBridges,
             pins: [
-              TalkPin(vm.Vector3(18.0, 5.2, 28.0), 'python_dash (A2A)', color: DeckPalette.indigo),
-              TalkPin(vm.Vector3(25.8, 5.2, 27.2), 'go_dash (A2A)', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(36.3, 5.2, 34.3), 'go_dash (A2A)', color: DeckPalette.emerald),
             ],
           ),
         ],
@@ -1094,12 +1094,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-8.5, 9.0, 41.5, -18, 3.2, 28, fov: 40),
+            shot: Shot.at(-23.0, 9.0, 43.0, -32.5, 3.2, 29.5, fov: 40),
             chapter: true,
             district: DistrictId.tradeOffSeesaw,
             pins: [
-              TalkPin(vm.Vector3(-22.2, 5.2, 28), '앱 내 실행 (flutter_adk)', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(-13.8, 5.4, 28), '서버 분리 (adk api_server)', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-36.7, 5.2, 29.5), '앱 내 실행 (flutter_adk)', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-28.3, 5.4, 29.5), '서버 분리 (adk api_server)', color: DeckPalette.amber),
             ],
           ),
         ],
@@ -1120,7 +1120,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-25, 22, 46, -4, 3, 4, fov: 45, drift: 0.35),
+            shot: Shot.at(-28, 24, 52, -2, 3, 2, fov: 46, drift: 0.35),
             fly: 2.2,
             district: DistrictId.overview,
             pins: _cityOverviewPins,

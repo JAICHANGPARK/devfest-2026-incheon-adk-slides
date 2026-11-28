@@ -110,15 +110,15 @@ class World3D implements CameraFlightHost {
   void _configureScene() {
     scene.antiAliasingMode = AntiAliasingMode.auto;
     scene.toneMapping = ToneMappingMode.pbrNeutral;
-    scene.exposure = 0.92;
+    scene.exposure = 0.96;
 
     // Height-aware horizon fog taking atmospheric sky color toward the sun.
     scene.fog
       ..enabled = true
       ..mode = FogMode.exponential
       ..color = linRgb(const Color(0xFFD5E1EE))
-      ..density = 0.0012
-      ..heightFalloff = 0.032
+      ..density = 0.00095
+      ..heightFalloff = 0.035
       ..height = 0.0
       ..skyColorInfluence = 0.85
       ..sunInScatter = 0.28
@@ -128,15 +128,15 @@ class World3D implements CameraFlightHost {
     scene.ambientOcclusion
       ..enabled = !kIsWeb
       ..method = AmbientOcclusionMethod.groundTruth
-      ..intensity = 1.05
-      ..radius = 0.55
+      ..intensity = 1.22
+      ..radius = 0.58
       ..power = 1.45
       ..halfResolution = true;
 
     scene.screenSpaceReflections
       ..enabled = !kIsWeb
-      ..intensity = 0.42
-      ..maxSteps = 40;
+      ..intensity = 0.48
+      ..maxSteps = 48;
 
     // Photographic daylight color balance (no artificial neon bloom).
     scene.postProcess.bloom
@@ -146,8 +146,8 @@ class World3D implements CameraFlightHost {
       ..scatter = 0.65;
     scene.postProcess.colorGrading
       ..enabled = true
-      ..saturation = 1.08
-      ..contrast = 1.07;
+      ..saturation = 1.05
+      ..contrast = 1.08;
 
     // Warm morning directional sunlight with PCSS contact-hardening shadows.
     scene.directionalLight = DirectionalLight(
@@ -155,14 +155,14 @@ class World3D implements CameraFlightHost {
       color: linRgb(const Color(0xFFFFF5E6)),
       intensity: 3.15,
       castsShadow: true,
-      shadowMaxDistance: 95.0,
+      shadowMaxDistance: 120.0,
       shadowCascadeCount: kIsWeb ? 2 : 3,
       shadowMapResolution: kIsWeb ? 1024 : 2048,
       shadowFilter: kIsWeb
           ? DirectionalShadowFilter.rotatedPoisson
           : DirectionalShadowFilter.pcss,
       angularRadius: 0.0047,
-      shadowSoftness: 0.04,
+      shadowSoftness: 0.025,
       contactShadows: !kIsWeb,
       contactShadowDistance: 0.35,
       shadowDepthBias: 0.015,
@@ -267,14 +267,14 @@ class World3D implements CameraFlightHost {
     // 7. MCP beacon pulse.
     if (_handles.mcpBeacon case final mcp?) {
       mcp.position = vm.Vector3(
-        5.5,
+        6.1,
         5.4 + math.sin(_time * 2.1) * 0.3,
-        -4.5,
+        -4.8,
       );
     }
 
     // 8. A2A flying messenger Dashes ferrying AgentCards back and forth.
-    final a2aTargets = [vm.Vector3(-4.0, 2.1, 6.0), vm.Vector3(3.8, 2.1, 5.2)];
+    final a2aTargets = [vm.Vector3(-4.0, 2.1, 5.2), vm.Vector3(3.8, 2.1, 4.8)];
     for (var i = 0; i < _handles.a2aCouriers.length; i++) {
       final courier = _handles.a2aCouriers[i];
       final start = vm.Vector3(-3.0, 2.1, -2.5);

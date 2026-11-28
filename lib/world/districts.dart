@@ -11,6 +11,7 @@ import 'dash_mascot.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
+import 'songdo_plan.dart';
 
 /// Identifiers for the 7 architectural districts in ADK Runtime City.
 enum DistrictId {
@@ -104,9 +105,9 @@ void _buildGround(Scene scene, CityPbrAssets pbr) {
   scene.add(
     WorldShapes.meshNode(
       name: 'ground_plane',
-      geometry: tiledFlatRect(380, 380, tileW: 7.5, tileD: 7.5),
+      geometry: tiledFlatRect(460, 460, tileW: 6.0, tileD: 6.0),
       material: pbr.grass,
-      position: vm.Vector3(0, 0, 0),
+      position: vm.Vector3(0, SongdoPlan.grassBaseY, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -117,7 +118,7 @@ void _buildFlutterPlaza(
   CityAnimationHandles handles,
   CityPbrAssets pbr,
 ) {
-  final root = Node(name: 'district_plaza')..position = vm.Vector3(0, 0, 0);
+  final root = Node(name: 'district_plaza')..position = SongdoPlan.plazaCenter;
   scene.add(root);
 
   root.add(
@@ -357,7 +358,7 @@ void _buildEntryGate(
   CityPbrAssets pbr,
 ) {
   final root = Node(name: 'district_entry')
-    ..position = vm.Vector3(-24, 0, 14);
+    ..position = SongdoPlan.entryGateCenter;
   scene.add(root);
 
   root.add(
@@ -433,7 +434,7 @@ void _buildEntryGate(
 
 void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
   final root = Node(name: 'district_event_highway')
-    ..position = vm.Vector3(-16, 0, -18);
+    ..position = SongdoPlan.eventHighwayCenter;
   scene.add(root);
 
   // Elevated steel-arch monorail viaduct deck + box girder + glass balustrades.
@@ -653,13 +654,13 @@ void _buildOrchestrationJunction(
   CityPbrAssets pbr,
 ) {
   final root = Node(name: 'district_orchestration')
-    ..position = vm.Vector3(12, 0, -24);
+    ..position = SongdoPlan.orchestrationCenter;
   scene.add(root);
 
   root.add(
     WorldShapes.meshNode(
       name: 'orch_pad',
-      geometry: CuboidGeometry(vm.Vector3(22, 0.4, 16)),
+      geometry: CuboidGeometry(vm.Vector3(21.0, 0.4, 15.6)),
       material: WorldShapes.darkSlab(_stonePad),
       position: vm.Vector3(0, 0.2, 0),
     ),
@@ -667,7 +668,7 @@ void _buildOrchestrationJunction(
   root.add(
     WorldShapes.meshNode(
       name: 'orch_pad_tiles',
-      geometry: tiledFlatRect(21.7, 15.7, tileW: 4.0, tileD: 4.0),
+      geometry: tiledFlatRect(20.7, 15.3, tileW: 4.0, tileD: 4.0),
       material: pbr.plazaTiles,
       position: vm.Vector3(0, 0.415, 0),
       shadowMode: ShadowCastingMode.off,
@@ -890,7 +891,7 @@ void _buildToolsFoundry(
   CityPbrAssets pbr,
 ) {
   final root = Node(name: 'district_tools')
-    ..position = vm.Vector3(28, 0, -4);
+    ..position = SongdoPlan.toolsFoundryCenter;
   scene.add(root);
 
   root.add(
@@ -992,20 +993,55 @@ void _buildProtocolBridges(
   CityPbrAssets pbr,
 ) {
   final root = Node(name: 'district_bridges')
-    ..position = vm.Vector3(22, 0, 22);
+    ..position = SongdoPlan.protocolBridgesCenter;
   scene.add(root);
 
-  // Calm daylight coastal harbor water under the Incheon-bridge-inspired spans.
+  // Recessed stone-walled Songdo coastal harbor basin (`21.6 x 17.6` rim,
+  // `20.4 x 16.4` calm coastal water recessed 9cm below granite quay walkways).
+  final quayWallMat = WorldShapes.darkSlab(const Color(0xFFD6DADF), roughness: 0.78);
+  final basinFloorMat = WorldShapes.darkSlab(const Color(0xFF1F384A), roughness: 0.90);
+  const rimW = 21.6;
+  const rimD = 17.6;
+  const wallT = 0.6;
+  for (final s in [-1.0, 1.0]) {
+    root.add(
+      WorldShapes.meshNode(
+        name: 'harbor_quay_z_$s',
+        geometry: CuboidGeometry(vm.Vector3(rimW, 0.18, wallT)),
+        material: quayWallMat,
+        position: vm.Vector3(0, -0.02, s * (rimD - wallT) * 0.5),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'harbor_quay_x_$s',
+        geometry: CuboidGeometry(vm.Vector3(wallT, 0.18, rimD - wallT * 2)),
+        material: quayWallMat,
+        position: vm.Vector3(s * (rimW - wallT) * 0.5, -0.02, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  root.add(
+    WorldShapes.meshNode(
+      name: 'harbor_basin_floor',
+      geometry: CuboidGeometry(vm.Vector3(rimW - wallT, 0.04, rimD - wallT)),
+      material: basinFloorMat,
+      position: vm.Vector3(0, -0.09, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
   root.add(
     WorldShapes.meshNode(
       name: 'harbor_water',
-      geometry: PlaneGeometry(width: 24, depth: 24),
+      geometry: CuboidGeometry(vm.Vector3(rimW - wallT * 2, 0.05, rimD - wallT * 2)),
       material: WorldShapes.pbr(
-        const Color(0xFF5D8BB0),
-        metallic: 0.25,
-        roughness: 0.12,
+        const Color(0xFF2E5E7E),
+        metallic: 0.22,
+        roughness: 0.07,
       ),
-      position: vm.Vector3(0.5, 0.04, 1.5),
+      position: vm.Vector3(0, -0.045, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -1049,7 +1085,7 @@ void _buildProtocolBridges(
   handles.agentDashes['coordinator_dash'] = coordinatorDash;
 
   // Bridge 1: adk_mcp -> MCP Lighthouse Island + mcp_dash.
-  final mcpIslandPos = vm.Vector3(5.5, 0.3, -4.5);
+  final mcpIslandPos = vm.Vector3(5.5, 0.3, -4.2);
   root.add(
     WorldShapes.meshNode(
       name: 'mcp_island',
@@ -1117,8 +1153,8 @@ void _buildProtocolBridges(
 
   // Bridge 2: A2A Gateway -> python_dash & go_dash Islands.
   final a2aTargets = <(String, String, vm.Vector3, Color)>[
-    ('python_agent', 'python_dash', vm.Vector3(-4.0, 0.3, 6.0), DeckPalette.indigo),
-    ('go_agent', 'go_dash', vm.Vector3(3.8, 0.3, 5.2), DeckPalette.emerald),
+    ('python_agent', 'python_dash', vm.Vector3(-4.0, 0.3, 5.2), DeckPalette.indigo),
+    ('go_agent', 'go_dash', vm.Vector3(3.8, 0.3, 4.8), DeckPalette.emerald),
   ];
   for (var i = 0; i < a2aTargets.length; i++) {
     final (name, dashId, pos, color) = a2aTargets[i];
@@ -1200,7 +1236,7 @@ void _buildTradeOffSeesaw(
   CityPbrAssets pbr,
 ) {
   final root = Node(name: 'district_seesaw')
-    ..position = vm.Vector3(-18, 0, 28);
+    ..position = SongdoPlan.seesawCenter;
   scene.add(root);
 
   root.add(

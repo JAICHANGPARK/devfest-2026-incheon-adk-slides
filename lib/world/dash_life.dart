@@ -9,6 +9,7 @@ import 'city_models.dart';
 import 'dash_mascot.dart';
 import 'districts.dart';
 import 'math_helpers.dart';
+import 'songdo_plan.dart';
 
 class _StreetWalker {
   _StreetWalker({
@@ -81,6 +82,7 @@ class DashLifeSystem {
       _walkers.length + _joggers.length + _flyers.length + 7;
 
   void _buildWalkers(Node root, CityAnimationHandles handles) {
+    const walkY = SongdoPlan.sidewalkY + 0.015;
     final routes = <(String, List<vm.Vector3>, double, Color, double)>[
       // 1. Central Park inner promenade stroller
       (
@@ -89,7 +91,7 @@ class DashLifeSystem {
           for (var i = 0; i < 12; i++)
             vm.Vector3(
               math.cos(i * math.pi / 6) * 8.4,
-              0.04,
+              0.035,
               math.sin(i * math.pi / 6) * 8.4,
             ),
         ],
@@ -97,55 +99,55 @@ class DashLifeSystem {
         DeckPalette.cyan,
         0.0,
       ),
-      // 2. Event Highway & Northwest Tech Quarter sidewalk walker
+      // 2. Songdo North Canal & Gyeongwonjae Hanok promenade walker
       (
-        'walker_northwest_st',
+        'walker_canal_promenade',
         [
-          vm.Vector3(-14.5, 0.04, -14.5),
-          vm.Vector3(-20.0, 0.04, -14.5),
-          vm.Vector3(-24.5, 0.04, -22.5),
-          vm.Vector3(-17.5, 0.04, -22.5),
+          vm.Vector3(-9.2, walkY, -28.0),
+          vm.Vector3(9.2, walkY, -28.0),
+          vm.Vector3(9.2, walkY, -20.8),
+          vm.Vector3(-9.2, walkY, -20.8),
         ],
-        1.35,
+        1.30,
         DeckPalette.amber,
         2.4,
       ),
-      // 3. Tools Foundry & East Park sidewalk walker
+      // 3. Tools Foundry & East Park Outdoor Gym sidewalk walker
       (
         'walker_foundry_ave',
         [
-          vm.Vector3(14.5, 0.04, -2.5),
-          vm.Vector3(24.0, 0.04, -2.5),
-          vm.Vector3(24.0, 0.04, 2.0),
-          vm.Vector3(14.5, 0.04, 2.0),
+          vm.Vector3(22.2, walkY, -8.8),
+          vm.Vector3(28.5, walkY, -8.8),
+          vm.Vector3(28.5, walkY, 2.0),
+          vm.Vector3(22.2, walkY, 2.0),
         ],
-        1.3,
+        1.30,
         DeckPalette.indigo,
         4.7,
       ),
-      // 4. West Cozy Village lane walker
+      // 4. West Sidewalk promenade outside Entry Gate (`x = -20.2`)
       (
-        'walker_west_village',
+        'walker_west_avenue',
         [
-          vm.Vector3(-39.2, 0.04, 8.0),
-          vm.Vector3(-39.2, 0.04, 24.5),
-          vm.Vector3(-34.2, 0.04, 24.5),
-          vm.Vector3(-34.2, 0.04, 8.0),
+          vm.Vector3(-20.2, walkY, -9.0),
+          vm.Vector3(-20.2, walkY, 9.0),
+          vm.Vector3(-12.0, walkY, 9.0),
+          vm.Vector3(-12.0, walkY, -9.0),
         ],
-        1.15,
+        1.18,
         DeckPalette.emerald,
         1.8,
       ),
-      // 5. East Cozy Village garden walker
+      // 5. South Rooftop Cafe & Harbor sidewalk walker
       (
-        'walker_east_village',
+        'walker_south_cafe',
         [
-          vm.Vector3(41.0, 0.04, -6.0),
-          vm.Vector3(41.0, 0.04, 12.0),
-          vm.Vector3(36.2, 0.04, 12.0),
-          vm.Vector3(36.2, 0.04, -6.0),
+          vm.Vector3(4.5, walkY, 21.0),
+          vm.Vector3(9.6, walkY, 21.0),
+          vm.Vector3(9.6, walkY, 35.0),
+          vm.Vector3(4.5, walkY, 35.0),
         ],
-        1.2,
+        1.22,
         DeckPalette.coral,
         5.5,
       ),
@@ -275,8 +277,8 @@ class DashLifeSystem {
   }
 
   void _buildOutdoorGym(Node root, CityAnimationHandles handles) {
-    final gymCenter = vm.Vector3(20.2, 0.0, 5.4);
-    const gymYaw = -0.18;
+    final gymCenter = SongdoPlan.eastGymCenter;
+    const gymYaw = 0.0;
     vm.Vector3 localToWorld(double lx, double ly, double lz) {
       final c = math.cos(gymYaw);
       final s = math.sin(gymYaw);
@@ -324,10 +326,10 @@ class DashLifeSystem {
   }
 
   void _buildPlayfulPairs(Node root, CityAnimationHandles handles) {
-    // 1. Tag / chase pair on Central Park South-West grass lawn (-6.8, 0.04, 7.6)
+    // 1. Tag / chase pair on Central Park South-West grass lawn (-7.2, 0.03, 7.0)
     _tagRunner = DashMascot.create(
       name: 'play_tag_runner',
-      position: vm.Vector3(-6.8, 0.04, 7.6),
+      position: vm.Vector3(-7.2, 0.03, 7.0),
       scale: 1.05,
       scarfColor: DeckPalette.cyan,
       withHalo: false,
@@ -336,17 +338,17 @@ class DashLifeSystem {
 
     _tagChaser = DashMascot.create(
       name: 'play_tag_chaser',
-      position: vm.Vector3(-8.0, 0.04, 7.6),
+      position: vm.Vector3(-8.2, 0.03, 7.0),
       scale: 1.05,
       scarfColor: DeckPalette.magenta,
       withHalo: false,
       phaseOffset: 1.2,
     )..motionMode = DashMotionMode.run;
 
-    // 2. Cheerful banter & spin pair on Central Park North-West grass lawn (-7.2, 0.04, -7.2)
+    // 2. Cheerful banter & spin pair on Central Park North-West grass lawn (-7.2, 0.03, -7.0)
     _banterLeft = DashMascot.create(
       name: 'play_banter_left',
-      position: vm.Vector3(-8.0, 0.04, -7.2),
+      position: vm.Vector3(-8.0, 0.03, -7.0),
       rotY: math.pi * 0.5,
       scale: 1.05,
       scarfColor: DeckPalette.indigo,
@@ -356,7 +358,7 @@ class DashLifeSystem {
 
     _banterRight = DashMascot.create(
       name: 'play_banter_right',
-      position: vm.Vector3(-6.4, 0.04, -7.2),
+      position: vm.Vector3(-6.4, 0.03, -7.0),
       rotY: -math.pi * 0.5,
       scale: 1.05,
       scarfColor: DeckPalette.amber,
@@ -379,8 +381,8 @@ class DashLifeSystem {
       _barbellNode = barbell;
     }
 
-    final gymCenter = vm.Vector3(20.2, 0.0, 5.4);
-    const gymYaw = -0.18;
+    final gymCenter = SongdoPlan.eastGymCenter;
+    const gymYaw = 0.0;
     final c = math.cos(gymYaw);
     final s = math.sin(gymYaw);
     for (var i = 0; i < 4; i++) {
@@ -466,9 +468,9 @@ class DashLifeSystem {
 
   /// Samples the figure-8 playful tag/chase coordinate on the Central Park SW lawn.
   static vm.Vector3 sampleTagPoint(double phase) => vm.Vector3(
-    -6.8 + math.cos(phase) * 1.95,
-    0.04,
-    7.6 + math.sin(phase * 2.0) * 1.35,
+    -7.2 + math.cos(phase) * 1.35,
+    0.03,
+    7.0 + math.sin(phase * 2.0) * 0.95,
   );
 
   /// Advances all citizen Dashes (walk, jog, flight, workout reps, playful games).

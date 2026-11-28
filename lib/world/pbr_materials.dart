@@ -24,6 +24,11 @@ class CityPbrAssets {
     metallic: 0.55,
     roughness: 0.22,
   );
+  final PhysicallyBasedMaterial facadeGlassGreen = _fallback(
+    const Color(0xFF47727D),
+    metallic: 0.55,
+    roughness: 0.22,
+  );
   final PhysicallyBasedMaterial facadePanel = _fallback(
     const Color(0xFFD5DADF),
     roughness: 0.55,
@@ -41,32 +46,32 @@ class CityPbrAssets {
     roughness: 0.70,
   );
   final PhysicallyBasedMaterial asphalt = _fallback(
-    const Color(0xFF2B323C),
+    const Color(0xFF262C35),
     roughness: 0.88,
   );
   final PhysicallyBasedMaterial pavement = _fallback(
-    const Color(0xFFDCE3EB),
-    roughness: 0.85,
+    const Color(0xFFE1DFD8),
+    roughness: 0.84,
   );
   final PhysicallyBasedMaterial plazaTiles = _fallback(
     const Color(0xFFE5DFD5),
     roughness: 0.76,
   );
   final PhysicallyBasedMaterial grass = _fallback(
-    const Color(0xFF5A8A4F),
-    roughness: 0.90,
+    const Color(0xFF537846),
+    roughness: 0.92,
   );
 
   bool _loaded = false;
 
-  /// All 5 architectural building facade materials in visual variety order.
+  /// All 6 architectural building facade materials in visual variety order.
   List<PhysicallyBasedMaterial> get facades => <PhysicallyBasedMaterial>[
     facadeGlass,
     facadePanel,
     facadeClad,
     facadeStone,
     facadeTile,
-    facadeGlass,
+    facadeGlassGreen,
   ];
 
   static PhysicallyBasedMaterial _fallback(
@@ -85,6 +90,7 @@ class CityPbrAssets {
     try {
       await Future.wait<void>(<Future<void>>[
         _applyTriplet(facadeGlass, 'facade_glass', tint: vm.Vector4(0.92, 0.96, 1.0, 1.0)),
+        _applyTriplet(facadeGlassGreen, 'facade_glass', tint: vm.Vector4(0.84, 0.94, 0.92, 1.0)),
         _applyTriplet(facadePanel, 'facade_panel'),
         _applyTriplet(facadeClad, 'facade_clad', tint: vm.Vector4(0.97, 0.96, 0.93, 1.0)),
         _applyTriplet(facadeStone, 'facade_stone'),
@@ -92,16 +98,16 @@ class CityPbrAssets {
         _applyTriplet(
           asphalt,
           'asphalt',
-          tint: vm.Vector4(0.42, 0.45, 0.50, 1.0),
-          normalScale: 1.15,
+          tint: vm.Vector4(0.36, 0.39, 0.44, 1.0),
+          normalScale: 1.2,
         ),
-        _applyTriplet(pavement, 'pavement', tint: vm.Vector4(0.96, 0.97, 0.99, 1.0)),
+        _applyTriplet(pavement, 'pavement', tint: vm.Vector4(0.98, 0.97, 0.95, 1.0)),
         _applyTriplet(plazaTiles, 'plaza_tiles'),
         _applyTriplet(
           grass,
           'grass',
-          tint: vm.Vector4(0.92, 1.08, 0.78, 1.0),
-          normalScale: 1.05,
+          tint: vm.Vector4(0.74, 0.88, 0.60, 1.0),
+          normalScale: 1.0,
         ),
       ]);
     } catch (error) {
@@ -154,6 +160,8 @@ MeshGeometry tiledFacadeBox(
   double d, {
   double tileW = 13.6,
   double tileH = 20.8,
+  double uOffset = 0.0,
+  double vOffset = 0.0,
 }) {
   final hw = w * 0.5;
   final hd = d * 0.5;
@@ -182,10 +190,10 @@ MeshGeometry tiledFacadeBox(
     }
     // v = 0 at top of texture so top window rows align upright.
     uvs.addAll([
-      0.0, vMax,
-      uMax, vMax,
-      uMax, 0.0,
-      0.0, 0.0,
+      uOffset, vOffset + vMax,
+      uOffset + uMax, vOffset + vMax,
+      uOffset + uMax, vOffset,
+      uOffset, vOffset,
     ]);
     indices.addAll([base, base + 1, base + 2, base, base + 2, base + 3]);
   }

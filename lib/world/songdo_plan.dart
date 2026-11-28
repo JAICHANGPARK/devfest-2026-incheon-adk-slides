@@ -1,0 +1,243 @@
+import 'dart:math' as math;
+
+import 'package:vector_math/vector_math.dart' as vm;
+
+/// Axis-aligned ground-plane rectangle `(x0..x1, z0..z1)` in world meters.
+class PlanRect {
+  const PlanRect(this.x0, this.z0, this.x1, this.z1);
+
+  final double x0;
+  final double z0;
+  final double x1;
+  final double z1;
+
+  double get width => x1 - x0;
+  double get depth => z1 - z0;
+  double get cx => (x0 + x1) * 0.5;
+  double get cz => (z0 + z1) * 0.5;
+
+  bool contains(double x, double z, {double pad = 0.0}) =>
+      x >= x0 - pad && x <= x1 + pad && z >= z0 - pad && z <= z1 + pad;
+
+  bool overlaps(PlanRect other, {double pad = 0.0}) =>
+      x1 + pad > other.x0 &&
+      x0 - pad < other.x1 &&
+      z1 + pad > other.z0 &&
+      z0 - pad < other.z1;
+}
+
+/// Single-source-of-truth orthogonal Incheon Songdo International City masterplan.
+///
+/// Coordinates are meters (`+X` West / Screen-Left in default southward view,
+/// `+Y` up, `-Z` North). All streets, sidewalks, curbs, traffic loops, crosswalks,
+/// 7 ADK districts, Rooftop Cafe, Songdo Canal, and landmarks derive from these
+/// exact constants so nothing ever overlaps or drifts out of alignment.
+abstract final class SongdoPlan {
+  // ── Vertical Elevation Hierarchy (real curb drop, zero Z-fighting) ─────────
+  static const double grassBaseY = -0.10;
+  static const double canalWaterY = -0.10;
+  static const double roadY = -0.05;
+  static const double roadMarkY = -0.042;
+  static const double vehicleY = -0.045;
+  static const double parkLawnY = 0.01;
+  static const double sidewalkY = 0.02;
+  static const double curbTopY = 0.045;
+
+  // ── Orthogonal Songdo Avenue Grid ──────────────────────────────────────────
+  static const double roadWidth = 6.4;
+  static const double roadHalf = roadWidth * 0.5; // 3.2
+  static const double sidewalkW = 2.2;
+  static const double lotSetback = roadHalf + sidewalkW; // 5.4
+  static const double laneOffset = 1.60;
+
+  static const double outerNorthZ = -44.0;
+  static const double innerNorthZ = -15.0;
+  static const double innerSouthZ = 15.0;
+  static const double outerSouthZ = 44.0;
+  static const List<double> ewZs = <double>[
+    outerNorthZ,
+    innerNorthZ,
+    innerSouthZ,
+    outerSouthZ,
+  ];
+
+  static const double outerWestX = -49.0;
+  static const double innerWestX = -16.0;
+  static const double innerEastX = 16.0;
+  static const double outerEastX = 49.0;
+  static const List<double> nsXs = <double>[
+    outerWestX,
+    innerWestX,
+    innerEastX,
+    outerEastX,
+  ];
+
+  static const double roadWestEdge = -118.0;
+  static const double roadEastEdge = 118.0;
+  static const double roadNorthEdge = -102.0;
+  static const double roadSouthEdge = 86.0;
+
+  // ── 9 Core Songdo Urban Lots (strictly inside sidewalk setbacks) ───────────
+  static const PlanRect centerParkLot = PlanRect(-10.6, -9.6, 10.6, 9.6);
+  static const PlanRect northCenterLot = PlanRect(-10.6, -38.6, 10.6, -20.4);
+  static const PlanRect southCenterLot = PlanRect(-10.6, 20.4, 10.6, 38.6);
+  static const PlanRect westCenterLot = PlanRect(-43.6, -9.6, -21.4, 9.6);
+  static const PlanRect northWestLot = PlanRect(-43.6, -38.6, -21.4, -20.4);
+  static const PlanRect northEastLot = PlanRect(21.4, -38.6, 43.6, -20.4);
+  static const PlanRect eastCenterLot = PlanRect(21.4, -9.6, 43.6, 9.6);
+  static const PlanRect southEastLot = PlanRect(21.4, 20.4, 43.6, 38.6);
+  static const PlanRect southWestLot = PlanRect(-43.6, 20.4, -21.4, 38.6);
+
+  static const List<PlanRect> coreLots = <PlanRect>[
+    centerParkLot,
+    northCenterLot,
+    southCenterLot,
+    westCenterLot,
+    northWestLot,
+    northEastLot,
+    eastCenterLot,
+    southEastLot,
+    southWestLot,
+  ];
+
+  // ── 7 ADK District Centers + Songdo Cultural & Skyline Landmarks ───────────
+  static final vm.Vector3 plazaCenter = vm.Vector3(0.0, 0.0, 0.0);
+  static final vm.Vector3 entryGateCenter = vm.Vector3(-32.5, 0.0, 1.0);
+  static final vm.Vector3 eventHighwayCenter = vm.Vector3(-32.5, 0.0, -29.5);
+  static final vm.Vector3 orchestrationCenter = vm.Vector3(32.5, 0.0, -29.5);
+  static final vm.Vector3 toolsFoundryCenter = vm.Vector3(35.0, 0.0, -2.5);
+  static final vm.Vector3 eastGymCenter = vm.Vector3(25.0, 0.0, 5.4);
+  static final vm.Vector3 protocolBridgesCenter = vm.Vector3(32.5, 0.0, 29.5);
+  static final vm.Vector3 seesawCenter = vm.Vector3(-32.5, 0.0, 29.5);
+  static final vm.Vector3 cafeDeckOrigin = vm.Vector3(-1.8, 8.8, 27.5);
+
+  static const PlanRect canalRect = PlanRect(-10.2, -26.8, 10.2, -21.6);
+  static final vm.Vector3 hanokCenter = vm.Vector3(-4.6, 0.0, -33.2);
+  static final vm.Vector3 triBowlCenter = vm.Vector3(5.6, 0.0, -33.0);
+
+  static final vm.Vector3 poscoCenter = vm.Vector3(0.0, 0.0, -58.5);
+  static final vm.Vector3 gTowerCenter = vm.Vector3(-32.5, 0.0, -56.5);
+  static final vm.Vector3 convensiaCenter = vm.Vector3(32.5, 0.0, -56.5);
+  static final vm.Vector3 ferrisWheelCenter = vm.Vector3(76.0, 0.0, -68.0);
+
+  // ── Outer Urban Streetside Blocks & Building Exclusion Rectangles ──────────
+  static const List<PlanRect> streetsideBuildingRects = <PlanRect>[
+    // Outer North Promenade flanking G-Tower, POSCO Tower, and Songdo Convensia
+    PlanRect(-26.0, -61.5, -18.5, -52.5),
+    PlanRect(-14.5, -61.5, -7.5, -52.5),
+    PlanRect(8.0, -61.5, 15.0, -52.5),
+    PlanRect(18.5, -61.5, 25.5, -52.5),
+    PlanRect(-61.5, -61.0, -54.0, -52.5),
+    PlanRect(54.0, -61.0, 61.5, -52.5),
+    // Outer West Avenue storefront & tower row (facing East toward outerWestX)
+    PlanRect(-61.5, -39.5, -54.0, -29.5),
+    PlanRect(-61.5, -27.5, -54.0, -18.5),
+    PlanRect(-61.5, -10.5, -54.0, -1.5),
+    PlanRect(-61.5, 1.5, -54.0, 10.5),
+    PlanRect(-61.5, 20.5, -54.0, 30.0),
+    PlanRect(-61.5, 32.0, -54.0, 41.0),
+    // Outer East Avenue storefront & tower row (facing West toward outerEastX)
+    PlanRect(54.0, -39.5, 61.5, -29.5),
+    PlanRect(54.0, -27.5, 61.5, -18.5),
+    PlanRect(54.0, -10.5, 61.5, -1.5),
+    PlanRect(54.0, 1.5, 61.5, 10.5),
+    PlanRect(54.0, 20.5, 61.5, 30.0),
+    PlanRect(54.0, 32.0, 61.5, 41.0),
+    // Outer South Avenue framing corners (clear of camera aisle |x| < 18)
+    PlanRect(-45.5, 49.5, -35.5, 58.0),
+    PlanRect(-33.5, 49.5, -22.5, 58.0),
+    PlanRect(22.5, 49.5, 33.5, 58.0),
+    PlanRect(35.5, 49.5, 45.5, 58.0),
+  ];
+
+  static const List<PlanRect> landmarkAndDistrictRects = <PlanRect>[
+    // 6 outer ADK district pads & East Outdoor Gym
+    PlanRect(-39.6, -4.1, -25.4, 6.1), // Entry Gate
+    PlanRect(-42.8, -33.0, -22.2, -26.0), // Event Highway
+    PlanRect(21.8, -37.5, 43.2, -21.5), // Orchestration Junction
+    PlanRect(28.5, -9.0, 41.5, 4.0), // Tools Foundry
+    PlanRect(22.0, 2.8, 28.0, 8.0), // East Outdoor Dash Gym
+    PlanRect(21.7, 20.7, 43.3, 38.3), // Protocol Bridges Harbor Basin
+    PlanRect(-40.2, 21.8, -24.8, 37.2), // Trade-off Seesaw Park
+    // Songdo Canal + Hanok + Tri-bowl + Skyline Landmarks
+    canalRect,
+    PlanRect(-9.3, -37.1, 0.1, -29.3), // Gyeongwonjae Hanok
+    PlanRect(1.4, -36.9, 9.8, -29.1), // Tri-bowl
+    PlanRect(-6.4, -64.0, 6.4, -53.0), // POSCO Tower-Songdo
+    PlanRect(-38.5, -61.5, -26.5, -51.5), // G-Tower
+    PlanRect(24.5, -62.5, 40.5, -50.5), // Songdo Convensia
+    PlanRect(66.0, -76.0, 86.0, -60.0), // Northeast Ferris Wheel plaza
+    // ADK Rooftop Cafe & Reveal Camera Corridor
+    PlanRect(-6.6, 22.8, 3.6, 32.4),
+    PlanRect(-5.6, 32.4, 5.4, 58.0),
+  ];
+
+  /// Returns `true` if world `(x, z)` touches any asphalt roadway within [pad] meters.
+  static bool isOnRoadAsphalt(double x, double z, {double pad = 0.0}) {
+    final half = roadHalf + pad;
+    if (x >= roadWestEdge - pad && x <= roadEastEdge + pad) {
+      for (final ez in ewZs) {
+        if ((z - ez).abs() < half) return true;
+      }
+    }
+    if (z >= roadNorthEdge - pad && z <= roadSouthEdge + pad) {
+      for (final nx in nsXs) {
+        if ((x - nx).abs() < half) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Returns `true` if world `(x, z)` falls on any roadway OR sidewalk corridor.
+  static bool isOnRoadOrSidewalk(double x, double z, {double pad = 0.0}) {
+    final half = lotSetback + pad;
+    if (x >= roadWestEdge - pad && x <= roadEastEdge + pad) {
+      for (final ez in ewZs) {
+        if ((z - ez).abs() < half) return true;
+      }
+    }
+    if (z >= roadNorthEdge - pad && z <= roadSouthEdge + pad) {
+      for (final nx in nsXs) {
+        if ((x - nx).abs() < half) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Returns `true` if world `(x, z)` is blocked for tree planting with clearance [pad].
+  static bool isBlockedForTree(
+    double x,
+    double z, {
+    double pad = 1.45,
+    bool allowSidewalkPlanter = false,
+  }) {
+    // 1. Central Plaza stone pedestal & circular promenade (`r = 8.6`)
+    if (math.sqrt(x * x + z * z) < 8.65 + pad * 0.45) return true;
+
+    // 2. Roadways (or road + sidewalk corridors)
+    if (allowSidewalkPlanter) {
+      if (isOnRoadAsphalt(x, z, pad: pad)) return true;
+    } else {
+      if (isOnRoadOrSidewalk(x, z, pad: pad)) return true;
+    }
+
+    // 3. ADK districts, landmarks, canal, Rooftop Cafe & streetside buildings
+    for (final rect in landmarkAndDistrictRects) {
+      if (rect.contains(x, z, pad: pad)) return true;
+    }
+    for (final rect in streetsideBuildingRects) {
+      if (rect.contains(x, z, pad: pad)) return true;
+    }
+
+    // 4. Outer infill tower blocks (`63..114` East/West and `-96..-65` North)
+    if ((x.abs() >= 62.5 - pad && x.abs() <= 116.0 + pad) &&
+        (z >= -92.0 - pad && z <= 64.0 + pad)) {
+      return true;
+    }
+    if (z <= -64.0 + pad && z >= -100.0 - pad && x.abs() <= 63.0 + pad) {
+      return true;
+    }
+
+    return false;
+  }
+}

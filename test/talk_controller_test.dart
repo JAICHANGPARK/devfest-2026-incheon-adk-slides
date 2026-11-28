@@ -19,6 +19,7 @@ import 'package:adk_dart_3d_slides/world/desk_scene.dart';
 import 'package:adk_dart_3d_slides/world/districts.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
+import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
 
 class _FakeFlightHost implements CameraFlightHost {
   Shot? lastShot;
@@ -268,18 +269,54 @@ void main() {
       final spots = buildCuratedTreeSpots();
       expect(spots.length, greaterThanOrEqualTo(40));
 
-      // Verify all 4 Central Park corner lawn trees exist (`r ~ 10.5m`) cleanly inside park grass.
-      final centralParkTrees = spots.where((t) => t.$1.abs() < 8.5 && t.$2.abs() < 8.5).toList();
+      // Verify all 4 Central Park corner lawn trees exist (`(±8.4, ±7.8)`) cleanly inside park grass.
+      final centralParkTrees = spots.where((t) => t.$1.abs() < 9.5 && t.$2.abs() < 9.5).toList();
       expect(centralParkTrees.length, 4);
 
       for (final (x, z, _, _) in spots) {
-        final isCentralCorner = x.abs() < 8.5 && z.abs() < 8.5;
+        final isCentralCorner = x.abs() < 9.5 && z.abs() < 9.5;
         expect(
           isBlockedForTree(x, z, pad: isCentralCorner ? 0.20 : 1.2),
           isFalse,
           reason: 'Tree at ($x, $z) overlaps road, sidewalk, or building',
         );
       }
+    });
+
+    test('SongdoPlan places every district, cafe, and landmark cleanly inside its block lot off asphalt', () {
+      final centers = <(String, vm.Vector3)>[
+        ('plaza', SongdoPlan.plazaCenter),
+        ('entryGate', SongdoPlan.entryGateCenter),
+        ('eventHighway', SongdoPlan.eventHighwayCenter),
+        ('orchestration', SongdoPlan.orchestrationCenter),
+        ('toolsFoundry', SongdoPlan.toolsFoundryCenter),
+        ('eastGym', SongdoPlan.eastGymCenter),
+        ('protocolBridges', SongdoPlan.protocolBridgesCenter),
+        ('seesaw', SongdoPlan.seesawCenter),
+        ('rooftopCafe', SongdoPlan.cafeDeckOrigin),
+        ('hanok', SongdoPlan.hanokCenter),
+        ('triBowl', SongdoPlan.triBowlCenter),
+        ('poscoTower', SongdoPlan.poscoCenter),
+        ('gTower', SongdoPlan.gTowerCenter),
+        ('convensia', SongdoPlan.convensiaCenter),
+      ];
+      for (final (label, p) in centers) {
+        expect(
+          SongdoPlan.isOnRoadOrSidewalk(p.x, p.z, pad: 0.5),
+          isFalse,
+          reason: '$label at (${p.x}, ${p.z}) overlaps road or sidewalk',
+        );
+      }
+
+      expect(SongdoPlan.northCenterLot.contains(SongdoPlan.canalRect.cx, SongdoPlan.canalRect.cz), isTrue);
+      expect(SongdoPlan.westCenterLot.contains(SongdoPlan.entryGateCenter.x, SongdoPlan.entryGateCenter.z), isTrue);
+      expect(SongdoPlan.northWestLot.contains(SongdoPlan.eventHighwayCenter.x, SongdoPlan.eventHighwayCenter.z), isTrue);
+      expect(SongdoPlan.northEastLot.contains(SongdoPlan.orchestrationCenter.x, SongdoPlan.orchestrationCenter.z), isTrue);
+      expect(SongdoPlan.eastCenterLot.contains(SongdoPlan.toolsFoundryCenter.x, SongdoPlan.toolsFoundryCenter.z), isTrue);
+      expect(SongdoPlan.eastCenterLot.contains(SongdoPlan.eastGymCenter.x, SongdoPlan.eastGymCenter.z), isTrue);
+      expect(SongdoPlan.southEastLot.contains(SongdoPlan.protocolBridgesCenter.x, SongdoPlan.protocolBridgesCenter.z), isTrue);
+      expect(SongdoPlan.southWestLot.contains(SongdoPlan.seesawCenter.x, SongdoPlan.seesawCenter.z), isTrue);
+      expect(SongdoPlan.southCenterLot.contains(SongdoPlan.cafeDeckOrigin.x, SongdoPlan.cafeDeckOrigin.z), isTrue);
     });
   });
 

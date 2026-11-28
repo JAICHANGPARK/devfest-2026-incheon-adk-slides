@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'city_models.dart';
 import 'math_helpers.dart';
 import 'shapes.dart';
+import 'songdo_plan.dart';
 
 /// Current aspect color for a traffic signal axis.
 enum SignalAspect { green, yellow, red }
@@ -189,58 +190,60 @@ class TrafficSimulation {
   }
 
   static List<TrafficTrack> _buildDefaultTracks() {
-    const lane = 1.38;
+    const lane = SongdoPlan.laneOffset;
     // Right-hand driving in Korea:
     // - Clockwise loop uses the INSIDE lane (`-lane`),
     // - Counter-clockwise loop uses the OUTSIDE lane (`+lane`),
-    // guaranteeing >= 2.76m center separation with zero crossing between lanes.
+    // guaranteeing >= 3.2m center separation with zero crossing between lanes.
     return <TrafficTrack>[
       _makeRectTrack(
         id: 'inner_cw',
-        x0: -11.6 + lane,
-        x1: 11.6 - lane,
-        z0: -12.6 + lane,
-        z1: 12.2 - lane,
+        x0: SongdoPlan.innerWestX + lane,
+        x1: SongdoPlan.innerEastX - lane,
+        z0: SongdoPlan.innerNorthZ + lane,
+        z1: SongdoPlan.innerSouthZ - lane,
         clockwise: true,
-        stopSetback: 4.1,
+        stopSetback: 4.9,
       ),
       _makeRectTrack(
         id: 'inner_ccw',
-        x0: -11.6 - lane,
-        x1: 11.6 + lane,
-        z0: -12.6 - lane,
-        z1: 12.2 + lane,
+        x0: SongdoPlan.innerWestX - lane,
+        x1: SongdoPlan.innerEastX + lane,
+        z0: SongdoPlan.innerNorthZ - lane,
+        z1: SongdoPlan.innerSouthZ + lane,
         clockwise: false,
-        stopSetback: 5.5,
+        stopSetback: 8.1,
       ),
       _makeRectTrack(
         id: 'outer_cw',
-        x0: -36.5 + lane,
-        x1: 38.5 - lane,
-        z0: -36.5 + lane,
-        z1: 36.5 - lane,
+        x0: SongdoPlan.outerWestX + lane,
+        x1: SongdoPlan.outerEastX - lane,
+        z0: SongdoPlan.outerNorthZ + lane,
+        z1: SongdoPlan.outerSouthZ - lane,
         clockwise: true,
+        stopSetback: 4.9,
       ),
       _makeRectTrack(
         id: 'outer_ccw',
-        x0: -36.5 - lane,
-        x1: 38.5 + lane,
-        z0: -36.5 - lane,
-        z1: 36.5 + lane,
+        x0: SongdoPlan.outerWestX - lane,
+        x1: SongdoPlan.outerEastX + lane,
+        z0: SongdoPlan.outerNorthZ - lane,
+        z1: SongdoPlan.outerSouthZ + lane,
         clockwise: false,
+        stopSetback: 8.1,
       ),
     ];
   }
 
   static List<SimulatedVehicle> _buildDefaultVehicles() => <SimulatedVehicle>[
-    // Track 0: inner_cw (perimeter 84.96m, 3 well-spaced vehicles -> ~28m spacing)
+    // Track 0: inner_cw (perimeter 111.2m, 3 well-spaced vehicles -> ~37m spacing)
     SimulatedVehicle(
       id: 'bus_inner_cw',
       asset: 'assets/models/vehicle_bus.glb',
       tint: null,
       trackIndex: 0,
-      dist: 3.0,
-      maxSpeed: 3.8,
+      dist: 4.0,
+      maxSpeed: 3.9,
       halfLength: 2.60,
     ),
     SimulatedVehicle(
@@ -248,8 +251,8 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_double_bus.glb',
       tint: null,
       trackIndex: 0,
-      dist: 31.0,
-      maxSpeed: 3.6,
+      dist: 40.0,
+      maxSpeed: 3.7,
       halfLength: 2.52,
     ),
     SimulatedVehicle(
@@ -257,18 +260,18 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_car.glb',
       tint: const Color(0xFFF0B429),
       trackIndex: 0,
-      dist: 60.0,
-      maxSpeed: 4.1,
+      dist: 76.0,
+      maxSpeed: 4.2,
       halfLength: 1.60,
     ),
-    // Track 1: inner_ccw (perimeter 107.04m, 3 vehicles -> ~35m spacing)
+    // Track 1: inner_ccw (perimeter 136.8m, 3 vehicles -> ~45m spacing)
     SimulatedVehicle(
       id: 'car_inner_ccw_blue',
       asset: 'assets/models/vehicle_car.glb',
       tint: const Color(0xFF2B6CB0),
       trackIndex: 1,
-      dist: 6.0,
-      maxSpeed: 4.2,
+      dist: 8.0,
+      maxSpeed: 4.3,
       halfLength: 1.60,
     ),
     SimulatedVehicle(
@@ -276,8 +279,8 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_van.glb',
       tint: const Color(0xFF56C2A3),
       trackIndex: 1,
-      dist: 42.0,
-      maxSpeed: 3.9,
+      dist: 52.0,
+      maxSpeed: 4.0,
       halfLength: 1.85,
     ),
     SimulatedVehicle(
@@ -285,18 +288,18 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_car.glb',
       tint: const Color(0xFFF59E0B),
       trackIndex: 1,
-      dist: 78.0,
-      maxSpeed: 4.2,
+      dist: 98.0,
+      maxSpeed: 4.3,
       halfLength: 1.60,
     ),
-    // Track 2: outer_cw (perimeter 284.96m, 4 vehicles)
+    // Track 2: outer_cw (perimeter 359.2m, 4 vehicles -> ~90m spacing)
     SimulatedVehicle(
       id: 'bus_outer_cw',
       asset: 'assets/models/vehicle_bus.glb',
       tint: null,
       trackIndex: 2,
-      dist: 12.0,
-      maxSpeed: 4.8,
+      dist: 16.0,
+      maxSpeed: 5.0,
       halfLength: 2.60,
     ),
     SimulatedVehicle(
@@ -304,8 +307,8 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_double_bus.glb',
       tint: null,
       trackIndex: 2,
-      dist: 86.0,
-      maxSpeed: 4.6,
+      dist: 106.0,
+      maxSpeed: 4.8,
       halfLength: 2.52,
     ),
     SimulatedVehicle(
@@ -313,8 +316,8 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_van.glb',
       tint: const Color(0xFF4299E1),
       trackIndex: 2,
-      dist: 162.0,
-      maxSpeed: 5.1,
+      dist: 196.0,
+      maxSpeed: 5.2,
       halfLength: 1.85,
     ),
     SimulatedVehicle(
@@ -322,18 +325,18 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_car.glb',
       tint: const Color(0xFFE05263),
       trackIndex: 2,
-      dist: 230.0,
-      maxSpeed: 5.4,
+      dist: 284.0,
+      maxSpeed: 5.5,
       halfLength: 1.60,
     ),
-    // Track 3: outer_ccw (perimeter 307.04m, 5 vehicles)
+    // Track 3: outer_ccw (perimeter 384.8m, 5 vehicles -> ~77m spacing)
     SimulatedVehicle(
       id: 'dbl_outer_ccw',
       asset: 'assets/models/vehicle_double_bus.glb',
       tint: null,
       trackIndex: 3,
-      dist: 22.0,
-      maxSpeed: 4.6,
+      dist: 26.0,
+      maxSpeed: 4.8,
       halfLength: 2.52,
     ),
     SimulatedVehicle(
@@ -341,8 +344,8 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_van.glb',
       tint: const Color(0xFFEADBC8),
       trackIndex: 3,
-      dist: 84.0,
-      maxSpeed: 5.0,
+      dist: 102.0,
+      maxSpeed: 5.1,
       halfLength: 1.85,
     ),
     SimulatedVehicle(
@@ -350,7 +353,7 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_car.glb',
       tint: const Color(0xFFF6AD3C),
       trackIndex: 3,
-      dist: 146.0,
+      dist: 178.0,
       maxSpeed: 5.6,
       halfLength: 1.60,
     ),
@@ -359,7 +362,7 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_car.glb',
       tint: const Color(0xFF2C5282),
       trackIndex: 3,
-      dist: 208.0,
+      dist: 254.0,
       maxSpeed: 5.4,
       halfLength: 1.60,
     ),
@@ -368,7 +371,7 @@ class TrafficSimulation {
       asset: 'assets/models/vehicle_car.glb',
       tint: const Color(0xFF48BB78),
       trackIndex: 3,
-      dist: 268.0,
+      dist: 330.0,
       maxSpeed: 5.5,
       halfLength: 1.60,
     ),
@@ -495,18 +498,18 @@ class CityTrafficSystem {
 
   /// Clockwise Central Park Ring Boulevard centerline loop (kept for compatibility).
   static final List<vm.Vector2> innerParkLoop = <vm.Vector2>[
-    vm.Vector2(-11.6, -12.6),
-    vm.Vector2(11.6, -12.6),
-    vm.Vector2(11.6, 12.2),
-    vm.Vector2(-11.6, 12.2),
+    vm.Vector2(SongdoPlan.innerWestX, SongdoPlan.innerNorthZ),
+    vm.Vector2(SongdoPlan.innerEastX, SongdoPlan.innerNorthZ),
+    vm.Vector2(SongdoPlan.innerEastX, SongdoPlan.innerSouthZ),
+    vm.Vector2(SongdoPlan.innerWestX, SongdoPlan.innerSouthZ),
   ];
 
   /// Clockwise Outer Metropolitan Ring Boulevard centerline loop (kept for compatibility).
   static final List<vm.Vector2> outerCityLoop = <vm.Vector2>[
-    vm.Vector2(-36.5, -36.5),
-    vm.Vector2(38.5, -36.5),
-    vm.Vector2(38.5, 36.5),
-    vm.Vector2(-36.5, 36.5),
+    vm.Vector2(SongdoPlan.outerWestX, SongdoPlan.outerNorthZ),
+    vm.Vector2(SongdoPlan.outerEastX, SongdoPlan.outerNorthZ),
+    vm.Vector2(SongdoPlan.outerEastX, SongdoPlan.outerSouthZ),
+    vm.Vector2(SongdoPlan.outerWestX, SongdoPlan.outerSouthZ),
   ];
 
   /// Exposes [TrafficSimulation.signalStateAt] for tests and callers.
@@ -686,21 +689,49 @@ class CityTrafficSystem {
       root.add(g);
     }
 
-    // 8 Korean cantilever traffic lights at the 4 Central Park Ring junctions (EW + NS each)
+    // 8 Korean cantilever traffic lights at the 4 Central Park Ring junctions (EW + NS each),
+    // anchored cleanly on the outer granite sidewalk corners (`±4.1m` from road centers).
+    const cOffX = SongdoPlan.roadHalf + 0.9; // 4.1
+    const cOffZ = SongdoPlan.roadHalf + 0.9; // 4.1
     const parkCorners = <(String, double, double, double, double)>[
-      // id, cornerX, cornerZ, armDirX (toward road center), armDirZ (toward road center)
-      ('nw', -14.7, -15.7, 0.0, math.pi * 0.5),
-      ('ne', 14.7, -15.7, math.pi, -math.pi * 0.5),
-      ('se', 14.7, 15.3, math.pi, math.pi * 0.5),
-      ('sw', -14.7, 15.3, 0.0, -math.pi * 0.5),
+      ('nw', SongdoPlan.innerWestX - cOffX, SongdoPlan.innerNorthZ - cOffZ, 0.0, math.pi * 0.5),
+      ('ne', SongdoPlan.innerEastX + cOffX, SongdoPlan.innerNorthZ - cOffZ, math.pi, -math.pi * 0.5),
+      ('se', SongdoPlan.innerEastX + cOffX, SongdoPlan.innerSouthZ + cOffZ, math.pi, math.pi * 0.5),
+      ('sw', SongdoPlan.innerWestX - cOffX, SongdoPlan.innerSouthZ + cOffZ, 0.0, -math.pi * 0.5),
     ];
     for (final (name, cx, cz, ewYaw, nsYaw) in parkCorners) {
       addGantry(id: '${name}_ew', x: cx, z: cz, yaw: ewYaw, isEastWest: true);
       addGantry(id: '${name}_ns', x: cx, z: cz, yaw: nsYaw, isEastWest: false);
     }
-    // 2 South Outer Boulevard crosswalk signals (`(-11.6, 36.5)` & `(11.6, 36.5)`)
-    addGantry(id: 'outer_sw_ew', x: -12.6, z: 33.4, yaw: -math.pi * 0.5, isEastWest: true);
-    addGantry(id: 'outer_se_ew', x: 12.6, z: 33.4, yaw: -math.pi * 0.5, isEastWest: true);
+    // 4 Outer North & South Boulevard signalized junctions (`(±16, ±44)`)
+    addGantry(
+      id: 'outer_nw_ew',
+      x: SongdoPlan.innerWestX - cOffX,
+      z: SongdoPlan.outerNorthZ - cOffZ,
+      yaw: 0.0,
+      isEastWest: true,
+    );
+    addGantry(
+      id: 'outer_ne_ew',
+      x: SongdoPlan.innerEastX + cOffX,
+      z: SongdoPlan.outerNorthZ - cOffZ,
+      yaw: math.pi,
+      isEastWest: true,
+    );
+    addGantry(
+      id: 'outer_sw_ew',
+      x: SongdoPlan.innerWestX - cOffX,
+      z: SongdoPlan.outerSouthZ - cOffZ,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    );
+    addGantry(
+      id: 'outer_se_ew',
+      x: SongdoPlan.innerEastX + cOffX,
+      z: SongdoPlan.outerSouthZ - cOffZ,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    );
   }
 
   static void _applyLampAxis(
@@ -740,7 +771,7 @@ class CityTrafficSystem {
 
     for (final b in _bindings) {
       b.node.localTransform = trs(
-        vm.Vector3(b.sim.x, 0.045, b.sim.z),
+        vm.Vector3(b.sim.x, SongdoPlan.vehicleY, b.sim.z),
         rotY: b.sim.yaw,
       );
     }
