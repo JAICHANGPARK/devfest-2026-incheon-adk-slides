@@ -36,37 +36,37 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   ),
   TalkPin(
     vm.Vector3(28, 6.2, -4),
-    '04 툴 & OpenAPI',
+    '04 Tool & OpenAPI',
     order: 4,
-    sub: 'FunctionTool · 스펙 연동',
+    sub: 'FunctionTool · 스키마 연동',
     color: DeckPalette.amber,
   ),
   TalkPin(
     vm.Vector3(22, 7.0, 22),
-    '05 MCP & A2A',
+    '05 MCP · A2A',
     order: 5,
-    sub: '외부 도구 · 협업',
+    sub: '원격 툴 · 에이전트 연동',
     color: DeckPalette.magenta,
   ),
   TalkPin(
     vm.Vector3(0, 7.6, 0),
-    '06 Flutter 광장',
+    '06 Flutter 통합',
     order: 6,
     sub: 'flutter_adk · WASM',
     color: DeckPalette.emerald,
   ),
   TalkPin(
     vm.Vector3(-18, 6.5, 28),
-    '07 선택 기준',
+    '07 아키텍처 선택',
     order: 7,
-    sub: '인앱 ⇄ 서버',
+    sub: '인앱 vs 서버 분리',
     color: DeckPalette.coral,
   ),
 ];
 
 /// Builds all 8 sections (`00`–`07`) for the DevFest 2026 Incheon session.
 List<TalkSection> buildTalkSections() => <TalkSection>[
-  // ── 00: 오프닝 · ADK란? · 발표자 소개 ─────────────────────────────────────
+  // ── 00: 인트로 · ADK란? · 발표자 소개 ─────────────────────────────────────
   TalkSection(
     number: '00',
     title: '시작하며',
@@ -75,7 +75,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
     stops: [
       TalkStop(
         id: 'intro_2d',
-        label: '오프닝',
+        label: '인트로',
         card: const TalkCard(
           'Dart와 Flutter로 끝내는 AI 에이전트 개발',
           'ADK Dart 소개와 실전 활용기',
@@ -105,7 +105,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
       ),
       TalkStop(
         id: 'title',
-        label: '세션 안내',
+        label: '세션 개요',
         card: const TalkCard(
           'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
           'ADK Dart 소개와 실전 활용기 · GDG DevFest 2026 인천',
@@ -115,8 +115,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
               role: 'GDE Dart & Flutter · GDG Golang Korea · Flutter Seoul · adk_dart 메인테이너',
               avatarAsset: IntroSlides.speakerPhotoAsset,
             ),
-            FactRow('다룰 내용', 'ADK 소개 → adk_dart 동작 원리 → 멀티 에이전트 · MCP · Flutter 데모'),
-            FactRow('라이브 환경', '이 발표 앱 자체가 Flutter 3D + flutter_adk 런타임으로 동작합니다', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('아젠다', 'ADK 소개 → adk_dart 동작 원리 → 멀티 에이전트 · MCP · 라이브 데모'),
+            FactRow('발표 환경', '이 발표 앱 자체가 Flutter 3D + flutter_adk 런타임으로 동작합니다', accent: true, accentColor: DeckPalette.cyan),
           ],
           eyebrow: 'GDG DEVFEST 2026 인천 · 세션 3',
         ),
@@ -134,18 +134,18 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: 'ADK란?',
         card: const TalkCard(
           'ADK란 무엇인가요?',
-          'Agent Development Kit(adk.dev)은 AI 에이전트를 만들고, 평가하고, 배포하는 오픈소스 프레임워크입니다.',
+          'Agent Development Kit(adk.dev)은 AI 에이전트를 설계·평가·배포하기 위한 오픈소스 프레임워크입니다.',
           [
             FactFlow([
-              ('Agent', '추론·흐름 제어', DeckPalette.cyan),
-              ('Tool', '함수·API·MCP', DeckPalette.emerald),
-              ('Session · State', '맥락·작업 메모리', DeckPalette.indigo),
-              ('Runner · Event', '실행·스트리밍', DeckPalette.amber),
+              ('Agent', 'LLM 추론 · 제어', DeckPalette.cyan),
+              ('Tool', 'Function · API · MCP', DeckPalette.emerald),
+              ('Session · State', '컨텍스트 · 상태 관리', DeckPalette.indigo),
+              ('Runner · Event', '실행 엔진 · 스트리밍', DeckPalette.amber),
             ]),
-            FactRow('Code-First', '프롬프트 대신 정적 타입 코드와 테스트 가능한 모듈로 에이전트를 작성합니다', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('생태계 구성', 'adk(CLI) · adk_dart(코어/DAG/A2A) · flutter_adk(UI/Web) · adk_mcp · adk_litertlm', beat: 1),
+            FactRow('Code-First', '긴 프롬프트 대신 정적 타입 코드와 테스트 가능한 모듈로 에이전트 설계', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('패키지 구성', 'adk(CLI) · adk_dart(코어/DAG/A2A) · flutter_adk(UI/Web) · adk_mcp · adk_litertlm', beat: 1),
           ],
-          eyebrow: 'ADK.DEV 아키텍처 개요',
+          eyebrow: 'ADK 아키텍처',
         ),
         beats: [
           TalkBeat(
@@ -178,21 +178,21 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   TalkSection(
     number: '01',
     title: '왜 Dart인가',
-    subtitle: 'Python과 JS/TS는 있었지만, Dart와 Flutter용 패키지가 없었습니다',
+    subtitle: 'Python · JS/TS 공식 SDK는 있었지만, Dart와 Flutter용 패키지가 없었습니다',
     badges: const ['제작 배경', '단일 스택'],
     stops: [
       TalkStop(
         id: 'why_adk_dart',
         label: '제작 배경',
         card: const TalkCard(
-          'Python·JS/TS는 있는데\nDart만 없었습니다',
-          '공식 ADK는 Python, TypeScript, Java, Go만 지원했습니다. Dart와 Flutter 개발자가 앱 안에서 바로 쓸 ADK가 필요해 직접 만들었습니다.',
+          'Python · JS/TS는 있는데\nDart만 없었습니다',
+          '공식 ADK는 Python, TypeScript, Java, Go만 지원합니다. Flutter 앱에서 바로 쓸 Dart 네이티브 ADK가 필요해 직접 구현했습니다.',
           [
-            FactRow('기존 현실', 'Flutter UI 옆에 Python/TS 서버를 따로 띄워야 하고 API·타입을 이중 관리', accent: true, accentColor: DeckPalette.coral),
-            FactRow('adk_dart', 'adk-python 핵심 기능을 Dart 네이티브로 구현해 앱 안에서 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan, beat: 1),
-            FactRow('장점', '강력한 정적 타입, 컴파일 타임 검증, Flutter · 서버 · CLI 간 단일 코드베이스 공유', beat: 1),
+            FactRow('기존 구조의 한계', 'Flutter 앱 외에 Python/TS 서버 별도 구축 · API/타입 스키마 이중 관리', accent: true, accentColor: DeckPalette.coral),
+            FactRow('adk_dart', 'ADK 스펙을 Dart 네이티브로 구현해 앱 내부에서 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan, beat: 1),
+            FactRow('기대 효과', '정적 타입 · 컴파일 타임 검증 · Flutter/서버/CLI 단일 코드베이스 공유', beat: 1),
           ],
-          eyebrow: 'ADK DART를 만든 이유',
+          eyebrow: 'ADK DART 개발 배경',
         ),
         beats: [
           TalkBeat(
@@ -200,8 +200,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             chapter: true,
             district: DistrictId.entryGate,
             pins: [
-              TalkPin(vm.Vector3(-27.3, 6.8, 14), '기존: UI + 별도 백엔드', color: DeckPalette.coral),
-              TalkPin(vm.Vector3(-20.8, 7.6, 14), 'adk_dart: 단일 런타임', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-27.3, 6.8, 14), '기존: 이중 스택 (Flutter + Python/TS)', color: DeckPalette.coral),
+              TalkPin(vm.Vector3(-20.8, 7.6, 14), 'adk_dart: Dart 단일 런타임', color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
@@ -209,7 +209,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             fly: 1.3,
             district: DistrictId.entryGate,
             pins: [
-              TalkPin(vm.Vector3(-20.8, 7.6, 14), 'Dart 단일 스택 · 네트워크 홉 제거', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-20.8, 7.6, 14), 'Dart 단일 스택 · 프록시 레이어 제거', color: DeckPalette.cyan),
             ],
           ),
         ],
@@ -221,7 +221,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   TalkSection(
     number: '02',
     title: '기본 동작 원리',
-    subtitle: 'Runner · Agent · Tool · Session · Stream<Event> 5단계 루프',
+    subtitle: 'Runner · Agent · Tool · Session · Stream<Event> 실행 파이프라인',
     badges: const ['Agent', 'InMemoryRunner', 'Stream<Event>'],
     stops: [
       TalkStop(
@@ -229,19 +229,19 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: '실행 루프',
         card: const TalkCard(
           'ADK는 어떻게 동작할까요?',
-          'Runner가 사용자 입력을 Session에 기록하고, Agent가 LLM 판단과 Tool 실행을 마칠 때까지 Event를 하나씩 스트리밍합니다.',
+          'Runner가 사용자 입력을 Session에 적재하고, Agent의 LLM 추론과 Tool 호출이 완료될 때까지 Event를 스트리밍합니다.',
           [
             FactFlow([
-              ('1. User', '질문 입력', DeckPalette.ink),
-              ('2. Runner', '세션·루프 제어', DeckPalette.cyan),
-              ('3. Agent', 'LLM 판단 요청', DeckPalette.indigo),
-              ('4. Tool', '함수 호출·결과', DeckPalette.emerald),
-              ('5. Event', 'Stream UI 전달', DeckPalette.amber),
+              ('1. User', '프롬프트 입력', DeckPalette.ink),
+              ('2. Runner', '세션 · 루프 제어', DeckPalette.cyan),
+              ('3. Agent', 'LLM 추론 요청', DeckPalette.indigo),
+              ('4. Tool', '함수 실행 · 반환', DeckPalette.emerald),
+              ('5. Event', 'UI 스트리밍', DeckPalette.amber),
             ]),
-            FactRow('Session & State', '대화 이력(Events)과 턴 사이 공유 상태(State)를 Runner가 자동 관리', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('async* 스트림', 'Thought(생각) → FunctionCall → FunctionResponse → FinalText가 순서대로 도착', accent: true, accentColor: DeckPalette.emerald, beat: 1),
+            FactRow('Session & State', '대화 히스토리(Events)와 턴 간 공유 상태(State)를 Runner가 자동 관리', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('async* 스트림', 'Thought → FunctionCall → FunctionResponse → FinalText 순으로 이벤트 스트리밍', accent: true, accentColor: DeckPalette.emerald, beat: 1),
           ],
-          eyebrow: '핵심 아키텍처 원리',
+          eyebrow: 'ADK 실행 아키텍처',
         ),
         beats: [
           TalkBeat(
@@ -250,7 +250,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             district: DistrictId.eventHighway,
             pins: [
               TalkPin(vm.Vector3(-24.2, 6.2, -18), 'stream_dash (Agent)', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(-16, 4.8, -18), 'Stream<Event> 고속도로', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-16, 4.8, -18), 'Stream<Event> 파이프라인', color: DeckPalette.amber),
               TalkPin(vm.Vector3(-7.5, 6.8, -18), 'Flutter UI', color: DeckPalette.emerald),
             ],
           ),
@@ -270,9 +270,9 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: '기본 코드',
         card: TalkCard(
           '가장 기본적인 에이전트 코드',
-          '에이전트 정의부터 스트리밍 실행까지 단 12줄입니다. 아래 강조된 부분 순서대로 동작합니다.',
+          '에이전트 선언부터 스트리밍 실행까지 단 12줄입니다. 강조된 라인 순서대로 동작 흐름을 살펴봅니다.',
           const [],
-          eyebrow: '예제 코드 · 한 줄씩 보기',
+          eyebrow: '예제 코드 · 단계별 분석',
           codeTitle: DemoScenarios.of(DemoScenarioId.streamSingle).codeTitle,
           codeSnippet: DemoScenarios.of(DemoScenarioId.streamSingle).runnableCode,
           runnableScenario: DemoScenarioId.streamSingle,
@@ -281,9 +281,9 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             1: <int>[6, 8, 9, 10, 11, 12, 13, 14],
           },
           beatNotes: const <int, String>{
-            0: '1단계: Agent에 이름, Gemini 4 모델, 호출할 Dart 함수(FunctionTool)를 선언합니다.',
-            1: '2단계: Runner.runAsync()가 반환하는 Stream<Event>를 구독하면 화면에 실시간 표시됩니다.',
-            2: '오른쪽 실시간 패널에서 stream_dash가 FunctionTool을 호출하는 과정을 확인해 보세요.',
+            0: '1단계: Agent에 모델(Gemini 4)과 호출할 Dart 함수(FunctionTool) 등록',
+            1: '2단계: Runner.runAsync()가 반환하는 Stream<Event>를 구독해 UI 실시간 렌더링',
+            2: '우측 라이브 패널에서 stream_dash의 FunctionTool 호출 과정을 실시간으로 확인해 보세요.',
           },
         ),
         beats: [
@@ -319,15 +319,15 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   TalkSection(
     number: '03',
     title: '멀티 에이전트 · DAG',
-    subtitle: '프롬프트 하나에 다 넣지 말고 Dash 에이전트 팀으로 역할을 나눕니다',
+    subtitle: '거대한 단일 프롬프트 대신, 역할별 멀티 에이전트로 분리 설계',
     badges: const ['Sequential', 'Parallel', 'Loop', 'Workflow 2.0 DAG'],
     stops: [
       TalkStop(
         id: 'sequential_relay',
         label: 'Sequential',
         card: TalkCard(
-          '1) 순차 릴레이: SequentialAgent',
-          '조사 → 작성 → 검수 에이전트가 같은 Session State를 공유하며 순서대로 바통을 넘깁니다.',
+          '1) 순차 파이프라인: SequentialAgent',
+          '조사 → 작성 → 검수 에이전트가 동일한 Session State를 공유하며 단계별로 작업을 넘깁니다.',
           const [
             FactFlow([
               ('scout_dash', '키워드 수집', DeckPalette.cyan),
@@ -343,7 +343,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             0: <int>[1, 4, 5, 6],
           },
           beatNotes: const <int, String>{
-            0: '이전 에이전트가 남긴 출력과 State를 다음 subAgent가 문맥으로 그대로 이어받습니다.',
+            0: '앞 단계 에이전트의 출력과 Session State를 다음 subAgent가 컨텍스트로 그대로 이어받음',
           },
         ),
         beats: [
@@ -363,13 +363,13 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         id: 'parallel_squad',
         label: 'Parallel',
         card: TalkCard(
-          '2) 동시 실행: ParallelAgent',
-          '서로 독립적인 조사 작업을 여러 Dash 에이전트가 동시에 시작해 대기 시간을 줄입니다.',
+          '2) 병렬 실행: ParallelAgent',
+          '독립적인 리서치 작업을 여러 에이전트가 병렬로 실행해 전체 응답 지연(Latency)을 줄입니다.',
           const [
             FactFlow([
-              ('분기 시작', '요청 동시 전달', DeckPalette.ink),
-              ('web / repo / docs', '3갈래 병렬 실행', DeckPalette.emerald),
-              ('Event 병합', '결과 수집 완료', DeckPalette.cyan),
+              ('팬아웃', '요청 동시 전달', DeckPalette.ink),
+              ('web / repo / docs', '3개 분기 병렬 실행', DeckPalette.emerald),
+              ('Event 병합', '스트림 결과 취합', DeckPalette.cyan),
             ]),
           ],
           eyebrow: '멀티 에이전트 패턴 2',
@@ -380,7 +380,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             0: <int>[1, 4, 5, 6],
           },
           beatNotes: const <int, String>{
-            0: '세 subAgent가 각자 독립 브랜치에서 동시에 실행되며 Stream<Event>를 올려보냅니다.',
+            0: '각 subAgent가 독립 분기에서 병렬 실행되고 완료된 Event를 스트림으로 병합',
           },
         ),
         beats: [
@@ -400,8 +400,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         id: 'loop_arena',
         label: 'Loop',
         card: TalkCard(
-          '3) 품질 개선 루프: LoopAgent',
-          '생성(drafter)과 평가(critic)를 반복하며 기준을 통과할 때까지 답변을 다듬습니다.',
+          '3) 반복 검증 루프: LoopAgent',
+          '생성(Drafter)과 검증(Critic)을 반복하며 품질 기준을 충족할 때까지 결과를 개선합니다.',
           const [
             FactFlow([
               ('drafter_dash', '초안 생성·수정', DeckPalette.cyan),
@@ -417,7 +417,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             0: <int>[1, 3, 5, 6],
           },
           beatNotes: const <int, String>{
-            0: 'critic_dash가 escalate=true 신호를 내보내거나 maxIterations에 도달하면 루프가 멈춥니다.',
+            0: 'critic_dash가 escalate=true를 반환하거나 maxIterations에 도달하면 루프 종료',
           },
         ),
         beats: [
@@ -436,8 +436,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         id: 'workflow_dag',
         label: 'Workflow 2.0 DAG',
         card: TalkCard(
-          '4) 복잡한 그래프 흐름: Workflow 2.0 DAG',
-          '단순 순차·병렬을 넘어 JoinNode 합류와 사람 승인(HITL)까지 결정론적 그래프로 제어합니다.',
+          '4) 그래프 오케스트레이션: Workflow 2.0 DAG',
+          '단순 순차·병렬을 넘어 JoinNode 합류와 승인 게이트(HITL)까지 결정론적 DAG로 제어합니다.',
           const [
             FactFlow([
               ('security & perf', '병렬 노드 실행', DeckPalette.indigo),
@@ -453,7 +453,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             0: <int>[1, 3, 4, 7],
           },
           beatNotes: const <int, String>{
-            0: 'securityDash와 perfDash 결과를 joinDash가 모두 모은 뒤에만 approvalDash가 실행됩니다.',
+            0: 'securityDash와 perfDash 결과를 joinDash가 모두 취합한 뒤 approvalDash 실행',
           },
         ),
         beats: [
@@ -476,24 +476,24 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   // ── 04: FunctionTool · OpenAPI · SkillToolset ────────────────────────────
   TalkSection(
     number: '04',
-    title: '툴과 OpenAPI',
-    subtitle: '에이전트가 실제 세상(함수, REST API, 사내 서비스)을 호출하는 원리',
+    title: 'Tool · OpenAPI',
+    subtitle: 'Function Calling · OpenAPI 스펙 · SkillToolset 연동 원리',
     badges: const ['FunctionTool', 'OpenAPI', 'SkillToolset'],
     stops: [
       TalkStop(
         id: 'tools_foundry',
         label: 'FunctionTool & OpenAPI',
         card: TalkCard(
-          '에이전트에 외부 기능 붙이기',
-          'LLM이 직접 함수를 실행하는 것은 아닙니다. LLM이 "이 인자로 함수를 불러줘"라고 요청하면 Runner가 실행해 결과를 돌려줍니다.',
+          '에이전트에 Tool 연동하기',
+          'LLM이 직접 함수를 실행하지 않습니다. LLM이 호출 스펙(FunctionCall)을 반환하면 Runner가 실행 후 결과(FunctionResponse)를 다시 주입합니다.',
           const [
             FactFlow([
-              ('1. LLM 요청', 'FunctionCall 생성', DeckPalette.amber),
+              ('1. LLM 판단', 'FunctionCall 반환', DeckPalette.amber),
               ('2. Runner 실행', 'Dart 함수 · REST 호출', DeckPalette.cyan),
-              ('3. 결과 반환', 'FunctionResponse 요약', DeckPalette.emerald),
+              ('3. 결과 주입', 'FunctionResponse 전달', DeckPalette.emerald),
             ]),
           ],
-          eyebrow: '툴 실행 메커니즘',
+          eyebrow: 'Tool 실행 파이프라인',
           codeTitle: DemoScenarios.of(DemoScenarioId.toolsFoundry).codeTitle,
           codeSnippet: DemoScenarios.of(DemoScenarioId.toolsFoundry).runnableCode,
           runnableScenario: DemoScenarioId.toolsFoundry,
@@ -501,7 +501,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             0: <int>[4, 5],
           },
           beatNotes: const <int, String>{
-            0: 'Dart 함수나 OpenAPI YAML만 넘겨도 adk_dart가 파라미터 스키마(\$ref 포함)를 자동 생성합니다.',
+            0: 'Dart 함수 시그니처나 OpenAPI YAML(\$ref 포함)만으로 Tool JSON Schema 자동 생성',
           },
         ),
         beats: [
@@ -525,20 +525,20 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   TalkSection(
     number: '05',
     title: 'MCP · A2A 연동',
-    subtitle: '표준 프로토콜로 외부 도구(MCP)와 다른 언어 에이전트(A2A)까지 연결합니다',
+    subtitle: 'MCP로 외부 도구를, A2A로 타 언어 에이전트를 표준 프로토콜로 연동',
     badges: const ['adk_mcp', 'Streamable HTTP', 'A2A'],
     stops: [
       TalkStop(
         id: 'mcp_bridge',
         label: 'adk_mcp',
         card: TalkCard(
-          '표준 MCP 도구 연결 (adk_mcp)',
-          'MCP 서버 URL만 연결하면 원격 도구를 로컬 FunctionTool처럼 쓸 수 있습니다. 모바일 · 웹은 Streamable HTTP, 데스크톱은 Stdio도 지원합니다.',
+          'MCP 외부 도구 연동 (adk_mcp)',
+          'MCP 서버 URL만 등록하면 원격 Tool을 로컬 FunctionTool과 동일하게 호출합니다. 모바일·웹은 Streamable HTTP, 데스크톱은 Stdio를 지원합니다.',
           const [
             FactRow('Streamable HTTP', '모바일 · 데스크톱 · Web(WASM) 전 플랫폼 지원', accent: true, accentColor: DeckPalette.cyan),
             FactRow('Stdio 파이프', '로컬 프로세스 직접 실행 (VM · 데스크톱 전용)', accent: true, accentColor: DeckPalette.amber),
           ],
-          eyebrow: '외부 도구 표준 연동',
+          eyebrow: '표준 프로토콜 · MCP',
           codeTitle: 'adk_mcp_client.dart',
           codeSnippet: '''final mcp = McpToolset(
   connectionParams: StreamableHTTPConnectionParams(
@@ -550,7 +550,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             0: <int>[1, 2, 3],
           },
           beatNotes: const <int, String>{
-            0: 'McpToolset 하나만 tools에 넣으면 서버 재시작 시 세션 복구와 작업 취소까지 자동 처리됩니다.',
+            0: 'McpToolset을 tools에 추가하면 세션 재연결, 툴 목록 동기화, 작업 취소까지 자동 처리',
           },
         ),
         beats: [
@@ -560,7 +560,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(18.5, 3.5, 18.5), 'coordinator_dash', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(27.5, 6.8, 17.5), 'mcp_dash (MCP 등대)', color: DeckPalette.magenta),
+              TalkPin(vm.Vector3(27.5, 6.8, 17.5), 'mcp_dash (MCP 서버)', color: DeckPalette.magenta),
               TalkPin(vm.Vector3(18.0, 5.2, 28.0), 'python_dash (A2A)', color: DeckPalette.indigo),
               TalkPin(vm.Vector3(25.8, 5.2, 27.2), 'go_dash (A2A)', color: DeckPalette.emerald),
             ],
@@ -569,10 +569,10 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
       ),
       TalkStop(
         id: 'a2a_bridge',
-        label: 'A2A 협업',
+        label: 'A2A 연동',
         card: TalkCard(
-          '언어가 다른 에이전트와 협업 (A2A)',
-          'Python이나 Go로 이미 만들어 둔 사내 에이전트가 있어도 버릴 필요 없습니다. RemoteA2aAgent로 묶으면 로컬 subAgent처럼 협업합니다.',
+          '타 언어 에이전트 연동 (A2A)',
+          'Python이나 Go로 운영 중인 기존 에이전트를 버리지 않고 RemoteA2aAgent로 래핑해 로컬 subAgent처럼 오케스트레이션합니다.',
           const [
             FactFlow([
               ('Dart 앱', 'coordinator_dash', DeckPalette.cyan),
@@ -580,7 +580,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
               ('Python · Go', '원격 A2A 에이전트', DeckPalette.emerald),
             ]),
           ],
-          eyebrow: '에이전트 간 표준 프로토콜',
+          eyebrow: '에이전트 간 표준 프로토콜 · A2A',
           codeTitle: DemoScenarios.of(DemoScenarioId.mcpA2a).codeTitle,
           codeSnippet: DemoScenarios.of(DemoScenarioId.mcpA2a).runnableCode,
           runnableScenario: DemoScenarioId.mcpA2a,
@@ -588,7 +588,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             0: <int>[5, 6],
           },
           beatNotes: const <int, String>{
-            0: 'RemoteA2aAgent가 원격 에이전트의 AgentCard를 읽어 로컬 에이전트와 동일하게 실행합니다.',
+            0: 'RemoteA2aAgent가 원격 에이전트의 AgentCard를 조회해 로컬 에이전트와 동일하게 호출',
           },
         ),
         beats: [
@@ -610,21 +610,21 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   TalkSection(
     number: '06',
     title: 'Flutter 멀티플랫폼',
-    subtitle: '같은 에이전트 코드를 모바일 · 데스크톱 · Web(WASM)에서 그대로 실행합니다',
+    subtitle: '단일 에이전트 코드베이스로 모바일 · 데스크톱 · Web(WASM) 대응',
     badges: const ['flutter_adk', 'WASM', '라이브 데모'],
     stops: [
       TalkStop(
         id: 'flutter_adk_ui',
         label: 'flutter_adk UI',
         card: const TalkCard(
-          '하나의 코드로 모바일 · 데스크톱 · 웹까지',
-          'flutter_adk는 브라우저에서도 안전한 코어(adk_core)와 40여 종의 채팅 · 그래프 UI 위젯을 함께 제공합니다.',
+          '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
+          'flutter_adk는 웹 호환 코어(adk_core)와 채팅·워크플로우 그래프 등 40여 종의 Flutter 위젯을 함께 제공합니다.',
           [
-            FactRow('UI 위젯', 'AdkChatView · AdkDevStudioView · AdkWorkflowGraphView 바로 사용'),
-            FactRow('Web · WASM', 'flutter build web --wasm 지원 (파일/프로세스 의존 분리)', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('온디바이스 AI', 'adk_litertlm 연동 시 네트워크 없는 엣지 추론까지 확장', accent: true, accentColor: DeckPalette.indigo),
+            FactRow('UI 위젯', 'AdkChatView · AdkDevStudioView · AdkWorkflowGraphView 내장 제공'),
+            FactRow('Web · WASM', 'flutter build web --wasm 지원 (dart:io/FFI 의존성 분리)', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('온디바이스 AI', 'adk_litertlm 연동으로 오프라인 온디바이스 추론까지 확장', accent: true, accentColor: DeckPalette.indigo),
           ],
-          eyebrow: 'FLUTTER 통합 패키지',
+          eyebrow: 'FLUTTER 연동',
         ),
         beats: [
           TalkBeat(
@@ -641,14 +641,14 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         id: 'live_stage',
         label: '라이브 데모',
         card: const TalkCard(
-          '직접 실행해 보는 라이브 데모',
-          '오른쪽 패널에서 7가지 ADK 시나리오를 직접 눌러 실행해 보세요. 실제 Runner와 Workflow가 돌며 도시의 Dash가 반응합니다.',
+          '라이브 데모: 7가지 ADK 시나리오',
+          '우측 패널에서 7가지 ADK 시나리오를 바로 실행해 볼 수 있습니다. 실제 Runner와 Workflow가 동작하며 3D 도시의 Dash가 반응합니다.',
           [
             FactRow('런타임', 'package:flutter_adk/flutter_adk.dart 실제 실행', accent: true, accentColor: DeckPalette.cyan),
             FactRow('시나리오 7종', '기본 Stream · Sequential · Parallel · Loop · DAG · Tool · MCP/A2A'),
-            FactRow('안정성', '네트워크 지연 · 오류 시 오프라인 내장 러너로 자동 폴백(Fallback)', accent: true, accentColor: DeckPalette.amber),
+            FactRow('안정성', '네트워크 지연 · 오류 시 로컬 폴백 러너로 자동 전환(Fallback)', accent: true, accentColor: DeckPalette.amber),
           ],
-          eyebrow: 'SLIDE-IN LIVE DEMO',
+          eyebrow: '라이브 데모',
           runnableScenario: DemoScenarioId.streamSingle,
         ),
         beats: [
@@ -668,15 +668,15 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   TalkSection(
     number: '07',
     title: '도입 기준 · Q&A',
-    subtitle: '앱 내 실행으로 빠르게 검증하고, 필요해질 때 서버로 분리합니다',
+    subtitle: '인앱 실행으로 빠르게 검증하고, 트래픽·보안 요구에 따라 서버로 분리',
     badges: const ['인앱 vs 서버', 'adk eval', 'Q&A'],
     stops: [
       TalkStop(
         id: 'tradeoff',
         label: '아키텍처 선택',
         card: const TalkCard(
-          '앱 안에 둘까, 서버로 뺄까?',
-          '에이전트 코드 구조는 그대로 두고 실행 위치만 결정합니다. MVP는 앱 안에서 빠르게 검증하고, 보안 · 키 관리가 중요해지면 서버로 분리합니다.',
+          '인앱 실행 vs 서버 분리',
+          '에이전트 코드 구조는 유지한 채 실행 위치만 선택합니다. 초기 검증(MVP)은 인앱으로 빠르게, API 키 보호와 트래픽 제어가 필요해지면 서버로 분리합니다.',
           [
             FactScale('앱 내 실행 (flutter_adk)', '전용 서버 (adk api_server)', [
               ('온디바이스', -0.82, false),
@@ -686,9 +686,9 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
               ('Cloud Run/A2A', 0.88, false),
             ]),
             FactRow('품질 검증', 'adk eval (pass@k / pass^k 반복 평가 · OpenTelemetry 트레이싱)'),
-            FactRow('확장 전략', '두 단계 모두 MCP · A2A 인터페이스로 코드 재사용', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('확장 전략', '클라이언트·서버 전환 시에도 에이전트·Tool·MCP/A2A 인터페이스 그대로 재사용', accent: true, accentColor: DeckPalette.cyan),
           ],
-          eyebrow: '실무 도입 가이드',
+          eyebrow: '프로덕션 아키텍처 가이드',
         ),
         beats: [
           TalkBeat(
@@ -709,8 +709,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           '감사합니다 · Q&A',
           'Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기',
           [
-            FactRow('설치하기', 'dart pub add adk_dart   /   flutter pub add flutter_adk', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('빠른 시작', 'adk create my_agent  ->  adk run .  ->  adk web .'),
+            FactRow('패키지 설치', 'dart pub add adk_dart   /   flutter pub add flutter_adk', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('CLI 빠른 시작', 'adk create my_agent  ->  adk run .  ->  adk web .'),
             FactRow('오픈소스', 'github.com/adk-labs/adk_dart   |   adk.dev', accent: true, accentColor: DeckPalette.emerald),
             FactRow('발표자', '박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul'),
           ],

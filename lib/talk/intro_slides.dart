@@ -196,7 +196,7 @@ abstract final class IntroSlides {
     if (noteA > 0) {
       _drawCentered(
         canvas,
-        '"앱은 Dart와 Flutter로 잘 만들고 있는데, AI 에이전트도 내 언어로 직접 짤 수는 없을까?"',
+        '"Flutter 앱은 Dart로 만들고 있는데, AI 에이전트도 Dart로 바로 만들 수는 없을까?"',
         const Offset(800, 665),
         _style(30, _gray.withValues(alpha: noteA), weight: FontWeight.w500),
         maxWidth: 1360,
@@ -241,23 +241,23 @@ abstract final class IntroSlides {
 
   // Page 2: What is ADK? (adk.dev / adk-docs)
   static void _paintWhatIsAdkSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '먼저, ADK(Agent Development Kit)란?');
+    _drawHeader(canvas, 'ADK (Agent Development Kit)란?');
 
     final subA = smoothstep(0.05, 0.45, t);
     if (subA > 0) {
       _drawText(
         canvas,
-        '코드 중심(Code-First) 오픈소스 AI 에이전트 프레임워크 (adk.dev)',
+        'Code-First 오픈소스 AI 에이전트 프레임워크 (adk.dev)',
         const Offset(110, 195),
         _style(30, _gray.withValues(alpha: subA), weight: FontWeight.w500),
       );
     }
 
     const boxes = <(String, String, double, Color)>[
-      ('Agent', '추론(LLM) · 흐름 제어', 120, _inkBlue),
-      ('Tool', '함수 · OpenAPI · MCP', 475, _teal),
-      ('Session · State', '대화 맥락과 작업 메모리', 830, _black),
-      ('Runner · Event', '실행 루프 · 스트림 전달', 1185, _inkBlue),
+      ('Agent', 'LLM 추론 · 오케스트레이션', 120, _inkBlue),
+      ('Tool', 'Function · OpenAPI · MCP', 475, _teal),
+      ('Session · State', '대화 컨텍스트 · 상태 관리', 830, _black),
+      ('Runner · Event', '실행 엔진 · 이벤트 스트리밍', 1185, _inkBlue),
     ];
 
     for (var i = 0; i < boxes.length; i++) {
@@ -290,7 +290,7 @@ abstract final class IntroSlides {
     if (footA > 0) {
       _drawCentered(
         canvas,
-        '거대한 프롬프트 한 덩어리가 아니라, 테스트·평가·배포 가능한 코드로 에이전트를 구성합니다.',
+        '긴 프롬프트 한 덩어리가 아니라, 테스트·평가·배포가 가능한 코드로 에이전트를 설계합니다.',
         const Offset(800, 620),
         _style(32, _inkBlue.withValues(alpha: footA), weight: FontWeight.w600),
         maxWidth: 1360,
@@ -300,7 +300,7 @@ abstract final class IntroSlides {
 
   // Page 3: Why I Built ADK Dart
   static void _paintWhyBuiltAdkDartSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '그런데 왜 Dart로 직접 만들었을까요?');
+    _drawHeader(canvas, '왜 adk_dart를 직접 만들었나요?');
 
     const langs = <(String, double, bool)>[
       ('Python', 190, true),
@@ -318,7 +318,7 @@ abstract final class IntroSlides {
       final tp = _layoutCentered(name, _style(42, col, weight: FontWeight.w700), 360);
       tp.paint(canvas, Offset(cx - tp.width / 2, 330));
 
-      final status = supported ? '지원' : '공식 패키지 없음';
+      final status = supported ? '공식 지원' : '미지원';
       final statusCol = (supported ? _teal : _red).withValues(alpha: a);
       final stp = _layoutCentered(status, _style(24, statusCol, weight: FontWeight.w600), 300);
       stp.paint(canvas, Offset(cx - stp.width / 2, 415));
@@ -341,7 +341,7 @@ abstract final class IntroSlides {
     if (captionA > 0) {
       _drawCentered(
         canvas,
-        'Python, JS/TS, Java, Go 라이브러리는 있는데 Dart와 Flutter용만 없었습니다.\n그래서 공식 ADK 아키텍처를 그대로 따르는 adk_dart를 직접 만들었습니다.',
+        'Python, JS/TS, Java, Go 공식 SDK는 있지만 Dart와 Flutter용 패키지가 없었습니다.\n그래서 ADK 스펙과 아키텍처를 그대로 따르는 adk_dart를 직접 구현했습니다.',
         const Offset(800, 580),
         _style(32, _inkBlue.withValues(alpha: captionA), weight: FontWeight.w600, height: 1.45),
         maxWidth: 1360,
@@ -351,13 +351,13 @@ abstract final class IntroSlides {
 
   // Page 4: Bridge into the 3D Interactive World
   static void _paintTwistInto3DSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '동작 원리를 글로만 설명하기 아쉬워서');
+    _drawHeader(canvas, '동작 원리를 직접 보여드리고 싶어서');
 
     const loopSteps = <(String, double, Color)>[
-      ('사용자 입력', 140, _black),
+      ('User Input', 140, _black),
       ('Runner', 450, _inkBlue),
       ('Agent (LLM)', 760, _inkBlue),
-      ('Tool 실행', 1070, _teal),
+      ('Tool Call', 1070, _teal),
       ('Stream<Event>', 1350, _teal),
     ];
 
@@ -391,7 +391,7 @@ abstract final class IntroSlides {
     if (punchAlpha > 0) {
       _drawCentered(
         canvas,
-        '실제로 돌아가는 코드와 에이전트 흐름을 바로 실행해 보려고,\n지금 보시는 이 발표 자료 자체를 Flutter 3D와 ADK Dart로 만들었습니다.',
+        '코드와 이벤트 스트림이 동작하는 과정을 현장에서 바로 보여드리려고,\n이 발표 자료 자체를 Flutter 3D와 adk_dart로 만들었습니다.',
         const Offset(800, 575),
         _style(33, _inkBlue.withValues(alpha: punchAlpha), weight: FontWeight.w700, height: 1.45),
         maxWidth: 1380,

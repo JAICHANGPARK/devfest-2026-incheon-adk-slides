@@ -683,7 +683,7 @@ class _CodeBlock extends StatelessWidget {
                           const Icon(Icons.play_arrow, size: 15, color: Colors.white),
                           const SizedBox(width: 4),
                           Text(
-                            '실행 (R)',
+                            '코드 실행 (R)',
                             style: DeckText.mono(
                               12.0,
                               color: Colors.white,
@@ -1040,7 +1040,7 @@ class _BottomRouteBar extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           _QuietLink(
-            label: talk.isOverview ? '돌아가기 (O)' : '전체 지도 (O)',
+            label: talk.isOverview ? '돌아가기 (O)' : '전체 맵 (O)',
             active: talk.isOverview,
             color: DeckPalette.amber,
             onTap: talk.toggleOverview,
@@ -1148,7 +1148,7 @@ class _OverviewBanner extends StatelessWidget {
           const Icon(Icons.map_outlined, color: DeckPalette.cyan, size: 18),
           const SizedBox(width: 10),
           Text(
-            'ADK 에이전트 시티 전체 지도 (드래그로 둘러보기 · O 복귀)',
+            'ADK City 전체 맵 (드래그: 회전 · O: 복귀)',
             style: DeckText.body(14.5, color: DeckPalette.ink, weight: FontWeight.w600),
           ),
           const SizedBox(width: 12),
@@ -1170,15 +1170,15 @@ class _HelpModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const shortcuts = <(String, String)>[
-      ('→ / Space / PageDown', '다음 슬라이드 / 단계'),
-      ('← / Backspace / PageUp', '이전 슬라이드 / 뒤로 가기'),
-      ('0 – 7', '해당 섹션(00~07)으로 바로 이동'),
-      ('Home / End', '현재 섹션 처음 / 끝으로'),
-      ('O', '전체 3D 지도 보기'),
-      ('L', '실시간 flutter_adk 데모 패널 열기/닫기'),
-      ('R', '현재 슬라이드 예제 코드 바로 실행'),
-      ('B / .', '화면 끄기 / 켜기 (블랙아웃)'),
-      ('마우스 드래그', '현재 3D 화면 주변 둘러보기'),
+      ('→ / Space / PageDown', '다음 슬라이드 / 스텝'),
+      ('← / Backspace / PageUp', '이전 슬라이드 / 스텝'),
+      ('0 – 7', '섹션 00~07 바로 이동'),
+      ('Home / End', '현재 섹션 처음 / 끝'),
+      ('O', '전체 3D 맵 토글'),
+      ('L', '우측 라이브 데모 패널 토글'),
+      ('R', '현재 슬라이드 코드 실행'),
+      ('B / .', '화면 가리기 / 복귀 (블랙아웃)'),
+      ('마우스 드래그', '3D 씬 자유 회전'),
     ];
     return GestureDetector(
       onTap: onClose,

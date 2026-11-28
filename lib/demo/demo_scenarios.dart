@@ -37,7 +37,7 @@ abstract final class DemoScenarios {
         DemoScenarioId.streamSingle: DemoScenarioSpec(
           id: DemoScenarioId.streamSingle,
           shortLabel: '기본 Runner',
-          title: 'stream_dash · 첫 번째 ADK 에이전트',
+          title: 'stream_dash · 단일 에이전트 스트리밍',
           defaultPrompt: 'DevFest 2026 인천 세션 3 핵심 정보를 조회해서 정리해줘',
           dashIds: <String>['stream_dash'],
           codeTitle: 'first_agent.dart',
@@ -53,13 +53,13 @@ await for (final event in runner.runAsync(
   sessionId: session.id,
   newMessage: Content.userText('세션 3 요약해줘'),
 )) {
-  renderToUi(event); // 추론·툴 호출·응답 실시간 도착
+  renderToUi(event); // Thought · Tool Call · 응답 이벤트 스트리밍
 }''',
         ),
         DemoScenarioId.sequential: DemoScenarioSpec(
           id: DemoScenarioId.sequential,
           shortLabel: 'Sequential',
-          title: '3마리 Dash 릴레이 (SequentialAgent)',
+          title: 'SequentialAgent · 순차 파이프라인',
           defaultPrompt: 'adk_dart 발표 요약 포스트를 조사·작성·검수해줘',
           dashIds: <String>['scout_dash', 'writer_dash', 'reviewer_dash'],
           codeTitle: 'sequential_agent.dart',
@@ -70,12 +70,12 @@ await for (final event in runner.runAsync(
     Agent(name: 'writer_dash', instruction: '초안 작성'),
     Agent(name: 'reviewer_dash', instruction: '최종 검수'),
   ],
-); // 앞 에이전트의 Session State를 다음이 이어받음''',
+); // 앞 단계의 Session State를 다음 subAgent가 컨텍스트로 승계''',
         ),
         DemoScenarioId.parallel: DemoScenarioSpec(
           id: DemoScenarioId.parallel,
           shortLabel: 'Parallel',
-          title: '3마리 Dash 동시 탐색 (ParallelAgent)',
+          title: 'ParallelAgent · 병렬 팬아웃',
           defaultPrompt: '웹·저장소·문서를 동시에 조사해서 adk_dart 강점을 모아줘',
           dashIds: <String>['web_dash', 'repo_dash', 'docs_dash'],
           codeTitle: 'parallel_agent.dart',
@@ -86,28 +86,28 @@ await for (final event in runner.runAsync(
     Agent(name: 'repo_dash', instruction: 'GitHub 예제'),
     Agent(name: 'docs_dash', instruction: '문서 정리'),
   ],
-); // 3개 브랜치가 동시에 실행되고 Event를 합류''',
+); // 3개 분기를 병렬 실행한 뒤 Event 스트림 병합''',
         ),
         DemoScenarioId.loop: DemoScenarioSpec(
           id: DemoScenarioId.loop,
           shortLabel: 'Loop',
-          title: '2마리 Dash 품질 루프 (LoopAgent)',
+          title: 'LoopAgent · 반복 검증 루프',
           defaultPrompt: 'DevFest 발표 오프닝 멘트를 2회 반복 개선해줘',
           dashIds: <String>['drafter_dash', 'critic_dash'],
           codeTitle: 'loop_agent.dart',
           runnableCode: '''final reviewLoop = LoopAgent(
   name: 'dash_review_loop',
-  maxIterations: 2, // 무한 반복 안전장치
+  maxIterations: 2, // 무한 루프 방지
   subAgents: [
     Agent(name: 'drafter_dash', instruction: '초안 수정'),
     Agent(name: 'critic_dash', instruction: '기준 평가'),
   ],
-); // escalate == true 또는 maxIterations 도달 시 종료''',
+); // escalate == true 또는 maxIterations 도달 시 루프 종료''',
         ),
         DemoScenarioId.workflowDag: DemoScenarioSpec(
           id: DemoScenarioId.workflowDag,
           shortLabel: 'Workflow DAG',
-          title: '4마리 Dash 제어탑 (ADK 2.0 DAG)',
+          title: 'Workflow 2.0 DAG · 분기/합류/HITL',
           defaultPrompt: '배포 전 보안·성능 점검 DAG 워크플로우를 실행해줘',
           dashIds: <String>[
             'security_dash',
@@ -137,12 +137,12 @@ final result = await workflow.runWorkflow(input: 'v1.0');''',
     FunctionTool(name: 'get_weather', func: fetchWeather),
     OpenApiToolset(specYaml: catalogOpenApiYaml),
   ],
-); // Dart 함수 시그니처가 JSON Schema로 자동 변환됨''',
+); // Dart 함수 시그니처에서 JSON Schema 자동 생성''',
         ),
         DemoScenarioId.mcpA2a: DemoScenarioSpec(
           id: DemoScenarioId.mcpA2a,
           shortLabel: 'MCP · A2A',
-          title: '다국어 Dash 협업 (adk_mcp + A2A)',
+          title: '이기종 에이전트 연동 (adk_mcp · A2A)',
           defaultPrompt: '원격 MCP와 Python·Go A2A 에이전트에게 협업을 요청해줘',
           dashIds: <String>[
             'coordinator_dash',

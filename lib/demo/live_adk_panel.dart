@@ -64,7 +64,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'macOS에서는 셸 환경변수(GEMINI_API_KEY / GOOGLE_API_KEY)를 자동 인식합니다. 키를 비워두면 오프라인 내장 러너로 동작합니다.',
+                    'macOS에서는 셸 환경변수(GEMINI_API_KEY / GOOGLE_API_KEY)를 자동 인식합니다. 키가 없으면 로컬 폴백 러너로 동작합니다.',
                     style: DeckText.body(13),
                   ),
                   const SizedBox(height: 14),
@@ -144,11 +144,11 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                     contentPadding: EdgeInsets.zero,
                     activeThumbColor: DeckPalette.emerald,
                     title: Text(
-                      '네트워크 지연·오류 시 오프라인 자동 폴백',
+                      '네트워크 지연·오류 시 자동 폴백',
                       style: DeckText.body(13, color: DeckPalette.ink),
                     ),
                     subtitle: Text(
-                      '현장 Wi-Fi 지연이나 API 오류 시 중단 없이 내장 러너로 전환합니다.',
+                      '현장 네트워크 지연이나 API 오류 시 중단 없이 로컬 러너로 전환합니다.',
                       style: DeckText.body(11.5, color: DeckPalette.inkDim),
                     ),
                     value: autoFallback,
@@ -285,15 +285,15 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'FLUTTER_ADK 실시간 실행 패널',
+                                'flutter_adk 라이브 러너',
                                 style: DeckText.mono(11.5, color: DeckPalette.emerald),
                               ),
                               Text(
                                 rt.lastRunUsedFallback
-                                    ? '자동 폴백 적용됨 (${rt.lastFallbackReason ?? '오프라인 전환'})'
+                                    ? '자동 폴백 적용됨 (${rt.lastFallbackReason ?? '로컬 전환'})'
                                     : rt.isLiveGemini
                                     ? '실시간 ${rt.model}${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
-                                    : '오프라인 내장 러너 (실제 InMemoryRunner + FunctionTool)',
+                                    : '로컬 폴백 러너 (InMemoryRunner · FunctionTool)',
                                 style: DeckText.body(
                                   12.5,
                                   color: rt.lastRunUsedFallback
@@ -367,7 +367,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                '실행 중인 Dash: ${rt.activeAgentId}',
+                                '실행 중: ${rt.activeAgentId}',
                                 style: DeckText.mono(11, color: DeckPalette.amber),
                               ),
                             ],
@@ -391,7 +391,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               border: Border.all(color: DeckPalette.line),
                             ),
                             child: Text(
-                              '위 칩을 누르거나 아래에 질문을 입력하면\n실제 InMemoryRunner.runAsync() Stream<Event>가 실행됩니다.',
+                              '시나리오를 선택하거나 프롬프트를 입력하면\nInMemoryRunner.runAsync() 이벤트 스트림이 실시간 실행됩니다.',
                               style: DeckText.body(13.5, color: DeckPalette.inkDim),
                             ),
                           ),
@@ -414,7 +414,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '실시간 스트리밍 응답 (Event.content)',
+                                  '스트리밍 응답 (Event.content)',
                                   style: DeckText.mono(10.5, color: DeckPalette.emerald),
                                 ),
                                 const SizedBox(height: 8),
@@ -448,7 +448,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               isDense: true,
                               filled: true,
                               fillColor: DeckPalette.panelElevated,
-                              hintText: 'ADK 에이전트에게 직접 질문하기 (Esc로 포커스 해제)',
+                              hintText: '프롬프트 입력 (Esc: 포커스 해제)',
                               hintStyle: DeckText.body(12.5, color: DeckPalette.inkMuted),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),

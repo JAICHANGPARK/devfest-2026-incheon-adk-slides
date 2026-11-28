@@ -227,7 +227,7 @@ class _SlidesStageState extends State<_SlidesStage> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'ADK 런타임 시티 준비 중... ${(progress * 100).round()}%',
+                              'ADK City 3D 씬 초기화 중... ${(progress * 100).round()}%',
                               style: DeckText.mono(13, color: DeckPalette.inkDim),
                             ),
                           ],
