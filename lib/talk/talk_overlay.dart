@@ -6,6 +6,7 @@ import 'package:flutter_scene/scene.dart';
 import '../demo/demo_scenarios.dart';
 import '../theme/deck_theme.dart';
 import '../world/math_helpers.dart';
+import 'adk_deep_dive_slides.dart';
 import 'intro_slides.dart';
 import 'talk_controller.dart';
 import 'talk_models.dart';
@@ -53,7 +54,10 @@ class TalkOverlay extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             // Soft left-side atmospheric mist so white editorial cards stay legible.
-            if (!talk.isOverview && !talk.isIntro2d && beat.showCard)
+            if (!talk.isOverview &&
+                !talk.isIntro2d &&
+                !talk.isDeepDive2d &&
+                beat.showCard)
               Positioned(
                 left: 0,
                 top: 0,
@@ -76,7 +80,7 @@ class TalkOverlay extends StatelessWidget {
               ),
 
             // Projected 3D world-space labels (hidden when covered by left HUD card).
-            if (pins.isNotEmpty && chromeAlpha > 0.01)
+            if (pins.isNotEmpty && chromeAlpha > 0.01 && !talk.isDeepDive2d)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Opacity(
@@ -88,6 +92,24 @@ class TalkOverlay extends StatelessWidget {
                           ? Rect.fromLTWH(DeckLayout.margin - 20, 20, cardWidth + 95, 580)
                           : null,
                     ),
+                  ),
+                ),
+              ),
+
+            // Full-bleed plain 2D architecture deep-dive slides (`00 -> ADK란?`).
+            if (talk.isDeepDive2d)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 74,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: AdkDeepDiveSlide(
+                    key: ValueKey('deep_dive_${beat.deepDivePage}'),
+                    page: beat.deepDivePage,
+                    onSelectStep: (idx) => talk.jumpToBeat(idx + 1),
+                    onBackTo3d: () => talk.jumpToBeat(0),
                   ),
                 ),
               ),
@@ -122,7 +144,10 @@ class TalkOverlay extends StatelessWidget {
               ),
 
             // Left-side Editorial Keynote Card.
-            if (!talk.isOverview && !talk.isIntro2d && beat.showCard)
+            if (!talk.isOverview &&
+                !talk.isIntro2d &&
+                !talk.isDeepDive2d &&
+                beat.showCard)
               Positioned(
                 left: DeckLayout.margin,
                 top: 38,
@@ -322,7 +347,7 @@ class _HudCard extends StatelessWidget {
                   ],
                   if (card.codeSnippet != null) ...[
                     const SizedBox(height: 16),
-                    _CodeBlock(
+                    AdkCodeBlock(
                       title: card.codeTitle ?? 'example.dart',
                       code: card.codeSnippet!,
                       fontSize: compactWidth ? 14.5 : 18.0,
@@ -829,244 +854,6 @@ class _FactScaleBar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CodeBlock extends StatelessWidget {
-  const _CodeBlock({
-    required this.title,
-    required this.code,
-    required this.fontSize,
-    this.highlightLines = const <int>[],
-    this.beatNote,
-    this.onRun,
-  });
-
-  final String title;
-  final String code;
-  final double fontSize;
-  final List<int> highlightLines;
-  final String? beatNote;
-  final VoidCallback? onRun;
-
-  @override
-  Widget build(BuildContext context) {
-    final lines = code.split('\n');
-    final hasFocus = highlightLines.isNotEmpty;
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFF141B29),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2B364B)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF2B364B))),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.code, size: 15, color: Color(0xFF93C5FD)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: DeckText.mono(
-                      12.5,
-                      color: const Color(0xFFCBD5E1),
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                if (onRun != null)
-                  InkWell(
-                    onTap: onRun,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: DeckPalette.emerald,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.play_arrow, size: 15, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            '코드 실행 (R)',
-                            style: DeckText.mono(
-                              12.0,
-                              color: Colors.white,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var idx = 0; idx < lines.length; idx++)
-                  _CodeLine(
-                    lineNumber: idx + 1,
-                    line: lines[idx],
-                    fontSize: fontSize,
-                    highlighted: highlightLines.contains(idx + 1),
-                    dimmed: hasFocus && !highlightLines.contains(idx + 1),
-                  ),
-              ],
-            ),
-          ),
-          if (beatNote != null)
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
-              decoration: const BoxDecoration(
-                color: Color(0xFF1A2438),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(11)),
-                border: Border(top: BorderSide(color: Color(0xFF2B364B))),
-              ),
-              child: Text(
-                beatNote!,
-                style: DeckText.body(
-                  15.5,
-                  color: const Color(0xFF93C5FD),
-                  weight: FontWeight.w500,
-                  height: 1.35,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CodeLine extends StatelessWidget {
-  const _CodeLine({
-    required this.lineNumber,
-    required this.line,
-    required this.fontSize,
-    required this.highlighted,
-    required this.dimmed,
-  });
-
-  final int lineNumber;
-  final String line;
-  final double fontSize;
-  final bool highlighted;
-  final bool dimmed;
-
-  @override
-  Widget build(BuildContext context) {
-    final baseStyle = DeckText.mono(
-      fontSize,
-      color: const Color(0xFFF1F5F9),
-      weight: FontWeight.w400,
-      letterSpacing: 0.0,
-      height: 1.48,
-    );
-
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
-      opacity: dimmed ? 0.38 : 1.0,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
-        decoration: highlighted
-            ? BoxDecoration(
-                color: const Color(0xFF3B82F6).withValues(alpha: 0.22),
-                border: const Border(
-                  left: BorderSide(color: Color(0xFF60A5FA), width: 3),
-                ),
-              )
-            : null,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 24,
-              child: Text(
-                '$lineNumber',
-                textAlign: TextAlign.right,
-                style: baseStyle.copyWith(
-                  fontSize: fontSize * 0.72,
-                  color: highlighted
-                      ? const Color(0xFF93C5FD)
-                      : const Color(0xFF475569),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text.rich(
-                TextSpan(children: _tokenizeDartLine(line, baseStyle)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-final RegExp _dartTokenPattern = RegExp(
-  r'''//.*$|'[^']*'|"[^"]*"|\b(?:final|await|for|in|async|return|const|var)\b|\b(?:Agent|SequentialAgent|ParallelAgent|LoopAgent|Workflow|InMemoryRunner|FunctionTool|OpenApiToolset|McpToolset|RemoteA2aAgent|StreamableHTTPConnectionParams|Gemini|Content|Edge|JoinNode|Event|Stream)\b''',
-);
-
-List<InlineSpan> _tokenizeDartLine(String line, TextStyle base) {
-  final spans = <InlineSpan>[];
-  var cursor = 0;
-
-  for (final m in _dartTokenPattern.allMatches(line)) {
-    if (m.start > cursor) {
-      spans.add(TextSpan(text: line.substring(cursor, m.start), style: base));
-    }
-    final token = m.group(0)!;
-    final Color color;
-    if (token.startsWith('//')) {
-      color = const Color(0xFF64748B);
-    } else if (token.startsWith("'") || token.startsWith('"')) {
-      color = const Color(0xFF6EE7B7);
-    } else if (const {
-      'final',
-      'await',
-      'for',
-      'in',
-      'async',
-      'return',
-      'const',
-      'var',
-    }.contains(token)) {
-      color = const Color(0xFFC084FC);
-    } else {
-      color = const Color(0xFF60A5FA);
-    }
-    spans.add(
-      TextSpan(
-        text: token,
-        style: base.copyWith(color: color, fontWeight: FontWeight.w500),
-      ),
-    );
-    cursor = m.end;
-  }
-
-  if (cursor < line.length) {
-    spans.add(TextSpan(text: line.substring(cursor), style: base));
-  }
-  if (spans.isEmpty) {
-    spans.add(TextSpan(text: ' ', style: base));
-  }
-  return spans;
 }
 
 class _WorldPinsLayer extends StatelessWidget {

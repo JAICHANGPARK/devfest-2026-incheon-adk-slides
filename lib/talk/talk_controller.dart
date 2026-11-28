@@ -46,6 +46,8 @@ class TalkController extends ChangeNotifier {
       !_overview && beat.overlayMode == SlideOverlayMode.intro2d;
   bool get isDeskReveal =>
       !_overview && beat.overlayMode == SlideOverlayMode.deskReveal;
+  bool get isDeepDive2d =>
+      !_overview && beat.overlayMode == SlideOverlayMode.deepDive2d;
 
   /// Opacity (`0..1`) of the full-screen 2D opening canvas.
   double get introFadeOpacity {
@@ -54,7 +56,7 @@ class TalkController extends ChangeNotifier {
       SlideOverlayMode.intro2d => 1.0,
       SlideOverlayMode.deskReveal =>
         1.0 - smoothstep(0.0, 0.34, _beatElapsed),
-      SlideOverlayMode.none => 0.0,
+      SlideOverlayMode.none || SlideOverlayMode.deepDive2d => 0.0,
     };
   }
 
@@ -71,7 +73,11 @@ class TalkController extends ChangeNotifier {
   /// Advances beat-local animation clock (2D sketch drawing & reveal fade).
   void tick(double dt) {
     final active = beat.overlayMode;
-    if (active == SlideOverlayMode.none || _overview) return;
+    if (active == SlideOverlayMode.none ||
+        active == SlideOverlayMode.deepDive2d ||
+        _overview) {
+      return;
+    }
     if (_beatElapsed < 4.0) {
       _beatElapsed += dt;
       notifyListeners();

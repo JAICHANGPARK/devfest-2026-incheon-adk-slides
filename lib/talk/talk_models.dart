@@ -152,6 +152,9 @@ enum SlideOverlayMode {
 
   /// Seamless 2D->3D zoom-out pullback from the rooftop laptop screen.
   deskReveal,
+
+  /// Full-bleed 2D architecture deep-dive slide (`AdkDeepDiveSlide`).
+  deepDive2d,
 }
 
 /// A single camera beat within a [TalkStop].
@@ -167,6 +170,7 @@ class TalkBeat {
     this.livePresetPrompt,
     this.overlayMode = SlideOverlayMode.none,
     this.introPage = 0,
+    this.deepDivePage = 0,
     this.useDeskRevealFlight = false,
   });
 
@@ -180,6 +184,7 @@ class TalkBeat {
   final String? livePresetPrompt;
   final SlideOverlayMode overlayMode;
   final int introPage;
+  final int deepDivePage;
   final bool useDeskRevealFlight;
 }
 

@@ -311,6 +311,20 @@ void main() {
       talk.toggleLivePanel();
       expect(talk.showLivePanel, isTrue);
 
+      // Section 00 -> what_is_adk starts in 3D overview then switches back to 4 2D deep-dive slides.
+      talk.jumpToSection(0);
+      talk.jumpToStop(2);
+      expect(talk.stop.id, 'what_is_adk');
+      expect(talk.stop.beats.length, 5);
+      expect(talk.isDeepDive2d, isFalse);
+      for (var p = 0; p < 4; p++) {
+        talk.jumpToBeat(p + 1);
+        expect(talk.isDeepDive2d, isTrue);
+        expect(talk.beat.deepDivePage, p);
+        expect(talk.chromeOpacity, 1.0);
+        expect(talk.introFadeOpacity, 0.0);
+      }
+
       // Step-by-step FactFlow navigation (Section 02 -> how_adk_works has 5 beats).
       talk.jumpToSection(2);
       expect(talk.stop.id, 'how_adk_works');
