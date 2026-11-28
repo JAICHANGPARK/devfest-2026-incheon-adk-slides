@@ -10,7 +10,7 @@ import '../world/math_helpers.dart';
 /// typography, progressive hand-drawn diagrams) before pulling back out of the
 /// 3D laptop into ADK Agents City.
 abstract final class IntroSlides {
-  static const int count = 5;
+  static const int count = 7;
 
   static const String speakerPhotoAsset = 'assets/images/speaker_profile.jpg';
   static ui.Image? _speakerPhoto;
@@ -79,10 +79,14 @@ abstract final class IntroSlides {
       case 1:
         _paintSpeakerIntroSlide(canvas, t);
       case 2:
-        _paintWhatIsAdkSlide(canvas, t);
+        _paintLlmVsAgentSlide(canvas, t);
       case 3:
-        _paintWhyBuiltAdkDartSlide(canvas, t);
+        _paintWhyAdkSlide(canvas, t);
       case 4:
+        _paintWhatIsAdkSlide(canvas, t);
+      case 5:
+        _paintWhyBuiltAdkDartSlide(canvas, t);
+      case 6:
         _paintTwistInto3DSlide(canvas, t);
     }
 
@@ -239,7 +243,366 @@ abstract final class IntroSlides {
     canvas.restore();
   }
 
-  // Page 2: What is ADK? (adk.dev / adk-docs)
+  // Page 2: What is an AI Agent vs Plain LLM?
+  static void _paintLlmVsAgentSlide(Canvas canvas, double t) {
+    _drawHeader(canvas, 'AI Agent란? 일반 LLM과 무엇이 다를까요?');
+
+    final subA = smoothstep(0.05, 0.42, t);
+    if (subA > 0) {
+      _drawText(
+        canvas,
+        '단순히 텍스트를 생성하는 모델(LLM)을 넘어, 스스로 판단하고 도구를 사용해 목표를 달성하는 소프트웨어',
+        const Offset(110, 178),
+        _style(26, _gray.withValues(alpha: subA), weight: FontWeight.w500),
+      );
+    }
+
+    const leftRect = Rect.fromLTWH(110, 236, 665, 488);
+    const rightRect = Rect.fromLTWH(825, 236, 665, 488);
+
+    // Left Card: Plain LLM (Single-Turn Text Generation)
+    final leftA = smoothstep(0.15, 0.55, t);
+    if (leftA > 0) {
+      _drawCardFrame(canvas, leftRect, borderColor: _lightGray, alpha: leftA);
+      _drawText(
+        canvas,
+        '일반 LLM (단발성 응답)',
+        Offset(leftRect.left + 28, leftRect.top + 24),
+        _style(26, _gray.withValues(alpha: leftA), weight: FontWeight.w700),
+      );
+
+      final diagP = smoothstep(0.25, 0.72, t);
+      const llmBoxes = <String>['질문 입력', 'LLM 추론', '텍스트 답변'];
+      for (var i = 0; i < llmBoxes.length; i++) {
+        final bx = leftRect.left + 32 + i * 212.0;
+        _drawSketchBox(
+          canvas,
+          Rect.fromLTWH(bx, 326, 174, 60),
+          llmBoxes[i],
+          _gray.withValues(alpha: leftA),
+          progress: diagP,
+          strokeWidth: 2.2,
+          fontSize: 20,
+        );
+        if (i < llmBoxes.length - 1) {
+          _drawArrow(
+            canvas,
+            Offset(bx + 180, 356),
+            Offset(bx + 206, 356),
+            _gray.withValues(alpha: leftA),
+            progress: diagP,
+          );
+        }
+      }
+
+      canvas.drawLine(
+        Offset(leftRect.left + 28, 456),
+        Offset(leftRect.right - 28, 456),
+        Paint()..color = _lightGray.withValues(alpha: leftA),
+      );
+
+      const llmPoints = <(String, String)>[
+        ('단발성(Stateless)', '요청 한 번에 텍스트 한 번을 생성하고 즉시 종료'),
+        ('닫힌 지식', '학습 시점 이후의 최신 정보 · 사내 DB · 외부 API 접근 불가'),
+        ('실행 불가', '"이렇게 하세요"라고 조언할 뿐 실제 함수 · 작업 실행 불가'),
+      ];
+      _drawComparisonRows(
+        canvas,
+        left: leftRect.left + 28,
+        top: 478,
+        maxWidth: leftRect.width - 56,
+        rows: llmPoints,
+        labelColor: _black,
+        alpha: leftA,
+      );
+    }
+
+    // Right Card: AI Agent (Goal-Driven Think-Act-Observe Loop)
+    final rightA = smoothstep(0.35, 0.78, t);
+    if (rightA > 0) {
+      _drawCardFrame(canvas, rightRect, borderColor: _black, alpha: rightA);
+      _drawText(
+        canvas,
+        'AI Agent (목표 달성 루프)',
+        Offset(rightRect.left + 28, rightRect.top + 24),
+        _style(26, _inkBlue.withValues(alpha: rightA), weight: FontWeight.w700),
+      );
+
+      final diagP = smoothstep(0.45, 0.95, t);
+      const agentTop = <String>['목표 입력', 'LLM 판단', '작업 완료'];
+      for (var i = 0; i < agentTop.length; i++) {
+        final bx = rightRect.left + 32 + i * 212.0;
+        _drawSketchBox(
+          canvas,
+          Rect.fromLTWH(bx, 316, 174, 54),
+          agentTop[i],
+          (i == 1 ? _inkBlue : _black).withValues(alpha: rightA),
+          progress: diagP,
+          strokeWidth: 2.4,
+          fontSize: 20,
+        );
+        if (i < agentTop.length - 1) {
+          _drawArrow(
+            canvas,
+            Offset(bx + 180, 343),
+            Offset(bx + 206, 343),
+            _inkBlue.withValues(alpha: rightA),
+            progress: diagP,
+          );
+        }
+      }
+
+      // Loop box below 'LLM 판단'
+      const loopBox = Rect.fromLTWH(825 + 168, 392, 328, 46);
+      _drawSketchBox(
+        canvas,
+        loopBox,
+        'Tool 실행 · Memory / State',
+        _teal.withValues(alpha: rightA),
+        progress: diagP,
+        strokeWidth: 2.2,
+        fontSize: 18,
+      );
+      _drawVerticalArrow(
+        canvas,
+        const Offset(825 + 312, 372),
+        const Offset(825 + 312, 390),
+        _teal.withValues(alpha: rightA),
+        progress: diagP,
+      );
+      _drawVerticalArrow(
+        canvas,
+        const Offset(825 + 350, 390),
+        const Offset(825 + 350, 372),
+        _inkBlue.withValues(alpha: rightA),
+        progress: diagP,
+      );
+
+      canvas.drawLine(
+        Offset(rightRect.left + 28, 456),
+        Offset(rightRect.right - 28, 456),
+        Paint()..color = _lightGray.withValues(alpha: rightA),
+      );
+
+      const agentPoints = <(String, String)>[
+        ('자율 루프(Think -> Act)', '목표를 달성할 때까지 추론 · 실행 · 관찰을 스스로 반복'),
+        ('도구 사용(Tools & API)', '날씨 · DB · 결제 · MCP 등 외부 시스템을 직접 호출'),
+        ('기억과 상태(Session · State)', '이전 대화 맥락과 중간 결과를 유지하며 멀티 스텝 수행'),
+      ];
+      _drawComparisonRows(
+        canvas,
+        left: rightRect.left + 28,
+        top: 478,
+        maxWidth: rightRect.width - 56,
+        rows: agentPoints,
+        labelColor: _inkBlue,
+        alpha: rightA,
+      );
+    }
+
+    final footA = smoothstep(1.15, 1.65, t);
+    if (footA > 0) {
+      _drawCentered(
+        canvas,
+        '한 줄 요약: 일반 LLM은 "똑똑한 조언자", AI Agent는 "도구를 들고 직접 일하는 실행자"입니다.',
+        const Offset(800, 758),
+        _style(28, _inkBlue.withValues(alpha: footA), weight: FontWeight.w700),
+        maxWidth: 1380,
+      );
+    }
+  }
+
+  // Page 3: Why Do We Need ADK?
+  static void _paintWhyAdkSlide(Canvas canvas, double t) {
+    _drawHeader(canvas, '그런데 왜 ADK가 필요할까요?');
+
+    final subA = smoothstep(0.05, 0.42, t);
+    if (subA > 0) {
+      _drawText(
+        canvas,
+        '직접 LLM API를 호출해 에이전트를 만들다 보면, 프로덕션 단계에서 반복되는 엔지니어링 벽에 부딪힙니다.',
+        const Offset(110, 178),
+        _style(26, _gray.withValues(alpha: subA), weight: FontWeight.w500),
+      );
+    }
+
+    const leftRect = Rect.fromLTWH(110, 236, 665, 492);
+    const rightRect = Rect.fromLTWH(825, 236, 665, 492);
+
+    const rawApiRows = <(String, String)>[
+      ('01 반복적인 루프 · 예외 처리', 'Function Call 파싱, 재시도, 무한 루프 방지를 매번 수동 구현'),
+      ('02 파편화된 상태 · 컨텍스트', '대화 히스토리와 사용자 상태를 문자열 조합으로 불안정하게 관리'),
+      ('03 거대한 단일 프롬프트 한계', '기능이 늘수록 프롬프트가 비대해져 디버깅과 단위 테스트 불가'),
+      ('04 종속성과 연동 비용 증가', '모델 교체, OpenAPI · MCP 툴 연결, 타 언어 협업마다 재작업'),
+    ];
+    const adkRows = <(String, String)>[
+      ('01 검증된 실행 엔진 (Runner)', 'yield -> pause -> commit -> resume 루프와 스트리밍 기본 제공'),
+      ('02 체계적인 Session · State', '대화 이벤트와 스코프별 상태(user:, app:, temp:)를 자동 관리'),
+      ('03 모듈형 멀티 에이전트 · 평가', 'Sequential · Parallel · Loop · DAG 분리 설계 및 adk eval 정량 평가'),
+      ('04 모델 중립 · 표준 프로토콜', '모델 교체 자유 + OpenAPI · MCP · A2A 표준으로 즉시 확장'),
+    ];
+
+    final leftA = smoothstep(0.15, 0.55, t);
+    if (leftA > 0) {
+      _drawCardFrame(canvas, leftRect, borderColor: _lightGray, alpha: leftA);
+      _drawText(
+        canvas,
+        '직접 LLM API로 구현할 때',
+        Offset(leftRect.left + 28, leftRect.top + 24),
+        _style(26, _gray.withValues(alpha: leftA), weight: FontWeight.w700),
+      );
+      _drawNumberedRows(
+        canvas,
+        left: leftRect.left + 28,
+        top: 320,
+        maxWidth: leftRect.width - 56,
+        rows: rawApiRows,
+        headingColor: _black,
+        alpha: leftA,
+      );
+    }
+
+    final rightA = smoothstep(0.35, 0.80, t);
+    if (rightA > 0) {
+      _drawCardFrame(canvas, rightRect, borderColor: _black, alpha: rightA);
+      _drawText(
+        canvas,
+        'ADK를 사용하면 (Code-First)',
+        Offset(rightRect.left + 28, rightRect.top + 24),
+        _style(26, _inkBlue.withValues(alpha: rightA), weight: FontWeight.w700),
+      );
+      _drawNumberedRows(
+        canvas,
+        left: rightRect.left + 28,
+        top: 320,
+        maxWidth: rightRect.width - 56,
+        rows: adkRows,
+        headingColor: _inkBlue,
+        alpha: rightA,
+      );
+    }
+
+    final footA = smoothstep(1.15, 1.65, t);
+    if (footA > 0) {
+      _drawCentered(
+        canvas,
+        'ADK는 "프롬프트 실험"을 테스트 · 평가 · 배포 가능한 프로덕션 소프트웨어로 바꿔줍니다.',
+        const Offset(800, 758),
+        _style(28, _inkBlue.withValues(alpha: footA), weight: FontWeight.w700),
+        maxWidth: 1380,
+      );
+    }
+  }
+
+  static void _drawCardFrame(
+    Canvas canvas,
+    Rect rect, {
+    required Color borderColor,
+    required double alpha,
+  }) {
+    final rr = RRect.fromRectAndRadius(rect, const Radius.circular(14));
+    canvas.drawRRect(rr, Paint()..color = _bg.withValues(alpha: alpha));
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..color = borderColor.withValues(alpha: alpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  static void _drawComparisonRows(
+    Canvas canvas, {
+    required double left,
+    required double top,
+    required double maxWidth,
+    required List<(String, String)> rows,
+    required Color labelColor,
+    required double alpha,
+  }) {
+    for (var i = 0; i < rows.length; i++) {
+      final (label, desc) = rows[i];
+      final y = top + i * 78.0;
+      _drawText(
+        canvas,
+        label,
+        Offset(left, y),
+        _style(21, labelColor.withValues(alpha: alpha), weight: FontWeight.w700),
+      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: desc,
+          style: _style(19, _gray.withValues(alpha: alpha), weight: FontWeight.w500, height: 1.32),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: maxWidth);
+      tp.paint(canvas, Offset(left, y + 30));
+      tp.dispose();
+    }
+  }
+
+  static void _drawNumberedRows(
+    Canvas canvas, {
+    required double left,
+    required double top,
+    required double maxWidth,
+    required List<(String, String)> rows,
+    required Color headingColor,
+    required double alpha,
+  }) {
+    for (var i = 0; i < rows.length; i++) {
+      final (heading, desc) = rows[i];
+      final y = top + i * 98.0;
+      if (i > 0) {
+        canvas.drawLine(
+          Offset(left, y - 14),
+          Offset(left + maxWidth, y - 14),
+          Paint()..color = _lightGray.withValues(alpha: 0.7 * alpha),
+        );
+      }
+      _drawText(
+        canvas,
+        heading,
+        Offset(left, y),
+        _style(21, headingColor.withValues(alpha: alpha), weight: FontWeight.w700),
+      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: desc,
+          style: _style(19, _gray.withValues(alpha: alpha), weight: FontWeight.w500, height: 1.32),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: maxWidth);
+      tp.paint(canvas, Offset(left, y + 31));
+      tp.dispose();
+    }
+  }
+
+  static void _drawVerticalArrow(
+    Canvas canvas,
+    Offset start,
+    Offset end,
+    Color color, {
+    double progress = 1.0,
+  }) {
+    final p = progress.clamp(0.0, 1.0);
+    final tip = Offset.lerp(start, end, p)!;
+    final dir = (end.dy >= start.dy) ? 1.0 : -1.0;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(start, tip, paint);
+    if (p > 0.85) {
+      final head = Path()
+        ..moveTo(tip.dx - 6, tip.dy - 7 * dir)
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo(tip.dx + 6, tip.dy - 7 * dir);
+      canvas.drawPath(head, paint..style = PaintingStyle.stroke);
+    }
+  }
+
+  // Page 4: What is ADK? (adk.dev / adk-docs)
   static void _paintWhatIsAdkSlide(Canvas canvas, double t) {
     _drawHeader(canvas, 'ADK (Agent Development Kit)란?');
 
@@ -298,7 +661,7 @@ abstract final class IntroSlides {
     }
   }
 
-  // Page 3: Why I Built ADK Dart
+  // Page 5: Why I Built ADK Dart
   static void _paintWhyBuiltAdkDartSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '왜 adk_dart를 직접 만들었나요?');
 
@@ -350,7 +713,7 @@ abstract final class IntroSlides {
     }
   }
 
-  // Page 4: Bridge into the 3D Interactive World
+  // Page 6: Bridge into the 3D Interactive World
   static void _paintTwistInto3DSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '동작 원리를 직접 보여드리고 싶어서');
 

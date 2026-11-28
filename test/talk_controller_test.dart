@@ -1,4 +1,7 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/painting.dart' show Size;
 
 import 'package:flutter_adk/flutter_adk.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,10 +80,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('2D Intro → 3D Laptop Reveal', () {
-    test('starts on 2D intro Page 0 and triggers deskReveal curve after page 4', () {
+    test('starts on 2D intro Page 0 and triggers deskReveal curve after page 6', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
+      expect(IntroSlides.count, 7);
       expect(talk.isIntro2d, isTrue);
       expect(talk.activeIntroPage, 0);
       expect(talk.introFadeOpacity, 1.0);
@@ -103,6 +107,18 @@ void main() {
 
       talk.tick(2.4);
       expect(talk.chromeOpacity, 1.0);
+    });
+
+    test('IntroSlides paints all 7 2D pages cleanly without layout or canvas errors', () {
+      for (var p = 0; p < IntroSlides.count; p++) {
+        for (final t in const [0.0, 5.0]) {
+          final recorder = ui.PictureRecorder();
+          final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, 1600, 900));
+          IntroSlides.paint(canvas, const Size(1600, 900), p, t);
+          final picture = recorder.endRecording();
+          picture.dispose();
+        }
+      }
     });
 
     test('DeskScene.computeRevealShot keeps rooftop cafe and laptop visible in end & overview shots', () {
