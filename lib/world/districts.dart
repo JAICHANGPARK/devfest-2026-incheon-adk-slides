@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../theme/deck_theme.dart';
+import 'city_models.dart';
 import 'city_scenery.dart';
 import 'dash_mascot.dart';
 import 'pbr_materials.dart';
@@ -34,13 +35,19 @@ class CityAnimationHandles {
   Node? functionGear;
   Node? mcpBeacon;
   Node? seesawBeam;
+  Node? ferrisWheelRotor;
   DashInstance? guideDash;
   DashInstance? plazaDash;
   final List<DashInstance> seesawDashes = <DashInstance>[];
   final List<DashInstance> villageDashes = <DashInstance>[];
+  final List<DashInstance> citizenDashes = <DashInstance>[];
   final Map<String, DashInstance> agentDashes = <String, DashInstance>{};
   final List<Node> finaleOrbs = <Node>[];
   final List<Node> pulseRings = <Node>[];
+  final List<TreePlacement> treePlacements = <TreePlacement>[];
+  final List<PropPlacement> bushPlacements = <PropPlacement>[];
+  final List<PropPlacement> lampPlacements = <PropPlacement>[];
+  final List<PropPlacement> benchPlacements = <PropPlacement>[];
 
   /// Every [DashInstance] placed anywhere inside the city (plaza, agents, village).
   Iterable<DashInstance> get allCityDashes sync* {
@@ -48,6 +55,7 @@ class CityAnimationHandles {
     if (plazaDash case final p?) yield p;
     yield* seesawDashes;
     yield* villageDashes;
+    yield* citizenDashes;
     yield* agentDashes.values;
   }
 }
@@ -91,8 +99,8 @@ void _buildGround(Scene scene, CityPbrAssets pbr) {
   scene.add(
     WorldShapes.meshNode(
       name: 'ground_plane',
-      geometry: tiledFlatRect(240, 240, tileW: 6.0, tileD: 6.0),
-      material: pbr.pavement,
+      geometry: tiledFlatRect(380, 380, tileW: 7.5, tileD: 7.5),
+      material: pbr.grass,
       position: vm.Vector3(0, 0, 0),
       shadowMode: ShadowCastingMode.off,
     ),

@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import 'city_models.dart';
+import 'city_traffic.dart';
+import 'dash_life.dart';
 import 'dash_mascot.dart';
 import 'desk_scene.dart';
 import 'districts.dart';
@@ -14,19 +17,26 @@ import 'pbr_materials.dart';
 import 'shot.dart';
 
 /// Top-level 3D world state for ADK Runtime City, coordinating [Scene],
-/// [CameraDirector], PBR textures/HDRI skybox, and district animations.
+/// [CameraDirector], PBR textures/HDRI skybox, instanced sculpted city models,
+/// animated traffic, animated citizen Dashes, and district animations.
 class World3D implements CameraFlightHost {
   World3D()
     : director = CameraDirector(DeskScene.screenLockShot) {
     _configureScene();
     _handles = buildAdkRuntimeCity(scene, pbrAssets);
+    dashLife = DashLifeSystem(_handles);
+    scene.add(dashLife.root);
+    scene.add(cityTraffic.root);
     desk = DeskScene(scene);
   }
 
   final Scene scene = Scene();
   final CameraDirector director;
   final CityPbrAssets pbrAssets = CityPbrAssets();
+  final CityModelAssets cityModels = CityModelAssets();
+  final CityTrafficSystem cityTraffic = CityTrafficSystem();
   late final CityAnimationHandles _handles;
+  late final DashLifeSystem dashLife;
   late final DeskScene desk;
 
   double _time = 0.0;
@@ -35,12 +45,16 @@ class World3D implements CameraFlightHost {
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
 
-  /// Loads HDRI sky environment IBL, PBR textures, laptop texture, and `dash.glb`.
+  /// Loads HDRI sky environment IBL, PBR textures, laptop texture, instanced
+  /// trees & props, gym equipment, and `dash.glb`.
   Future<void> initTextures() async {
     await Future.wait<void>(<Future<void>>[
       _loadSkyEnvironment(),
       desk.bakeSlideTexture(),
       pbrAssets.loadTextures(),
+      cityModels.populate(scene, _handles),
+      cityTraffic.init(cityModels),
+      dashLife.attachGymProps(cityModels),
       _loadOfficialDashes(),
     ]);
   }
@@ -91,29 +105,64 @@ class World3D implements CameraFlightHost {
 
   void _configureScene() {
     scene.antiAliasingMode = AntiAliasingMode.auto;
-    scene.exposure = 0.90;
+    scene.toneMapping = ToneMappingMode.pbrNeutral;
+    scene.exposure = 0.92;
 
-    // Subtle distance mist dissolving the far horizon smoothly into the HDR sky.
+    // Height-aware horizon fog taking atmospheric sky color toward the sun.
     scene.fog
       ..enabled = true
       ..mode = FogMode.exponential
-      ..color = linRgb(const Color(0xFFDCE6F0))
-      ..density = 0.0024
-      ..start = 44.0;
+      ..color = linRgb(const Color(0xFFD5E1EE))
+      ..density = 0.0012
+      ..heightFalloff = 0.032
+      ..height = 0.0
+      ..skyColorInfluence = 0.85
+      ..sunInScatter = 0.28
+      ..sunInScatterExponent = 10.0;
 
-    // Natural physical look (no artificial HDR neon bloom).
-    scene.postProcess.bloom.enabled = false;
+    // Crisp contact grounding (desktop): shadows stay sharp near feet & curbs.
+    scene.ambientOcclusion
+      ..enabled = !kIsWeb
+      ..method = AmbientOcclusionMethod.groundTruth
+      ..intensity = 1.05
+      ..radius = 0.55
+      ..power = 1.45
+      ..halfResolution = true;
 
-    // Warm morning directional sunlight balanced with the Kloofendal HDRI sky.
+    scene.screenSpaceReflections
+      ..enabled = !kIsWeb
+      ..intensity = 0.42
+      ..maxSteps = 40;
+
+    // Photographic daylight color balance (no artificial neon bloom).
+    scene.postProcess.bloom
+      ..enabled = !kIsWeb
+      ..threshold = 1.75
+      ..intensity = 0.03
+      ..scatter = 0.65;
+    scene.postProcess.colorGrading
+      ..enabled = true
+      ..saturation = 1.08
+      ..contrast = 1.07;
+
+    // Warm morning directional sunlight with PCSS contact-hardening shadows.
     scene.directionalLight = DirectionalLight(
       direction: vm.Vector3(-0.52, -0.78, 0.34).normalized(),
       color: linRgb(const Color(0xFFFFF5E6)),
-      intensity: 2.85,
+      intensity: 3.15,
       castsShadow: true,
-      shadowMaxDistance: 120.0,
-      shadowCascadeCount: 3,
+      shadowMaxDistance: 95.0,
+      shadowCascadeCount: kIsWeb ? 2 : 3,
       shadowMapResolution: kIsWeb ? 1024 : 2048,
-      shadowFilter: DirectionalShadowFilter.rotatedPoisson,
+      shadowFilter: kIsWeb
+          ? DirectionalShadowFilter.rotatedPoisson
+          : DirectionalShadowFilter.pcss,
+      angularRadius: 0.0047,
+      shadowSoftness: 0.04,
+      contactShadows: !kIsWeb,
+      contactShadowDistance: 0.35,
+      shadowDepthBias: 0.015,
+      shadowNormalBias: 0.02,
     );
   }
 
@@ -257,6 +306,11 @@ class World3D implements CameraFlightHost {
         bobAmp: 0.03,
       );
     }
+
+    // Roaming walkers, joggers, sky flyers, workout gym, and playful Dash pairs.
+    dashLife.update(_time, clampedDt);
+    cityTraffic.update(_time);
+    _handles.ferrisWheelRotor?.rotation = vm.Quaternion.euler(0, 0, _time * 0.14);
 
     // All named ADK agent Dashes (jump & glow when excited by live events).
     var idx = 0;

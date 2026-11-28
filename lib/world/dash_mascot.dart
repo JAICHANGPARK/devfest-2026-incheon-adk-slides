@@ -10,10 +10,14 @@ import 'districts.dart';
 import 'math_helpers.dart';
 import 'shapes.dart';
 
+/// Primary movement/locomotion style driven by [DashInstance] skeletal clips.
+enum DashMotionMode { idle, walk, run, jump, fly }
+
 /// Handle to an animated 3D Flutter Dash mascot instance.
 ///
 /// Renders a fast lightweight placeholder at startup and seamlessly swaps in the
-/// official rigged `assets/models/dash.glb` model once loaded.
+/// official rigged `assets/models/dash.glb` model once loaded, blending across
+/// `Idle`, `Walk`, `Run`, `Jump`, and `Blink`.
 class DashInstance {
   DashInstance({
     required this.root,
@@ -22,6 +26,7 @@ class DashInstance {
     required this.rightWing,
     required this.fallbackVisual,
     required this.modelHost,
+    required this.propAttach,
     required this.basePosition,
     this.halo,
     this.phaseOffset = 0.0,
@@ -33,21 +38,32 @@ class DashInstance {
   final Node rightWing;
   final Node fallbackVisual;
   final Node modelHost;
+  final Node propAttach;
   final vm.Vector3 basePosition;
   final Node? halo;
   final double phaseOffset;
 
   AnimationClip? _idleClip;
+  AnimationClip? _walkClip;
+  AnimationClip? _runClip;
   AnimationClip? _jumpClip;
   AnimationClip? _blinkClip;
+
+  /// Active skeletal animation mode and playback speed multiplier.
+  DashMotionMode motionMode = DashMotionMode.idle;
+  double motionSpeed = 1.0;
+
+  /// Dynamic pitch & bank roll applied to [bodyPivot] for flying/leaning poses.
+  double pitch = 0.0;
+  double roll = 0.0;
 
   /// Active excitation energy (`0..1`) triggered when this Dash's ADK agent runs.
   double energy = 0.0;
 
   bool get hasOfficialModel => modelHost.children.isNotEmpty;
 
-  /// Attaches a cloned official `dash.glb` rig to this Dash instance and starts
-  /// its idle skeletal animation clip.
+  /// Attaches a cloned official `dash.glb` rig to this Dash instance and
+  /// prepares `Idle`, `Walk`, `Run`, `Jump`, and `Blink` skeletal clips.
   void attachOfficialModel(Node template, {double phase = 0.0}) {
     if (hasOfficialModel) return;
 
@@ -65,39 +81,26 @@ class DashInstance {
     modelHost.add(normalizedRoot);
     fallbackVisual.visible = false;
 
-    final idleAnim =
-        clone.findAnimationByName('Idle') ??
-        clone.findAnimationByName('Default');
-    if (idleAnim != null) {
-      final clip = clone.createAnimationClip(idleAnim)
+    AnimationClip? startClip(String name, double weight, {double? seekPhase}) {
+      final anim = clone.findAnimationByName(name);
+      if (anim == null) return null;
+      final clip = clone.createAnimationClip(anim)
         ..loop = true
-        ..weight = 1.0
+        ..weight = weight
         ..play();
-      if (idleAnim.endTime > 0) {
-        clip.seek((phase * 0.37) % idleAnim.endTime);
+      if (seekPhase != null && anim.endTime > 0) {
+        clip.seek((seekPhase * 0.37) % anim.endTime);
       }
-      _idleClip = clip;
+      return clip;
     }
 
-    final jumpAnim = clone.findAnimationByName('Jump');
-    if (jumpAnim != null) {
-      _jumpClip = clone.createAnimationClip(jumpAnim)
-        ..loop = true
-        ..weight = 0.0
-        ..play();
-    }
-
-    final blinkAnim = clone.findAnimationByName('Blink');
-    if (blinkAnim != null) {
-      final clip = clone.createAnimationClip(blinkAnim)
-        ..loop = true
-        ..weight = 0.4
-        ..play();
-      if (blinkAnim.endTime > 0) {
-        clip.seek((phase * 0.53) % blinkAnim.endTime);
-      }
-      _blinkClip = clip;
-    }
+    _idleClip =
+        startClip('Idle', 1.0, seekPhase: phase) ??
+        startClip('Default', 1.0, seekPhase: phase);
+    _walkClip = startClip('Walk', 0.0, seekPhase: phase * 1.1);
+    _runClip = startClip('Run', 0.0, seekPhase: phase * 1.3);
+    _jumpClip = startClip('Jump', 0.0, seekPhase: phase * 0.7);
+    _blinkClip = startClip('Blink', 0.4, seekPhase: phase * 1.7);
   }
 
   /// Triggers a cheerful jump + animation blend when this Dash's agent runs.
@@ -121,22 +124,53 @@ class DashInstance {
     final t = time + phase + phaseOffset;
 
     if (hasOfficialModel) {
-      // Blend official GLB Idle -> Jump when excited and boost playback tempo.
-      if (_idleClip != null) {
-        _idleClip!.weight = 1.0 - energy * 0.8;
-        _idleClip!.playbackTimeScale = 1.0 + energy * 0.8;
+      final speed = motionSpeed.clamp(0.25, 2.6);
+      switch (motionMode) {
+        case DashMotionMode.idle:
+          _idleClip?.weight = 1.0 - energy * 0.8;
+          _idleClip?.playbackTimeScale = 1.0 + energy * 0.8;
+          _walkClip?.weight = 0.0;
+          _runClip?.weight = 0.0;
+          _jumpClip?.weight = energy;
+          _jumpClip?.playbackTimeScale = 1.15;
+        case DashMotionMode.walk:
+          _idleClip?.weight = 0.0;
+          _walkClip?.weight = 1.0;
+          _walkClip?.playbackTimeScale = speed;
+          _runClip?.weight = 0.0;
+          _jumpClip?.weight = energy * 0.6;
+        case DashMotionMode.run:
+          _idleClip?.weight = 0.0;
+          _walkClip?.weight = 0.0;
+          _runClip?.weight = 1.0;
+          _runClip?.playbackTimeScale = speed;
+          _jumpClip?.weight = energy * 0.5;
+        case DashMotionMode.jump:
+          _idleClip?.weight = 0.05;
+          _walkClip?.weight = 0.0;
+          _runClip?.weight = 0.0;
+          _jumpClip?.weight = 1.0;
+          _jumpClip?.playbackTimeScale = speed;
+        case DashMotionMode.fly:
+          _idleClip?.weight = 0.22;
+          _walkClip?.weight = 0.0;
+          _runClip?.weight = 0.0;
+          _jumpClip?.weight = 0.78;
+          _jumpClip?.playbackTimeScale = 1.35 * speed;
       }
-      if (_jumpClip != null) {
-        _jumpClip!.weight = energy;
-        _jumpClip!.playbackTimeScale = 1.15;
-      }
-      if (_blinkClip != null) {
-        _blinkClip!.weight = 0.4;
-      }
+      _blinkClip?.weight = 0.4;
       final hop = energy * (0.22 + 0.12 * math.sin(t * 11.0).abs());
       bodyPivot.position = vm.Vector3(0, hop, 0);
+      bodyPivot.rotation = vm.Quaternion.euler(0, pitch, roll);
     } else {
-      final boostSpeed = flapSpeed + energy * 8.0;
+      final modeMult = switch (motionMode) {
+        DashMotionMode.idle => 1.0,
+        DashMotionMode.walk => 1.4,
+        DashMotionMode.run => 2.1,
+        DashMotionMode.jump => 2.3,
+        DashMotionMode.fly => 2.8,
+      };
+      final boostSpeed = (flapSpeed + energy * 8.0) * modeMult;
       final boostAmp = flapAmp + energy * 0.30;
       final flap = math.sin(t * boostSpeed) * boostAmp;
       leftWing.rotation = vm.Quaternion.euler(0, 0, flap);
@@ -148,6 +182,7 @@ class DashInstance {
         math.sin(t * 2.2).abs() * bobAmp + jump,
         0,
       );
+      bodyPivot.rotation = vm.Quaternion.euler(0, pitch, roll);
     }
 
     if (halo case final h?) {
@@ -233,6 +268,9 @@ abstract final class DashMascot {
 
     final modelHost = Node(name: '${name}_glb_host');
     bodyPivot.add(modelHost);
+
+    final propAttach = Node(name: '${name}_prop_attach');
+    bodyPivot.add(propAttach);
 
     // Lightweight geometric placeholder displayed only until `dash.glb` finishes loading.
     final fallbackVisual = Node(name: '${name}_fallback');
@@ -337,6 +375,7 @@ abstract final class DashMascot {
       rightWing: rightWing,
       fallbackVisual: fallbackVisual,
       modelHost: modelHost,
+      propAttach: propAttach,
       basePosition: pos.clone(),
       halo: halo,
       phaseOffset: phaseOffset,

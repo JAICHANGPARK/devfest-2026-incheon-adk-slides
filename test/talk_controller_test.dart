@@ -1,5 +1,6 @@
 import 'package:flutter_adk/flutter_adk.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vector_math/vector_math.dart' as vm;
 
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
@@ -7,6 +8,8 @@ import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
+import 'package:adk_dart_3d_slides/world/city_traffic.dart';
+import 'package:adk_dart_3d_slides/world/dash_life.dart';
 import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
 import 'package:adk_dart_3d_slides/world/desk_scene.dart';
 import 'package:adk_dart_3d_slides/world/districts.dart';
@@ -112,6 +115,76 @@ void main() {
         final perch = dashPerchFor(district);
         expect(perch.y, greaterThan(5.0));
       }
+    });
+
+    test('DashLifeSystem samples finite patrol, flight, workout, and tag paths', () {
+      final route = [
+        vm.Vector3(0, 0, 0),
+        vm.Vector3(4, 0, 0),
+        vm.Vector3(4, 0, 4),
+      ];
+      final (p1, _, pause1) = DashLifeSystem.sampleClosedRoute(
+        route,
+        1.0,
+        speed: 1.5,
+        phase: 0.0,
+        pauseInterval: 8.0,
+      );
+      final (p2, _, pause2) = DashLifeSystem.sampleClosedRoute(
+        route,
+        7.0,
+        speed: 1.5,
+        phase: 0.0,
+        pauseInterval: 8.0,
+      );
+      expect(pause1, isFalse);
+      expect(pause2, isTrue);
+      expect(p1.distanceTo(p2), greaterThan(0.2));
+
+      final fly0 = DashLifeSystem.sampleFlyerPoint(
+        vm.Vector3.zero(),
+        14.0,
+        11.0,
+        8.0,
+        1.0,
+        0.0,
+        figureEight: true,
+      );
+      final fly1 = DashLifeSystem.sampleFlyerPoint(
+        vm.Vector3.zero(),
+        14.0,
+        11.0,
+        8.0,
+        1.0,
+        1.2,
+        figureEight: true,
+      );
+      expect(fly0.y, greaterThan(5.0));
+      expect(fly1.y, greaterThan(5.0));
+      expect(fly0.distanceTo(fly1), greaterThan(1.0));
+
+      final lifts = [for (var i = 0; i < 10; i++) DashLifeSystem.sampleWorkoutLift(i * 0.25)];
+      expect(lifts.every((v) => v >= 0.0 && v <= 1.0), isTrue);
+      expect(lifts.reduce((a, b) => a > b ? a : b), greaterThan(0.8));
+      expect(lifts.reduce((a, b) => a < b ? a : b), lessThan(0.2));
+
+      final tagA = DashLifeSystem.sampleTagPoint(0.2);
+      final tagB = DashLifeSystem.sampleTagPoint(1.8);
+      expect(tagA.distanceTo(tagB), greaterThan(0.5));
+
+      final (vx0, vz0, vyaw0) = CityTrafficSystem.sampleRoadLoop(
+        CityTrafficSystem.innerParkLoop,
+        4.0,
+        laneOffset: 0.96,
+      );
+      final (vx1, vz1, vyaw1) = CityTrafficSystem.sampleRoadLoop(
+        CityTrafficSystem.innerParkLoop,
+        36.0,
+        laneOffset: 0.96,
+      );
+      expect(vx0.isFinite && vz0.isFinite && vyaw0.isFinite, isTrue);
+      expect(vx1.isFinite && vz1.isFinite && vyaw1.isFinite, isTrue);
+      expect(vm.Vector2(vx0, vz0).distanceTo(vm.Vector2(vx1, vz1)), greaterThan(2.0));
     });
   });
 

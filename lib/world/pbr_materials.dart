@@ -52,6 +52,10 @@ class CityPbrAssets {
     const Color(0xFFE5DFD5),
     roughness: 0.76,
   );
+  final PhysicallyBasedMaterial grass = _fallback(
+    const Color(0xFF5A8A4F),
+    roughness: 0.90,
+  );
 
   bool _loaded = false;
 
@@ -88,6 +92,12 @@ class CityPbrAssets {
         _applyTriplet(asphalt, 'asphalt', normalScale: 1.15),
         _applyTriplet(pavement, 'pavement', tint: vm.Vector4(0.96, 0.97, 0.99, 1.0)),
         _applyTriplet(plazaTiles, 'plaza_tiles'),
+        _applyTriplet(
+          grass,
+          'grass',
+          tint: vm.Vector4(0.92, 1.08, 0.78, 1.0),
+          normalScale: 1.05,
+        ),
       ]);
     } catch (error) {
       debugPrint('CityPbrAssets: failed to load textures ($error)');

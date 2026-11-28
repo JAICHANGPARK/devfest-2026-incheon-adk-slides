@@ -8,6 +8,7 @@ use for anything, no credit required; credited here anyway. Re-encoded as
 | file | from | by |
 | --- | --- | --- |
 | `grass_detail.jpg`, `grass_normal.jpg` | [Grass Ground](https://polyhaven.com/a/grass_ground) (the detail map is the photo's luminance only: the city colours it; downsized to 512 px) | Charlotte Baglioni |
+| `grass_*` | [Leafy Grass](https://polyhaven.com/a/leafy_grass) (1K albedo, normal, ARM) | Poly Haven CC0 |
 | `asphalt_*` | [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel |
 | `pavement_*` | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | Charlotte Baglioni |
 | `plaza_tiles_*` | [Stone Tiles](https://polyhaven.com/a/stone_tiles) | Christopher Melani |
