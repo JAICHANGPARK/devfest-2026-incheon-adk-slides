@@ -256,6 +256,23 @@ void main() {
 
       talk.toggleLivePanel();
       expect(talk.showLivePanel, isTrue);
+
+      // Step-by-step FactFlow navigation (Section 02 -> how_adk_works has 5 beats).
+      talk.jumpToSection(2);
+      expect(talk.stop.id, 'how_adk_works');
+      expect(talk.stop.beats.length, 5);
+      final flow = talk.card.facts.whereType<FactFlow>().first;
+      expect(flow.highlightActiveBeat, isTrue);
+      expect(flow.steps.length, 5);
+      for (final step in flow.steps) {
+        expect(step.headline, isNotNull);
+        expect(step.details, isNotEmpty);
+        expect(step.apiSignature, isNotNull);
+      }
+      talk.jumpToBeat(3);
+      expect(talk.beatIndex, 3);
+      talk.jumpToBeat(1);
+      expect(talk.beatIndex, 1);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {

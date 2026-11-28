@@ -61,12 +61,40 @@ class FactSpeaker extends FactItem {
   final String avatarAsset;
 }
 
+/// Single step node inside a [FactFlow] architecture diagram, optionally
+/// carrying step-by-step detail bullets and an ADK Dart API signature.
+class FlowStep {
+  const FlowStep(
+    this.title,
+    this.sub,
+    this.color, {
+    this.headline,
+    this.details = const <String>[],
+    this.apiSignature,
+  });
+
+  final String title;
+  final String sub;
+  final Color color;
+  final String? headline;
+  final List<String> details;
+  final String? apiSignature;
+}
+
 /// A connected horizontal pipeline/architecture flow diagram rendered inside a [TalkCard].
 class FactFlow extends FactItem {
-  const FactFlow(this.steps, {super.beat = 0});
+  const FactFlow(
+    this.steps, {
+    this.highlightActiveBeat = false,
+    super.beat = 0,
+  });
 
-  /// Ordered flow nodes `(title, subtitle, accentColor)`.
-  final List<(String title, String sub, Color color)> steps;
+  /// Ordered flow nodes (`FlowStep`).
+  final List<FlowStep> steps;
+
+  /// When `true`, highlights the step matching `beatIndex` and renders its
+  /// step-by-step detail panel beneath the diagram.
+  final bool highlightActiveBeat;
 }
 
 /// A horizontal architectural trade-off scale (`FactScale`).

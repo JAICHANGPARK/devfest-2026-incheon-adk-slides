@@ -172,6 +172,17 @@ class TalkController extends ChangeNotifier {
     _applyCurrentBeat(back: false);
   }
 
+  /// Jumps directly to [beatIdx] inside the active stop.
+  void jumpToBeat(int beatIdx) {
+    final target = beatIdx.clamp(0, stop.beats.length - 1);
+    final movingBack = target < _beatIndex;
+    _blank = false;
+    _overview = false;
+    _livePanelOverride = null;
+    _beatIndex = target;
+    _applyCurrentBeat(back: movingBack);
+  }
+
   /// Jumps to the first beat of the current section.
   void firstInSection() => jumpToStop(0);
 
