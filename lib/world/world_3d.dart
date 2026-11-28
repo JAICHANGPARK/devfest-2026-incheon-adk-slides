@@ -27,7 +27,7 @@ class World3D implements CameraFlightHost {
     dashLife = DashLifeSystem(_handles);
     scene.add(dashLife.root);
     scene.add(cityTraffic.root);
-    desk = DeskScene(scene);
+    desk = DeskScene(scene, pbrAssets);
   }
 
   final Scene scene = Scene();
@@ -79,6 +79,10 @@ class World3D implements CameraFlightHost {
     if (template != null) {
       var phase = 0.0;
       desk.deskDash.attachOfficialModel(template, phase: phase);
+      for (final d in desk.cafeDashes) {
+        phase += 0.8;
+        d.attachOfficialModel(template, phase: phase);
+      }
       for (final dash in _handles.allCityDashes) {
         phase += 0.7;
         dash.attachOfficialModel(template, phase: phase);
@@ -314,8 +318,18 @@ class World3D implements CameraFlightHost {
       flyer.animate(_time, dt: clampedDt, flapSpeed: 10.0, flapAmp: 0.5);
     }
 
-    // Desk figurine gentle idle flap.
+    // Desk figurine & rooftop cafe Dash guests gentle idle flap.
     desk.deskDash.animate(_time, flapSpeed: 4.5, flapAmp: 0.25, bobAmp: 0.04);
+    for (var i = 0; i < desk.cafeDashes.length; i++) {
+      desk.cafeDashes[i].animate(
+        _time,
+        dt: clampedDt,
+        phase: 0.6 + i * 1.4,
+        flapSpeed: 4.8,
+        flapAmp: 0.26,
+        bobAmp: 0.04,
+      );
+    }
 
     // Plaza Dash gets excited whenever live ADK events pulse.
     _handles.plazaDash?.animate(

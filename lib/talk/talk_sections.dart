@@ -62,6 +62,12 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
     sub: '인앱 vs 서버 분리',
     color: DeckPalette.coral,
   ),
+  TalkPin(
+    vm.Vector3(-1.8, 12.4, 25.0),
+    'ADK 루프탑 카페',
+    sub: '발표 노트북 테라스',
+    color: DeckPalette.amber,
+  ),
 ];
 
 /// Builds all 8 sections (`00`–`07`) for the DevFest 2026 Incheon session.

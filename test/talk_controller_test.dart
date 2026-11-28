@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_adk/flutter_adk.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -8,6 +10,7 @@ import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
+import 'package:adk_dart_3d_slides/talk/talk_sections.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
 import 'package:adk_dart_3d_slides/world/dash_life.dart';
 import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
@@ -100,7 +103,7 @@ void main() {
       expect(talk.chromeOpacity, 1.0);
     });
 
-    test('DeskScene.computeRevealShot locks on screen at 0 and reaches city at 1', () {
+    test('DeskScene.computeRevealShot keeps rooftop cafe and laptop visible in end & overview shots', () {
       final start = DeskScene.computeRevealShot(0.0);
       final end = DeskScene.computeRevealShot(1.0);
 
@@ -108,6 +111,25 @@ void main() {
       expect(start.fovDegrees, closeTo(30.0, 1e-4));
       expect(end.fovDegrees, closeTo(44.0, 1e-4));
       expect(end.eye.y, closeTo(26.0, 1e-4));
+
+      // Verify rooftop cafe sits cleanly between inner_south (z=12.2) and outer_south (z=36.5).
+      expect(DeskScene.deckOrigin.z, inInclusiveRange(18.0, 30.0));
+
+      // Verify the laptop screen remains inside the camera frustum at revealEndShot and overviewCityShot.
+      for (final shot in [end, overviewCityShot]) {
+        final forward = (shot.target - shot.eye).normalized();
+        final right = forward.cross(vm.Vector3(0, 1, 0)).normalized();
+        final up = right.cross(forward).normalized();
+        final toLaptop = DeskScene.screenMid - shot.eye;
+        final depth = toLaptop.dot(forward);
+        expect(depth, greaterThan(5.0));
+
+        final halfV = math.tan(shot.fovRadians * 0.5);
+        final ndcY = toLaptop.dot(up) / (depth * halfV);
+        final ndcX = toLaptop.dot(right) / (depth * halfV * (16.0 / 9.0));
+        expect(ndcY.abs(), lessThan(0.85));
+        expect(ndcX.abs(), lessThan(0.85));
+      }
     });
 
     test('provides Dash guide perches for every district', () {
