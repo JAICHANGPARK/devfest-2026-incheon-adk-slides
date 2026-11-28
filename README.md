@@ -4,7 +4,7 @@
 > **발표자**: 박제창 (Google Developer Expert Dart & Flutter · GDG Golang Korea · Flutter Seoul · `adk_dart` 제작/메인테이너)  
 > **웹 슬라이드 (GitHub Pages)**: <https://jaichangpark.github.io/devfest-2026-incheon-adk-slides/>
 
-오픈소스 **Agent Development Kit (ADK)** 아키텍처를 Dart 네이티브로 구현한 **`adk_dart`** 와 **`flutter_adk`** 를 소개하는 인터랙티브 3D 발표 앱입니다. Python · JS/TS · Java · Go 공식 SDK는 있지만 Dart/Flutter용 ADK 패키지가 없어 직접 구현하게 된 배경부터, ADK의 실행 파이프라인(`Agent` · `Tool` · `Session` · `Runner` · `Stream<Event>`), 멀티 에이전트 오케스트레이션(`Sequential`, `Parallel`, `Loop`, `Workflow 2.0 DAG`), `adk_mcp`, `A2A`, Flutter 통합까지 슬라이드 안에서 직접 코드를 실행하며 살펴봅니다.
+오픈소스 **Agent Development Kit (ADK)** 아키텍처를 Dart 네이티브로 구현한 **`adk_dart`** 와 **`flutter_adk`** 를 소개하는 인터랙티브 3D 발표 앱입니다. Python · JS/TS · Java · Kotlin · Go 공식 SDK는 있지만 Dart/Flutter용 ADK 패키지가 없어 직접 구현하게 된 배경부터, ADK의 실행 파이프라인(`Agent` · `Tool` · `Session` · `Runner` · `Stream<Event>`), 멀티 에이전트 오케스트레이션(`Sequential`, `Parallel`, `Loop`, `Workflow 2.0 DAG`), `adk_mcp`, `A2A`, Flutter 통합까지 슬라이드 안에서 직접 코드를 실행하며 살펴봅니다.
 
 ---
 
@@ -66,7 +66,7 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
    - 발표 제목: *Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기*
    - 발표자 소개 (박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul)
    - ADK(`adk.dev`) 아키텍처 개요 (`Agent`, `Tool`, `Session/State`, `Runner`, `Event`)
-   - `adk_dart` 개발 배경: Python · JS/TS · Java · Go 공식 SDK는 있지만 Dart/Flutter용 패키지가 없어 직접 구현
+   - `adk_dart` 개발 배경: Python · JS/TS · Java · Kotlin · Go 공식 SDK는 있지만 Dart/Flutter용 패키지가 없어 직접 구현
    - 3D 노트북 줌아웃으로 **ADK City** 진입
 1. **`01` 왜 Dart인가**: 이중 스택 제거 & Dart 단일 코드베이스로 UI · 에이전트 통합
 2. **`02` 기본 동작 원리**: ADK 실행 파이프라인 도식 + 라인 하이라이트 기반 첫 번째 에이전트 코드 분석 및 실행

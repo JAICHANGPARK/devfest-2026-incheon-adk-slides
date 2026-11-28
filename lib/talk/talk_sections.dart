@@ -211,7 +211,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: '제작 배경',
         card: const TalkCard(
           'Python · JS/TS는 있는데\nDart만 없었습니다',
-          '공식 ADK는 Python, TypeScript, Java, Go만 지원합니다. Flutter 앱에서 바로 쓸 Dart 네이티브 ADK가 필요해 직접 구현했습니다.',
+          '공식 ADK는 Python, TypeScript, Java, Kotlin, Go만 지원합니다. Flutter 앱에서 바로 쓸 Dart 네이티브 ADK가 필요해 직접 구현했습니다.',
           [
             FactRow('기존 구조의 한계', 'Flutter 앱 외에 Python/TS 서버 별도 구축 · API/타입 스키마 이중 관리', accent: true, accentColor: DeckPalette.coral),
             FactRow('adk_dart', 'ADK 스펙을 Dart 네이티브로 구현해 앱 내부에서 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan, beat: 1),

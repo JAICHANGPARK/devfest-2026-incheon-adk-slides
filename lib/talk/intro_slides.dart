@@ -303,24 +303,25 @@ abstract final class IntroSlides {
     _drawHeader(canvas, '왜 adk_dart를 직접 만들었나요?');
 
     const langs = <(String, double, bool)>[
-      ('Python', 190, true),
-      ('JS / TS', 470, true),
-      ('Java', 750, true),
-      ('Go', 1005, true),
-      ('Dart / Flutter', 1325, false),
+      ('Python', 175, true),
+      ('JS / TS', 415, true),
+      ('Java', 640, true),
+      ('Kotlin', 865, true),
+      ('Go', 1075, true),
+      ('Dart / Flutter', 1355, false),
     ];
 
     for (var i = 0; i < langs.length; i++) {
       final (name, cx, supported) = langs[i];
-      final a = smoothstep(0.15 + i * 0.16, 0.45 + i * 0.16, t);
+      final a = smoothstep(0.15 + i * 0.14, 0.45 + i * 0.14, t);
       if (a <= 0.01) continue;
       final col = (supported ? _black : _red).withValues(alpha: a);
-      final tp = _layoutCentered(name, _style(42, col, weight: FontWeight.w700), 360);
+      final tp = _layoutCentered(name, _style(36, col, weight: FontWeight.w700), 280);
       tp.paint(canvas, Offset(cx - tp.width / 2, 330));
 
       final status = supported ? '공식 지원' : '미지원';
       final statusCol = (supported ? _teal : _red).withValues(alpha: a);
-      final stp = _layoutCentered(status, _style(24, statusCol, weight: FontWeight.w600), 300);
+      final stp = _layoutCentered(status, _style(23, statusCol, weight: FontWeight.w600), 240);
       stp.paint(canvas, Offset(cx - stp.width / 2, 415));
 
       if (!supported) {
@@ -328,7 +329,7 @@ abstract final class IntroSlides {
         if (waveP > 0) {
           _drawSquiggle(
             canvas,
-            Offset(cx - tp.width / 2, 390),
+            Offset(cx - tp.width / 2, 386),
             tp.width * waveP,
           );
         }
@@ -341,7 +342,7 @@ abstract final class IntroSlides {
     if (captionA > 0) {
       _drawCentered(
         canvas,
-        'Python, JS/TS, Java, Go 공식 SDK는 있지만 Dart와 Flutter용 패키지가 없었습니다.\n그래서 ADK 스펙과 아키텍처를 그대로 따르는 adk_dart를 직접 구현했습니다.',
+        'Python, JS/TS, Java, Kotlin, Go 공식 SDK는 있지만 Dart와 Flutter용 패키지가 없었습니다.\n그래서 ADK 스펙과 아키텍처를 그대로 따르는 adk_dart를 직접 구현했습니다.',
         const Offset(800, 580),
         _style(32, _inkBlue.withValues(alpha: captionA), weight: FontWeight.w600, height: 1.45),
         maxWidth: 1360,
