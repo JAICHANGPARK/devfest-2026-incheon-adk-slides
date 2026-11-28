@@ -314,7 +314,7 @@ class _HudCard extends StatelessWidget {
                     card.eyebrow ?? section.title,
                     style: DeckText.mono(
                       13.5,
-                      color: DeckPalette.cyan,
+                      color: DeckPalette.inkMuted,
                       letterSpacing: 0.8,
                     ),
                   ),
@@ -389,49 +389,41 @@ class _HudCard extends StatelessWidget {
       duration: const Duration(milliseconds: 240),
       opacity: active ? 1.0 : 0.34,
       child: switch (item) {
-        FactRow() => Container(
-          padding: EdgeInsets.only(left: isCurrentBeatHighlight ? 12 : 0),
-          decoration: isCurrentBeatHighlight
-              ? BoxDecoration(
-                  border: Border(
-                    left: BorderSide(
-                      color: item.accentColor ?? DeckPalette.cyan,
-                      width: 3,
-                    ),
-                  ),
-                )
-              : null,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              SizedBox(
-                width: 124,
-                child: Text(
-                  item.label,
-                  style: DeckText.mono(
-                    14.5,
-                    color: item.accent
-                        ? (item.accentColor ?? DeckPalette.cyan)
-                        : DeckPalette.inkMuted,
-                    letterSpacing: 0.2,
-                  ),
+        FactRow() => Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            SizedBox(
+              width: 124,
+              child: Text(
+                item.label,
+                style: DeckText.mono(
+                  14.5,
+                  color: (item.accent || isCurrentBeatHighlight)
+                      ? DeckPalette.ink
+                      : DeckPalette.inkMuted,
+                  weight: isCurrentBeatHighlight ? FontWeight.w700 : FontWeight.w600,
+                  letterSpacing: 0.2,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  item.value,
-                  style: DeckText.body(
-                    18.0,
-                    color: item.accent ? DeckPalette.ink : DeckPalette.inkDim,
-                    weight: item.accent ? FontWeight.w600 : FontWeight.w400,
-                    height: 1.38,
-                  ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                item.value,
+                style: DeckText.body(
+                  18.0,
+                  color: (item.accent || isCurrentBeatHighlight)
+                      ? DeckPalette.ink
+                      : DeckPalette.inkDim,
+                  weight: (item.accent || isCurrentBeatHighlight)
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                  height: 1.38,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         FactSpeaker() => Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -563,81 +555,69 @@ class _FactFlowDiagram extends StatelessWidget {
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
-      opacity: isFuture ? 0.48 : (isPast ? 0.84 : 1.0),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: isStepping && onSelectBeat != null
-              ? () => onSelectBeat!(index)
-              : null,
-          child: MouseRegion(
-            cursor: isStepping && onSelectBeat != null
-                ? SystemMouseCursors.click
-                : SystemMouseCursors.basic,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Color.alphaBlend(
-                  step.color.withValues(alpha: isActive ? 0.14 : 0.06),
-                  Colors.white,
-                ),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: step.color.withValues(alpha: isActive ? 0.92 : 0.32),
-                  width: isActive ? 2.0 : 1.2,
-                ),
+      opacity: isFuture ? 0.48 : (isPast ? 0.85 : 1.0),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: isStepping && onSelectBeat != null
+            ? () => onSelectBeat!(index)
+            : null,
+        child: MouseRegion(
+          cursor: isStepping && onSelectBeat != null
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: isActive ? const Color(0xFF111827) : Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isActive
+                    ? const Color(0xFF111827)
+                    : const Color(0xFFE2E8F0),
+                width: 1.0,
               ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    height: isActive ? 4.0 : 3.0,
-                    color: step.color,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(9, 7, 9, 9),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                step.title,
-                                maxLines: 2,
-                                softWrap: true,
-                                style: DeckText.mono(
-                                  13.5,
-                                  color: step.color,
-                                  weight: FontWeight.w700,
-                                  letterSpacing: 0.0,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ),
-                            if (isPast)
-                              Icon(
-                                Icons.check_circle,
-                                size: 13,
-                                color: step.color.withValues(alpha: 0.75),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          step.sub,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          step.title,
                           maxLines: 2,
                           softWrap: true,
-                          style: DeckText.body(
-                            12.0,
-                            color: isActive ? DeckPalette.ink : DeckPalette.inkDim,
-                            weight: isActive ? FontWeight.w600 : FontWeight.w500,
-                            height: 1.25,
+                          style: DeckText.mono(
+                            13.5,
+                            color: isActive ? Colors.white : DeckPalette.ink,
+                            weight: FontWeight.w700,
+                            letterSpacing: 0.0,
+                            height: 1.2,
                           ),
                         ),
-                      ],
+                      ),
+                      if (isPast)
+                        const Icon(
+                          Icons.check,
+                          size: 13,
+                          color: DeckPalette.inkMuted,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    step.sub,
+                    maxLines: 2,
+                    softWrap: true,
+                    style: DeckText.body(
+                      12.0,
+                      color: isActive
+                          ? const Color(0xFFCBD5E1)
+                          : DeckPalette.inkDim,
+                      weight: isActive ? FontWeight.w500 : FontWeight.w400,
+                      height: 1.25,
                     ),
                   ),
                 ],
@@ -664,17 +644,17 @@ class _ActiveStepDetailPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stepNum = stepNumber.toString().padLeft(2, '0');
+    final totalStr = totalSteps.toString().padLeft(2, '0');
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          step.color.withValues(alpha: 0.06),
-          const Color(0xFFF8FAFC),
-        ),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: step.color.withValues(alpha: 0.35),
-          width: 1.2,
+          color: const Color(0xFFE2E8F0),
+          width: 1.0,
         ),
       ),
       child: Column(
@@ -682,24 +662,19 @@ class _ActiveStepDetailPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: step.color,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'STEP $stepNumber / $totalSteps',
-                  style: DeckText.mono(
-                    11.0,
-                    color: Colors.white,
-                    weight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                  ),
+              Text(
+                '$stepNum / $totalStr',
+                style: DeckText.mono(
+                  12.5,
+                  color: DeckPalette.inkMuted,
+                  weight: FontWeight.w600,
+                  letterSpacing: 0.4,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   step.headline ?? '${step.title} · ${step.sub}',
@@ -720,13 +695,15 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    margin: const EdgeInsets.only(top: 7.5, right: 9),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: step.color,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Text(
+                      '-',
+                      style: DeckText.mono(
+                        15.0,
+                        color: DeckPalette.inkMuted,
+                        weight: FontWeight.w500,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -748,16 +725,16 @@ class _ActiveStepDetailPanel extends StatelessWidget {
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF141B29),
+                color: const Color(0xFF0F172A),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 step.apiSignature!,
                 style: DeckText.mono(
                   13.0,
-                  color: const Color(0xFF93C5FD),
+                  color: const Color(0xFFE2E8F0),
                   weight: FontWeight.w500,
                   letterSpacing: 0.0,
                   height: 1.35,

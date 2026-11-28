@@ -4,8 +4,8 @@ import '../theme/deck_theme.dart';
 
 /// Full-screen 2D keynote deep-dive slides for Section `00` (`ADK란 무엇인가요?`),
 /// explaining each of the 4 core ADK architecture blocks (`Agent`, `Tool`,
-/// `Session · State`, `Runner · Event`) with visual architecture diagrams,
-/// technical bullet breakdowns, and concise `adk_dart` code snippets.
+/// `Session · State`, `Runner · Event`) with restrained Swiss-editorial layout,
+/// clean vector architecture diagrams, and concise `adk_dart` code snippets.
 class AdkDeepDiveSlide extends StatelessWidget {
   const AdkDeepDiveSlide({
     super.key,
@@ -21,7 +21,6 @@ class AdkDeepDiveSlide extends StatelessWidget {
   static const _DeepDiveSpec _agentSpec = _DeepDiveSpec(
     index: 0,
     blockName: '01 Agent',
-    color: DeckPalette.cyan,
     title: 'Agent · 추론과 오케스트레이션의 단위',
     subtitle: '하나의 거대한 프롬프트에 모든 로직을 넣지 않고, 역할별 에이전트 트리로 설계합니다.',
     points: [
@@ -51,7 +50,6 @@ class AdkDeepDiveSlide extends StatelessWidget {
   static const _DeepDiveSpec _toolSpec = _DeepDiveSpec(
     index: 1,
     blockName: '02 Tool',
-    color: DeckPalette.emerald,
     title: 'Tool · 외부 함수 · API · MCP 연결 인터페이스',
     subtitle: 'LLM이 외부 코드를 직접 실행하지 않고, 검증된 JSON Schema 규격으로만 호출을 요청합니다.',
     points: [
@@ -80,7 +78,6 @@ final agent = Agent(name: 'helper', tools: [weatherTool, mcpToolset]);''',
   static const _DeepDiveSpec _sessionSpec = _DeepDiveSpec(
     index: 2,
     blockName: '03 Session · State',
-    color: DeckPalette.indigo,
     title: 'Session · State · 대화 컨텍스트와 상태 관리',
     subtitle: '매 턴마다 대화 내역을 직접 문자열로 이어 붙일 필요 없이, SessionService가 상태를 관리합니다.',
     points: [
@@ -108,7 +105,6 @@ final agent = Agent(name: 'helper', tools: [weatherTool, mcpToolset]);''',
   static const _DeepDiveSpec _runnerSpec = _DeepDiveSpec(
     index: 3,
     blockName: '04 Runner · Event',
-    color: DeckPalette.amber,
     title: 'Runner · Event · Code-First 실행 엔진',
     subtitle: 'InvocationContext를 만들어 멀티 턴 루프를 돌리고, 모든 상태 변화를 Stream<Event>로 발행합니다.',
     points: [
@@ -154,25 +150,16 @@ await for (final event in runner.runAsync(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header strip + 4-block clickable navigation + 3D overview pill.
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                decoration: BoxDecoration(
-                  color: spec.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: spec.color.withValues(alpha: 0.4)),
-                ),
-                child: Text(
-                  'ADK 아키텍처 상세 · ${safeIdx + 1} / 4',
-                  style: DeckText.mono(
-                    13.0,
-                    color: spec.color,
-                    weight: FontWeight.w700,
-                    letterSpacing: 0.4,
-                  ),
+              Text(
+                'ADK ARCHITECTURE · 0${safeIdx + 1} / 04',
+                style: DeckText.mono(
+                  13.0,
+                  color: DeckPalette.inkMuted,
+                  weight: FontWeight.w600,
+                  letterSpacing: 0.6,
                 ),
               ),
               const SizedBox(width: 14),
@@ -192,7 +179,6 @@ await for (final event in runner.runAsync(
                         ),
                       _HeaderStepChip(
                         label: _specs[i].blockName,
-                        color: _specs[i].color,
                         active: i == safeIdx,
                         onTap: () => onSelectStep(i),
                       ),
@@ -207,7 +193,7 @@ await for (final event in runner.runAsync(
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: DeckPalette.panelElevated,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: DeckPalette.line),
                         ),
@@ -226,7 +212,7 @@ await for (final event in runner.runAsync(
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Text(
             spec.title,
             style: DeckText.display(
@@ -247,10 +233,9 @@ await for (final event in runner.runAsync(
             ),
           ),
           const SizedBox(height: 20),
-          Container(height: 1.5, color: DeckPalette.line),
+          Container(height: 1.0, color: DeckPalette.line),
           const SizedBox(height: 24),
 
-          // Main 2-column content: Architecture diagram left + Detail cards & Code right.
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,7 +243,6 @@ await for (final event in runner.runAsync(
                 Expanded(
                   flex: 47,
                   child: _DiagramFrame(
-                    accentColor: spec.color,
                     child: switch (safeIdx) {
                       0 => const _AgentArchitectureDiagram(),
                       1 => const _ToolArchitectureDiagram(),
@@ -267,19 +251,23 @@ await for (final event in runner.runAsync(
                     },
                   ),
                 ),
-                const SizedBox(width: 30),
+                const SizedBox(width: 34),
                 Expanded(
                   flex: 53,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (var i = 0; i < spec.points.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 12),
-                        _DetailBulletCard(
+                        if (i > 0)
+                          Container(
+                            height: 1,
+                            margin: const EdgeInsets.symmetric(vertical: 14),
+                            color: const Color(0xFFE5E7EB),
+                          ),
+                        _DetailRow(
                           number: i + 1,
                           title: spec.points[i].$1,
                           body: spec.points[i].$2,
-                          color: spec.color,
                         ),
                       ],
                       const Spacer(),
@@ -304,7 +292,6 @@ class _DeepDiveSpec {
   const _DeepDiveSpec({
     required this.index,
     required this.blockName,
-    required this.color,
     required this.title,
     required this.subtitle,
     required this.points,
@@ -314,7 +301,6 @@ class _DeepDiveSpec {
 
   final int index;
   final String blockName;
-  final Color color;
   final String title;
   final String subtitle;
   final List<(String heading, String body)> points;
@@ -325,13 +311,11 @@ class _DeepDiveSpec {
 class _HeaderStepChip extends StatelessWidget {
   const _HeaderStepChip({
     required this.label,
-    required this.color,
     required this.active,
     required this.onTap,
   });
 
   final String label;
-  final Color color;
   final bool active;
   final VoidCallback onTap;
 
@@ -343,10 +327,10 @@ class _HeaderStepChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? color : DeckPalette.panelElevated,
+          color: active ? const Color(0xFF111827) : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: active ? color : DeckPalette.line,
+            color: active ? const Color(0xFF111827) : DeckPalette.line,
           ),
         ),
         child: Text(
@@ -362,75 +346,65 @@ class _HeaderStepChip extends StatelessWidget {
   }
 }
 
-class _DetailBulletCard extends StatelessWidget {
-  const _DetailBulletCard({
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
     required this.number,
     required this.title,
     required this.body,
-    required this.color,
   });
 
   final int number;
   final String title;
   final String body;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(color.withValues(alpha: 0.05), const Color(0xFFF8FAFC)),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 26,
-            height: 26,
-            margin: const EdgeInsets.only(top: 2, right: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '$number',
-              style: DeckText.mono(13, color: Colors.white, weight: FontWeight.w700),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3, right: 16),
+          child: Text(
+            '0$number',
+            style: DeckText.mono(
+              14.0,
+              color: DeckPalette.inkMuted,
+              weight: FontWeight.w600,
             ),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: DeckText.display(18.5, color: DeckPalette.ink, weight: FontWeight.w700),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: DeckText.display(
+                  19.0,
+                  color: DeckPalette.ink,
+                  weight: FontWeight.w700,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  body,
-                  style: DeckText.body(
-                    16.0,
-                    color: DeckPalette.inkDim,
-                    height: 1.38,
-                  ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                body,
+                style: DeckText.body(
+                  16.5,
+                  color: const Color(0xFF374151),
+                  height: 1.42,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
 class _DiagramFrame extends StatelessWidget {
-  const _DiagramFrame({required this.accentColor, required this.child});
+  const _DiagramFrame({required this.child});
 
-  final Color accentColor;
   final Widget child;
 
   @override
@@ -439,8 +413,8 @@ class _DiagramFrame extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: accentColor.withValues(alpha: 0.30), width: 1.4),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
       ),
       child: child,
     );
@@ -451,13 +425,11 @@ class _DiagramBox extends StatelessWidget {
   const _DiagramBox({
     required this.title,
     required this.subtitle,
-    required this.color,
     this.filled = false,
   });
 
   final String title;
   final String subtitle;
-  final Color color;
   final bool filled;
 
   @override
@@ -465,11 +437,12 @@ class _DiagramBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: filled
-            ? color
-            : Color.alphaBlend(color.withValues(alpha: 0.08), Colors.white),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: color.withValues(alpha: filled ? 1.0 : 0.45), width: 1.4),
+        color: filled ? const Color(0xFF111827) : Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: filled ? const Color(0xFF111827) : const Color(0xFFCBD5E1),
+          width: 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,7 +452,7 @@ class _DiagramBox extends StatelessWidget {
             title,
             style: DeckText.mono(
               15.5,
-              color: filled ? Colors.white : color,
+              color: filled ? Colors.white : DeckPalette.ink,
               weight: FontWeight.w700,
               letterSpacing: 0.1,
             ),
@@ -489,7 +462,7 @@ class _DiagramBox extends StatelessWidget {
             subtitle,
             style: DeckText.body(
               13.5,
-              color: filled ? Colors.white.withValues(alpha: 0.92) : DeckPalette.ink,
+              color: filled ? const Color(0xFFE2E8F0) : DeckPalette.inkDim,
               weight: FontWeight.w500,
               height: 1.3,
             ),
@@ -512,11 +485,10 @@ class _AgentArchitectureDiagram extends StatelessWidget {
         const _DiagramBox(
           title: 'BaseAgent (공통 추상 인터페이스)',
           subtitle: 'name · description · subAgents · runAsync(ctx)',
-          color: DeckPalette.ink,
           filled: true,
         ),
         const Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 22, color: DeckPalette.inkDim),
+          child: Icon(Icons.arrow_downward_rounded, size: 22, color: DeckPalette.inkMuted),
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -526,8 +498,8 @@ class _AgentArchitectureDiagram extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: DeckPalette.cyan.withValues(alpha: 0.45)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -535,19 +507,16 @@ class _AgentArchitectureDiagram extends StatelessWidget {
                     _DiagramBox(
                       title: 'LlmAgent',
                       subtitle: 'LLM 기반 자율 추론 · 판단',
-                      color: DeckPalette.cyan,
                     ),
                     SizedBox(height: 10),
                     _DiagramBox(
                       title: 'Model',
                       subtitle: 'Gemini 4 · LiteRT-LM',
-                      color: DeckPalette.inkDim,
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: 'Instruction + Tools',
                       subtitle: '역할 프롬프트 & 호출 규격',
-                      color: DeckPalette.emerald,
                     ),
                   ],
                 ),
@@ -559,8 +528,8 @@ class _AgentArchitectureDiagram extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: DeckPalette.indigo.withValues(alpha: 0.45)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -568,19 +537,16 @@ class _AgentArchitectureDiagram extends StatelessWidget {
                     _DiagramBox(
                       title: 'Workflow Agents',
                       subtitle: '코드 기반 흐름 제어',
-                      color: DeckPalette.indigo,
                     ),
                     SizedBox(height: 10),
                     _DiagramBox(
                       title: 'Sequential / Parallel',
                       subtitle: '순차 파이프라인 · 동시 팬아웃',
-                      color: DeckPalette.indigo,
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: 'Loop / Workflow DAG',
                       subtitle: '반복 개선 · JoinNode · HITL',
-                      color: DeckPalette.magenta,
                     ),
                   ],
                 ),
@@ -589,12 +555,11 @@ class _AgentArchitectureDiagram extends StatelessWidget {
           ],
         ),
         const Center(
-          child: Icon(Icons.swap_vert_rounded, size: 22, color: DeckPalette.cyan),
+          child: Icon(Icons.swap_vert_rounded, size: 22, color: DeckPalette.inkMuted),
         ),
         const _DiagramBox(
           title: 'subAgents 위임 & AgentTool 래핑',
           subtitle: '에이전트 간 자유로운 중첩 조합으로 복잡한 멀티 에이전트 시스템 구성',
-          color: DeckPalette.cyan,
         ),
       ],
     );
@@ -616,7 +581,6 @@ class _ToolArchitectureDiagram extends StatelessWidget {
               child: _DiagramBox(
                 title: 'FunctionTool',
                 subtitle: 'Dart 함수 시그니처 -> JSON Schema 자동 변환',
-                color: DeckPalette.emerald,
               ),
             ),
             SizedBox(width: 12),
@@ -624,7 +588,6 @@ class _ToolArchitectureDiagram extends StatelessWidget {
               child: _DiagramBox(
                 title: 'OpenApiToolset',
                 subtitle: 'OpenAPI YAML(\$ref) 파싱 · REST 자동 호출',
-                color: DeckPalette.cyan,
               ),
             ),
           ],
@@ -635,7 +598,6 @@ class _ToolArchitectureDiagram extends StatelessWidget {
               child: _DiagramBox(
                 title: 'McpToolset',
                 subtitle: 'Streamable HTTP · Stdio 외부 MCP 서버 연결',
-                color: DeckPalette.magenta,
               ),
             ),
             SizedBox(width: 12),
@@ -643,20 +605,19 @@ class _ToolArchitectureDiagram extends StatelessWidget {
               child: _DiagramBox(
                 title: 'SkillToolset / AgentTool',
                 subtitle: '도메인 스킬 & 타 에이전트 Tool화',
-                color: DeckPalette.indigo,
               ),
             ),
           ],
         ),
         const Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 22, color: DeckPalette.emerald),
+          child: Icon(Icons.arrow_downward_rounded, size: 22, color: DeckPalette.inkMuted),
         ),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: DeckPalette.emerald.withValues(alpha: 0.45)),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -664,19 +625,16 @@ class _ToolArchitectureDiagram extends StatelessWidget {
               _DiagramBox(
                 title: '1. LLM -> FunctionCall(name, args)',
                 subtitle: '모델은 실행할 함수 이름과 JSON 인자만 제안',
-                color: DeckPalette.amber,
               ),
               SizedBox(height: 8),
               _DiagramBox(
                 title: '2. Runner -> Dart / API / MCP 실행',
                 subtitle: '실제 권한·네트워크 호출은 앱/서버 코드가 안전하게 처리',
-                color: DeckPalette.emerald,
               ),
               SizedBox(height: 8),
               _DiagramBox(
                 title: '3. FunctionResponse -> LLM 최종 요약',
                 subtitle: '반환된 실시간 데이터를 근거로 환각 없는 응답 생성',
-                color: DeckPalette.cyan,
               ),
             ],
           ),
@@ -698,7 +656,6 @@ class _SessionStateDiagram extends StatelessWidget {
         const _DiagramBox(
           title: 'Session (id, appName, userId)',
           subtitle: '단일 사용자 대화 스레드의 모든 컨텍스트를 보관하는 컨테이너',
-          color: DeckPalette.indigo,
           filled: true,
         ),
         Row(
@@ -709,8 +666,8 @@ class _SessionStateDiagram extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: DeckPalette.cyan.withValues(alpha: 0.4)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -718,19 +675,16 @@ class _SessionStateDiagram extends StatelessWidget {
                     _DiagramBox(
                       title: 'events: List<Event>',
                       subtitle: '시간순 대화·추론·툴 호출 기록',
-                      color: DeckPalette.cyan,
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: '#1 User -> #2 Thought',
                       subtitle: '사용자 질문 및 모델 판단 이력',
-                      color: DeckPalette.inkDim,
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: '#3 Call -> #4 Response',
                       subtitle: '호출된 Tool 입력/출력 보존',
-                      color: DeckPalette.emerald,
                     ),
                   ],
                 ),
@@ -742,8 +696,8 @@ class _SessionStateDiagram extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: DeckPalette.indigo.withValues(alpha: 0.4)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -751,19 +705,16 @@ class _SessionStateDiagram extends StatelessWidget {
                     _DiagramBox(
                       title: 'state: Map<String, Object?>',
                       subtitle: '접두사(Prefix) 기반 4가지 수명 스코프',
-                      color: DeckPalette.indigo,
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: 'key / outputKey',
                       subtitle: '현재 세션 & 다음 에이전트 승계',
-                      color: DeckPalette.indigo,
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: 'user: / app: / temp:',
                       subtitle: '사용자·전역 영속 또는 1회성 턴 상태',
-                      color: DeckPalette.magenta,
                     ),
                   ],
                 ),
@@ -774,7 +725,6 @@ class _SessionStateDiagram extends StatelessWidget {
         const _DiagramBox(
           title: 'SessionService (InMemory / Database / Cloud)',
           subtitle: '개발·테스트에서는 InMemory, 운영에서는 DB · 원격 저장소로 코드 수정 없이 교체',
-          color: DeckPalette.ink,
         ),
       ],
     );
@@ -793,32 +743,28 @@ class _RunnerEventDiagram extends StatelessWidget {
         _DiagramBox(
           title: 'Runner.runAsync(userId, sessionId, newMessage)',
           subtitle: 'InvocationContext 초기화 및 RootAgent 실행 시작',
-          color: DeckPalette.amber,
           filled: true,
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkDim),
+          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
           title: '1. Event(author: agent, content: Thought / FunctionCall)',
           subtitle: 'LLM 중간 추론과 툴 호출 요청을 즉시 스트림으로 발행',
-          color: DeckPalette.indigo,
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkDim),
+          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
           title: '2. Event(actions: EventActions(stateDelta, escalate))',
           subtitle: 'Tool 응답 기록 · stateDelta 원자적 커밋 · 루프/위임 제어',
-          color: DeckPalette.emerald,
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkDim),
+          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
           title: '3. Stream<Event> -> Flutter UI (AdkChatView)',
           subtitle: 'FinalText 도착 시 응답 완료 및 Session 저장 확정',
-          color: DeckPalette.cyan,
         ),
       ],
     );
@@ -979,13 +925,8 @@ class _CodeLine extends StatelessWidget {
       opacity: dimmed ? 0.38 : 1.0,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
-        decoration: highlighted
-            ? BoxDecoration(
-                color: const Color(0xFF3B82F6).withValues(alpha: 0.22),
-                border: const Border(
-                  left: BorderSide(color: Color(0xFF60A5FA), width: 3),
-                ),
-              )
+        color: highlighted
+            ? const Color(0xFF3B82F6).withValues(alpha: 0.16)
             : null,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
