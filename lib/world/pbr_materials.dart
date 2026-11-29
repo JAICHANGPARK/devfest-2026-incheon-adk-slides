@@ -1,13 +1,49 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:flutter/painting.dart' show Color;
+import 'package:flutter/painting.dart'
+    show Alignment, Canvas, Color, LinearGradient, Offset, Paint, Rect, Size;
 import 'package:flutter_scene/gpu.dart' as gpu;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'math_helpers.dart';
+
+/// Normalized per-cell window layout and night-glow profile matching a repeating
+/// `facade_*` PBR texture triplet so night emissive masks align strictly inside glass panes.
+class FacadeWindowSpec {
+  const FacadeWindowSpec({
+    required this.id,
+    required this.cols,
+    required this.rows,
+    required this.xMin,
+    required this.xMax,
+    required this.yMin,
+    required this.yMax,
+    required this.hasCenterMullion,
+    required this.litRatio,
+    required this.seed,
+    required this.suiteGrouping,
+    required this.palette,
+    required this.maxStrength,
+  });
+
+  final String id;
+  final int cols;
+  final int rows;
+  final double xMin;
+  final double xMax;
+  final double yMin;
+  final double yMax;
+  final bool hasCenterMullion;
+  final double litRatio;
+  final int seed;
+  final int suiteGrouping;
+  final List<Color> palette;
+  final double maxStrength;
+}
 
 /// Shared Poly Haven CC0 PBR surface materials (`Albedo + Normal + ARM`)
 /// loaded once and reused across every street, plaza, and building facade.
@@ -18,6 +54,138 @@ class CityPbrAssets {
     mipmaps: true,
     addressMode: gpu.SamplerAddressMode.repeat,
   );
+
+  static const FacadeWindowSpec glassSpec = FacadeWindowSpec(
+    id: 'facade_glass',
+    cols: 8,
+    rows: 8,
+    xMin: 0.045,
+    xMax: 0.955,
+    yMin: 0.045,
+    yMax: 0.745,
+    hasCenterMullion: false,
+    litRatio: 0.42,
+    seed: 101,
+    suiteGrouping: 2,
+    palette: <Color>[
+      Color(0xFFFFF0D4),
+      Color(0xFFFFD999),
+      Color(0xFFEEF5FF),
+      Color(0xFFBEE4FF),
+    ],
+    maxStrength: 1.45,
+  );
+
+  static const FacadeWindowSpec glassGreenSpec = FacadeWindowSpec(
+    id: 'facade_glass_green',
+    cols: 8,
+    rows: 8,
+    xMin: 0.045,
+    xMax: 0.955,
+    yMin: 0.045,
+    yMax: 0.745,
+    hasCenterMullion: false,
+    litRatio: 0.40,
+    seed: 202,
+    suiteGrouping: 2,
+    palette: <Color>[
+      Color(0xFFE4F6FF),
+      Color(0xFFBAE8FF),
+      Color(0xFFFFE3B3),
+      Color(0xFFFFF4E0),
+    ],
+    maxStrength: 1.40,
+  );
+
+  static const FacadeWindowSpec panelSpec = FacadeWindowSpec(
+    id: 'facade_panel',
+    cols: 8,
+    rows: 8,
+    xMin: 0.110,
+    xMax: 0.885,
+    yMin: 0.110,
+    yMax: 0.720,
+    hasCenterMullion: true,
+    litRatio: 0.34,
+    seed: 303,
+    suiteGrouping: 1,
+    palette: <Color>[
+      Color(0xFFFFE2B0),
+      Color(0xFFFFD28C),
+      Color(0xFFF2F6FF),
+    ],
+    maxStrength: 1.30,
+  );
+
+  static const FacadeWindowSpec cladSpec = FacadeWindowSpec(
+    id: 'facade_clad',
+    cols: 16,
+    rows: 8,
+    xMin: 0.060,
+    xMax: 0.940,
+    yMin: 0.255,
+    yMax: 0.660,
+    hasCenterMullion: false,
+    litRatio: 0.36,
+    seed: 404,
+    suiteGrouping: 3,
+    palette: <Color>[
+      Color(0xFFFFE4B5),
+      Color(0xFFFFF2DA),
+      Color(0xFFD6ECFF),
+    ],
+    maxStrength: 1.25,
+  );
+
+  static const FacadeWindowSpec stoneSpec = FacadeWindowSpec(
+    id: 'facade_stone',
+    cols: 8,
+    rows: 8,
+    xMin: 0.250,
+    xMax: 0.742,
+    yMin: 0.110,
+    yMax: 0.755,
+    hasCenterMullion: true,
+    litRatio: 0.30,
+    seed: 505,
+    suiteGrouping: 1,
+    palette: <Color>[
+      Color(0xFFFFDB9E),
+      Color(0xFFFFC97D),
+      Color(0xFFFFF0D6),
+    ],
+    maxStrength: 1.20,
+  );
+
+  static const FacadeWindowSpec tileSpec = FacadeWindowSpec(
+    id: 'facade_tile',
+    cols: 8,
+    rows: 8,
+    xMin: 0.220,
+    xMax: 0.772,
+    yMin: 0.172,
+    yMax: 0.656,
+    hasCenterMullion: true,
+    litRatio: 0.34,
+    seed: 606,
+    suiteGrouping: 1,
+    palette: <Color>[
+      Color(0xFFFFE3B2),
+      Color(0xFFFFD18A),
+      Color(0xFFE6F1FF),
+    ],
+    maxStrength: 1.30,
+  );
+
+  /// Ordered specs for all 6 architectural building facade materials.
+  static const List<FacadeWindowSpec> facadeWindowSpecs = <FacadeWindowSpec>[
+    glassSpec,
+    glassGreenSpec,
+    panelSpec,
+    cladSpec,
+    stoneSpec,
+    tileSpec,
+  ];
 
   final PhysicallyBasedMaterial facadeGlass = _fallback(
     const Color(0xFF3E617C),
@@ -62,23 +230,33 @@ class CityPbrAssets {
     roughness: 0.92,
   );
 
-  /// Adds warm interior window glow to skyscraper curtain-wall & masonry facades at dusk/night.
+  double _lastNightFactor = 0.0;
+
+  /// Adds crisp masked interior window glow to skyscraper & urban facades at dusk/night.
   void setNightGlow(double nightFactor) {
     final n = nightFactor.clamp(0.0, 1.0);
-    final warmGlass = linColor(const Color(0xFFFFD89B), 1.0);
-    final warmWall = linColor(const Color(0xFFFFD4A0), 1.0);
-    facadeGlass
-      ..emissiveFactor = warmGlass
-      ..emissiveStrength = 0.30 * n;
-    facadeGlassGreen
-      ..emissiveFactor = warmGlass
-      ..emissiveStrength = 0.30 * n;
-    facadeClad
-      ..emissiveFactor = warmWall
-      ..emissiveStrength = 0.12 * n;
-    facadePanel
-      ..emissiveFactor = warmWall
-      ..emissiveStrength = 0.12 * n;
+    _lastNightFactor = n;
+    final glow = smoothstep(0.08, 1.0, n);
+    _applyFacadeNightGlow(facadeGlass, glassSpec.maxStrength * glow);
+    _applyFacadeNightGlow(facadeGlassGreen, glassGreenSpec.maxStrength * glow);
+    _applyFacadeNightGlow(facadePanel, panelSpec.maxStrength * glow);
+    _applyFacadeNightGlow(facadeClad, cladSpec.maxStrength * glow);
+    _applyFacadeNightGlow(facadeStone, stoneSpec.maxStrength * glow);
+    _applyFacadeNightGlow(facadeTile, tileSpec.maxStrength * glow);
+  }
+
+  static void _applyFacadeNightGlow(
+    PhysicallyBasedMaterial mat,
+    double strength,
+  ) {
+    // Never emit uniform solid color over walls when the window mask texture is absent.
+    if (mat.emissiveTexture == null) {
+      mat.emissiveStrength = 0.0;
+      return;
+    }
+    mat
+      ..emissiveFactor = vm.Vector4(1.0, 1.0, 1.0, 1.0)
+      ..emissiveStrength = strength;
   }
 
   bool _loaded = false;
@@ -102,7 +280,7 @@ class CityPbrAssets {
     ..metallicFactor = metallic
     ..roughnessFactor = roughness;
 
-  /// Uploads all 8 PBR texture triplets onto the shared materials in parallel.
+  /// Uploads all PBR texture triplets and window emissive masks onto the shared materials.
   Future<void> loadTextures() async {
     if (_loaded) return;
     _loaded = true;
@@ -114,6 +292,12 @@ class CityPbrAssets {
         _applyTriplet(facadeClad, 'facade_clad', tint: vm.Vector4(0.97, 0.96, 0.93, 1.0)),
         _applyTriplet(facadeStone, 'facade_stone'),
         _applyTriplet(facadeTile, 'facade_tile'),
+        _attachWindowEmissiveMask(facadeGlass, glassSpec),
+        _attachWindowEmissiveMask(facadeGlassGreen, glassGreenSpec),
+        _attachWindowEmissiveMask(facadePanel, panelSpec),
+        _attachWindowEmissiveMask(facadeClad, cladSpec),
+        _attachWindowEmissiveMask(facadeStone, stoneSpec),
+        _attachWindowEmissiveMask(facadeTile, tileSpec),
         _applyTriplet(
           asphalt,
           'asphalt',
@@ -129,9 +313,140 @@ class CityPbrAssets {
           normalScale: 1.0,
         ),
       ]);
+      setNightGlow(_lastNightFactor);
     } catch (error) {
       debugPrint('CityPbrAssets: failed to load textures ($error)');
     }
+  }
+
+  static Future<void> _attachWindowEmissiveMask(
+    PhysicallyBasedMaterial mat,
+    FacadeWindowSpec spec,
+  ) async {
+    mat.emissiveTexture = await _bakeWindowEmissiveTexture(spec);
+  }
+
+  static Future<Texture2D> _bakeWindowEmissiveTexture(
+    FacadeWindowSpec spec, {
+    int textureSize = 512,
+  }) async {
+    final size = Size(textureSize.toDouble(), textureSize.toDouble());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder, Offset.zero & size);
+    paintWindowEmissiveMask(canvas, size, spec);
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(textureSize, textureSize);
+    picture.dispose();
+    try {
+      return await Texture2D.fromImage(
+        image,
+        content: TextureContent.color,
+        sampling: _repeatSampling,
+        opaque: true,
+      );
+    } finally {
+      image.dispose();
+    }
+  }
+
+  /// Paints a tiled night-window emissive mask onto [canvas] with pure black walls,
+  /// mullions, spandrels, and unlit bays, lighting only selected interior window panes.
+  static void paintWindowEmissiveMask(
+    Canvas canvas,
+    Size size,
+    FacadeWindowSpec spec,
+  ) {
+    final blackPaint = Paint()..color = const Color(0xFF000000);
+    canvas.drawRect(Offset.zero & size, blackPaint);
+
+    final rng = math.Random(spec.seed);
+    final cellW = size.width / spec.cols;
+    final cellH = size.height / spec.rows;
+    final maxSuite = math.max(1, spec.suiteGrouping);
+
+    for (var r = 0; r < spec.rows; r++) {
+      var c = 0;
+      while (c < spec.cols) {
+        final span = maxSuite == 1 ? 1 : math.min(spec.cols - c, 1 + rng.nextInt(maxSuite));
+        final suiteLit = rng.nextDouble() < spec.litRatio;
+        final suiteColor = spec.palette[rng.nextInt(spec.palette.length)];
+
+        for (var k = 0; k < span; k++) {
+          final col = c + k;
+          // Allow slight room-by-room variation within an occupied suite.
+          final bayLit = suiteLit && rng.nextDouble() < 0.88;
+          if (!bayLit) {
+            rng.nextDouble();
+            continue;
+          }
+
+          final isNormalBright = rng.nextDouble() < 0.70;
+          final baseAlpha = isNormalBright
+              ? 0.72 + rng.nextDouble() * 0.28
+              : 0.28 + rng.nextDouble() * 0.24;
+
+          final baseColor = rng.nextDouble() < 0.82
+              ? suiteColor
+              : spec.palette[rng.nextInt(spec.palette.length)];
+
+          final cellLeft = col * cellW;
+          final cellTop = r * cellH;
+          final paneRect = Rect.fromLTRB(
+            cellLeft + cellW * spec.xMin,
+            cellTop + cellH * spec.yMin,
+            cellLeft + cellW * spec.xMax,
+            cellTop + cellH * spec.yMax,
+          );
+
+          final topColor = _scaleColor(baseColor, baseAlpha);
+          final bottomColor = _scaleColor(baseColor, baseAlpha * 0.68);
+          final panePaint = Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[topColor, bottomColor],
+            ).createShader(paneRect);
+          canvas.drawRect(paneRect, panePaint);
+
+          if (rng.nextDouble() < 0.18) {
+            final blindFraction = 0.24 + rng.nextDouble() * 0.10;
+            final blindOpacity = 0.65 + rng.nextDouble() * 0.15;
+            final blindRect = Rect.fromLTWH(
+              paneRect.left,
+              paneRect.top,
+              paneRect.width,
+              paneRect.height * blindFraction,
+            );
+            canvas.drawRect(
+              blindRect,
+              Paint()..color = Color.fromRGBO(0, 0, 0, blindOpacity),
+            );
+          }
+
+          if (spec.hasCenterMullion) {
+            final mullionRect = Rect.fromLTRB(
+              cellLeft + cellW * 0.475,
+              paneRect.top,
+              cellLeft + cellW * 0.525,
+              paneRect.bottom,
+            );
+            canvas.drawRect(mullionRect, blackPaint);
+          }
+        }
+
+        c += span;
+      }
+    }
+  }
+
+  static Color _scaleColor(Color c, double factor) {
+    final s = factor.clamp(0.0, 1.0);
+    return Color.fromARGB(
+      255,
+      ((c.r * 255.0) * s).round().clamp(0, 255),
+      ((c.g * 255.0) * s).round().clamp(0, 255),
+      ((c.b * 255.0) * s).round().clamp(0, 255),
+    );
   }
 
   static Future<void> _applyTriplet(

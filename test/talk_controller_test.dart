@@ -38,6 +38,7 @@ import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
 import 'package:adk_dart_3d_slides/world/flutter_phone_app.dart';
 import 'package:adk_dart_3d_slides/world/math_helpers.dart';
+import 'package:adk_dart_3d_slides/world/pbr_materials.dart';
 import 'package:adk_dart_3d_slides/world/plaza_device_screens.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
@@ -1710,6 +1711,24 @@ final agent = Agent(name: 'dash');
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
       await tester.pumpAndSettle();
       expect(find.textContaining('stream_dash'), findsWidgets);
+    });
+
+    test('CityPbrAssets guards against unmasked flat night glow and paints all 6 window specs', () {
+      final pbr = CityPbrAssets();
+      pbr.setNightGlow(1.0);
+      for (final mat in pbr.facades) {
+        expect(mat.emissiveTexture, isNull);
+        expect(mat.emissiveStrength, equals(0.0));
+      }
+
+      expect(CityPbrAssets.facadeWindowSpecs.length, equals(6));
+      for (final spec in CityPbrAssets.facadeWindowSpecs) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 256, 256));
+        CityPbrAssets.paintWindowEmissiveMask(canvas, const Size(256, 256), spec);
+        final picture = recorder.endRecording();
+        picture.dispose();
+      }
     });
   });
 }
