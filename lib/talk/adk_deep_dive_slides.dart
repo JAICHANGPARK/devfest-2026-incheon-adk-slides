@@ -77,59 +77,62 @@ final agent = Agent(name: 'helper', tools: [weatherTool, mcpToolset]);''',
 
   static const _DeepDiveSpec _sessionSpec = _DeepDiveSpec(
     index: 2,
-    blockName: '03 Session · State',
-    title: 'Session · State · 대화 컨텍스트와 상태 관리',
-    subtitle: '매 턴마다 대화 내역을 직접 문자열로 이어 붙일 필요 없이, SessionService가 상태를 관리합니다.',
+    blockName: '03 Session · Memory',
+    title: 'Session · State · Memory · 기억의 3단계 구조',
+    subtitle: '대화 기록(Session), 작업 메모장(State), 과거 세션을 넘는 장기 기억(Memory)을 역할별로 나누어 관리합니다.',
     points: [
       (
-        'Events 타임라인 (대화 히스토리)',
-        '사용자 입력, 모델 추론(Thought), FunctionCall/Response가 시간순 Event 리스트로 자동 누적됩니다.',
+        'Session = 이번 채팅방 대화 기록',
+        '한 대화 스레드의 질문·생각·Tool 호출을 events 리스트로 순서대로 저장합니다. (예: 오늘 고객 문의 #102)',
       ),
       (
-        '4가지 State 범위(Scope) 지원',
-        '현재 세션(기본), user:(사용자 영속), app:(앱 전역), temp:(현재 턴 한정) 키 prefix로 상태를 분리합니다.',
+        'State = 에이전트 간 공용 메모장 (4개 스코프)',
+        '장바구니·outputKey 같은 작업 변수를 저장합니다. 기본(현재 세션), user:(사용자), app:(전역), temp:(이번 턴 한정).',
       ),
       (
-        'outputKey 자동 바인딩',
-        '에이전트에 outputKey를 지정하면 출력이 state에 저장되어 다음 에이전트 instruction에서 바로 참조됩니다.',
+        'Memory = 과거 채팅방을 넘는 장기 기억 검색',
+        '끝난 세션을 addSessionToMemory()로 넣어두고, 새 대화에서 searchMemory()로 "지난주 선호 설정"을 찾아옵니다.',
       ),
     ],
-    codeTitle: 'adk_session_state.dart',
+    codeTitle: 'adk_session_memory.dart',
     code: '''final session = await sessionService.createSession(
-  appName: 'devfest_app',
-  userId: 'jaichang',
+  appName: 'devfest_app', userId: 'u1',
   state: {'user:locale': 'ko-KR'},
-); // outputKey 결과도 동일 state 맵에 자동 병합''',
+); // 1) 현재 채팅방(Session) + 공용 메모장(State)
+await memoryService.addSessionToMemory(session);
+final mem = await memoryService.searchMemory(
+  appName: 'devfest_app', userId: 'u1', query: '선호 트랙',
+); // 2) 끝난 세션을 장기 기억(Memory)에 저장 및 검색''',
   );
 
   static const _DeepDiveSpec _runnerSpec = _DeepDiveSpec(
     index: 3,
     blockName: '04 Runner · Event',
-    title: 'Runner · Event · Code-First 실행 엔진',
-    subtitle: 'InvocationContext를 만들어 멀티 턴 루프를 돌리고, 모든 상태 변화를 Stream<Event>로 발행합니다.',
+    title: 'Runner · Event · 설계도(Agent)를 돌리는 실행 엔진',
+    subtitle: 'Agent가 "설계도(레시피)"라면, Runner는 Session · Memory · Tool을 연결해 실제로 실행·저장하는 "엔진"입니다.',
     points: [
       (
-        '실행 루프 자동 관리',
-        'InMemoryRunner가 세션을 불러온 뒤 LLM 응답 -> Tool 실행 -> 다시 호출하는 흐름을 끝날 때까지 자동으로 돌립니다.',
+        '왜 agent.run() 대신 Runner를 쓰나요?',
+        '로직과 저장소를 분리합니다. 개발은 InMemoryRunner, 운영은 DB·Memory를 주입한 Runner로 교체합니다.',
       ),
       (
-        'EventActions 기반 제어 신호',
-        '각 Event는 stateDelta(상태 변경)뿐 아니라 escalate(루프 종료), transferToAgent 같은 제어 신호를 담습니다.',
+        'yield -> commit -> next 실행 루프 자동화',
+        'LLM 추론 -> Tool 실행 -> stateDelta 세션 커밋 -> 다음 에이전트 전달까지 Runner가 순서대로 책임집니다.',
       ),
       (
-        'Dart async* UI 실시간 스트리밍',
-        'Runner.runAsync()가 반환하는 Stream<Event>를 구독하면 Flutter 채팅 UI에 진행 과정을 즉시 렌더링합니다.',
+        'UI와의 단일 접점: Stream<Event>',
+        'runner.runAsync()가 반환하는 스트림만 구독하면 생각·툴 호출·최종 답변을 Flutter UI에 실시간 표시합니다.',
       ),
     ],
-    codeTitle: 'adk_runner_stream.dart',
-    code: '''final runner = InMemoryRunner(agent: planner);
+    codeTitle: 'adk_runner_engine.dart',
+    code: '''final runner = Runner( // 개발 시 InMemoryRunner(agent: planner)
+  appName: 'devfest_app', agent: planner,
+  sessionService: sessionService, memoryService: memoryService,
+);
 await for (final event in runner.runAsync(
-  userId: 'jaichang',
-  sessionId: session.id,
+  userId: 'u1', sessionId: session.id,
   newMessage: Content.userText('세션 요약해줘'),
-)) {
-  renderStreamEvent(event); // Thought -> Tool -> FinalText
-}''',
+)) { renderStreamEvent(event); }''',
   );
 
   static const List<_DeepDiveSpec> _specs = <_DeepDiveSpec>[
@@ -261,7 +264,7 @@ await for (final event in runner.runAsync(
                         if (i > 0)
                           Container(
                             height: 1,
-                            margin: const EdgeInsets.symmetric(vertical: 14),
+                            margin: const EdgeInsets.symmetric(vertical: 10),
                             color: const Color(0xFFE5E7EB),
                           ),
                         _DetailRow(
@@ -274,7 +277,7 @@ await for (final event in runner.runAsync(
                       AdkCodeBlock(
                         title: spec.codeTitle,
                         code: spec.code,
-                        fontSize: 16.0,
+                        fontSize: 15.0,
                       ),
                     ],
                   ),
@@ -654,8 +657,8 @@ class _SessionStateDiagram extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _DiagramBox(
-          title: 'Session (id, appName, userId)',
-          subtitle: '단일 사용자 대화 스레드의 모든 컨텍스트를 보관하는 컨테이너',
+          title: 'Session (이번 채팅방 · id, appName, userId)',
+          subtitle: '현재 진행 중인 대화 한 스레드의 이력과 작업 상태를 보관',
           filled: true,
         ),
         Row(
@@ -663,7 +666,7 @@ class _SessionStateDiagram extends StatelessWidget {
           children: [
             Expanded(
               child: Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -674,17 +677,12 @@ class _SessionStateDiagram extends StatelessWidget {
                   children: [
                     _DiagramBox(
                       title: 'events: List<Event>',
-                      subtitle: '시간순 대화 · 생각 · Tool 호출 기록',
+                      subtitle: '질문 · 생각 · Tool 기록',
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
-                      title: '#1 User -> #2 Thought',
-                      subtitle: '사용자 질문 및 모델 판단 이력',
-                    ),
-                    SizedBox(height: 8),
-                    _DiagramBox(
-                      title: '#3 Call -> #4 Response',
-                      subtitle: '호출된 Tool 입력/출력 보존',
+                      title: 'User -> Call -> Answer',
+                      subtitle: '시간순 대화 컨텍스트 유지',
                     ),
                   ],
                 ),
@@ -693,7 +691,7 @@ class _SessionStateDiagram extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -703,18 +701,13 @@ class _SessionStateDiagram extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _DiagramBox(
-                      title: 'state: Map<String, Object?>',
-                      subtitle: '접두사(Prefix)로 나누는 4가지 상태 범위',
-                    ),
-                    SizedBox(height: 8),
-                    _DiagramBox(
-                      title: 'key / outputKey',
-                      subtitle: '현재 세션 저장 & 다음 에이전트에 전달',
+                      title: 'state: Map (공용 메모장)',
+                      subtitle: 'key · outputKey 자동 저장',
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: 'user: / app: / temp:',
-                      subtitle: '사용자·앱 전체 저장 또는 이번 턴 임시 상태',
+                      subtitle: '4가지 스코프로 수명 분리',
                     ),
                   ],
                 ),
@@ -723,8 +716,12 @@ class _SessionStateDiagram extends StatelessWidget {
           ],
         ),
         const _DiagramBox(
-          title: 'SessionService (InMemory / Database / Cloud)',
-          subtitle: '개발·테스트에서는 InMemory, 운영에서는 DB · 원격 저장소로 코드 수정 없이 교체',
+          title: 'MemoryService (과거 세션 통합 장기 기억)',
+          subtitle: 'addSessionToMemory() -> 새 대화에서 searchMemory(query)로 과거 맥락 회상',
+        ),
+        const _DiagramBox(
+          title: '저장소 교체 (코드 무수정)',
+          subtitle: '개발 InMemory -> 운영 SQLite · PostgreSQL · Vertex AI Memory Bank',
         ),
       ],
     );
@@ -740,31 +737,44 @@ class _RunnerEventDiagram extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Row(
+          children: [
+            Expanded(
+              child: _DiagramBox(
+                title: 'Agent (설계도)',
+                subtitle: '지시문 · 모델 · 툴 선언',
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: _DiagramBox(
+                title: 'Services (저장소)',
+                subtitle: 'Session · Memory · Tool',
+              ),
+            ),
+          ],
+        ),
+        Center(
+          child: Icon(Icons.arrow_downward_rounded, size: 19, color: DeckPalette.inkMuted),
+        ),
         _DiagramBox(
           title: 'Runner.runAsync(userId, sessionId, newMessage)',
-          subtitle: 'InvocationContext 초기화 및 RootAgent 실행 시작',
+          subtitle: '설계도와 저장소를 조립해 InvocationContext 생성 및 루프 실행',
           filled: true,
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),
+          child: Icon(Icons.arrow_downward_rounded, size: 19, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
-          title: '1. Event(author: agent, content: Thought / FunctionCall)',
-          subtitle: 'LLM 중간 생각(Thought)과 Tool 호출 요청을 스트림으로 바로 전달',
+          title: '1. Yield · Commit 루프 (stateDelta · escalate)',
+          subtitle: 'LLM 추론 -> Tool 실행 -> Session/State 커밋까지 자동 순환',
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),
+          child: Icon(Icons.arrow_downward_rounded, size: 19, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
-          title: '2. Event(actions: EventActions(stateDelta, escalate))',
-          subtitle: 'Tool 실행 결과 기록 · stateDelta 상태 반영 · 루프/위임 제어',
-        ),
-        Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),
-        ),
-        _DiagramBox(
-          title: '3. Stream<Event> -> Flutter UI (AdkChatView)',
-          subtitle: 'FinalText 도착 시 응답 완료 및 Session 저장 확정',
+          title: '2. Stream<Event> -> Flutter UI (AdkChatView)',
+          subtitle: 'Thought · Call · FinalText가 UI 위젯으로 실시간 스트리밍',
         ),
       ],
     );

@@ -13,6 +13,7 @@ import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
 import 'package:adk_dart_3d_slides/demo/live_adk_panel.dart';
+import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
@@ -594,7 +595,12 @@ void main() {
           isTrue,
         );
       }
-      expect(talk.totalBeats, 46);
+      final adk2Idx = talk.section.stops.indexWhere((s) => s.id == 'adk_2_overview');
+      final dagIdx = talk.section.stops.indexWhere((s) => s.id == 'workflow_dag');
+      expect(adk2Idx, greaterThanOrEqualTo(0));
+      expect(dagIdx, adk2Idx + 1);
+      expect(talk.section.stops[adk2Idx].beats.length, 2);
+      expect(talk.totalBeats, 48);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -1169,6 +1175,41 @@ final agent = Agent(name: 'dash');
       IntroSlides.paint(canvas, const Size(1600, 900), 6, 3.0);
       final picture = recorder.endRecording();
       picture.dispose();
+    });
+
+    testWidgets('AdkDeepDiveSlide Pages 12-13 clearly explain Session/Memory and Runner without overflow', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdkDeepDiveSlide(
+              page: 2,
+              onSelectStep: (_) {},
+              onBackTo3d: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Session · State · Memory'), findsOneWidget);
+      expect(find.textContaining('MemoryService'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdkDeepDiveSlide(
+              page: 3,
+              onSelectStep: (_) {},
+              onBackTo3d: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('설계도(Agent)'), findsOneWidget);
+      expect(find.text('Agent (설계도)'), findsOneWidget);
     });
   });
 }

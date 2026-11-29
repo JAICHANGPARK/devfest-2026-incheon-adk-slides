@@ -480,7 +480,7 @@ class ConferenceRoomScene {
     const tabs = <String>[
       '01 Agent',
       '02 Tool',
-      '03 Session · State',
+      '03 Session · Memory',
       '04 Runner · Event',
     ];
     final activeTab = isRunner ? 3 : 0;
@@ -516,24 +516,24 @@ class ConferenceRoomScene {
     );
 
     final heading = isRunner
-        ? 'Runner · Event · Code-First 실행 엔진'
+        ? 'Runner · Event · 설계도(Agent)를 돌리는 실행 엔진'
         : 'Agent · LLM 판단과 실행 흐름의 기본 단위';
     final sub = isRunner
-        ? 'InvocationContext를 만들어 멀티 턴 루프를 돌리고, 모든 상태 변화를 Stream<Event>로 발행합니다.'
+        ? 'Agent가 "설계도(레시피)"라면, Runner는 Session · Memory · Tool을 연결해 실제로 실행·저장하는 "엔진"입니다.'
         : '하나의 거대한 프롬프트에 모든 로직을 넣지 않고, 역할별 에이전트 트리로 설계합니다.';
     final points = isRunner
         ? const <(String, String)>[
             (
-              '실행 루프 자동 관리',
-              'InMemoryRunner가 세션을 불러온 뒤 LLM 응답 -> Tool 실행 -> 재호출 루프를 돌립니다.',
+              '왜 agent.run() 대신 Runner를 쓰나요?',
+              '에이전트 로직과 저장소를 분리해 개발 InMemory -> 운영 DB/Memory로 코드 무수정 교체.',
             ),
             (
-              'EventActions 기반 제어 신호',
-              '각 Event는 stateDelta뿐 아니라 escalate, transferToAgent 제어 신호를 담습니다.',
+              'yield -> commit -> next 실행 루프 자동화',
+              'LLM 추론 -> Tool 실행 -> stateDelta 세션 커밋까지 Runner가 순서대로 책임집니다.',
             ),
             (
-              'Dart async* UI 실시간 스트리밍',
-              'Runner.runAsync() Stream<Event>를 구독해 Flutter UI에 즉시 렌더링합니다.',
+              'UI와의 단일 접점: Stream<Event>',
+              'runner.runAsync() 스트림만 구독하면 생각·툴 호출·답변을 Flutter UI에 실시간 표시.',
             ),
           ]
         : const <(String, String)>[
@@ -550,16 +550,18 @@ class ConferenceRoomScene {
               'subAgents 간 컨텍스트를 위임하거나 하위 에이전트를 Tool처럼 호출합니다.',
             ),
           ];
-    final codeTitle = isRunner ? 'adk_runner_stream.dart' : 'adk_agent_tree.dart';
+    final codeTitle = isRunner ? 'adk_runner_engine.dart' : 'adk_agent_tree.dart';
     final codeBody = isRunner
-        ? '''final runner = InMemoryRunner(agent: planner);
-await for (final event in runner.runAsync(
-  userId: 'jaichang',
-  sessionId: session.id,
-  newMessage: Content.userText('세션 요약해줘'),
-)) {
-  renderStreamEvent(event);
-}'''
+        ? '''final runner = Runner(
+  appName: 'devfest_app',
+  agent: planner,
+  sessionService: sessionService,
+  memoryService: memoryService,
+);
+await for (final e in runner.runAsync(
+  userId: 'u1', sessionId: session.id,
+  newMessage: Content.userText('요약해줘'),
+)) { renderStreamEvent(e); }'''
         : '''final planner = SequentialAgent(
   name: 'release_planner',
   subAgents: [

@@ -820,6 +820,97 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
         ],
       ),
       TalkStop(
+        id: 'adk_2_overview',
+        label: 'ADK 1.x vs 2.0',
+        card: const TalkCard(
+          'ADK 2.0, 기존 ADK와 무엇이 달라졌나요?',
+          '모든 흐름을 LLM 판단에 맡기지 않고, 순서·분기·승인은 코드 그래프로 강제하고 추론만 LLM에 맡기는 Workflow 런타임이 도입되었습니다.',
+          [
+            FactFlow(
+              [
+                FlowStep(
+                  '1. 1.x vs 2.0',
+                  '패러다임 전환',
+                  DeckPalette.indigo,
+                  headline: '1단계 · 트리 조합(1.x)에서 그래프 워크플로우(2.0)로 전환',
+                  dataFlow: '핵심 철학: 예측 가능한 제어 흐름은 코드(Graph), 유연한 판단만 LLM(AgentNode)',
+                  details: [
+                    'ADK 1.x: Sequential·Parallel·Loop 트리 조합 중심 -> 조건 분기·중단 복원에 한계',
+                    'ADK 2.0: Workflow DAG로 실행 경로를 명시해 지연 시간·토큰 비용 절감 및 안정성 확보',
+                    '단순 검증·API 호출은 LLM 없이 FunctionNode/ToolNode로 직접 실행',
+                  ],
+                ),
+                FlowStep(
+                  '2. 2.0 신규 기능',
+                  '핵심 빌딩 블록',
+                  DeckPalette.emerald,
+                  headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
+                  dataFlow: 'adk_dart 2.15.1 기준 아래 v2 Workflow · ManagedAgent · 평가 기능 모두 구현 완료',
+                  details: [
+                    '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
+                    '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
+                    '확장 & 신뢰도 평가: WorkflowTool 중첩 · ManagedAgent(+RemoteMcpServer) · pass@k / pass^k',
+                  ],
+                ),
+              ],
+              highlightActiveBeat: true,
+            ),
+            FactRow(
+              '1.x vs 2.0',
+              '간단한 파이프라인은 Sequential/Parallel/Loop, 조건 분기·합류·승인 복원은 Workflow 2.0 DAG',
+              accent: true,
+              accentColor: DeckPalette.indigo,
+            ),
+          ],
+          eyebrow: 'ADK 2.0 핵심 변화 · 1.x vs 2.0',
+          codeTitle: 'adk_2_workflow_preview.dart',
+          codeSnippet: '''// ADK 2.0: 순수 코드 노드(FunctionNode) + LLM 노드(AgentNode) + 조건 분기/복원
+final validate = FunctionNode(name: 'validate', function: checkInput);
+final review = AgentNode(name: 'review', agent: reviewerAgent);
+final workflow = Workflow(
+  name: 'release_v2',
+  nodes: [validate, review, joinNode, approvalGate],
+  edges: [Edge(fromNode: validate, toNode: review)],
+); // RetryConfig · ReplayManager · WorkflowTool · ManagedAgent 지원''',
+          codeHighlights: {
+            0: [1, 2, 3],
+            1: [4, 5, 6, 7, 8],
+          },
+          beatNotes: {
+            0: 'ADK 2.0은 정해진 흐름은 코드(FunctionNode)로, 판단이 필요한 곳만 LLM(AgentNode)으로 분리합니다',
+            1: '조건 분기(RouteMap), 중단 복원(ReplayManager), WorkflowTool, ManagedAgent, pass^k 평가가 추가되었습니다',
+          },
+        ),
+        beats: [
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(33.0, 10.5, -13.0),
+              subject: vm.Vector3(35.0, 2.5, -26.3),
+              fov: 42,
+              rightBias: 0.45,
+            ),
+            fly: 1.2,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(34.9, 3.6, -26.3), '1.x 트리 -> 2.0 DAG 그래프', order: 1, color: DeckPalette.indigo),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.0, 10.0, -13.2),
+              subject: vm.Vector3(37.5, 2.8, -26.3),
+              fov: 41,
+              rightBias: 0.45,
+            ),
+            fly: 1.0,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
+            ],
+          ),
+        ],
+      ),
+      TalkStop(
         id: 'workflow_dag',
         label: 'Workflow 2.0 DAG',
         card: TalkCard(
