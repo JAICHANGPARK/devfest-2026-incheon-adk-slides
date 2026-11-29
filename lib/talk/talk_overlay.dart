@@ -7,7 +7,7 @@ import '../demo/demo_scenarios.dart';
 import '../theme/deck_theme.dart';
 import '../world/math_helpers.dart';
 import 'adk_deep_dive_slides.dart';
-import 'intro_slides.dart';
+import 'intro_slide_view.dart';
 import 'talk_controller.dart';
 import 'talk_models.dart';
 
@@ -105,11 +105,13 @@ class TalkOverlay extends StatelessWidget {
                 bottom: 74,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
-                  child: AdkDeepDiveSlide(
+                  child: SelectionArea(
                     key: ValueKey('deep_dive_${beat.deepDivePage}'),
-                    page: beat.deepDivePage,
-                    onSelectStep: (idx) => talk.jumpToBeat(idx + 1),
-                    onBackTo3d: () => talk.jumpToBeat(0),
+                    child: AdkDeepDiveSlide(
+                      page: beat.deepDivePage,
+                      onSelectStep: (idx) => talk.jumpToBeat(idx + 1),
+                      onBackTo3d: () => talk.jumpToBeat(0),
+                    ),
                   ),
                 ),
               ),
@@ -118,14 +120,12 @@ class TalkOverlay extends StatelessWidget {
             if (introAlpha > 0.001)
               Positioned.fill(
                 child: IgnorePointer(
+                  ignoring: !talk.isIntro2d,
                   child: Opacity(
                     opacity: introAlpha,
-                    child: CustomPaint(
-                      painter: _IntroSlidePainter(
-                        page: talk.activeIntroPage,
-                        time: talk.introSlideTime,
-                        speakerPhotoToken: IntroSlides.speakerPhoto,
-                      ),
+                    child: IntroSlideView(
+                      page: talk.activeIntroPage,
+                      time: talk.introSlideTime,
                     ),
                   ),
                 ),
@@ -166,14 +166,16 @@ class TalkOverlay extends StatelessWidget {
                       child: child,
                     ),
                   ),
-                  child: _HudCard(
+                  child: SelectionArea(
                     key: ValueKey('${section.number}_${talk.stop.id}'),
-                    section: section,
-                    card: card,
-                    beatIndex: talk.beatIndex,
-                    compactWidth: talk.showLivePanel,
-                    onSelectBeat: talk.jumpToBeat,
-                    onRunScenario: onRunScenario,
+                    child: _HudCard(
+                      section: section,
+                      card: card,
+                      beatIndex: talk.beatIndex,
+                      compactWidth: talk.showLivePanel,
+                      onSelectBeat: talk.jumpToBeat,
+                      onRunScenario: onRunScenario,
+                    ),
                   ),
                 ),
               ),
@@ -258,7 +260,6 @@ class _TopProgressBar extends StatelessWidget {
 
 class _HudCard extends StatelessWidget {
   const _HudCard({
-    super.key,
     required this.section,
     required this.card,
     required this.beatIndex,
@@ -1216,27 +1217,4 @@ class _HelpModal extends StatelessWidget {
       ),
     );
   }
-}
-
-class _IntroSlidePainter extends CustomPainter {
-  const _IntroSlidePainter({
-    required this.page,
-    required this.time,
-    required this.speakerPhotoToken,
-  });
-
-  final int page;
-  final double time;
-  final Object? speakerPhotoToken;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    IntroSlides.paint(canvas, size, page, time);
-  }
-
-  @override
-  bool shouldRepaint(_IntroSlidePainter oldDelegate) =>
-      oldDelegate.page != page ||
-      (oldDelegate.time - time).abs() > 1e-4 ||
-      oldDelegate.speakerPhotoToken != speakerPhotoToken;
 }

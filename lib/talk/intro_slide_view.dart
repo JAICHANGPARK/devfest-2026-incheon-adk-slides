@@ -1,0 +1,874 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../world/math_helpers.dart';
+import 'intro_slides.dart';
+
+/// Selectable 1600x900 2D keynote opening slides rendered with real Flutter
+/// typography and wrapped in [SelectionArea] so presenters and reviewers can
+/// drag-select and copy any slide text directly.
+class IntroSlideView extends StatelessWidget {
+  const IntroSlideView({
+    super.key,
+    required this.page,
+    required this.time,
+  });
+
+  final int page;
+  final double time;
+
+  static const Color _bg = Color(0xFFFFFFFF);
+  static const Color _black = Color(0xFF111827);
+  static const Color _gray = Color(0xFF4B5563);
+  static const Color _lightGray = Color(0xFFD1D5DB);
+  static const Color _inkBlue = Color(0xFF0B63CE);
+  static const Color _red = Color(0xFFD93025);
+  static const Color _teal = Color(0xFF0F766E);
+
+  static const List<String> _fallbacks = <String>[
+    'SF Pro Display',
+    'Apple SD Gothic Neo',
+    'Pretendard',
+    'Noto Sans KR',
+  ];
+
+  static TextStyle _style(
+    double size,
+    Color color, {
+    FontWeight weight = FontWeight.w600,
+    double height = 1.25,
+    double letterSpacing = -0.3,
+  }) => TextStyle(
+    fontSize: size,
+    color: color,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: letterSpacing,
+    fontFamilyFallback: _fallbacks,
+    decoration: TextDecoration.none,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final safePage = page.clamp(0, IntroSlides.count - 1);
+    return Container(
+      width: 1600,
+      height: 900,
+      color: _bg,
+      child: SelectionArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            switch (safePage) {
+              0 => _buildTitleSlide(),
+              1 => _buildSpeakerIntroSlide(),
+              2 => _buildLlmVsAgentSlide(),
+              3 => _buildWhyAdkSlide(),
+              4 => _buildWhatIsAdkSlide(),
+              5 => _buildWhyBuiltAdkDartSlide(),
+              _ => _buildTwistInto3DSlide(),
+            },
+            if (safePage > 0)
+              Positioned(
+                right: 110,
+                bottom: 40,
+                child: Text(
+                  '${safePage + 1}',
+                  style: _style(
+                    22,
+                    const Color(0xFF9CA3AF),
+                    weight: FontWeight.w500,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(String title) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(title, style: _style(48, _black, weight: FontWeight.w700)),
+      const SizedBox(height: 18),
+      Container(height: 2, color: _lightGray),
+    ],
+  );
+
+  // Page 0: Talk Title
+  Widget _buildTitleSlide() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 140, vertical: 76),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Spacer(flex: 3),
+        Text(
+          'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
+          textAlign: TextAlign.center,
+          style: _style(76, _black, weight: FontWeight.w800, height: 1.18),
+        ),
+        const SizedBox(height: 46),
+        Text(
+          'ADK Dart 소개와 실전 활용기',
+          textAlign: TextAlign.center,
+          style: _style(40, _inkBlue, weight: FontWeight.w600),
+        ),
+        const Spacer(flex: 3),
+        Text(
+          'GDG DevFest 2026 인천 · 박제창',
+          textAlign: TextAlign.center,
+          style: _style(24, _gray, weight: FontWeight.w500),
+        ),
+      ],
+    ),
+  );
+
+  // Page 1: Speaker Intro (Profile + GDE/Community + LinkedIn QR, clean minimal)
+  Widget _buildSpeakerIntroSlide() {
+    final photoA = smoothstep(0.05, 0.45, time);
+    final line0A = smoothstep(0.15, 0.52, time);
+    final line1A = smoothstep(0.37, 0.74, time);
+    final qrA = smoothstep(0.60, 1.10, time);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(110, 72, 110, 82),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header('안녕하세요, 박제창입니다'),
+          const SizedBox(height: 68),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Opacity(
+                  opacity: photoA,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 320,
+                        height: 320,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F4F6),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: const Color(0xFFE5E7EB),
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _black.withValues(alpha: 0.12),
+                              blurRadius: 18,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.asset(
+                          IntroSlides.speakerPhotoAsset,
+                          fit: BoxFit.cover,
+                          alignment: const Alignment(0, -0.5),
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        '박제창 · Jaichang Park',
+                        textAlign: TextAlign.center,
+                        style: _style(22, _gray, weight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 75),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 22),
+                      Opacity(
+                        opacity: line0A,
+                        child: _speakerRow(
+                          'GDE',
+                          'Google Developer Expert · Dart & Flutter',
+                        ),
+                      ),
+                      const SizedBox(height: 46),
+                      Opacity(
+                        opacity: line1A,
+                        child: _speakerRow(
+                          '커뮤니티',
+                          'GDG Golang Korea · Flutter Seoul 운영진',
+                        ),
+                      ),
+                      const SizedBox(height: 52),
+                      Opacity(
+                        opacity: qrA,
+                        child: Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: _bg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: _lightGray, width: 1.5),
+                          ),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.asset(
+                                  IntroSlides.linkedInQrAsset,
+                                  width: 162,
+                                  height: 162,
+                                  fit: BoxFit.contain,
+                                  filterQuality: FilterQuality.none,
+                                  errorBuilder: (_, _, _) => const SizedBox(
+                                    width: 162,
+                                    height: 162,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 28),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'LinkedIn',
+                                      style: _style(
+                                        26,
+                                        _inkBlue,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      IntroSlides.linkedInUrl,
+                                      style: _style(
+                                        24,
+                                        _black,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _speakerRow(String label, String value) => Row(
+    crossAxisAlignment: CrossAxisAlignment.baseline,
+    textBaseline: TextBaseline.alphabetic,
+    children: [
+      SizedBox(
+        width: 155,
+        child: Text(label, style: _style(26, _inkBlue, weight: FontWeight.w700)),
+      ),
+      Expanded(
+        child: Text(value, style: _style(34, _black, weight: FontWeight.w600)),
+      ),
+    ],
+  );
+
+  // Page 2: AI Agent vs Plain LLM
+  Widget _buildLlmVsAgentSlide() {
+    final subA = smoothstep(0.05, 0.42, time);
+    final leftA = smoothstep(0.15, 0.55, time);
+    final rightA = smoothstep(0.35, 0.78, time);
+    final footA = smoothstep(1.15, 1.65, time);
+
+    const llmPoints = <(String, String)>[
+      ('단발성(Stateless)', '요청 한 번에 텍스트 한 번을 생성하고 즉시 종료'),
+      ('닫힌 지식', '학습 시점 이후의 최신 정보 · 사내 DB · 외부 API 접근 불가'),
+      ('실행 불가', '"이렇게 하세요"라고 조언할 뿐 실제 함수 · 작업 실행 불가'),
+    ];
+    const agentPoints = <(String, String)>[
+      ('자율 루프(Think -> Act)', '목표를 달성할 때까지 추론 · 실행 · 관찰을 스스로 반복'),
+      ('도구 사용(Tools & API)', '날씨 · DB · 결제 · MCP 등 외부 시스템을 직접 호출'),
+      ('기억과 상태(Session · State)', '이전 대화 맥락과 중간 결과를 유지하며 멀티 스텝 수행'),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(110, 68, 110, 64),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header('AI Agent란? 일반 LLM과 무엇이 다를까요?'),
+          const SizedBox(height: 14),
+          Opacity(
+            opacity: subA,
+            child: Text(
+              '단순히 텍스트를 생성하는 모델(LLM)을 넘어, 스스로 판단하고 도구를 사용해 목표를 달성하는 소프트웨어',
+              style: _style(25, _gray, weight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Opacity(
+                    opacity: leftA,
+                    child: _outlineCard(
+                      borderColor: _lightGray,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            '일반 LLM (단발성 응답)',
+                            style: _style(25, _gray, weight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            height: 106,
+                            child: Center(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _flowChip('질문 입력', _gray),
+                                  _arrowRight(_gray),
+                                  _flowChip('LLM 추론', _gray),
+                                  _arrowRight(_gray),
+                                  _flowChip('텍스트 답변', _gray),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Container(height: 1, color: _lightGray),
+                          const SizedBox(height: 14),
+                          for (var i = 0; i < llmPoints.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 12),
+                            _comparisonRow(
+                              llmPoints[i].$1,
+                              llmPoints[i].$2,
+                              _black,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 44),
+                Expanded(
+                  child: Opacity(
+                    opacity: rightA,
+                    child: _outlineCard(
+                      borderColor: _black,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'AI Agent (목표 달성 루프)',
+                            style: _style(25, _inkBlue, weight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 110,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _flowChip('목표 입력', _black, height: 44),
+                                    _arrowRight(_inkBlue),
+                                    _flowChip('LLM 판단', _inkBlue, height: 44),
+                                    _arrowRight(_inkBlue),
+                                    _flowChip('작업 완료', _black, height: 44),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.arrow_downward_rounded, size: 16, color: _teal),
+                                    SizedBox(width: 14),
+                                    Icon(Icons.arrow_upward_rounded, size: 16, color: _inkBlue),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Container(
+                                  width: 318,
+                                  height: 38,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: _teal, width: 2.2),
+                                  ),
+                                  child: Text(
+                                    'Tool 실행 · Memory / State',
+                                    style: _style(17.5, _teal, weight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(height: 1, color: _lightGray),
+                          const SizedBox(height: 14),
+                          for (var i = 0; i < agentPoints.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 12),
+                            _comparisonRow(
+                              agentPoints[i].$1,
+                              agentPoints[i].$2,
+                              _inkBlue,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Opacity(
+            opacity: footA,
+            child: Text(
+              '한 줄 요약: 일반 LLM은 "똑똑한 조언자", AI Agent는 "도구를 들고 직접 일하는 실행자"입니다.',
+              textAlign: TextAlign.center,
+              style: _style(27, _inkBlue, weight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Page 3: Why ADK is needed
+  Widget _buildWhyAdkSlide() {
+    final subA = smoothstep(0.05, 0.42, time);
+    final leftA = smoothstep(0.15, 0.55, time);
+    final rightA = smoothstep(0.35, 0.80, time);
+    final footA = smoothstep(1.15, 1.65, time);
+
+    const rawApiRows = <(String, String)>[
+      ('01 반복적인 루프 · 예외 처리', 'Function Call 파싱, 재시도, 무한 루프 방지를 매번 수동 구현'),
+      ('02 파편화된 상태 · 컨텍스트', '대화 히스토리와 사용자 상태를 문자열 조합으로 불안정하게 관리'),
+      ('03 거대한 단일 프롬프트 한계', '기능이 늘수록 프롬프트가 비대해져 디버깅과 단위 테스트 불가'),
+      ('04 종속성과 연동 비용 증가', '모델 교체, OpenAPI · MCP 툴 연결, 타 언어 협업마다 재작업'),
+    ];
+    const adkRows = <(String, String)>[
+      ('01 검증된 실행 엔진 (Runner)', 'yield -> pause -> commit -> resume 루프와 스트리밍 기본 제공'),
+      ('02 체계적인 Session · State', '대화 이벤트와 스코프별 상태(user:, app:, temp:)를 자동 관리'),
+      ('03 모듈형 멀티 에이전트 · 평가', 'Sequential · Parallel · Loop · DAG 분리 설계 및 adk eval 정량 평가'),
+      ('04 모델 중립 · 표준 프로토콜', '모델 교체 자유 + OpenAPI · MCP · A2A 표준으로 즉시 확장'),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(110, 64, 110, 60),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header('그런데 왜 ADK가 필요할까요?'),
+          const SizedBox(height: 14),
+          Opacity(
+            opacity: subA,
+            child: Text(
+              '직접 LLM API를 호출해 에이전트를 만들다 보면, 프로덕션 단계에서 반복되는 엔지니어링 벽에 부딪힙니다.',
+              style: _style(25, _gray, weight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Opacity(
+                    opacity: leftA,
+                    child: _numberedColumnCard(
+                      title: '직접 LLM API로 구현할 때',
+                      titleColor: _gray,
+                      headingColor: _black,
+                      borderColor: _lightGray,
+                      rows: rawApiRows,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 44),
+                Expanded(
+                  child: Opacity(
+                    opacity: rightA,
+                    child: _numberedColumnCard(
+                      title: 'ADK를 사용하면 (Code-First)',
+                      titleColor: _inkBlue,
+                      headingColor: _inkBlue,
+                      borderColor: _black,
+                      rows: adkRows,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Opacity(
+            opacity: footA,
+            child: Text(
+              'ADK는 "프롬프트 실험"을 테스트 · 평가 · 배포 가능한 프로덕션 소프트웨어로 바꿔줍니다.',
+              textAlign: TextAlign.center,
+              style: _style(27, _inkBlue, weight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Page 4: What is ADK?
+  Widget _buildWhatIsAdkSlide() {
+    final subA = smoothstep(0.05, 0.45, time);
+    final footA = smoothstep(1.3, 1.85, time);
+    const boxes = <(String, String, Color)>[
+      ('Agent', 'LLM 추론 · 오케스트레이션', _inkBlue),
+      ('Tool', 'Function · OpenAPI · MCP', _teal),
+      ('Session · State', '대화 컨텍스트 · 상태 관리', _black),
+      ('Runner · Event', '실행 엔진 · 이벤트 스트리밍', _inkBlue),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(110, 72, 110, 96),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header('ADK (Agent Development Kit)란?'),
+          const SizedBox(height: 36),
+          Opacity(
+            opacity: subA,
+            child: Text(
+              'Code-First 오픈소스 AI 에이전트 프레임워크 (adk.dev)',
+              style: _style(30, _gray, weight: FontWeight.w500),
+            ),
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              for (var i = 0; i < boxes.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 32,
+                      color: _gray.withValues(
+                        alpha: smoothstep(0.45 + i * 0.2, 0.8 + i * 0.2, time),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Opacity(
+                    opacity: smoothstep(0.25 + i * 0.22, 0.65 + i * 0.22, time),
+                    child: Container(
+                      height: 175,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: boxes[i].$3, width: 3.0),
+                      ),
+                      alignment: Alignment.center,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            boxes[i].$1,
+                            textAlign: TextAlign.center,
+                            style: _style(25, boxes[i].$3, weight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            boxes[i].$2,
+                            textAlign: TextAlign.center,
+                            style: _style(21, boxes[i].$3, weight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const Spacer(),
+          Opacity(
+            opacity: footA,
+            child: Text(
+              '긴 프롬프트 한 덩어리가 아니라, 테스트·평가·배포가 가능한 코드로 에이전트를 설계합니다.',
+              textAlign: TextAlign.center,
+              style: _style(32, _inkBlue, weight: FontWeight.w600),
+            ),
+          ),
+          const Spacer(),
+        ],
+      ),
+    );
+  }
+
+  // Page 5: Why I Built ADK Dart
+  Widget _buildWhyBuiltAdkDartSlide() {
+    const langs = <(String, bool)>[
+      ('Python', true),
+      ('JS / TS', true),
+      ('Java', true),
+      ('Kotlin', true),
+      ('Go', true),
+      ('Dart / Flutter', false),
+    ];
+    final captionA = smoothstep(1.35, 1.95, time);
+    final waveP = smoothstep(0.95, 1.45, time);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(110, 72, 110, 96),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header('왜 adk_dart를 직접 만들었나요?'),
+          const Spacer(flex: 2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < langs.length; i++)
+                Expanded(
+                  flex: langs[i].$2 ? 10 : 13,
+                  child: Opacity(
+                    opacity: smoothstep(0.15 + i * 0.14, 0.45 + i * 0.14, time),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          langs[i].$1,
+                          textAlign: TextAlign.center,
+                          style: _style(
+                            36,
+                            langs[i].$2 ? _black : _red,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                        if (!langs[i].$2)
+                          SizedBox(
+                            height: 16,
+                            width: 190,
+                            child: CustomPaint(
+                              painter: _WaveUnderlinePainter(progress: waveP),
+                            ),
+                          )
+                        else
+                          const SizedBox(height: 16),
+                        const SizedBox(height: 18),
+                        Text(
+                          langs[i].$2 ? '공식 지원' : '미지원',
+                          textAlign: TextAlign.center,
+                          style: _style(
+                            23,
+                            langs[i].$2 ? _teal : _red,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const Spacer(),
+          Opacity(
+            opacity: captionA,
+            child: Text(
+              'Python, JS/TS, Java, Kotlin, Go 공식 SDK는 있지만 Dart와 Flutter용 패키지가 없었습니다.\n그래서 ADK 스펙과 아키텍처를 그대로 따르는 adk_dart를 직접 구현했습니다.',
+              textAlign: TextAlign.center,
+              style: _style(32, _inkBlue, weight: FontWeight.w600, height: 1.45),
+            ),
+          ),
+          const Spacer(flex: 2),
+        ],
+      ),
+    );
+  }
+
+  // Page 6: Bridge into 3D City
+  Widget _buildTwistInto3DSlide() {
+    const loopSteps = <(String, Color)>[
+      ('User Input', _black),
+      ('Runner', _inkBlue),
+      ('Agent (LLM)', _inkBlue),
+      ('Tool Call', _teal),
+      ('Stream<Event>', _teal),
+    ];
+    final punchAlpha = smoothstep(1.05, 1.6, time);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(110, 72, 110, 96),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header('동작 원리를 직접 보여드리고 싶어서'),
+          const Spacer(flex: 2),
+          Row(
+            children: [
+              for (var i = 0; i < loopSteps.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 28,
+                      color: _gray.withValues(
+                        alpha: smoothstep(0.25 + i * 0.16, 0.55 + i * 0.16, time),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Opacity(
+                    opacity: smoothstep(0.1 + i * 0.16, 0.42 + i * 0.16, time),
+                    child: Container(
+                      height: 100,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: loopSteps[i].$2, width: 3.0),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        loopSteps[i].$1,
+                        textAlign: TextAlign.center,
+                        style: _style(25, loopSteps[i].$2, weight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const Spacer(),
+          Opacity(
+            opacity: punchAlpha,
+            child: Text(
+              '코드와 이벤트 스트림이 동작하는 과정을 현장에서 바로 보여드리려고,\n이 발표 자료 자체를 Flutter 3D와 adk_dart로 만들었습니다.',
+              textAlign: TextAlign.center,
+              style: _style(33, _inkBlue, weight: FontWeight.w700, height: 1.45),
+            ),
+          ),
+          const Spacer(flex: 2),
+        ],
+      ),
+    );
+  }
+
+  Widget _outlineCard({required Color borderColor, required Widget child}) =>
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20),
+        decoration: BoxDecoration(
+          color: _bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: borderColor, width: 1.5),
+        ),
+        child: SingleChildScrollView(child: child),
+      );
+
+  Widget _flowChip(String text, Color color, {double height = 50}) => Container(
+    width: 158,
+    height: height,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: color, width: 2.2),
+    ),
+    alignment: Alignment.center,
+    child: Text(text, style: _style(19, color, weight: FontWeight.w700)),
+  );
+
+  Widget _arrowRight(Color color) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    child: Icon(Icons.arrow_forward_rounded, size: 22, color: color),
+  );
+
+  Widget _comparisonRow(String title, String body, Color titleColor) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(title, style: _style(20, titleColor, weight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      Text(
+        body,
+        style: _style(18, _gray, weight: FontWeight.w500, height: 1.3),
+      ),
+    ],
+  );
+
+  Widget _numberedColumnCard({
+    required String title,
+    required Color titleColor,
+    required Color headingColor,
+    required Color borderColor,
+    required List<(String, String)> rows,
+  }) => _outlineCard(
+    borderColor: borderColor,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: _style(25, titleColor, weight: FontWeight.w700)),
+        const SizedBox(height: 16),
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) ...[
+            const SizedBox(height: 9),
+            Container(height: 1, color: _lightGray.withValues(alpha: 0.7)),
+            const SizedBox(height: 9),
+          ],
+          Text(
+            rows[i].$1,
+            style: _style(20, headingColor, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            rows[i].$2,
+            style: _style(17.5, _gray, weight: FontWeight.w500, height: 1.28),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _WaveUnderlinePainter extends CustomPainter {
+  const _WaveUnderlinePainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width * progress.clamp(0.0, 1.0);
+    if (w <= 2) return;
+    final path = Path()..moveTo(0, size.height * 0.5);
+    for (double x = 0; x <= w; x += 10.0) {
+      path.lineTo(x, size.height * 0.5 + math.sin(x * 0.45) * 4.0);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = IntroSlideView._red
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WaveUnderlinePainter oldDelegate) =>
+      (oldDelegate.progress - progress).abs() > 1e-4;
+}

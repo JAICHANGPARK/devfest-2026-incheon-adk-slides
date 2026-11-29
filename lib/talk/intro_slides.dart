@@ -13,23 +13,40 @@ abstract final class IntroSlides {
   static const int count = 7;
 
   static const String speakerPhotoAsset = 'assets/images/speaker_profile.jpg';
+  static const String linkedInUrl = 'https://www.linkedin.com/in/park-jaichang/';
+  static const String linkedInQrAsset = 'assets/images/linkedin_qr.png';
+
   static ui.Image? _speakerPhoto;
+  static ui.Image? _linkedInQr;
   static Future<void>? _loadFuture;
 
   /// Cached decoded portrait image once [loadAssets] completes.
   static ui.Image? get speakerPhoto => _speakerPhoto;
 
+  /// Cached decoded LinkedIn QR image once [loadAssets] completes.
+  static ui.Image? get linkedInQr => _linkedInQr;
+
   /// Preloads raster assets painted on 2D intro slides.
   static Future<void> loadAssets() {
     return _loadFuture ??= () async {
-      try {
-        final data = await rootBundle.load(speakerPhotoAsset);
-        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-        final frame = await codec.getNextFrame();
-        _speakerPhoto = frame.image;
-      } catch (_) {
-        // Leave null in headless tests when asset bundles are absent.
+      Future<ui.Image?> decodeAsset(String path) async {
+        try {
+          final data = await rootBundle.load(path);
+          final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+          final frame = await codec.getNextFrame();
+          return frame.image;
+        } catch (_) {
+          // Leave null in headless tests when asset bundles are absent.
+          return null;
+        }
       }
+
+      final (photo, qr) = await (
+        decodeAsset(speakerPhotoAsset),
+        decodeAsset(linkedInQrAsset),
+      ).wait;
+      _speakerPhoto = photo;
+      _linkedInQr = qr;
     }();
   }
 
@@ -171,14 +188,13 @@ abstract final class IntroSlides {
     const lines = <(String, String)>[
       ('GDE', 'Google Developer Expert · Dart & Flutter'),
       ('커뮤니티', 'GDG Golang Korea · Flutter Seoul 운영진'),
-      ('오픈소스', 'adk_dart · flutter_adk 제작 및 메인테이너'),
     ];
 
     for (var i = 0; i < lines.length; i++) {
       final (k, v) = lines[i];
       final a = smoothstep(0.15 + i * 0.22, 0.52 + i * 0.22, t);
       if (a <= 0.01) continue;
-      final y = 248.0 + i * 106.0;
+      final y = 248.0 + i * 102.0;
       _drawText(
         canvas,
         k,
@@ -196,14 +212,37 @@ abstract final class IntroSlides {
       tp.dispose();
     }
 
-    final noteA = smoothstep(1.05, 1.60, t);
-    if (noteA > 0) {
-      _drawCentered(
+    final qrA = smoothstep(0.65, 1.15, t);
+    if (qrA > 0.01) {
+      const cardRect = Rect.fromLTWH(505, 468, 975, 194);
+      _drawCardFrame(canvas, cardRect, borderColor: _lightGray, alpha: qrA);
+      const qrRect = Rect.fromLTWH(524, 482, 166, 166);
+      final qrRRect = RRect.fromRectAndRadius(qrRect, const Radius.circular(10));
+      final qrImg = _linkedInQr;
+      if (qrImg != null) {
+        canvas.save();
+        canvas.clipRRect(qrRRect);
+        canvas.drawImageRect(
+          qrImg,
+          Rect.fromLTWH(0, 0, qrImg.width.toDouble(), qrImg.height.toDouble()),
+          qrRect,
+          Paint()
+            ..filterQuality = FilterQuality.none
+            ..color = Color.fromRGBO(255, 255, 255, qrA),
+        );
+        canvas.restore();
+      }
+      _drawText(
         canvas,
-        '"Flutter 앱은 Dart로 만들고 있는데, AI 에이전트도 Dart로 바로 만들 수는 없을까?"',
-        const Offset(800, 665),
-        _style(30, _gray.withValues(alpha: noteA), weight: FontWeight.w500),
-        maxWidth: 1360,
+        'LinkedIn',
+        const Offset(724, 514),
+        _style(26, _inkBlue.withValues(alpha: qrA), weight: FontWeight.w700),
+      );
+      _drawText(
+        canvas,
+        linkedInUrl,
+        const Offset(724, 560),
+        _style(24, _black.withValues(alpha: qrA), weight: FontWeight.w600),
       );
     }
   }

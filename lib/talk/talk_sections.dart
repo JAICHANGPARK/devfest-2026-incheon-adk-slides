@@ -118,7 +118,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           [
             FactSpeaker(
               name: '박제창',
-              role: 'GDE Dart & Flutter · GDG Golang Korea · Flutter Seoul · adk_dart 메인테이너',
+              role: 'GDE Dart & Flutter · GDG Golang Korea · Flutter Seoul',
               avatarAsset: IntroSlides.speakerPhotoAsset,
             ),
             FactRow('아젠다', 'ADK 소개 -> adk_dart 동작 원리 -> 멀티 에이전트 · MCP · 라이브 데모'),

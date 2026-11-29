@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart' show Size;
+import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_adk/flutter_adk.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +10,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
+import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
@@ -117,6 +118,27 @@ void main() {
           IntroSlides.paint(canvas, const Size(1600, 900), p, t);
           final picture = recorder.endRecording();
           picture.dispose();
+        }
+      }
+    });
+
+    testWidgets('IntroSlideView renders selectable pages and cleaned speaker intro with LinkedIn QR', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      for (var p = 0; p < IntroSlides.count; p++) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: IntroSlideView(page: p, time: 5.0),
+            ),
+          ),
+        );
+        expect(find.byType(SelectionArea), findsOneWidget);
+        if (p == 1) {
+          expect(find.text(IntroSlides.linkedInUrl), findsOneWidget);
+          expect(find.textContaining('오픈소스'), findsNothing);
+          expect(find.textContaining('Flutter 앱은 Dart로 만들고 있는데'), findsNothing);
         }
       }
     });
