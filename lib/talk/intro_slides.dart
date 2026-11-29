@@ -633,9 +633,9 @@ abstract final class IntroSlides {
 
     const rawApiRows = <(String, String)>[
       ('01 반복적인 루프 · 예외 처리', 'Function Call 파싱, 재시도, 무한 루프 방지를 매번 수동 구현'),
-      ('02 파편화된 상태 · 컨텍스트', '대화 히스토리와 사용자 상태를 문자열 조합으로 불안정하게 관리'),
+      ('02 흩어진 대화 기록 · 상태 관리', '대화 히스토리와 사용자 상태를 문자열 조합으로 불안정하게 관리'),
       ('03 거대한 단일 프롬프트 한계', '기능이 늘수록 프롬프트가 비대해져 디버깅과 단위 테스트 불가'),
-      ('04 종속성과 연동 비용 증가', '모델 교체, OpenAPI · MCP 툴 연결, 타 언어 협업마다 재작업'),
+      ('04 모델 교체 · 외부 연동 부담', '모델 교체, OpenAPI · MCP 툴 연결, 타 언어 협업마다 재작업'),
     ];
     const adkRows = <(String, String)>[
       ('01 검증된 실행 엔진 (Runner)', 'yield -> pause -> commit -> resume 루프와 스트리밍 기본 제공'),
@@ -819,7 +819,7 @@ abstract final class IntroSlides {
     }
 
     const boxes = <(String, String, double, Color)>[
-      ('Agent', 'LLM 추론 · 오케스트레이션', 120, _inkBlue),
+      ('Agent', 'LLM 판단 · 흐름 제어', 120, _inkBlue),
       ('Tool', 'Function · OpenAPI · MCP', 475, _teal),
       ('Session · State', '대화 컨텍스트 · 상태 관리', 830, _black),
       ('Runner · Event', '실행 엔진 · 이벤트 스트리밍', 1185, _inkBlue),

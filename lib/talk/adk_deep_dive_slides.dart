@@ -21,15 +21,15 @@ class AdkDeepDiveSlide extends StatelessWidget {
   static const _DeepDiveSpec _agentSpec = _DeepDiveSpec(
     index: 0,
     blockName: '01 Agent',
-    title: 'Agent · 추론과 오케스트레이션의 단위',
+    title: 'Agent · LLM 판단과 실행 흐름의 기본 단위',
     subtitle: '하나의 거대한 프롬프트에 모든 로직을 넣지 않고, 역할별 에이전트 트리로 설계합니다.',
     points: [
       (
-        'LlmAgent (단일 추론 단위)',
-        'model · instruction · tools를 선언하면 LLM 추론과 Tool 호출 루프를 자율적으로 처리합니다.',
+        'LlmAgent (LLM 기반 에이전트)',
+        'model · instruction · tools만 선언하면 LLM 응답과 Tool 호출 반복을 알아서 처리합니다.',
       ),
       (
-        'Workflow Agent (결정론적 제어)',
+        'Workflow Agent (정해진 순서대로 실행)',
         'Sequential · Parallel · Loop · Workflow DAG가 정해진 코드 규칙대로 실행 순서를 보장합니다.',
       ),
       (
@@ -86,7 +86,7 @@ final agent = Agent(name: 'helper', tools: [weatherTool, mcpToolset]);''',
         '사용자 입력, 모델 추론(Thought), FunctionCall/Response가 시간순 Event 리스트로 자동 누적됩니다.',
       ),
       (
-        '4가지 State 스코프 지원',
+        '4가지 State 범위(Scope) 지원',
         '현재 세션(기본), user:(사용자 영속), app:(앱 전역), temp:(현재 턴 한정) 키 prefix로 상태를 분리합니다.',
       ),
       (
@@ -109,8 +109,8 @@ final agent = Agent(name: 'helper', tools: [weatherTool, mcpToolset]);''',
     subtitle: 'InvocationContext를 만들어 멀티 턴 루프를 돌리고, 모든 상태 변화를 Stream<Event>로 발행합니다.',
     points: [
       (
-        '원자적 루프 오케스트레이션',
-        'InMemoryRunner가 세션을 로드한 뒤 LLM 응답 -> Tool 실행 -> 재추론 루프가 끝날 때까지 제어합니다.',
+        '실행 루프 자동 관리',
+        'InMemoryRunner가 세션을 불러온 뒤 LLM 응답 -> Tool 실행 -> 다시 호출하는 흐름을 끝날 때까지 자동으로 돌립니다.',
       ),
       (
         'EventActions 기반 제어 신호',
@@ -506,7 +506,7 @@ class _AgentArchitectureDiagram extends StatelessWidget {
                   children: [
                     _DiagramBox(
                       title: 'LlmAgent',
-                      subtitle: 'LLM 기반 자율 추론 · 판단',
+                      subtitle: 'LLM 기반 판단 · Tool 호출',
                     ),
                     SizedBox(height: 10),
                     _DiagramBox(
@@ -674,7 +674,7 @@ class _SessionStateDiagram extends StatelessWidget {
                   children: [
                     _DiagramBox(
                       title: 'events: List<Event>',
-                      subtitle: '시간순 대화·추론·툴 호출 기록',
+                      subtitle: '시간순 대화 · 생각 · Tool 호출 기록',
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
@@ -704,17 +704,17 @@ class _SessionStateDiagram extends StatelessWidget {
                   children: [
                     _DiagramBox(
                       title: 'state: Map<String, Object?>',
-                      subtitle: '접두사(Prefix) 기반 4가지 수명 스코프',
+                      subtitle: '접두사(Prefix)로 나누는 4가지 상태 범위',
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: 'key / outputKey',
-                      subtitle: '현재 세션 & 다음 에이전트 승계',
+                      subtitle: '현재 세션 저장 & 다음 에이전트에 전달',
                     ),
                     SizedBox(height: 8),
                     _DiagramBox(
                       title: 'user: / app: / temp:',
-                      subtitle: '사용자·전역 영속 또는 1회성 턴 상태',
+                      subtitle: '사용자·앱 전체 저장 또는 이번 턴 임시 상태',
                     ),
                   ],
                 ),
@@ -750,14 +750,14 @@ class _RunnerEventDiagram extends StatelessWidget {
         ),
         _DiagramBox(
           title: '1. Event(author: agent, content: Thought / FunctionCall)',
-          subtitle: 'LLM 중간 추론과 툴 호출 요청을 즉시 스트림으로 발행',
+          subtitle: 'LLM 중간 생각(Thought)과 Tool 호출 요청을 스트림으로 바로 전달',
         ),
         Center(
           child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
           title: '2. Event(actions: EventActions(stateDelta, escalate))',
-          subtitle: 'Tool 응답 기록 · stateDelta 원자적 커밋 · 루프/위임 제어',
+          subtitle: 'Tool 실행 결과 기록 · stateDelta 상태 반영 · 루프/위임 제어',
         ),
         Center(
           child: Icon(Icons.arrow_downward_rounded, size: 20, color: DeckPalette.inkMuted),

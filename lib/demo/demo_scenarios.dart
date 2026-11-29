@@ -142,7 +142,7 @@ final result = await workflow.runWorkflow(input: 'v1.0');''',
         DemoScenarioId.mcpA2a: DemoScenarioSpec(
           id: DemoScenarioId.mcpA2a,
           shortLabel: 'MCP · A2A',
-          title: '이기종 에이전트 연동 (adk_mcp · A2A)',
+          title: '외부 도구 · 타 언어 에이전트 연동 (adk_mcp · A2A)',
           defaultPrompt: '원격 MCP와 Python·Go A2A 에이전트에게 협업을 요청해줘',
           dashIds: <String>[
             'coordinator_dash',

@@ -689,8 +689,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         id: 'workflow_dag',
         label: 'Workflow 2.0 DAG',
         card: TalkCard(
-          '4) 그래프 오케스트레이션: Workflow 2.0 DAG',
-          '단순 순차·병렬을 넘어 JoinNode 합류와 승인 게이트(HITL)까지 결정론적 DAG로 제어합니다.',
+          '4) 그래프 기반 실행: Workflow 2.0 DAG',
+          '단순 순차·병렬을 넘어 JoinNode 합류와 승인 게이트(HITL)까지 정해진 DAG 규칙대로 실행합니다.',
           const [
             FactFlow(
               [
@@ -728,7 +728,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
               highlightActiveBeat: true,
             ),
           ],
-          eyebrow: 'ADK 2.0 그래프 오케스트레이션 · 단계별 실행',
+          eyebrow: 'ADK 2.0 그래프 실행 · 단계별 흐름',
           codeTitle: DemoScenarios.of(DemoScenarioId.workflowDag).codeTitle,
           codeSnippet: DemoScenarios.of(DemoScenarioId.workflowDag).runnableCode,
           runnableScenario: DemoScenarioId.workflowDag,
@@ -924,7 +924,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: 'A2A 연동',
         card: TalkCard(
           '타 언어 에이전트 연동 (A2A)',
-          'Python이나 Go로 운영 중인 기존 에이전트를 버리지 않고 RemoteA2aAgent로 래핑해 로컬 subAgent처럼 오케스트레이션합니다.',
+          'Python이나 Go로 운영 중인 기존 에이전트를 버리지 않고 RemoteA2aAgent로 감싸 로컬 subAgent처럼 함께 호출합니다.',
           const [
             FactFlow(
               [
@@ -952,7 +952,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
                   'Python · Go',
                   '원격 A2A 에이전트',
                   DeckPalette.emerald,
-                  headline: '3단계 · 이기종 언어 백엔드 결과를 ADK Event로 통합',
+                  headline: '3단계 · 다른 언어 백엔드 결과를 ADK Event로 통합',
                   details: [
                     '기존 Python(ML/데이터) · Go(고성능 백엔드) 에이전트 자산을 그대로 재사용',
                     '원격 응답을 ADK Event로 래핑해 Dart Session 및 UI에 자연스럽게 표시',

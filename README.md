@@ -4,7 +4,7 @@
 > **발표자**: 박제창 (Google Developer Expert Dart & Flutter · GDG Golang Korea · Flutter Seoul · `adk_dart` 제작/메인테이너)  
 > **웹 슬라이드 (GitHub Pages)**: <https://jaichangpark.github.io/devfest-2026-incheon-adk-slides/>
 
-오픈소스 **Agent Development Kit (ADK)** 아키텍처를 Dart 네이티브로 구현한 **`adk_dart`** 와 **`flutter_adk`** 를 소개하는 인터랙티브 3D 발표 앱입니다. Python · JS/TS · Java · Kotlin · Go 공식 SDK는 있지만 Dart/Flutter용 ADK 패키지가 없어 직접 구현하게 된 배경부터, ADK의 실행 파이프라인(`Agent` · `Tool` · `Session` · `Runner` · `Stream<Event>`), 멀티 에이전트 오케스트레이션(`Sequential`, `Parallel`, `Loop`, `Workflow 2.0 DAG`), `adk_mcp`, `A2A`, Flutter 통합까지 슬라이드 안에서 직접 코드를 실행하며 살펴봅니다.
+오픈소스 **Agent Development Kit (ADK)** 아키텍처를 Dart 네이티브로 구현한 **`adk_dart`** 와 **`flutter_adk`** 를 소개하는 인터랙티브 3D 발표 앱입니다. Python · JS/TS · Java · Kotlin · Go 공식 SDK는 있지만 Dart/Flutter용 ADK 패키지가 없어 직접 구현하게 된 배경부터, ADK의 실행 파이프라인(`Agent` · `Tool` · `Session` · `Runner` · `Stream<Event>`), 멀티 에이전트 조합(`Sequential`, `Parallel`, `Loop`, `Workflow 2.0 DAG`), `adk_mcp`, `A2A`, Flutter 통합까지 슬라이드 안에서 직접 코드를 실행하며 살펴봅니다.
 
 ---
 
@@ -75,7 +75,7 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 2. **`02` 기본 동작 원리**: ADK 실행 파이프라인 도식 + 라인 하이라이트 기반 첫 번째 에이전트 코드 분석 및 실행
 3. **`03` 멀티 에이전트 · DAG**: `SequentialAgent`, `ParallelAgent`, `LoopAgent`, ADK 2.0 `Workflow` DAG (`JoinNode`, HITL)
 4. **`04` Tool · OpenAPI**: LLM-Runner 간 Tool Calling 파이프라인 + `FunctionTool`, `OpenAPI $ref`, `SkillToolset`
-5. **`05` MCP · A2A**: `adk_mcp` (`Streamable HTTP` vs `Stdio`) & `A2A` (`RemoteA2aAgent`로 이기종 Python/Go 에이전트 연동)
+5. **`05` MCP · A2A**: `adk_mcp` (`Streamable HTTP` vs `Stdio`) & `A2A` (`RemoteA2aAgent`로 다른 언어(Python/Go) 에이전트 연동)
 6. **`06` Flutter 통합 & 데모**: `flutter_adk` (`adk_core` + 위젯 40여 종) + 슬라이드 내 라이브 데모
 7. **`07` 아키텍처 선택 · Q&A**: `인앱 실행 (flutter_adk)` vs `전용 서버 (adk api_server)` 기준 + Q&A (밤하늘 Dash 불꽃놀이 · 144대 LED 드론쇼 · 루프탑 노트북 덮기 피날레)
 
