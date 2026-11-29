@@ -65,7 +65,9 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 0. **2D 인트로 → 3D 노트북 줌아웃 (`00` 시작하며)**:
    - 발표 제목: *Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기*
    - 발표자 소개 (박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul)
-   - AI Agent 기초 개념 (일반 LLM과의 차이) & 왜 ADK가 필요한가? (직접 LLM API 구현 vs ADK Code-First)
+   - AI Agent 기초 개념 (일반 LLM과의 차이)
+   - 왜 Agent SDK가 필요한가? (도메인·코딩 에이전트 / OpenAI · Anthropic · ADK)
+   - 왜 ADK가 필요한가? (직접 LLM API 구현 vs ADK Code-First)
    - ADK(`adk.dev`) 아키텍처 개요 (`Agent`, `Tool`, `Session/State`, `Runner`, `Event`)
    - `adk_dart` 개발 배경: Python · JS/TS · Java · Kotlin · Go 공식 SDK는 있지만 Dart/Flutter용 패키지가 없어 직접 구현
    - 3D 노트북 줌아웃으로 **ADK City** 진입

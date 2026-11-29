@@ -64,9 +64,10 @@ class IntroSlideView extends StatelessWidget {
               0 => _buildTitleSlide(),
               1 => _buildSpeakerIntroSlide(),
               2 => _buildLlmVsAgentSlide(),
-              3 => _buildWhyAdkSlide(),
-              4 => _buildWhatIsAdkSlide(),
-              5 => _buildWhyBuiltAdkDartSlide(),
+              3 => _buildWhyAgentSdkSlide(),
+              4 => _buildWhyAdkSlide(),
+              5 => _buildWhatIsAdkSlide(),
+              6 => _buildWhyBuiltAdkDartSlide(),
               _ => _buildTwistInto3DSlide(),
             },
             if (safePage > 0)
@@ -452,7 +453,172 @@ class IntroSlideView extends StatelessWidget {
     );
   }
 
-  // Page 3: Why ADK is needed
+  // Page 3: Why We Need an Agent SDK
+  Widget _buildWhyAgentSdkSlide() {
+    final subA = smoothstep(0.05, 0.40, time);
+    final row1A = smoothstep(0.12, 0.52, time);
+    final bridgeA = smoothstep(0.32, 0.72, time);
+    final row2A = smoothstep(0.50, 0.95, time);
+    final footA = smoothstep(1.15, 1.65, time);
+
+    const domainCards = <(String, String)>[
+      ('도메인 특화 에이전트', '금융 · 사내 CS · 의료 · 커머스 등\n특정 업무 규칙과 API를 이해하는 에이전트'),
+      ('코딩 · 개발 에이전트', '코드 탐색 · 테스트 실행 · PR 리뷰 · 리팩토링을\n자율적으로 수행하는 에이전트'),
+      ('리서치 · 워크플로우 에이전트', '웹/문서 검색 · 데이터 분석 · 다단계 보고서를\n조합해 실행하는 에이전트'),
+    ];
+
+    const sdkCards = <(String, String, String, bool)>[
+      (
+        'OpenAI Agents SDK',
+        'Python · TypeScript',
+        'Handoffs · Guardrails · Tracing 중심으로\n멀티 에이전트 흐름을 간결하게 구성',
+        false,
+      ),
+      (
+        'Anthropic · Claude Agent SDK',
+        'Python · TypeScript',
+        '코딩 · 파일/터미널 도구 실행 ·\n컨텍스트 관리 및 MCP 네이티브 연동',
+        false,
+      ),
+      (
+        'ADK (Agent Development Kit)',
+        'Python · TS · Java · Kotlin · Go',
+        'Code-First · Workflow DAG · OpenAPI · MCP ·\nA2A · 정량 평가(eval)까지 한 번에 제공',
+        true,
+      ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(110, 64, 110, 56),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header('나만의 에이전트, 왜 Agent SDK가 필요할까요?'),
+          const SizedBox(height: 12),
+          Opacity(
+            opacity: subA,
+            child: Text(
+              '도메인 특화 에이전트부터 코딩 에이전트까지, 모든 인프라를 매번 직접 구현하기는 어렵습니다.',
+              style: _style(24, _gray, weight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Opacity(
+            opacity: row1A,
+            child: SizedBox(
+              height: 156,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < domainCards.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 24),
+                    Expanded(
+                      child: _outlineCard(
+                        borderColor: _lightGray,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              domainCards[i].$1,
+                              style: _style(22, _black, weight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              domainCards[i].$2,
+                              style: _style(18, _gray, weight: FontWeight.w500, height: 1.4),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Opacity(
+            opacity: bridgeA,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
+              ),
+              child: Text(
+                '어떤 에이전트를 만들든 루프 · Tool 실행 · 세션 상태 · 스트리밍 · 에러 처리는 공통 -> 이를 쉽게 구현해 줄 Agent SDK가 필요합니다',
+                textAlign: TextAlign.center,
+                style: _style(20, _black, weight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Opacity(
+              opacity: row2A,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < sdkCards.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 24),
+                    Expanded(
+                      child: _outlineCard(
+                        borderColor: sdkCards[i].$4 ? _black : _lightGray,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              sdkCards[i].$1,
+                              style: _style(
+                                23,
+                                sdkCards[i].$4 ? _inkBlue : _black,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              sdkCards[i].$2,
+                              style: _style(
+                                17,
+                                sdkCards[i].$4 ? _inkBlue : _gray,
+                                weight: sdkCards[i].$4 ? FontWeight.w700 : FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              sdkCards[i].$3,
+                              style: _style(
+                                19,
+                                sdkCards[i].$4 ? _black : _gray,
+                                weight: FontWeight.w500,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Opacity(
+            opacity: footA,
+            child: Text(
+              '바닥부터 직접 구현하지 않고, 검증된 Agent SDK 위에서 내가 만들고 싶은 도메인 로직에 집중합니다.',
+              textAlign: TextAlign.center,
+              style: _style(26, _inkBlue, weight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Page 4: Why ADK is needed
   Widget _buildWhyAdkSlide() {
     final subA = smoothstep(0.05, 0.42, time);
     final leftA = smoothstep(0.15, 0.55, time);
@@ -533,7 +699,7 @@ class IntroSlideView extends StatelessWidget {
     );
   }
 
-  // Page 4: What is ADK?
+  // Page 5: What is ADK?
   Widget _buildWhatIsAdkSlide() {
     final subA = smoothstep(0.05, 0.45, time);
     final footA = smoothstep(1.3, 1.85, time);
@@ -621,7 +787,7 @@ class IntroSlideView extends StatelessWidget {
     );
   }
 
-  // Page 5: Why I Built ADK Dart
+  // Page 6: Why I Built ADK Dart
   Widget _buildWhyBuiltAdkDartSlide() {
     const langs = <(String, bool)>[
       ('Python', true),
@@ -702,7 +868,7 @@ class IntroSlideView extends StatelessWidget {
     );
   }
 
-  // Page 6: Bridge into 3D City
+  // Page 7: Bridge into 3D City
   Widget _buildTwistInto3DSlide() {
     const loopSteps = <(String, Color)>[
       ('User Input', _black),

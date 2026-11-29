@@ -81,11 +81,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('2D Intro → 3D Laptop Reveal', () {
-    test('starts on 2D intro Page 0 and triggers deskReveal curve after page 6', () {
+    test('starts on 2D intro Page 0 and triggers deskReveal curve after page 7', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
-      expect(IntroSlides.count, 7);
+      expect(IntroSlides.count, 8);
       expect(talk.isIntro2d, isTrue);
       expect(talk.activeIntroPage, 0);
       expect(talk.introFadeOpacity, 1.0);
@@ -110,7 +110,7 @@ void main() {
       expect(talk.chromeOpacity, 1.0);
     });
 
-    test('IntroSlides paints all 7 2D pages cleanly without layout or canvas errors', () {
+    test('IntroSlides paints all 8 2D pages cleanly without layout or canvas errors', () {
       for (var p = 0; p < IntroSlides.count; p++) {
         for (final t in const [0.0, 5.0]) {
           final recorder = ui.PictureRecorder();
@@ -139,6 +139,10 @@ void main() {
           expect(find.text(IntroSlides.linkedInUrl), findsOneWidget);
           expect(find.textContaining('오픈소스'), findsNothing);
           expect(find.textContaining('Flutter 앱은 Dart로 만들고 있는데'), findsNothing);
+        } else if (p == 3) {
+          expect(find.text('OpenAI Agents SDK'), findsOneWidget);
+          expect(find.text('Anthropic · Claude Agent SDK'), findsOneWidget);
+          expect(find.text('ADK (Agent Development Kit)'), findsOneWidget);
         }
       }
     });

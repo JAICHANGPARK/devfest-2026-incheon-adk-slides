@@ -10,7 +10,7 @@ import '../world/math_helpers.dart';
 /// typography, progressive hand-drawn diagrams) before pulling back out of the
 /// 3D laptop into ADK Agents City.
 abstract final class IntroSlides {
-  static const int count = 7;
+  static const int count = 8;
 
   static const String speakerPhotoAsset = 'assets/images/speaker_profile.jpg';
   static const String linkedInUrl = 'https://www.linkedin.com/in/park-jaichang/';
@@ -98,12 +98,14 @@ abstract final class IntroSlides {
       case 2:
         _paintLlmVsAgentSlide(canvas, t);
       case 3:
-        _paintWhyAdkSlide(canvas, t);
+        _paintWhyAgentSdkSlide(canvas, t);
       case 4:
-        _paintWhatIsAdkSlide(canvas, t);
+        _paintWhyAdkSlide(canvas, t);
       case 5:
-        _paintWhyBuiltAdkDartSlide(canvas, t);
+        _paintWhatIsAdkSlide(canvas, t);
       case 6:
+        _paintWhyBuiltAdkDartSlide(canvas, t);
+      case 7:
         _paintTwistInto3DSlide(canvas, t);
     }
 
@@ -451,7 +453,168 @@ abstract final class IntroSlides {
     }
   }
 
-  // Page 3: Why Do We Need ADK?
+  // Page 3: Why We Need an Agent SDK
+  static void _paintWhyAgentSdkSlide(Canvas canvas, double t) {
+    _drawHeader(canvas, '나만의 에이전트, 왜 Agent SDK가 필요할까요?');
+
+    final subA = smoothstep(0.05, 0.40, t);
+    if (subA > 0) {
+      _drawText(
+        canvas,
+        '도메인 특화 에이전트부터 코딩 에이전트까지, 모든 인프라를 매번 직접 구현하기는 어렵습니다.',
+        const Offset(110, 174),
+        _style(25, _gray.withValues(alpha: subA), weight: FontWeight.w500),
+      );
+    }
+
+    const domainCards = <(String, String)>[
+      ('도메인 특화 에이전트', '금융 · 사내 CS · 의료 · 커머스 등\n특정 업무 규칙과 API를 이해하는 에이전트'),
+      ('코딩 · 개발 에이전트', '코드 탐색 · 테스트 실행 · PR 리뷰 · 리팩토링을\n자율적으로 수행하는 에이전트'),
+      ('리서치 · 워크플로우 에이전트', '웹/문서 검색 · 데이터 분석 · 다단계 보고서를\n조합해 실행하는 에이전트'),
+    ];
+
+    final row1A = smoothstep(0.12, 0.52, t);
+    if (row1A > 0) {
+      for (var i = 0; i < domainCards.length; i++) {
+        final left = 110.0 + i * 468.0;
+        final rect = Rect.fromLTWH(left, 228, 444, 148);
+        _drawCardFrame(canvas, rect, borderColor: _lightGray, alpha: row1A);
+        _drawText(
+          canvas,
+          domainCards[i].$1,
+          Offset(left + 26, rect.top + 22),
+          _style(23, _black.withValues(alpha: row1A), weight: FontWeight.w700),
+        );
+        _drawWrappedText(
+          canvas,
+          domainCards[i].$2,
+          Offset(left + 26, rect.top + 66),
+          rect.width - 52,
+          _style(19, _gray.withValues(alpha: row1A), weight: FontWeight.w500, height: 1.4),
+        );
+      }
+    }
+
+    final bridgeA = smoothstep(0.32, 0.72, t);
+    if (bridgeA > 0) {
+      const bridgeRect = Rect.fromLTWH(110, 394, 1380, 56);
+      final bridgeRr = RRect.fromRectAndRadius(bridgeRect, const Radius.circular(12));
+      canvas.drawRRect(
+        bridgeRr,
+        Paint()..color = const Color(0xFFF8FAFC).withValues(alpha: bridgeA),
+      );
+      canvas.drawRRect(
+        bridgeRr,
+        Paint()
+          ..color = const Color(0xFFE2E8F0).withValues(alpha: bridgeA)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+      _drawCentered(
+        canvas,
+        '어떤 에이전트를 만들든 루프 · Tool 실행 · 세션 상태 · 스트리밍 · 에러 처리는 공통 -> 이를 쉽게 구현해 줄 Agent SDK가 필요합니다',
+        const Offset(800, 422),
+        _style(21, _black.withValues(alpha: bridgeA), weight: FontWeight.w700),
+        maxWidth: 1330,
+      );
+    }
+
+    const sdkCards = <(String, String, String, bool)>[
+      (
+        'OpenAI Agents SDK',
+        'Python · TypeScript',
+        'Handoffs · Guardrails · Tracing 중심으로\n멀티 에이전트 흐름을 간결하게 구성',
+        false,
+      ),
+      (
+        'Anthropic · Claude Agent SDK',
+        'Python · TypeScript',
+        '코딩 · 파일/터미널 도구 실행 ·\n컨텍스트 관리 및 MCP 네이티브 연동',
+        false,
+      ),
+      (
+        'ADK (Agent Development Kit)',
+        'Python · TS · Java · Kotlin · Go',
+        'Code-First · Workflow DAG · OpenAPI · MCP ·\nA2A · 정량 평가(eval)까지 한 번에 제공',
+        true,
+      ),
+    ];
+
+    final row2A = smoothstep(0.50, 0.95, t);
+    if (row2A > 0) {
+      for (var i = 0; i < sdkCards.length; i++) {
+        final (name, langs, desc, isAdk) = sdkCards[i];
+        final left = 110.0 + i * 468.0;
+        final rect = Rect.fromLTWH(left, 470, 444, 252);
+        _drawCardFrame(
+          canvas,
+          rect,
+          borderColor: isAdk ? _black : _lightGray,
+          alpha: row2A,
+        );
+        _drawText(
+          canvas,
+          name,
+          Offset(left + 26, rect.top + 26),
+          _style(
+            24,
+            (isAdk ? _inkBlue : _black).withValues(alpha: row2A),
+            weight: FontWeight.w700,
+          ),
+        );
+        _drawText(
+          canvas,
+          langs,
+          Offset(left + 26, rect.top + 68),
+          _style(
+            17,
+            (isAdk ? _inkBlue : _gray).withValues(alpha: row2A),
+            weight: isAdk ? FontWeight.w700 : FontWeight.w600,
+          ),
+        );
+        _drawWrappedText(
+          canvas,
+          desc,
+          Offset(left + 26, rect.top + 114),
+          rect.width - 52,
+          _style(
+            20,
+            (isAdk ? _black : _gray).withValues(alpha: row2A),
+            weight: FontWeight.w500,
+            height: 1.45,
+          ),
+        );
+      }
+    }
+
+    final footA = smoothstep(1.15, 1.65, t);
+    if (footA > 0) {
+      _drawCentered(
+        canvas,
+        '바닥부터 직접 구현하지 않고, 검증된 Agent SDK 위에서 내가 만들고 싶은 도메인 로직에 집중합니다.',
+        const Offset(800, 758),
+        _style(27, _inkBlue.withValues(alpha: footA), weight: FontWeight.w700),
+        maxWidth: 1380,
+      );
+    }
+  }
+
+  static void _drawWrappedText(
+    Canvas canvas,
+    String text,
+    Offset topLeft,
+    double maxWidth,
+    TextStyle style,
+  ) {
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: maxWidth);
+    tp.paint(canvas, topLeft);
+    tp.dispose();
+  }
+
+  // Page 4: Why Do We Need ADK?
   static void _paintWhyAdkSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '그런데 왜 ADK가 필요할까요?');
 
@@ -641,7 +804,7 @@ abstract final class IntroSlides {
     }
   }
 
-  // Page 4: What is ADK? (adk.dev / adk-docs)
+  // Page 5: What is ADK? (adk.dev / adk-docs)
   static void _paintWhatIsAdkSlide(Canvas canvas, double t) {
     _drawHeader(canvas, 'ADK (Agent Development Kit)란?');
 
@@ -700,7 +863,7 @@ abstract final class IntroSlides {
     }
   }
 
-  // Page 5: Why I Built ADK Dart
+  // Page 6: Why I Built ADK Dart
   static void _paintWhyBuiltAdkDartSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '왜 adk_dart를 직접 만들었나요?');
 
@@ -752,7 +915,7 @@ abstract final class IntroSlides {
     }
   }
 
-  // Page 6: Bridge into the 3D Interactive World
+  // Page 7: Bridge into the 3D Interactive World
   static void _paintTwistInto3DSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '동작 원리를 직접 보여드리고 싶어서');
 
