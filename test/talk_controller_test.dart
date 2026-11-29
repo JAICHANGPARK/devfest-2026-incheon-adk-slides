@@ -1385,5 +1385,45 @@ final agent = Agent(name: 'dash');
       talk.tick(0.05);
       expect(host.curveCount, greaterThanOrEqualTo(1));
     });
+
+    test('Slide code snippets match real adk_dart APIs', () {
+      // Direct compile-checked instantiations against exported flutter_adk APIs.
+      final skillToolset = SkillToolset(skillsFolder: './skills');
+      final liteLlm = LiteLlm(
+        model: 'google/gemma-4-e4b-it',
+        baseUrl: kDefaultLmStudioBaseUrl,
+        apiKey: 'lm-studio',
+      );
+      final event = Event(invocationId: 'inv', author: 'tool_dash');
+      final validateNode = FunctionNode(
+        name: 'validate',
+        function: (_, _) async => 'ok',
+      );
+      final reviewNode = AgentNode(
+        name: 'review',
+        agent: Agent(name: 'r', model: Gemini(model: kDefaultGeminiModel)),
+      );
+      final mcp = McpToolset(
+        connectionParams: StreamableHTTPConnectionParams(
+          url: 'https://mcp.devfest.example/mcp',
+        ),
+      );
+      expect(skillToolset.skillsFolder, './skills');
+      expect(liteLlm.model, 'google/gemma-4-e4b-it');
+      expect(event.getFunctionResponses().isEmpty, isTrue);
+      expect(validateNode.name, 'validate');
+      expect(reviewNode.name, 'review');
+      expect(mcp, isNotNull);
+
+      final toolsCode = DemoScenarios.of(DemoScenarioId.toolsFoundry).runnableCode;
+      expect(toolsCode, contains('OpenAPIToolset(specStr:'));
+      expect(toolsCode, contains("specStrType: 'yaml'"));
+      expect(toolsCode, contains('SkillToolset(skillsFolder:'));
+      expect(toolsCode, contains('event.getFunctionResponses().isNotEmpty'));
+
+      final a2aCode = DemoScenarios.of(DemoScenarioId.mcpA2a).runnableCode;
+      expect(a2aCode, contains('agentCard:'));
+      expect(a2aCode, isNot(contains('agentCardUrl:')));
+    });
   });
 }

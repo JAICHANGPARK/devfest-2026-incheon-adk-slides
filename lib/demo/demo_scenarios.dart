@@ -172,14 +172,14 @@ final result = await workflow.runWorkflow(input: 'v1.0');''',
           dashIds: <String>['tool_dash'],
           codeTitle: 'function_and_openapi.dart',
           runnableCode: '''final weatherTool = FunctionTool(name: 'get_weather', func: fetchWeather);
-final apiTools = OpenApiToolset(specYaml: catalogOpenApiYaml);
+final apiTools = OpenAPIToolset(specStr: yaml, specStrType: 'yaml');
 final toolDash = Agent(
   name: 'tool_dash',
-  tools: [weatherTool, apiTools, SkillToolset(skillsDir: './skills')],
+  tools: [weatherTool, apiTools, SkillToolset(skillsFolder: './skills')],
 );
 // 모델이 FunctionCall을 요청하면 Runner가 실제 함수·API를 실행
 await for (final event in InMemoryRunner(agent: toolDash).runAsync(...)) {
-  if (event.hasFunctionResponse) logToolResult(event);
+  if (event.getFunctionResponses().isNotEmpty) logToolResult(event);
 }''',
         ),
         DemoScenarioId.mcpA2a: DemoScenarioSpec(
@@ -196,9 +196,9 @@ await for (final event in InMemoryRunner(agent: toolDash).runAsync(...)) {
           codeTitle: 'mcp_and_a2a.dart',
           runnableCode: '''final pyAgent = RemoteA2aAgent(
   name: 'python_dash',
-  agentCardUrl: 'https://py-agent.example/.well-known/agent.json',
+  agentCard: 'https://py-agent.example/.well-known/agent.json',
 );
-final goAgent = RemoteA2aAgent(name: 'go_dash', agentCardUrl: goUrl);
+final goAgent = RemoteA2aAgent(name: 'go_dash', agentCard: goUrl);
 final coordinator = SequentialAgent(
   name: 'bridge_coordinator',
   subAgents: [coordinatorDash, pyAgent, goAgent],

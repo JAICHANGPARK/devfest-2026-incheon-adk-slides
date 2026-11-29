@@ -1288,7 +1288,7 @@ void _buildToolsFoundry(
   }
   root.add(fnMonitor);
 
-  // 3b. Mid-right (-4.0, 0.0): OpenApiToolset compact REST API server rack.
+  // 3b. Mid-right (-4.0, 0.0): OpenAPIToolset compact REST API server rack.
   root.add(
     WorldShapes.meshNode(
       name: 'openapi_rack',

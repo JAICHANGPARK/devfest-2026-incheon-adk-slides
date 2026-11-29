@@ -589,7 +589,7 @@ class _ToolArchitectureDiagram extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(
               child: _DiagramBox(
-                title: 'OpenApiToolset',
+                title: 'OpenAPIToolset',
                 subtitle: 'OpenAPI YAML(\$ref) 파싱 · REST 자동 호출',
               ),
             ),
@@ -968,7 +968,7 @@ class _CodeLine extends StatelessWidget {
 }
 
 final RegExp _dartTokenPattern = RegExp(
-  r'''//.*$|'[^']*'|"[^"]*"|\b(?:final|await|for|in|async|return|const|var)\b|\b(?:Agent|SequentialAgent|ParallelAgent|LoopAgent|Workflow|InMemoryRunner|FunctionTool|OpenApiToolset|McpToolset|RemoteA2aAgent|StreamableHTTPConnectionParams|Gemini|Content|Edge|JoinNode|Event|Stream|EventActions|Session|InvocationContext)\b''',
+  r'''//.*$|'[^']*'|"[^"]*"|\b(?:final|await|for|in|async|return|const|var)\b|\b(?:Agent|SequentialAgent|ParallelAgent|LoopAgent|Workflow|InMemoryRunner|FunctionTool|OpenAPIToolset|McpToolset|RemoteA2aAgent|StreamableHTTPConnectionParams|Gemini|Content|Edge|JoinNode|Event|Stream|EventActions|Session|InvocationContext)\b''',
 );
 
 List<InlineSpan> _tokenizeDartLine(String line, TextStyle base) {

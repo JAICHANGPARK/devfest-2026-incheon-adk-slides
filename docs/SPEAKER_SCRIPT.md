@@ -16,7 +16,7 @@
 | **01 왜 Dart인가** | `14–16` | Before & After (실시간 카운터 앱 + Dash) · 5개 패키지 구성 | 3분 00초 | `12:00` |
 | **02 기본 동작 원리** | `17–26` | 5단계 실행 루프 + 기본 코드 + 첫 데모 (`R`) + **로컬 LLM (LM Studio · Gemma 4)** | 6분 00초 | `18:00` |
 | **03 멀티 에이전트 · DAG** | `27–40` | Sequential · Parallel · Loop (**언제 쓰나요?**) · **ADK 1.x vs 2.0** · Workflow DAG | 7분 00초 | `25:00` |
-| **04 Tool · OpenAPI** | `41–43` | FunctionTool · OpenApiToolset(`$ref`) · SkillToolset | 2분 30초 | `27:30` |
+| **04 Tool · OpenAPI** | `41–43` | FunctionTool · OpenAPIToolset(`$ref`) · SkillToolset | 2분 30초 | `27:30` |
 | **05 MCP · A2A 연동** | `44–47` | `adk_mcp` (HTTP/Stdio) · `RemoteA2aAgent` (Python/Go 협업) | 3분 00초 | `30:30` |
 | **06 Flutter · 피날레** | `48` | `flutter_adk` 멀티플랫폼 · WASM · `adk_litertlm` · 저녁 드론쇼/폭죽 | 1분 30초 | `32:00` |
 | **07 마무리 · Q&A** | `49–50` | 패키지/CLI 정리 · 현장 Q&A · 노트북 클로징 | 8분 00초 | `40:00` |
@@ -107,7 +107,7 @@
 - **화면/동작**: 모니터 전환 `02 Tool`.
 - **멘트**:
   > 두 번째는 `Tool`입니다. 핵심 원칙은 **LLM이 함수를 직접 실행하지 않는다**는 점입니다.
-  > 우리가 `FunctionTool`, `OpenApiToolset`, `McpToolset`을 등록하면 ADK가 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 `"이 인자로 함수 불러줘"` 하고 요청(`FunctionCall`)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.
+  > 우리가 `FunctionTool`, `OpenAPIToolset`, `McpToolset`을 등록하면 ADK가 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 `"이 인자로 함수 불러줘"` 하고 요청(`FunctionCall`)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.
 
 #### [12/50] 03 Session · State · Memory · 기억의 3단계 구조 (1분 15초)
 - **화면/동작**: 모니터 전환 `03 Session · Memory`. 왼쪽 3계층 다이어그램 + 오른쪽 예시 코드(`adk_session_memory.dart`) 짚어주기.
@@ -179,7 +179,7 @@
 #### [22/50] 가장 기본적인 에이전트 코드 · Agent 선언 (40초)
 - **화면/동작**: `first_agent.dart` 1~6줄 강조 (`model`, 도메인 맞춤 `instruction`, `FunctionTool`).
 - **멘트**:
-  > 이 전체 흐름을 코드로 보면 단 12줄입니다. 위쪽 1~6줄에서 `Agent`에 모델과 우리 도메인에 맞는 `instruction` 프롬프트를 적고, 호출할 Dart 함수 `getSessionInfo`를 `FunctionTool`로 등록하면 끝입니다.
+  > 이 전체 흐름을 코드로 보면 15줄 남짓입니다. 위쪽 1~6줄에서 `Agent`에 모델과 우리 도메인에 맞는 `instruction` 프롬프트를 적고, 호출할 Dart 함수 `getSessionInfo`를 `FunctionTool`로 등록하면 끝입니다.
 
 #### [23/50] 가장 기본적인 에이전트 코드 · Runner 구독 (30초)
 - **화면/동작**: `first_agent.dart` 7~15줄 강조 (`InMemoryRunner`, `await for`).
@@ -294,7 +294,7 @@
 #### [41/50] 에이전트에 Tool 연동하기 · 1단계 등록 (`FunctionTool · OpenAPI · Skill`) (50초)
 - **화면/동작**: Tools Foundry 구역, 코드 1~5줄 강조, 오른쪽 3D 스테이션 + 전광판.
 - **멘트**:
-  > 툴 연동을 코드로 보겠습니다. `Agent`의 `tools` 배열에는 일반 Dart 함수를 감싼 `FunctionTool`, OpenAPI YAML을 바로 툴로 바꾸는 `OpenApiToolset`, 사내 매뉴얼·스킬 디렉터리를 로드하는 `SkillToolset`을 동일하게 넣습니다. `OpenApiToolset`은 외부 `$ref` 스키마 참조와 순환 참조 방지까지 자동 처리합니다.
+  > 툴 연동을 코드로 보겠습니다. `Agent`의 `tools` 배열에는 일반 Dart 함수를 감싼 `FunctionTool`, OpenAPI YAML을 바로 툴로 바꾸는 `OpenAPIToolset`, 사내 매뉴얼·스킬 디렉터리를 로드하는 `SkillToolset`을 동일하게 넣습니다. `OpenAPIToolset`은 외부 `$ref` 스키마 참조와 순환 참조 방지까지 자동 처리합니다.
 
 #### [42/50] Tool 연동 · 2단계 Runner 실행 (`FunctionCall`) (50초)
 - **화면/동작**: Beat 2, 공중 호출 오브 애니메이션, 코드 7~8줄 강조.
@@ -348,7 +348,7 @@
 - **화면/동작**: 야경 도시 + `dart pub add adk_dart` / `flutter pub add flutter_adk`, `adk create -> adk run -> adk web`, `github.com/adk-labs/adk_dart`.
 - **멘트**:
   > 정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.
-  > 관심 있으신 분은 `dart pub add adk_dart` 또는 `flutter pub add flutter_adk`로 설치해 보시고, `adk create -> adk run -> adk web`으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!
+  > 관심 있으신 분은 `dart pub add adk_dart` 또는 `flutter pub add flutter_adk`로 프로젝트에 추가하고, CLI는 `dart pub global activate adk`로 설치해 `adk create -> adk run -> adk web`으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!
 
 #### [50/50] 발표를 마칩니다 (노트북 클로징) (15초)
 - **화면/동작**: Q&A 종료 후 마지막 키(`→`)로 루프탑 카페 노트북 덮개가 닫히며 마무리.
@@ -359,7 +359,7 @@
 
 ## 발표 전 1분 사전 체크리스트
 
-1. **네트워크 / API Key / 로컬 Gemma 4**: 라이브 Gemini 응답을 직접 보여줄 경우 `L` -> 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY` 입력(또는 `--dart-define=GEMINI_API_KEY=...`). **LM Studio + Gemma 4 로컬 시연**을 할 경우 LM Studio 로컬 서버(`http://localhost:1234/v1`)를 실행해 `google/gemma-4-e4b-it` 모델을 로드해 두고, ⚙️ 설정에서 `LM Studio / Ollama`를 선택하거나 `26/50` 슬라이드에서 바로 `R`을 눌러 실행. 미연결 시에도 **오프라인 내장 러너(`InMemoryRunner`)**로 자동 폴백됨.
+1. **네트워크 / API Key / 로컬 Gemma 4**: 라이브 Gemini 응답을 직접 보여줄 경우 `L` -> 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY` 입력(또는 `--dart-define=GEMINI_API_KEY=...`). **LM Studio + Gemma 4 로컬 시연**을 할 경우 LM Studio 로컬 서버(`http://localhost:1234/v1`)를 실행해 `google/gemma-4-e4b-it` 모델을 로드해 두고, `26/50` 전체 화면 스튜디오 상단 **`서버 확인`** 버튼으로 연결 상태를 점검한 뒤 프리셋을 눌러 실행. 미연결 시에도 **오프라인 내장 러너(`InMemoryRunner`)**로 자동 폴백됨.
 2. **초기 슬라이드 위치**: 앱 실행 직후 `1 / 50` 타이틀 화면이 뜨는지 확인하고, 단축키 `→` / `Space`가 포커스 충돌 없이 동작하는지 1회 테스트.
 3. **해상도 / 폰트**: 16:9 프로젝터(1920×1080 또는 전체화면)로 맞춰 두면 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보입니다.
 
@@ -370,10 +370,10 @@
 1. **Q. `Session`, `State`, `Memory`, `Runner` 한 번만 더 짧게 요약해 주실 수 있나요?**
    - **A.** `Agent`는 설계도, `Runner`는 그 설계도를 실제로 돌리는 실행 엔진입니다. 실행되는 동안 대화방 이력은 `Session.events`에, 에이전트 간 공유 변수는 `Session.state`에 쌓이고, 끝난 세션을 `memoryService.addSessionToMemory()`로 저장해 다음 대화에서 `searchMemory()`로 회상합니다.
 2. **Q. `adk_dart`와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?**
-   - **A.** `adk-python 2.15.1` 기준으로 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenApiToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(pass@k, pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
+   - **A.** `adk-python 2.15.1` 기준으로 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(pass@k, pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
 3. **Q. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 넣지 않고 프록시 백엔드/Firebase AI Logic을 통하거나, 서버에는 `adk`(Dart VM)를 띄우고 앱은 `flutter_adk` UI나 `RemoteA2aAgent`·MCP로 연결하며, 민감한 작업은 `adk_litertlm` 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**
-   - **A.** 네. `adk_dart`는 모델 중립 설계여서 `Gemini`, `AnthropicLlm`(Claude), `LiteLlm`(OpenAI · Ollama · Groq), `adk_litertlm` 중 `Agent(model: ...)` 한 줄만 바꾸면 됩니다.
+   - **A.** 네. `adk_dart`는 모델 중립 설계여서 `Gemini`, `AnthropicLlm`(Claude), `LiteLlm`(OpenAI · LM Studio · Ollama · Groq), `adk_litertlm` 중 `Agent(model: ...)` 한 줄만 바꾸면 됩니다.
 5. **Q. 언제 `ParallelAgent`를 쓰고, 언제 `Workflow 2.0 DAG`를 써야 하나요?**
    - **A.** 단순히 여러 작업을 동시에 돌려 합치는 수준이면 5줄짜리 `ParallelAgent`가 가장 간결합니다. 반대로 조건 분기(`RouteMap`), 특정 지점 합류(`JoinNode`), 실패 재시도(`RetryConfig`), 사람 승인 후 **중단 지점부터 복원 재개(`ReplayManager`)**가 필요하면 `Workflow 2.0 DAG`를 선택하시면 됩니다.

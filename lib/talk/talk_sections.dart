@@ -894,7 +894,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   '핵심 빌딩 블록',
                   DeckPalette.emerald,
                   headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
-                  dataFlow: 'adk_dart 2.15.1 기준 아래 v2 Workflow · ManagedAgent · 평가 기능 모두 구현 완료',
+                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.11.28) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
                   details: [
                     '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
                     '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
@@ -1086,7 +1086,7 @@ final workflow = Workflow(
                   DeckPalette.amber,
                   headline: '1단계 · Agent에 로컬 함수 · OpenAPI · Skill 등록',
                   details: [
-                    'FunctionTool, OpenApiToolset, SkillToolset 스키마를 Agent에 선언',
+                    'FunctionTool, OpenAPIToolset, SkillToolset 스키마를 Agent에 선언',
                     '모델이 호출할 수 있는 함수 이름과 파라미터 규격을 JSON Schema로 자동 전달',
                   ],
                 ),
