@@ -26,6 +26,7 @@ import 'package:adk_dart_3d_slides/world/districts.dart';
 import 'package:adk_dart_3d_slides/world/drone_show.dart';
 import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
+import 'package:adk_dart_3d_slides/world/flutter_phone_app.dart';
 import 'package:adk_dart_3d_slides/world/math_helpers.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
@@ -717,6 +718,36 @@ void main() {
       expectOnRightHalf(talk.beat.shot, vm.Vector3(33.5, 2.6, 26.0), '05_mcp_bridge');
       talk.jumpToStop(1);
       expectOnRightHalf(talk.beat.shot, vm.Vector3(30.5, 2.4, 28.5), '05_a2a_bridge');
+    });
+
+    test('FlutterPhoneAppDisplay paints Counter UI and increments count on Dash press cycles', () {
+      for (final (count, pressed) in [(0, false), (7, true)]) {
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, 360, 500));
+        FlutterPhoneAppDisplay.paintCounterApp(
+          canvas,
+          const Size(360, 500),
+          count: count,
+          pressed: pressed,
+        );
+        final picture = recorder.endRecording();
+        picture.dispose();
+      }
+
+      final display = FlutterPhoneAppDisplay();
+      expect(display.count, 0);
+
+      var sawJump = false;
+      var sawPress = false;
+      for (var i = 0; i < 64; i++) {
+        final res = display.step(0.05);
+        if (res.dashHopY > 0.3) sawJump = true;
+        if (res.buttonPress > 0.5) sawPress = true;
+      }
+
+      expect(sawJump, isTrue);
+      expect(sawPress, isTrue);
+      expect(display.count, greaterThanOrEqualTo(2));
     });
   });
 

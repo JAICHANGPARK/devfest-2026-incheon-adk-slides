@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
@@ -71,6 +72,8 @@ class World3D implements CameraFlightHost {
     await Future.wait<void>(<Future<void>>[
       _loadSkyEnvironment(),
       desk.bakeSlideTexture(),
+      _handles.entryPhoneApp?.syncTextureIfNeeded(force: true) ??
+          Future<void>.value(),
       pbrAssets.loadTextures(),
       cityModels.populate(scene, _handles),
       cityTraffic.init(cityModels),
@@ -442,10 +445,57 @@ class World3D implements CameraFlightHost {
     cityTraffic.update(clampedDt, _time);
     _handles.ferrisWheelRotor?.rotation = vm.Quaternion.euler(0, 0, _time * 0.14);
 
+    // Entry Gate: animated HTTP packet round-trips + live Flutter Counter tap Dash.
+    for (var p = 0; p < _handles.entryHttpPackets.length; p++) {
+      final t = (_time * 0.48 + p / _handles.entryHttpPackets.length) % 1.0;
+      final px = 4.35 + (2.25 - 4.35) * t;
+      final pz = 1.65 + (-1.35 - 1.65) * t;
+      final py = 1.55 + math.sin(t * math.pi) * 0.95 + t * 0.55;
+      final pkt = _handles.entryHttpPackets[p];
+      pkt.position = vm.Vector3(px, py, pz);
+      pkt.rotation = vm.Quaternion.euler(t * 2.2, t * 1.4, 0);
+    }
+
+    if (_handles.entryPhoneApp case final phoneApp?) {
+      final isViewingEntry =
+          activeDistrict == DistrictId.entryGate ||
+          activeDistrict == DistrictId.overview;
+      final tap = phoneApp.step(clampedDt, active: isViewingEntry);
+      if (_handles.entryFabButton case final fab?) {
+        fab.position = vm.Vector3(-4.48, 0.76 - tap.buttonPress * 0.10, 0.65);
+      }
+      if (_handles.agentDashes['entry_dash'] case final entryDash?) {
+        if (tap.didIncrement) {
+          entryDash.excite(0.55);
+        }
+        entryDash.motionMode =
+            tap.isJumping ? DashMotionMode.jump : DashMotionMode.idle;
+        entryDash.motionSpeed = tap.isJumping ? 1.4 : 1.0;
+        entryDash.pitch = tap.buttonPress * 0.18;
+        entryDash.root.position = vm.Vector3(
+          -4.48,
+          0.88 + tap.dashHopY - tap.buttonPress * 0.10,
+          0.65,
+        );
+        entryDash.animate(
+          _time,
+          dt: clampedDt,
+          flapSpeed: tap.isJumping ? 10.5 : 5.2,
+          flapAmp: tap.isJumping ? 0.52 : 0.30,
+          bobAmp: 0.0,
+        );
+      }
+      unawaited(phoneApp.syncTextureIfNeeded());
+    }
+
     // All named ADK agent Dashes (jump & glow when excited by live events).
     var idx = 0;
-    for (final dash in _handles.agentDashes.values) {
-      dash.animate(
+    for (final entry in _handles.agentDashes.entries) {
+      if (entry.key == 'entry_dash') {
+        idx++;
+        continue;
+      }
+      entry.value.animate(
         _time,
         dt: clampedDt,
         phase: idx * 0.9,

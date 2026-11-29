@@ -8,6 +8,7 @@ import '../theme/deck_theme.dart';
 import 'city_models.dart';
 import 'city_scenery.dart';
 import 'dash_mascot.dart';
+import 'flutter_phone_app.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
@@ -38,6 +39,9 @@ class CityAnimationHandles {
   Node? mcpBeacon;
   Node? seesawBeam;
   Node? ferrisWheelRotor;
+  FlutterPhoneAppDisplay? entryPhoneApp;
+  Node? entryFabButton;
+  final List<Node> entryHttpPackets = <Node>[];
   DashInstance? guideDash;
   DashInstance? plazaDash;
   final List<DashInstance> seesawDashes = <DashInstance>[];
@@ -506,19 +510,19 @@ void _buildEntryGate(
     final px = 4.35 + (2.25 - 4.35) * t;
     final pz = 1.65 + (-1.35 - 1.65) * t;
     final py = 1.55 + math.sin(t * math.pi) * 0.95 + t * 0.55;
-    root.add(
-      WorldShapes.meshNode(
-        name: 'http_packet_$p',
-        geometry: CuboidGeometry(vm.Vector3(0.30, 0.22, 0.30)),
-        material: WorldShapes.glow(
-          p.isEven ? DeckPalette.coral : DeckPalette.amber,
-          strength: 2.8,
-        ),
-        position: vm.Vector3(px, py, pz),
-        rotY: t * 1.1,
-        shadowMode: ShadowCastingMode.off,
+    final packetNode = WorldShapes.meshNode(
+      name: 'http_packet_$p',
+      geometry: CuboidGeometry(vm.Vector3(0.30, 0.22, 0.30)),
+      material: WorldShapes.glow(
+        p.isEven ? DeckPalette.coral : DeckPalette.amber,
+        strength: 2.8,
       ),
+      position: vm.Vector3(px, py, pz),
+      rotY: t * 1.1,
+      shadowMode: ShadowCastingMode.off,
     );
+    root.add(packetNode);
+    handles.entryHttpPackets.add(packetNode);
   }
 
   // Center plaza transition arrow pointing screen-LEFT (+X) -> screen-RIGHT (-X).
@@ -579,7 +583,7 @@ void _buildEntryGate(
     ),
   );
 
-  // Large Unified Flutter App Frame directly behind Dash.
+  // Large Unified Flutter App Frame with live Counter UI directly behind Dash.
   root.add(
     WorldShapes.meshNode(
       name: 'after_app_bezel',
@@ -588,57 +592,53 @@ void _buildEntryGate(
       position: vm.Vector3(-3.3, 3.22, -0.95),
     ),
   );
+  final phoneApp = FlutterPhoneAppDisplay();
+  handles.entryPhoneApp = phoneApp;
   root.add(
-    WorldShapes.meshNode(
+    Node(
       name: 'after_app_screen',
-      geometry: CuboidGeometry(vm.Vector3(3.38, 4.55, 0.30)),
-      material: WorldShapes.pbr(const Color(0xFFF0F9FF), metallic: 0.04, roughness: 0.24),
-      position: vm.Vector3(-3.3, 3.22, -0.94),
-      shadowMode: ShadowCastingMode.off,
-    ),
+      localTransform: trs(vm.Vector3(-3.3, 3.22, -0.79)),
+      mesh: Mesh(
+        FlutterPhoneAppDisplay.buildScreenQuad(3.44, 4.68),
+        phoneApp.screenMaterial,
+      ),
+    )..shadowCastingMode = ShadowCastingMode.off,
   );
-  root.add(
+
+  // Physical 3D '+' FAB button on the pedestal that Dash repeatedly hops onto.
+  final fabNode = Node(
+    name: 'after_fab_button',
+    localTransform: trs(vm.Vector3(-4.48, 0.76, 0.65)),
+  );
+  fabNode.add(
     WorldShapes.meshNode(
-      name: 'after_app_topbar',
-      geometry: CuboidGeometry(vm.Vector3(3.38, 0.46, 0.32)),
-      material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.08, roughness: 0.30),
-      position: vm.Vector3(-3.3, 5.24, -0.93),
-      shadowMode: ShadowCastingMode.off,
+      name: 'after_fab_puck',
+      geometry: CylinderGeometry(bottomRadius: 0.56, topRadius: 0.52, height: 0.22),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.4),
     ),
   );
-  root.add(
-    WorldShapes.meshNode(
-      name: 'after_app_homebar',
-      geometry: CuboidGeometry(vm.Vector3(1.35, 0.12, 0.32)),
-      material: WorldShapes.pbr(_slateStructure, metallic: 0.2, roughness: 0.35),
-      position: vm.Vector3(-3.3, 1.12, -0.93),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  root.add(
-    WorldShapes.meshNode(
-      name: 'after_halo_ring',
-      geometry: TorusGeometry(radius: 1.75, tubeRadius: 0.05, radialSegments: 36),
-      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.5),
-      position: vm.Vector3(-3.3, 2.55, -0.35),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  root.add(
-    WorldShapes.meshNode(
-      name: 'after_agent_core_orb',
-      geometry: IcosphereGeometry(radius: 0.42, subdivisions: 2),
-      material: WorldShapes.glow(DeckPalette.cyan, strength: 3.0),
-      position: vm.Vector3(-3.3, 4.05, -0.45),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
+  for (final dims in [
+    vm.Vector3(0.48, 0.06, 0.13),
+    vm.Vector3(0.13, 0.06, 0.48),
+  ]) {
+    fabNode.add(
+      WorldShapes.meshNode(
+        name: 'after_fab_plus_${dims.x}',
+        geometry: CuboidGeometry(dims),
+        material: WorldShapes.pbr(_plasterBase, metallic: 0.04, roughness: 0.28),
+        position: vm.Vector3(0, 0.12, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  root.add(fabNode);
+  handles.entryFabButton = fabNode;
 
   final entryDash = DashMascot.create(
     name: 'entry_dash',
-    position: vm.Vector3(-3.3, 0.68, 0.65),
-    rotY: 0.0,
-    scale: 1.35,
+    position: vm.Vector3(-4.48, 0.88, 0.65),
+    rotY: 0.25,
+    scale: 1.15,
     scarfColor: DeckPalette.cyan,
     haloColor: DeckPalette.cyan,
   );
