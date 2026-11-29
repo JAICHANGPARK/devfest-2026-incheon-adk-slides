@@ -1338,6 +1338,42 @@ final agent = Agent(name: 'dash');
         findsOneWidget,
       );
       expect(find.byType(AdkMarkdownView), findsOneWidget);
+      expect(find.text('이름 묻기 (툴 미호출 · 바로 응답)'), findsOneWidget);
+      expect(find.text('인천 송도 젤라또 맛집 (웹 검색)'), findsOneWidget);
+
+      // Simple identity question must NOT invoke web_search.
+      await tester.runAsync(
+        () => localBadgeRuntime.runScenario(
+          DemoScenarioId.localLlm,
+          customPrompt: '이름이 무엇인가요?',
+        ),
+      );
+      expect(
+        localBadgeRuntime.traces.any((t) => t.kind == 'FunctionCall'),
+        isFalse,
+      );
+      expect(localBadgeRuntime.streamedAnswer, contains('gemma_dash'));
+
+      // Songdo gelato search query MUST invoke web_search.
+      await tester.runAsync(
+        () => localBadgeRuntime.runScenario(
+          DemoScenarioId.localLlm,
+          customPrompt: '인천 송도 근처 맛있는 젤라또 집 찾아줘',
+        ),
+      );
+      expect(
+        localBadgeRuntime.traces.any(
+          (t) => t.kind == 'FunctionCall' && t.summary.contains('web_search'),
+        ),
+        isTrue,
+      );
+      expect(
+        localBadgeRuntime.traces.any(
+          (t) =>
+              t.kind == 'FunctionResponse' && t.summary.contains('web_search'),
+        ),
+        isTrue,
+      );
     });
 
     test('DataCenterRoomScene placement, camera shots, and lid transitions work cleanly', () {

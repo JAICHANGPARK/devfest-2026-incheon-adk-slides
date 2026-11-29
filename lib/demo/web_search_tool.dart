@@ -55,6 +55,11 @@ Future<Map<String, Object?>> executeWebSearch(
   } catch (_) {}
 
   try {
+    final newsRes = await _searchGoogleNewsRss(q, timeout);
+    if (newsRes != null) return newsRes;
+  } catch (_) {}
+
+  try {
     final wikiRes = await _searchWikipedia(q, timeout);
     if (wikiRes != null) return wikiRes;
   } catch (_) {}
@@ -231,6 +236,62 @@ Future<Map<String, Object?>?> _searchDuckDuckGo(
   };
 }
 
+Future<Map<String, Object?>?> _searchGoogleNewsRss(
+  String query,
+  Duration timeout,
+) async {
+  final uri = Uri.https('news.google.com', '/rss/search', <String, String>{
+    'q': query,
+    'hl': 'ko',
+    'gl': 'KR',
+    'ceid': 'KR:ko',
+  });
+  final res = await http.get(uri).timeout(timeout);
+  if (res.statusCode < 200 || res.statusCode >= 300) return null;
+
+  final itemPattern = RegExp(r'<item>(.*?)</item>', dotAll: true);
+  final titlePattern = RegExp(r'<title>(.*?)</title>', dotAll: true);
+  final linkPattern = RegExp(r'<link>(.*?)</link>', dotAll: true);
+  final sourcePattern = RegExp(r'<source[^>]*>(.*?)</source>', dotAll: true);
+
+  final results = <Map<String, String>>[];
+  for (final match in itemPattern.allMatches(res.body)) {
+    if (results.length >= 3) break;
+    final itemXml = match.group(1) ?? '';
+    final rawTitle = _unescapeXml(titlePattern.firstMatch(itemXml)?.group(1) ?? '');
+    final rawLink = _unescapeXml(linkPattern.firstMatch(itemXml)?.group(1) ?? '');
+    final rawSource = _unescapeXml(sourcePattern.firstMatch(itemXml)?.group(1) ?? '');
+    if (rawTitle.isEmpty) continue;
+    results.add(<String, String>{
+      'title': rawTitle,
+      'snippet': rawSource.isEmpty
+          ? 'Google 뉴스 실시간 검색 결과입니다.'
+          : '출처: $rawSource (Google 뉴스 실시간 검색)',
+      'url': rawLink,
+    });
+  }
+  if (results.isEmpty) return null;
+  return <String, Object?>{
+    'query': query,
+    'source': 'google_news_live',
+    'results': results,
+  };
+}
+
+String _unescapeXml(String input) {
+  return input
+      .replaceAll('<![CDATA[', '')
+      .replaceAll(']]>', '')
+      .replaceAll('&amp;', '&')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&apos;', "'")
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
 Future<Map<String, Object?>?> _searchWikipedia(
   String query,
   Duration timeout,
@@ -291,27 +352,47 @@ Map<String, Object?> _curatedFallbackSearch(String query) {
     };
   }
 
+  if (lower.contains('adk') ||
+      lower.contains('flutter') ||
+      lower.contains('dart') ||
+      lower.contains('pub.dev') ||
+      lower.contains('패키지') ||
+      lower.contains('릴리즈')) {
+    return <String, Object?>{
+      'query': query,
+      'source': 'local_cache',
+      'results': <Map<String, String>>[
+        const <String, String>{
+          'title': 'adk_dart & flutter_adk (pub.dev)',
+          'snippet':
+              'Google ADK 스펙 기반 Dart/Flutter AI 에이전트 프레임워크. Agent, FunctionTool, Runner, ADK 2.0 Workflow DAG, MCP/A2A 연동을 제공합니다.',
+          'url': 'https://pub.dev/packages/adk_dart',
+        },
+        const <String, String>{
+          'title': 'Flutter 3.x + Web/WASM · Impeller 3D',
+          'snippet':
+              '단일 Dart 코드베이스로 macOS, 모바일, Web/WASM 환경을 모두 지원하며 flutter_adk 채팅/워크플로우 위젯을 제공합니다.',
+          'url': 'https://docs.flutter.dev/release/whats-new',
+        },
+        <String, String>{
+          'title': 'GDG DevFest 2026 인천 · AI Agent 트랙',
+          'snippet':
+              '질의("$query")에 맞춰 로컬 Gemma 4 에이전트가 FunctionTool 검색 결과를 취합했습니다.',
+          'url': 'https://gdg.community.dev/',
+        },
+      ],
+    };
+  }
+
   return <String, Object?>{
     'query': query,
     'source': 'local_cache',
     'results': <Map<String, String>>[
-      const <String, String>{
-        'title': 'adk_dart & flutter_adk (pub.dev)',
-        'snippet':
-            'Google ADK 스펙 기반 Dart/Flutter AI 에이전트 프레임워크. Agent, FunctionTool, Runner, ADK 2.0 Workflow DAG, MCP/A2A 연동을 제공합니다.',
-        'url': 'https://pub.dev/packages/adk_dart',
-      },
-      const <String, String>{
-        'title': 'Flutter 3.x + Web/WASM · Impeller 3D',
-        'snippet':
-            '단일 Dart 코드베이스로 macOS, 모바일, Web/WASM 환경을 모두 지원하며 flutter_adk 채팅/워크플로우 위젯을 제공합니다.',
-        'url': 'https://docs.flutter.dev/release/whats-new',
-      },
       <String, String>{
-        'title': 'GDG DevFest 2026 인천 · AI Agent 트랙',
+        'title': '"$query" 실시간 검색 결과 안내',
         'snippet':
-            '질의("$query")에 맞춰 로컬 Gemma 4 에이전트가 FunctionTool 검색 결과를 취합했습니다.',
-        'url': 'https://gdg.community.dev/',
+            '현재 오프라인 폴백 모드이거나 실시간 검색 API 응답이 비어 있습니다. TAVILY_API_KEY 설정 또는 네트워크 연결 시 실시간 장소·웹 검색 결과가 표시됩니다.',
+        'url': 'https://duckduckgo.com/?q=${Uri.encodeQueryComponent(query)}',
       },
     ],
   };
@@ -332,6 +413,7 @@ String formatWebSearchMarkdown(Map<String, Object?> data) {
     'tavily_live' => 'Tavily 실시간 검색',
     'pub_dev_live' => 'pub.dev 실시간 API 조회',
     'duckduckgo_live' => 'DuckDuckGo 실시간 검색',
+    'google_news_live' => 'Google 뉴스 실시간 검색',
     'wikipedia_live' => 'Wikipedia 실시간 검색',
     _ => '오프라인 캐시(네트워크 폴백)',
   };

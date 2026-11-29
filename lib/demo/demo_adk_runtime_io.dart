@@ -697,7 +697,8 @@ class DemoAdkRuntime extends ChangeNotifier {
 
     final FunctionTool webSearchTool = FunctionTool(
       name: 'web_search',
-      description: '실시간 웹 · pub.dev · 기술 문서 검색 결과를 반환합니다.',
+      description:
+          '실시간 웹 검색, 맛집·장소 추천, 최신 릴리즈·pub.dev 패키지 조회가 필요할 때만 호출합니다. 이름·인사·일반 개념 질문에는 호출하지 마세요.',
       func: ({String query = 'adk_dart'}) => executeWebSearch(
         query,
         allowNetwork: _allowLocalScenarioAutoConnect,
@@ -715,6 +716,10 @@ class DemoAdkRuntime extends ChangeNotifier {
         : const <Object>[];
 
     final OfflineStreamPlan singlePlan = buildOfflineStreamSinglePlan(prompt);
+    final OfflineStreamPlan localPlan = buildOfflineLocalLlmPlan(
+      prompt,
+      localModel: _localModel,
+    );
 
     return switch (scenario) {
       DemoScenarioId.streamSingle => Agent(
@@ -736,20 +741,17 @@ class DemoAdkRuntime extends ChangeNotifier {
         name: 'gemma_dash',
         model: modelFor(
           'gemma_dash',
-          toolToCall: 'web_search',
-          toolArgs: <String, Object?>{'query': prompt},
-          thoughtText:
-              '[Gemma 4 · $_localModel] 최신 정보를 확인하기 위해 web_search 툴을 호출합니다.',
+          toolToCall: localPlan.toolToCall,
+          toolArgs: localPlan.toolArgs,
+          thoughtText: localPlan.thoughtText,
+          responseText: localPlan.directMarkdownResponse,
         ),
         instruction:
-            'You are gemma_dash running locally via LM Studio / Ollama with Gemma 4. '
-            'For up-to-date questions, call web_search first and summarize cleanly in Korean Markdown.',
-        tools: <Object>[
-          webSearchTool,
-          sessionInfoTool,
-          weatherTool,
-          ...optionalLiveMcp,
-        ],
+            '당신은 로컬 LM Studio/Ollama(Gemma 4)에서 실행 중인 ADK 에이전트 gemma_dash입니다.\n'
+            '규칙:\n'
+            '1. 이름 질문, 인사, 자기소개, 일반 개념·코드 질문에는 도구를 호출하지 말고 한국어 Markdown으로 바로 답변하세요.\n'
+            '2. 맛집·장소 추천, 최신 릴리즈·뉴스, 패키지 버전, 실시간 외부 정보가 필요한 질문에만 web_search 도구를 호출하고 결과를 한국어 Markdown으로 요약하세요.',
+        tools: <Object>[webSearchTool, ...optionalLiveMcp],
       ),
       DemoScenarioId.sequential => SequentialAgent(
         name: 'relay_pipeline',
@@ -959,15 +961,30 @@ class DemoAdkRuntime extends ChangeNotifier {
         );
       } else if (part.text != null && part.text!.isNotEmpty) {
         if (part.thought) {
-          _traces.add(
-            AdkTraceEntry(
-              author: event.author,
-              kind: 'Thought',
-              summary: part.text!,
+          if (event.partial == true &&
+              _traces.isNotEmpty &&
+              _traces.last.kind == 'Thought' &&
+              _traces.last.author == event.author &&
+              _traces.last.isPartial) {
+            final prev = _traces.last;
+            _traces[_traces.length - 1] = AdkTraceEntry(
+              author: prev.author,
+              kind: prev.kind,
+              summary: '${prev.summary}${part.text!}',
               timestamp: DateTime.now(),
-              isPartial: event.partial ?? false,
-            ),
-          );
+              isPartial: true,
+            );
+          } else {
+            _traces.add(
+              AdkTraceEntry(
+                author: event.author,
+                kind: 'Thought',
+                summary: part.text!,
+                timestamp: DateTime.now(),
+                isPartial: event.partial ?? false,
+              ),
+            );
+          }
         } else {
           final buf = agentBuffers.putIfAbsent(event.author, StringBuffer.new);
           if (event.partial == true) {

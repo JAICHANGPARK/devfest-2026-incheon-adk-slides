@@ -16,6 +16,75 @@ class OfflineStreamPlan {
   final String? directMarkdownResponse;
 }
 
+/// Inspects [prompt] for [DemoScenarioId.localLlm] so simple identity or
+/// general questions answer directly without calling `web_search`, while local,
+/// fresh, or search queries invoke `web_search`.
+OfflineStreamPlan buildOfflineLocalLlmPlan(
+  String prompt, {
+  required String localModel,
+}) {
+  final q = prompt.trim();
+  final lower = q.toLowerCase();
+
+  bool matchesAny(List<String> keywords) =>
+      keywords.any((kw) => lower.contains(kw));
+
+  final needsWebSearch = matchesAny(const <String>[
+    '검색',
+    '찾아',
+    '맛집',
+    '젤라또',
+    '카페',
+    '식당',
+    '근처',
+    '추천',
+    '날씨',
+    '최신',
+    '릴리즈',
+    '버전',
+    '뉴스',
+    'pub.dev',
+    '조회',
+    'search',
+    'find',
+    'latest',
+    'release',
+    'weather',
+  ]);
+
+  if (!needsWebSearch &&
+      (matchesAny(const <String>[
+            '이름',
+            '누구',
+            '소개',
+            '안녕',
+            '하이',
+            '정체',
+            '뭐하는',
+            'who are',
+            'hello',
+            'hi',
+          ]) ||
+          q.length <= 60)) {
+    return OfflineStreamPlan(
+      thoughtText:
+          '[Gemma 4 · $localModel] 외부 검색이 필요 없는 질문입니다. 도구 호출 없이 직접 답변합니다.',
+      directMarkdownResponse: '''### 안녕하세요, 로컬 에이전트 `gemma_dash`입니다
+저는 **LM Studio / Ollama (`$localModel`)** 위에서 실행 중인 ADK Dart 에이전트입니다.
+
+- **직접 응답**: `"이름이 무엇인가요?"` 같은 일반 대화·자기소개·코드 설명에는 `web_search`를 호출하지 않고 바로 답변합니다.
+- **실시간 웹 검색**: `"인천 송도 근처 맛있는 젤라또 집 찾아줘"`나 `"최신 Flutter 릴리즈 요약"`처럼 외부·최신 정보가 필요한 질문에만 `web_search` 도구를 자동 호출합니다.''',
+    );
+  }
+
+  return OfflineStreamPlan(
+    toolToCall: 'web_search',
+    toolArgs: <String, Object?>{'query': q},
+    thoughtText:
+        '[Gemma 4 · $localModel] 최신·외부 정보가 필요해 web_search 도구를 호출합니다.',
+  );
+}
+
 /// Inspects [prompt] so the built-in offline runner answers the actual user
 /// question instead of blindly returning the canned Session 3 response.
 OfflineStreamPlan buildOfflineStreamSinglePlan(String prompt) {

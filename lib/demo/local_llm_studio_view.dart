@@ -40,16 +40,20 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
   static const List<(String label, String prompt)> _presets =
       <(String label, String prompt)>[
         (
+          '이름 묻기 (툴 미호출 · 바로 응답)',
+          '이름이 무엇인가요?',
+        ),
+        (
+          '인천 송도 젤라또 맛집 (웹 검색)',
+          '인천 송도 근처 맛있는 젤라또 집 찾아줘',
+        ),
+        (
           'Flutter & adk_dart 최신 릴리즈 요약',
           '최신 Flutter 릴리즈와 adk_dart 패키지 정보를 웹 검색해서 3줄로 요약해줘',
         ),
         (
           'pub.dev adk_dart 패키지 조회',
           'pub.dev에서 adk_dart 최신 버전과 핵심 기능을 검색해줘',
-        ),
-        (
-          'Gemma 4 + LM Studio Tool Calling',
-          'Gemma 4 로컬 모델과 LM Studio Tool Calling 특징을 검색해서 정리해줘',
         ),
       ];
 
@@ -119,6 +123,16 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
     }
     widget.inputFocusNode.unfocus();
     widget.runtime.runScenario(DemoScenarioId.localLlm, customPrompt: text);
+  }
+
+  String _runningStatusText(List<AdkTraceEntry> traces) {
+    if (traces.any((t) => t.kind == 'FunctionResponse')) {
+      return 'gemma_dash가 web_search 결과를 읽고 응답을 생성하고 있습니다...';
+    }
+    if (traces.any((t) => t.kind == 'FunctionCall')) {
+      return 'web_search 도구를 실행해 실시간 정보를 조회하고 있습니다...';
+    }
+    return '로컬 Gemma 4(gemma_dash)가 질문을 분석하고 응답을 생성하고 있습니다...';
   }
 
   Map<String, Object?>? _extractLatestWebSearch(List<AdkTraceEntry> traces) {
@@ -597,12 +611,14 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        Text(
-                                          'gemma_dash가 web_search 결과를 읽고 응답을 생성하고 있습니다...',
-                                          style: DeckText.body(
-                                            16,
-                                            color: DeckPalette.inkDim,
-                                            weight: FontWeight.w600,
+                                        Expanded(
+                                          child: Text(
+                                            _runningStatusText(rt.traces),
+                                            style: DeckText.body(
+                                              16,
+                                              color: DeckPalette.inkDim,
+                                              weight: FontWeight.w600,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -696,7 +712,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                       ),
                                       decoration: InputDecoration(
                                         hintText:
-                                            '로컬 Gemma 4에게 웹 검색 질문을 입력해 보세요 (Esc: 포커스 해제)',
+                                            '질문을 입력해 보세요 (일반 질문 -> 바로 응답 · 맛집/최신 정보 -> web_search 자동 호출)',
                                         hintStyle: DeckText.body(
                                           15,
                                           color: DeckPalette.inkMuted,
@@ -790,7 +806,8 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     ),
                                   ),
                                   Text(
-                                    rt.activeAgentId ?? 'idle',
+                                    rt.activeAgentId ??
+                                        (rt.isRunning ? 'gemma_dash' : 'idle'),
                                     style: DeckText.mono(
                                       11.5,
                                       color: rt.isRunning

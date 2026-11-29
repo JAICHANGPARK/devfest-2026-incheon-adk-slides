@@ -312,13 +312,19 @@ class DemoAdkRuntime extends ChangeNotifier {
     String prompt,
     Map<String, StringBuffer> buffers,
   ) async {
+    final plan = buildOfflineLocalLlmPlan(prompt, localModel: _localModel);
     _pulse('gemma_dash');
-    _appendTrace(
-      'gemma_dash',
-      'Thought',
-      '[Gemma 4 · $_localModel] 최신 정보를 확인하기 위해 web_search 툴을 호출합니다.',
-    );
+    _appendTrace('gemma_dash', 'Thought', plan.thoughtText);
     await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    if (plan.toolToCall == null) {
+      await _streamFinalText(
+        'gemma_dash',
+        plan.directMarkdownResponse ?? '### `$prompt` 안내\n응답을 준비했습니다.',
+        buffers,
+      );
+      return;
+    }
 
     _appendTrace(
       'gemma_dash',
