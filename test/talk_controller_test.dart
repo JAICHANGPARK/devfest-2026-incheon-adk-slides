@@ -619,10 +619,14 @@ void main() {
       final fireworks = FireworksSystem();
       expect(fireworks.hasDashPattern, isTrue);
       final dashSparks = FireworksSystem.buildDashSparkTemplate();
-      expect(dashSparks.length, 64);
+      expect(dashSparks.length, FireworksSystem.dashSparkCount);
+      var maxAbsX = 0.0;
       for (final s in dashSparks) {
         expect(s.offset.x.isFinite && s.offset.y.isFinite && s.offset.z.isFinite, isTrue);
+        maxAbsX = math.max(maxAbsX, s.offset.x.abs());
       }
+      // Wings stay compact and tucked like official Flutter Dash (not wide seagull arcs).
+      expect(maxAbsX, lessThanOrEqualTo(1.05));
 
       fireworks.update(0.2, intensity: 0.0);
       expect(fireworks.activeIntensity, 0.0);
@@ -654,6 +658,11 @@ void main() {
           maxX = math.max(maxX, p.offset.x);
         }
         expect(maxX - minX, greaterThan(10.0));
+        if (formation == DroneFormation.dash) {
+          // Plump Dash wings stay tucked neatly around body width.
+          expect(maxX, lessThanOrEqualTo(6.0));
+          expect(minX, greaterThanOrEqualTo(-6.0));
+        }
       }
 
       final show = DroneShowSystem();

@@ -146,14 +146,14 @@ class DroneShowSystem {
           oy += math.sin(i * 0.53) * 0.9 * swirl;
         }
 
-        // Gentle wing flap when Dash formation is active.
+        // Gentle tucked-wing flutter when Dash formation is active.
         final dashWeight = fromIdx == DroneFormation.dash.index
             ? (1.0 - morph)
             : toIdx == DroneFormation.dash.index
             ? morph
             : 0.0;
-        if (dashWeight > 0.05 && ox.abs() > 4.6) {
-          oy += math.sin(_elapsed * 4.2) * (ox.abs() - 4.4) * 0.24 * dashWeight;
+        if (dashWeight > 0.05 && ox.abs() > 4.75) {
+          oy += math.sin(_elapsed * 4.2) * (ox.abs() - 4.65) * 0.22 * dashWeight;
         }
 
         // Gentle orbital shimmer for GDG outer ring drones (indices 104..143).
@@ -292,95 +292,153 @@ class DroneShowSystem {
     return out;
   }
 
+  static (double, double) _squirclePoint(double angle, double exp) {
+    final c = math.cos(angle);
+    final s = math.sin(angle);
+    return (
+      math.pow(c.abs(), exp).toDouble() * (c < 0 ? -1.0 : 1.0),
+      math.pow(s.abs(), exp).toDouble() * (s < 0 ? -1.0 : 1.0),
+    );
+  }
+
   static List<({vm.Vector3 offset, vm.Vector3 color})> _buildDashFormation() {
     final out = <({vm.Vector3 offset, vm.Vector3 color})>[];
-    final skyBlue = linRgb(const Color(0xFF38BDF8), 1.45);
-    final cyan = linRgb(const Color(0xFF67E8F9), 1.45);
-    final lightBelly = linRgb(const Color(0xFFE0F2FE), 1.30);
-    final white = linRgb(const Color(0xFFFFFFFF), 1.65);
-    final gold = linRgb(const Color(0xFFFBBF24), 1.60);
-    final amber = linRgb(const Color(0xFFF59E0B), 1.50);
+    final bodySkyBlue = linRgb(const Color(0xFF54C5F8), 1.45);
+    final wingRoyalBlue = linRgb(const Color(0xFF0288D1), 1.50);
+    final maskDeepBlue = linRgb(const Color(0xFF1D63ED), 1.55);
+    final eyeIrisTeal = linRgb(const Color(0xFF10B981), 1.60);
+    final brightWhite = linRgb(const Color(0xFFFFFFFF), 1.65);
+    final beakGold = linRgb(const Color(0xFFF59E0B), 1.60);
+    final tuftCyan = linRgb(const Color(0xFF7DD3FC), 1.50);
+    final footAmber = linRgb(const Color(0xFFD97706), 1.55);
 
-    // 46 outer rounded Dash body & head perimeter drones.
-    for (var i = 0; i < 46; i++) {
-      final a = (i / 46.0) * math.pi * 2.0;
-      final rx = math.sin(a) < 0 ? 4.35 : 3.95; // Chubbier lower body, rounder head
-      final x = math.cos(a) * rx;
-      final y = math.sin(a) * 4.55 - 0.15;
-      final z = math.sin(a * 2.0) * 0.35;
-      out.add((offset: vm.Vector3(x, y, z), color: skyBlue));
+    // 44 plump squircle body & head perimeter drones.
+    for (var i = 0; i < 44; i++) {
+      final a = (i / 44.0) * math.pi * 2.0;
+      final (cx, cy) = _squirclePoint(a, 0.90);
+      final rx = cy < 0 ? 4.78 : 4.58;
+      const ry = 4.22;
+      out.add((
+        offset: vm.Vector3(cx * rx, cy * ry, math.sin(a * 2.0) * 0.25),
+        color: bodySkyBlue,
+      ));
     }
 
-    // 18 inner chest/belly glow drones.
-    for (var i = 0; i < 18; i++) {
-      final a = (i / 18.0) * math.pi * 2.0;
-      final x = math.cos(a) * 2.45;
-      final y = math.sin(a) * 1.95 - 1.55;
-      out.add((offset: vm.Vector3(x, y, 0.45), color: lightBelly));
-    }
-
-    // 8 top head crest feather tuft drones.
-    for (var i = 0; i < 8; i++) {
-      final fan = (i - 3.5) * 0.32;
-      final h = 4.65 + (i % 3) * 0.42;
-      out.add((offset: vm.Vector3(fan, h, 0.1), color: cyan));
-    }
-
-    // 24 wing drones (12 left + 12 right outstretched flapping wings).
-    for (final side in [-1.0, 1.0]) {
-      for (var i = 0; i < 12; i++) {
-        final u = i / 11.0;
-        final x = side * (4.35 + u * 3.7);
-        final arcY = 0.25 + math.sin(u * math.pi) * 1.15 - u * 0.45 + (i.isOdd ? -0.35 : 0.35);
-        out.add((offset: vm.Vector3(x, arcY, -0.2), color: cyan));
-      }
-    }
-
-    // 20 white eye ring drones (10 per eye) + 6 inner iris core drones.
-    for (final sx in [-1.0, 1.0]) {
-      final cx = sx * 1.38;
-      final cy = 1.48;
-      for (var i = 0; i < 10; i++) {
-        final a = (i / 10.0) * math.pi * 2.0;
-        out.add((
-          offset: vm.Vector3(cx + math.cos(a) * 0.78, cy + math.sin(a) * 0.78, 0.65),
-          color: white,
-        ));
-      }
-      for (var k = 0; k < 3; k++) {
-        final a = (k / 3.0) * math.pi * 2.0;
-        out.add((
-          offset: vm.Vector3(cx + math.cos(a) * 0.25, cy + math.sin(a) * 0.25, 0.75),
-          color: skyBlue,
-        ));
-      }
-    }
-
-    // 10 golden beak drones.
-    const beakOffsets = <(double, double)>[
-      (0.0, 1.10),
-      (-0.34, 0.86),
-      (0.34, 0.86),
-      (-0.56, 0.60),
-      (0.0, 0.62),
-      (0.56, 0.60),
-      (-0.28, 0.36),
-      (0.28, 0.36),
-      (0.0, 0.14),
-      (0.0, 0.86),
+    // 20 tucked chubby teardrop side wings (10 left + 10 right).
+    const wingProfile = <(double, double)>[
+      (4.52, 1.75),
+      (5.05, 1.92),
+      (5.48, 1.42),
+      (5.68, 0.65),
+      (5.72, -0.10),
+      (5.55, -0.82),
+      (5.20, -1.28),
+      (4.72, -1.18),
+      (5.12, 0.75),
+      (5.12, -0.25),
     ];
-    for (final (bx, by) in beakOffsets) {
-      out.add((offset: vm.Vector3(bx, by, 0.85), color: gold));
-    }
-
-    // 12 warm amber foot drones (6 per foot).
-    for (final sx in [-1.0, 1.0]) {
-      for (var i = 0; i < 6; i++) {
-        final fx = sx * 1.42 + (i - 2.5) * 0.28;
-        final fy = -4.95 - (i % 2) * 0.25;
-        out.add((offset: vm.Vector3(fx, fy, 0.2), color: amber));
+    for (final side in [-1.0, 1.0]) {
+      for (final (wx, wy) in wingProfile) {
+        out.add((offset: vm.Vector3(side * wx, wy, -0.15), color: wingRoyalBlue));
       }
     }
+
+    // 24 heart / figure-8 eye mask drones across upper face.
+    out.add((offset: vm.Vector3(0.0, 1.48, 0.40), color: maskDeepBlue));
+    out.add((offset: vm.Vector3(0.0, 0.68, 0.40), color: maskDeepBlue));
+    const halfMask = <(double, double)>[
+      (0.66, 1.98),
+      (1.42, 2.26),
+      (2.18, 2.06),
+      (2.70, 1.45),
+      (2.82, 0.68),
+      (2.64, -0.05),
+      (2.12, -0.45),
+      (1.42, -0.42),
+      (0.82, -0.10),
+      (0.68, 0.35),
+      (2.25, 1.15),
+    ];
+    for (final side in [-1.0, 1.0]) {
+      for (final (mx, my) in halfMask) {
+        out.add((offset: vm.Vector3(side * mx, my, 0.40), color: maskDeepBlue));
+      }
+    }
+
+    // 20 eye drones (10 per eye: 7 emerald-teal iris + 3 white catchlight sparkles).
+    for (final sx in [-1.0, 1.0]) {
+      final cx = sx * 1.48;
+      const cy = 0.88;
+      for (var k = 0; k < 7; k++) {
+        final a = (k / 7.0) * math.pi * 2.0 - math.pi * 0.5;
+        out.add((
+          offset: vm.Vector3(cx + math.cos(a) * 0.68, cy + math.sin(a) * 0.68, 0.58),
+          color: eyeIrisTeal,
+        ));
+      }
+      out.add((offset: vm.Vector3(cx - 0.20, cy + 0.24, 0.70), color: brightWhite));
+      out.add((offset: vm.Vector3(cx - 0.04, cy + 0.14, 0.70), color: brightWhite));
+      out.add((offset: vm.Vector3(cx + 0.16, cy - 0.14, 0.70), color: brightWhite));
+    }
+
+    // 8 straight compact diamond beak drones.
+    const beakPts = <(double, double)>[
+      (0.0, 0.14),
+      (-0.38, -0.14),
+      (0.38, -0.14),
+      (-0.68, -0.38),
+      (0.0, -0.36),
+      (0.68, -0.38),
+      (-0.32, -0.66),
+      (0.32, -0.66),
+    ];
+    for (final (bx, by) in beakPts) {
+      out.add((offset: vm.Vector3(bx, by, 0.82), color: beakGold));
+    }
+
+    // 14 snow-white lower belly crescent drones.
+    const bellyPts = <(double, double)>[
+      (-3.22, -0.82),
+      (-2.38, -1.42),
+      (-1.28, -1.84),
+      (0.0, -1.98),
+      (1.28, -1.84),
+      (2.38, -1.42),
+      (3.22, -0.82),
+      (-2.65, -2.42),
+      (-1.50, -3.05),
+      (0.0, -3.30),
+      (1.50, -3.05),
+      (2.65, -2.42),
+      (-0.78, -2.55),
+      (0.78, -2.55),
+    ];
+    for (final (bx, by) in bellyPts) {
+      out.add((offset: vm.Vector3(bx, by, 0.45), color: brightWhite));
+    }
+
+    // 6 compact top head tuft crest drones.
+    const tuftPts = <(double, double)>[
+      (-0.58, 4.50),
+      (-0.22, 4.92),
+      (0.22, 4.92),
+      (0.58, 4.50),
+      (0.0, 5.15),
+      (0.0, 4.55),
+    ];
+    for (final (tx, ty) in tuftPts) {
+      out.add((offset: vm.Vector3(tx, ty, 0.10), color: tuftCyan));
+    }
+
+    // 8 tiny stubby 3-toed feet drones (4 per foot).
+    for (final sx in [-1.0, 1.0]) {
+      final fx = sx * 1.45;
+      out.add((offset: vm.Vector3(fx, -4.45, 0.20), color: footAmber));
+      out.add((offset: vm.Vector3(fx - 0.38, -4.98, 0.20), color: footAmber));
+      out.add((offset: vm.Vector3(fx, -5.04, 0.20), color: footAmber));
+      out.add((offset: vm.Vector3(fx + 0.38, -4.98, 0.20), color: footAmber));
+    }
+
     return out;
   }
 

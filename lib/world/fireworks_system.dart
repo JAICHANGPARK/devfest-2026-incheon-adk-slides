@@ -74,8 +74,11 @@ class FireworksSystem {
   }
 
   static const int _ascentSlots = 6;
-  static const int _burstSparkCount = 64;
-  static const int _slotsPerShell = _ascentSlots + _burstSparkCount; // 70
+  static const int _burstSparkCount = 108;
+
+  /// Total sparks emitted per Dash firework burst.
+  static const int dashSparkCount = _burstSparkCount;
+  static const int _slotsPerShell = _ascentSlots + _burstSparkCount; // 114
   static const double _ascentDuration = 0.85;
   static const double _burstDuration = 2.15;
 
@@ -262,7 +265,7 @@ class FireworksSystem {
               ? 5.6
               : 4.2;
           final spreadDist = (1.0 - math.exp(-drag * bt)) / drag;
-          final dashScale = 8.2 * (1.0 - math.exp(-2.2 * bt));
+          final dashScale = 5.8 * (1.0 - math.exp(-2.2 * bt));
           final fade = (1.0 - smoothstep(isDash ? 0.55 : 0.45, 1.0, u)) * _lastIntensity;
 
           if (bt < 0.55) {
@@ -302,7 +305,7 @@ class FireworksSystem {
                     : palette.$1;
               }
               final twinkle = 0.72 + 0.28 * math.sin(bt * 24.0 + i * 1.9);
-              final size = (isDash ? (0.19 + 0.12 * (1.0 - u)) : (0.14 + 0.14 * (1.0 - u))) *
+              final size = (isDash ? (0.22 + 0.11 * (1.0 - u)) : (0.14 + 0.14 * (1.0 - u))) *
                   twinkle *
                   _lastIntensity;
               transforms[idx].setFrom(trs(pos, scale: vm.Vector3.all(size)));
@@ -350,90 +353,152 @@ class FireworksSystem {
   static _ShellPattern _patternFor(int shellIdx, int launchCount) {
     return switch (shellIdx) {
       0 => launchCount.isEven ? _ShellPattern.dashMascot : _ShellPattern.chrysanthemum,
-      1 => launchCount.isOdd ? _ShellPattern.dashMascot : _ShellPattern.crownRing,
+      5 => launchCount.isOdd ? _ShellPattern.dashMascot : _ShellPattern.crownRing,
+      1 => launchCount.isEven ? _ShellPattern.chrysanthemum : _ShellPattern.crownRing,
       2 => const [
-        _ShellPattern.dashMascot,
         _ShellPattern.chrysanthemum,
         _ShellPattern.willow,
+        _ShellPattern.crownRing,
       ][launchCount % 3],
-      5 => launchCount.isEven ? _ShellPattern.dashMascot : _ShellPattern.crownRing,
-      _ => _ShellPattern.values[(shellIdx + launchCount) % _ShellPattern.values.length],
+      _ => _ShellPattern.values[
+        1 + (shellIdx + launchCount) % (_ShellPattern.values.length - 1)
+      ],
     };
   }
 
-  /// Generates 64 spark offsets & linear HDR colors forming the unmistakable
-  /// Flutter Dash silhouette in the XY plane facing `+Z`.
+  static (double, double) _squirclePoint(double angle, double exp) {
+    final c = math.cos(angle);
+    final s = math.sin(angle);
+    return (
+      math.pow(c.abs(), exp).toDouble() * (c < 0 ? -1.0 : 1.0),
+      math.pow(s.abs(), exp).toDouble() * (s < 0 ? -1.0 : 1.0),
+    );
+  }
+
+  /// Generates 108 spark offsets & linear HDR colors faithfully matching official
+  /// Flutter Dash anatomy (`docs.flutter.dev/dash`) in the XY plane facing `+Z`.
   static List<({vm.Vector3 offset, vm.Vector3 color})> buildDashSparkTemplate() {
     final sparks = <({vm.Vector3 offset, vm.Vector3 color})>[];
-    final bodyBlue = linRgb(const Color(0xFF38BDF8), 1.45);
-    final wingCyan = linRgb(const Color(0xFF67E8F9), 1.45);
+    final bodySkyBlue = linRgb(const Color(0xFF54C5F8), 1.45);
+    final wingRoyalBlue = linRgb(const Color(0xFF0288D1), 1.50);
+    final maskDeepBlue = linRgb(const Color(0xFF1D63ED), 1.55);
+    final eyeIrisTeal = linRgb(const Color(0xFF10B981), 1.60);
+    final brightWhite = linRgb(const Color(0xFFFFFFFF), 1.65);
+    final beakGold = linRgb(const Color(0xFFF59E0B), 1.60);
     final tuftCyan = linRgb(const Color(0xFF7DD3FC), 1.50);
-    final bellySky = linRgb(const Color(0xFFE0F2FE), 1.25);
-    final eyeWhite = linRgb(const Color(0xFFFFFFFF), 1.65);
-    final beakGold = linRgb(const Color(0xFFFBBF24), 1.60);
-    final footAmber = linRgb(const Color(0xFFF59E0B), 1.50);
+    final footAmber = linRgb(const Color(0xFFD97706), 1.55);
 
-    // 25 rounded body & head contour sparks.
-    for (var i = 0; i < 25; i++) {
-      final a = (i / 25.0) * math.pi * 2.0;
-      final rx = math.sin(a) < 0 ? 0.68 : 0.60;
-      final x = math.cos(a) * rx;
-      final y = math.sin(a) * 0.72;
-      final z = math.sin(a * 2.0) * 0.08;
-      sparks.add((offset: vm.Vector3(x, y, z), color: bodyBlue));
+    // 32 plump squircle body & head contour sparks.
+    for (var i = 0; i < 32; i++) {
+      final a = (i / 32.0) * math.pi * 2.0;
+      final (cx, cy) = _squirclePoint(a, 0.90);
+      final rx = cy < 0 ? 0.80 : 0.77;
+      const ry = 0.71;
+      sparks.add((
+        offset: vm.Vector3(cx * rx, cy * ry, math.sin(a * 2.0) * 0.06),
+        color: bodySkyBlue,
+      ));
     }
 
-    // 16 wing sparks (8 left + 8 right outstretched wings).
+    // 16 tucked short teardrop wings (8 left + 8 right, hugging the sides).
+    const wingProfile = <(double, double)>[
+      (0.75, 0.30),
+      (0.84, 0.33),
+      (0.91, 0.24),
+      (0.95, 0.10),
+      (0.95, -0.04),
+      (0.91, -0.16),
+      (0.84, -0.22),
+      (0.76, -0.18),
+    ];
     for (final side in [-1.0, 1.0]) {
-      for (var i = 0; i < 8; i++) {
-        final u = i / 7.0;
-        final x = side * (0.68 + u * 0.56);
-        final y = 0.05 + math.sin(u * math.pi) * 0.22 - u * 0.08;
-        final z = -0.05 * u;
-        sparks.add((offset: vm.Vector3(x, y, z), color: wingCyan));
+      for (final (wx, wy) in wingProfile) {
+        sparks.add((offset: vm.Vector3(side * wx, wy, -0.03), color: wingRoyalBlue));
       }
     }
 
-    // 4 top head crest feather sparks.
-    for (var i = 0; i < 4; i++) {
-      final fan = (i - 1.5) * 0.11;
-      sparks.add((
-        offset: vm.Vector3(fan, 0.76 + (i.isEven ? 0.10 : 0.04), 0.02),
-        color: tuftCyan,
-      ));
+    // 20 heart / figure-8 eye mask sparks across upper face.
+    sparks.add((offset: vm.Vector3(0.0, 0.24, 0.07), color: maskDeepBlue));
+    sparks.add((offset: vm.Vector3(0.0, 0.11, 0.07), color: maskDeepBlue));
+    const halfMask = <(double, double)>[
+      (0.11, 0.33),
+      (0.25, 0.38),
+      (0.39, 0.34),
+      (0.47, 0.22),
+      (0.48, 0.08),
+      (0.42, -0.04),
+      (0.30, -0.08),
+      (0.18, -0.06),
+      (0.11, 0.03),
+    ];
+    for (final side in [-1.0, 1.0]) {
+      for (final (mx, my) in halfMask) {
+        sparks.add((offset: vm.Vector3(side * mx, my, 0.07), color: maskDeepBlue));
+      }
     }
 
-    // 4 belly highlight sparks.
-    for (var i = 0; i < 4; i++) {
-      final u = i / 3.0;
-      sparks.add((
-        offset: vm.Vector3(-0.28 + u * 0.56, -0.34 - math.sin(u * math.pi) * 0.08, 0.08),
-        color: bellySky,
-      ));
-    }
-
-    // 8 white eye ring sparks (4 left + 4 right).
+    // 14 eye sparks (7 per eye: 5 emerald-teal iris + 2 sparkling white catchlights).
     for (final sx in [-1.0, 1.0]) {
-      final cx = sx * 0.24;
-      const cy = 0.24;
-      for (var k = 0; k < 4; k++) {
-        final a = k * (math.pi * 0.5);
+      final cx = sx * 0.25;
+      const cy = 0.14;
+      for (var k = 0; k < 5; k++) {
+        final a = (k / 5.0) * math.pi * 2.0 - math.pi * 0.5;
         sparks.add((
           offset: vm.Vector3(cx + math.cos(a) * 0.11, cy + math.sin(a) * 0.11, 0.10),
-          color: eyeWhite,
+          color: eyeIrisTeal,
         ));
       }
+      sparks.add((offset: vm.Vector3(cx - 0.035, cy + 0.045, 0.12), color: brightWhite));
+      sparks.add((offset: vm.Vector3(cx + 0.030, cy - 0.025, 0.12), color: brightWhite));
     }
 
-    // 3 golden beak sparks.
-    sparks.add((offset: vm.Vector3(-0.07, 0.11, 0.14), color: beakGold));
-    sparks.add((offset: vm.Vector3(0.07, 0.11, 0.14), color: beakGold));
-    sparks.add((offset: vm.Vector3(0.0, 0.02, 0.16), color: beakGold));
+    // 6 compact straight diamond beak sparks.
+    const beakPts = <(double, double)>[
+      (0.0, 0.02),
+      (-0.065, -0.03),
+      (0.065, -0.03),
+      (-0.11, -0.07),
+      (0.11, -0.07),
+      (0.0, -0.15),
+    ];
+    for (final (bx, by) in beakPts) {
+      sparks.add((offset: vm.Vector3(bx, by, 0.14), color: beakGold));
+    }
 
-    // 4 warm amber feet sparks (2 per foot).
+    // 10 snow-white crescent lower belly sparks.
+    const bellyPts = <(double, double)>[
+      (-0.54, -0.14),
+      (-0.39, -0.24),
+      (-0.21, -0.31),
+      (0.0, -0.33),
+      (0.21, -0.31),
+      (0.39, -0.24),
+      (0.54, -0.14),
+      (-0.34, -0.52),
+      (0.0, -0.58),
+      (0.34, -0.52),
+    ];
+    for (final (bx, by) in bellyPts) {
+      sparks.add((offset: vm.Vector3(bx, by, 0.08), color: brightWhite));
+    }
+
+    // 4 compact top head tuft crest sparks.
+    const tuftPts = <(double, double)>[
+      (-0.10, 0.77),
+      (-0.035, 0.85),
+      (0.035, 0.85),
+      (0.10, 0.77),
+    ];
+    for (final (tx, ty) in tuftPts) {
+      sparks.add((offset: vm.Vector3(tx, ty, 0.02), color: tuftCyan));
+    }
+
+    // 6 tiny stubby 3-toed feet sparks (3 per foot).
     for (final sx in [-1.0, 1.0]) {
-      sparks.add((offset: vm.Vector3(sx * 0.22 - 0.04, -0.78, 0.04), color: footAmber));
-      sparks.add((offset: vm.Vector3(sx * 0.22 + 0.04, -0.78, 0.04), color: footAmber));
+      final fx = sx * 0.24;
+      sparks.add((offset: vm.Vector3(fx, -0.75, 0.04), color: footAmber));
+      sparks.add((offset: vm.Vector3(fx - 0.06, -0.83, 0.04), color: footAmber));
+      sparks.add((offset: vm.Vector3(fx + 0.06, -0.83, 0.04), color: footAmber));
     }
 
     assert(sparks.length == _burstSparkCount);
