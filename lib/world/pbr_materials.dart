@@ -62,6 +62,25 @@ class CityPbrAssets {
     roughness: 0.92,
   );
 
+  /// Adds warm interior window glow to skyscraper curtain-wall & masonry facades at dusk/night.
+  void setNightGlow(double nightFactor) {
+    final n = nightFactor.clamp(0.0, 1.0);
+    final warmGlass = linColor(const Color(0xFFFFD89B), 1.0);
+    final warmWall = linColor(const Color(0xFFFFD4A0), 1.0);
+    facadeGlass
+      ..emissiveFactor = warmGlass
+      ..emissiveStrength = 0.22 * n;
+    facadeGlassGreen
+      ..emissiveFactor = warmGlass
+      ..emissiveStrength = 0.22 * n;
+    facadeClad
+      ..emissiveFactor = warmWall
+      ..emissiveStrength = 0.07 * n;
+    facadePanel
+      ..emissiveFactor = warmWall
+      ..emissiveStrength = 0.07 * n;
+  }
+
   bool _loaded = false;
 
   /// All 6 architectural building facade materials in visual variety order.

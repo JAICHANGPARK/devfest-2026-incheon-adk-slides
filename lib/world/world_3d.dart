@@ -9,8 +9,10 @@ import 'city_models.dart';
 import 'city_traffic.dart';
 import 'dash_life.dart';
 import 'dash_mascot.dart';
+import 'day_cycle.dart';
 import 'desk_scene.dart';
 import 'districts.dart';
+import 'fireworks_system.dart';
 import 'flight.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
@@ -27,7 +29,10 @@ class World3D implements CameraFlightHost {
     dashLife = DashLifeSystem(_handles);
     scene.add(dashLife.root);
     scene.add(cityTraffic.root);
+    scene.add(dayCycle.starsRoot);
+    scene.add(fireworks.root);
     desk = DeskScene(scene, pbrAssets);
+    dayCycle.applyToScene(scene, _currentDayProgress);
   }
 
   final Scene scene = Scene();
@@ -35,19 +40,30 @@ class World3D implements CameraFlightHost {
   final CityPbrAssets pbrAssets = CityPbrAssets();
   final CityModelAssets cityModels = CityModelAssets();
   final CityTrafficSystem cityTraffic = CityTrafficSystem();
+  final DayCycleController dayCycle = DayCycleController();
+  final FireworksSystem fireworks = FireworksSystem();
   late final CityAnimationHandles _handles;
   late final DashLifeSystem dashLife;
   late final DeskScene desk;
 
+  GradientSkySource? _skySource;
+  SkyEnvironment? _skyEnvironment;
   double _time = 0.0;
   double _eventSpeedBoost = 0.0;
+  double _targetDayProgress = 0.0;
+  double _currentDayProgress = 0.0;
   DistrictId activeDistrict = DistrictId.overview;
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
 
+  /// Current smoothed time-of-day progress (`0.0` morning -> `1.0` night).
+  double get dayProgress => _currentDayProgress;
+
   /// Loads HDRI sky environment IBL, PBR textures, laptop texture, instanced
   /// trees & props, gym equipment, and `dash.glb`.
   Future<void> initTextures() async {
+    dayCycle.initStars();
+    fireworks.init();
     await Future.wait<void>(<Future<void>>[
       _loadSkyEnvironment(),
       desk.bakeSlideTexture(),
@@ -61,16 +77,27 @@ class World3D implements CameraFlightHost {
 
   Future<void> _loadSkyEnvironment() async {
     try {
-      await scene.loadEnvironment(
-        'assets/sky/sky_2k.hdr',
-        showSkybox: true,
-        rotationY: 2.0,
-        intensity: 0.72,
-        exposure: 0.90,
+      final s = DayCycleController.sample(_currentDayProgress);
+      final sky = GradientSkySource(
+        zenithColor: s.zenith,
+        horizonColor: s.horizon,
+        groundColor: s.ground,
+        sunDirection: s.sunDirection,
+        sunColor: s.sunDiskColor,
+        sunSharpness: s.sunSharpness,
       );
-      scene.skybox?.intensity = 1.38;
+      _skySource = sky;
+      _skyEnvironment = SkyEnvironment(
+        sky,
+        refresh: SkyEnvironmentRefresh.manual,
+        faceResolution: 64,
+        equirectWidth: 256,
+      );
+      scene.skybox = Skybox(sky);
+      scene.skyEnvironment = _skyEnvironment;
+      scene.environmentIntensity = s.environmentIntensity;
     } catch (error) {
-      debugPrint('World3D: failed to load HDRI skybox ($error)');
+      debugPrint('World3D: failed to configure dynamic sky ($error)');
     }
   }
 
@@ -105,6 +132,16 @@ class World3D implements CameraFlightHost {
     if (district is DistrictId) {
       activeDistrict = district;
     }
+  }
+
+  @override
+  void setDayProgress(double progress) {
+    _targetDayProgress = progress.clamp(0.0, 1.0);
+  }
+
+  @override
+  void setLaptopLidClose(double progress) {
+    desk.setLidCloseTarget(progress);
   }
 
   void _configureScene() {
@@ -155,6 +192,7 @@ class World3D implements CameraFlightHost {
       color: linRgb(const Color(0xFFFFF5E6)),
       intensity: 3.15,
       castsShadow: true,
+      cacheStaticShadows: false,
       shadowMaxDistance: 120.0,
       shadowCascadeCount: kIsWeb ? 2 : 3,
       shadowMapResolution: kIsWeb ? 1024 : 2048,
@@ -184,6 +222,29 @@ class World3D implements CameraFlightHost {
     final clampedDt = dt.clamp(0.0, 0.05);
     _time += clampedDt;
     _eventSpeedBoost = approach(_eventSpeedBoost, 0.0, 2.2, clampedDt);
+    _currentDayProgress = approach(
+      _currentDayProgress,
+      _targetDayProgress,
+      2.6,
+      clampedDt,
+    );
+
+    dayCycle.applyToScene(
+      scene,
+      _currentDayProgress,
+      skySource: _skySource,
+      skyEnvironment: _skyEnvironment,
+      time: _time,
+    );
+    final atmo = DayCycleController.sample(_currentDayProgress);
+    cityModels.setNightGlow(atmo.nightFactor);
+    pbrAssets.setNightGlow(atmo.nightFactor);
+    desk.setNightGlow(atmo.nightFactor);
+    for (final mat in _handles.nightGlowMaterials) {
+      mat.emissiveStrength = 0.35 + 2.8 * atmo.nightFactor;
+    }
+    fireworks.update(clampedDt, intensity: atmo.fireworkIntensity);
+    desk.updateLid(clampedDt);
 
     director.update(clampedDt);
 
@@ -318,8 +379,13 @@ class World3D implements CameraFlightHost {
       flyer.animate(_time, dt: clampedDt, flapSpeed: 10.0, flapAmp: 0.5);
     }
 
-    // Desk figurine & rooftop cafe Dash guests gentle idle flap.
-    desk.deskDash.animate(_time, flapSpeed: 4.5, flapAmp: 0.25, bobAmp: 0.04);
+    // Desk figurine & rooftop cafe Dash guests gentle idle flap (+ joyful wave at closing).
+    desk.deskDash.animate(
+      _time,
+      flapSpeed: 4.5 + desk.lidCloseProgress * 4.5,
+      flapAmp: 0.25 + desk.lidCloseProgress * 0.12,
+      bobAmp: 0.04 + desk.lidCloseProgress * 0.05,
+    );
     for (var i = 0; i < desk.cafeDashes.length; i++) {
       desk.cafeDashes[i].animate(
         _time,

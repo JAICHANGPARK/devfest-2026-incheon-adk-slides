@@ -36,30 +36,56 @@ class DeskScene {
   static const double _screenW = 1.04;
   static const double _screenH = 0.585; // 16:9
   static const double _lidTiltX = -0.14;
+  static const double _lidOpenAngle = _lidTiltX;
+  static const double _lidClosedAngle = math.pi * 0.5;
+  static const double _lidCenterOffsetY = _screenH * 0.5 + 0.0225;
 
   static const double _fov0 = 30.0;
   static const double _fov1 = 44.0;
   static final vm.Vector3 _endEye = vm.Vector3(2.2, 26.0, 48.0);
   static final vm.Vector3 _endTarget = vm.Vector3(0.0, 2.8, 0.0);
 
-  /// Local and world-space center of the 16:9 laptop screen plus outward normal.
-  static final vm.Vector3 _screenLocal = vm.Vector3(0, _tableTopY + 0.32, -0.22);
+  /// Hinge pivot and world-space center of the 16:9 laptop screen plus outward normal.
+  static final vm.Vector3 _hingeLocal = vm.Vector3(0, _tableTopY + 0.038, -0.205);
+  static final vm.Vector3 _screenLocal =
+      _hingeLocal +
+      vm.Quaternion.euler(0, _lidOpenAngle, 0)
+          .rotated(vm.Vector3(0, _lidCenterOffsetY, 0));
   static final vm.Vector3 screenMid = deckOrigin + _screenLocal;
   static final vm.Vector3 screenFacing =
-      vm.Quaternion.euler(0, _lidTiltX, 0).rotated(vm.Vector3(0, 0, 1)).normalized();
+      vm.Quaternion.euler(0, _lidOpenAngle, 0).rotated(vm.Vector3(0, 0, 1)).normalized();
 
+  late final Node _lidPivot;
   late final UnlitMaterial _screenMaterial;
+  late final PhysicallyBasedMaterial _warmWindowGlowMat;
+  late final PhysicallyBasedMaterial _pergolaBulbMat;
+  late final PhysicallyBasedMaterial _lidEmblemMat;
+  late final PointLight _cafeLampLight;
   late final DashInstance deskDash;
 
   /// Animated Dash guests lounging and working on the rooftop cafe terrace.
   final List<DashInstance> cafeDashes = <DashInstance>[];
   bool _baked = false;
+  double _targetLidClose = 0.0;
+  double _currentLidClose = 0.0;
+
+  /// Current normalized lid closure (`0.0` open -> `1.0` closed).
+  double get lidCloseProgress => _currentLidClose;
 
   /// Framing locked squarely on the 16:9 laptop screen (`progress = 0.0`).
   static Shot get screenLockShot => computeRevealShot(0.0);
 
   /// Destination aerial city framing (`progress = 1.0`) keeping the cafe visible.
   static Shot get revealEndShot => computeRevealShot(1.0);
+
+  /// Finale framing back on the rooftop presenter table facing north over Songdo
+  /// skyline & fireworks as the laptop lid closes to conclude the talk.
+  static Shot get closingLaptopShot => Shot(
+    deckOrigin + vm.Vector3(0.46, 1.84, 2.22),
+    deckOrigin + vm.Vector3(0.0, 1.24, -0.35),
+    fovDegrees: 38.0,
+    drift: 0.04,
+  );
 
   /// Evaluates the logarithmic pull-back camera shot for [progress] in `[0, 1]`.
   static Shot computeRevealShot(double progress) {
@@ -102,12 +128,13 @@ class DeskScene {
 
     final baseMat = WorldShapes.darkSlab(const Color(0xFF333B46), roughness: 0.72);
     final shopGlassMat = WorldShapes.pbr(const Color(0xFF1F3042), metallic: 0.52, roughness: 0.16);
-    final warmWindowGlow = WorldShapes.pbr(
+    _warmWindowGlowMat = WorldShapes.pbr(
       const Color(0xFFFDE68A),
       roughness: 0.35,
       emissive: const Color(0xFFF59E0B),
       emissiveStrength: 0.32,
     );
+    final warmWindowGlow = _warmWindowGlowMat;
     final trimMat = WorldShapes.darkSlab(const Color(0xFFC8BEAF), roughness: 0.70);
     final ledgeMat = WorldShapes.darkSlab(const Color(0xFFB7B0A3), roughness: 0.64);
     final signBgMat = WorldShapes.darkSlab(const Color(0xFF1E293B), roughness: 0.48);
@@ -513,30 +540,77 @@ class DeskScene {
       ),
     );
 
-    // Laptop lid + upright 16:9 screen quad facing +Z toward the opening camera.
-    final lid = Node(
-      name: 'laptop_lid',
-      localTransform: trs(_screenLocal, rotX: _lidTiltX),
+    // Laptop hinge barrel + hinged lid + upright 16:9 screen quad facing +Z.
+    root.add(
+      WorldShapes.meshNode(
+        name: 'laptop_hinge',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.015,
+          topRadius: 0.015,
+          height: _screenW - 0.14,
+          radialSegments: 12,
+        ),
+        material: darkSteel,
+        position: _hingeLocal,
+        rotZ: math.pi * 0.5,
+      ),
     );
-    lid.add(
+
+    _lidPivot = Node(
+      name: 'laptop_lid',
+      localTransform: trs(_hingeLocal, rotX: _lidOpenAngle),
+    );
+    _lidPivot.add(
       WorldShapes.meshNode(
         name: 'laptop_lid_shell',
         geometry: CuboidGeometry(vm.Vector3(_screenW + 0.05, _screenH + 0.045, 0.02)),
         material: laptopMetal,
-        position: vm.Vector3(0, 0, -0.013),
+        position: vm.Vector3(0, _lidCenterOffsetY, -0.013),
+      ),
+    );
+
+    _lidEmblemMat = WorldShapes.pbr(
+      DeckPalette.cyan,
+      metallic: 0.45,
+      roughness: 0.25,
+      emissive: DeckPalette.cyan,
+      emissiveStrength: 0.4,
+    );
+    _lidPivot.add(
+      WorldShapes.meshNode(
+        name: 'laptop_lid_emblem',
+        geometry: CuboidGeometry(vm.Vector3(0.11, 0.11, 0.005)),
+        material: _lidEmblemMat,
+        position: vm.Vector3(0, _lidCenterOffsetY, -0.025),
+        rotZ: math.pi * 0.25,
+        shadowMode: ShadowCastingMode.off,
       ),
     );
 
     _screenMaterial = UnlitMaterial()
       ..displayReferred = true
       ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
-    lid.add(
+    _lidPivot.add(
       Node(
         name: 'laptop_screen',
+        localTransform: trs(vm.Vector3(0, _lidCenterOffsetY, 0.0)),
         mesh: Mesh(_buildScreenQuad(_screenW, _screenH), _screenMaterial),
       )..shadowCastingMode = ShadowCastingMode.off,
     );
-    root.add(lid);
+    root.add(_lidPivot);
+
+    // Warm overhead rooftop cafe lamp that brightens during evening/night scenes.
+    _cafeLampLight = PointLight(
+      color: linRgb(const Color(0xFFFFCF8B)),
+      intensity: 0.0,
+      range: 14.0,
+    );
+    root.add(
+      Node(
+        name: 'cafe_night_lamp',
+        localTransform: trs(vm.Vector3(0.35, 2.25, 0.35)),
+      )..addComponent(PointLightComponent(_cafeLampLight)),
+    );
   }
 
   void _buildCafePergolaAndLounge(Node root) {
@@ -547,12 +621,13 @@ class DeskScene {
     final foliageMat = WorldShapes.darkSlab(const Color(0xFF3F8F46), roughness: 0.85);
     final planterMat = WorldShapes.darkSlab(const Color(0xFF7C4D2B), roughness: 0.76);
     final espressoChrome = WorldShapes.pbr(const Color(0xFFCBD5E1), metallic: 0.78, roughness: 0.22);
-    final bulbMat = WorldShapes.pbr(
+    _pergolaBulbMat = WorldShapes.pbr(
       const Color(0xFFFEF08A),
       roughness: 0.25,
       emissive: const Color(0xFFFBBF24),
       emissiveStrength: 1.1,
     );
+    final bulbMat = _pergolaBulbMat;
 
     // 1. East side (+X): Stairwell access penthouse (`local x = +3.0, z = +1.9`).
     root.add(
@@ -768,6 +843,41 @@ class DeskScene {
       root.add(d.root);
       cafeDashes.add(d);
     }
+  }
+
+  /// Sets the target normalized closure (`0.0` open -> `1.0` flat closed) of
+  /// the rooftop laptop lid. When [immediate] is true, snaps immediately.
+  void setLidCloseTarget(double progress, {bool immediate = false}) {
+    _targetLidClose = progress.clamp(0.0, 1.0);
+    if (immediate) {
+      _currentLidClose = _targetLidClose;
+      _applyLidTransform();
+    }
+  }
+
+  /// Smoothly animates the hinged laptop lid and dims the screen while closing.
+  void updateLid(double dt) {
+    _currentLidClose = approach(_currentLidClose, _targetLidClose, 8.5, dt);
+    _applyLidTransform();
+  }
+
+  void _applyLidTransform() {
+    final angle =
+        _lidOpenAngle + (_lidClosedAngle - _lidOpenAngle) * _currentLidClose;
+    _lidPivot.localTransform = trs(_hingeLocal, rotX: angle);
+
+    final dim = 1.0 - 0.94 * smoothstep(0.35, 0.85, _currentLidClose);
+    _screenMaterial.baseColorFactor = vm.Vector4(dim, dim, dim, 1.0);
+    _lidEmblemMat.emissiveStrength = 0.4 + 1.8 * _currentLidClose;
+  }
+
+  /// Adjusts rooftop Edison string bulbs, lobby glow, and presenter table lamp
+  /// for the current [nightFactor] (`0.0` daylight -> `1.0` evening/night).
+  void setNightGlow(double nightFactor) {
+    final n = nightFactor.clamp(0.0, 1.0);
+    _pergolaBulbMat.emissiveStrength = 0.7 + 3.5 * n;
+    _warmWindowGlowMat.emissiveStrength = 0.25 + 2.15 * n;
+    _cafeLampLight.intensity = 14.0 * n;
   }
 
   /// Renders the final 2D intro slide onto a 1600x900 GPU texture and binds it

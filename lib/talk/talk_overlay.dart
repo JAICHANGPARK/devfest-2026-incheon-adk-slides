@@ -36,6 +36,11 @@ class TalkOverlay extends StatelessWidget {
         final beat = talk.beat;
         final introAlpha = talk.introFadeOpacity;
         final chromeAlpha = talk.chromeOpacity;
+        final nightFactor = smoothstep(0.75, 0.96, talk.dayProgress);
+        final mistColor =
+            Color.lerp(DeckPalette.bg, const Color(0xFF0A1124), nightFactor)!;
+        final mistTopAlpha = 0.70 - 0.22 * nightFactor;
+        final mistMidAlpha = 0.30 - 0.12 * nightFactor;
         final pins = talk.isOverview
             ? talk.sections.first.stops[1].beats.first.pins
             : beat.pins;
@@ -68,9 +73,9 @@ class TalkOverlay extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          DeckPalette.bg.withValues(alpha: 0.70),
-                          DeckPalette.bg.withValues(alpha: 0.30),
-                          DeckPalette.bg.withValues(alpha: 0.0),
+                          mistColor.withValues(alpha: mistTopAlpha),
+                          mistColor.withValues(alpha: mistMidAlpha),
+                          mistColor.withValues(alpha: 0.0),
                         ],
                         stops: const [0.0, 0.58, 1.0],
                       ),
@@ -198,6 +203,22 @@ class TalkOverlay extends StatelessWidget {
                 child: Opacity(
                   opacity: chromeAlpha,
                   child: _BottomRouteBar(talk: talk),
+                ),
+              ),
+
+            // Clean closing sign-off pill after the rooftop laptop lid closes.
+            if (talk.closingBannerOpacity > 0.01)
+              Positioned(
+                top: 44,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Opacity(
+                    opacity: talk.closingBannerOpacity,
+                    child: SelectionArea(
+                      child: _ClosingSignOffBanner(),
+                    ),
+                  ),
                 ),
               ),
 
@@ -1212,6 +1233,62 @@ class _HelpModal extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClosingSignOffBanner extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 38, vertical: 20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A1124).withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.18),
+              width: 1.0,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'GDG DEVFEST 2026 인천',
+                style: DeckText.mono(
+                  12.5,
+                  color: const Color(0xFF7DD3FC),
+                  weight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '감사합니다',
+                style: DeckText.display(
+                  34,
+                  color: Colors.white,
+                  weight: FontWeight.w800,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Dart와 Flutter로 끝내는 AI 에이전트 개발 · ADK Dart',
+                style: DeckText.body(
+                  16,
+                  color: const Color(0xFFCBD5E1),
+                  weight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ),

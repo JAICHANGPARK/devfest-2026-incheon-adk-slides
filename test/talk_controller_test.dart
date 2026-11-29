@@ -19,8 +19,10 @@ import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
 import 'package:adk_dart_3d_slides/world/dash_life.dart';
 import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
+import 'package:adk_dart_3d_slides/world/day_cycle.dart';
 import 'package:adk_dart_3d_slides/world/desk_scene.dart';
 import 'package:adk_dart_3d_slides/world/districts.dart';
+import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
@@ -28,6 +30,8 @@ import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
 class _FakeFlightHost implements CameraFlightHost {
   Shot? lastShot;
   Object? lastDistrict;
+  double lastDayProgress = 0.0;
+  double lastLidClose = 0.0;
   int flyCount = 0;
   int curveCount = 0;
 
@@ -46,6 +50,16 @@ class _FakeFlightHost implements CameraFlightHost {
   @override
   void setActiveDistrict(Object district) {
     lastDistrict = district;
+  }
+
+  @override
+  void setDayProgress(double progress) {
+    lastDayProgress = progress;
+  }
+
+  @override
+  void setLaptopLidClose(double progress) {
+    lastLidClose = progress;
   }
 }
 
@@ -454,6 +468,93 @@ void main() {
       expect(end.eye.distanceTo(to.eye), lessThan(1e-4));
       expect(mid.eye.y, greaterThan((from.eye.y + to.eye.y) * 0.5));
       expect(end.fovRadians, closeTo(to.fovRadians, 1e-5));
+    });
+
+    test('DayCycleController progresses from morning -> midday -> festival night', () {
+      final morning = DayCycleController.sample(0.0);
+      final midday = DayCycleController.sample(0.5);
+      final sunset = DayCycleController.sample(0.75);
+      final night = DayCycleController.sample(1.0);
+
+      expect(morning.nightFactor, 0.0);
+      expect(morning.fireworkIntensity, 0.0);
+      expect(midday.lightIntensity, greaterThan(morning.lightIntensity));
+      expect(midday.lightIntensity, greaterThan(sunset.lightIntensity));
+      expect(sunset.horizon.x, greaterThan(sunset.horizon.z)); // Warm sunset sky
+      expect(night.nightFactor, 1.0);
+      expect(night.fireworkIntensity, 1.0);
+      expect(night.zenith.y, lessThan(morning.zenith.y));
+    });
+
+    test('FireworksSystem stays parked during daylight and bursts sparks at night', () {
+      final fireworks = FireworksSystem();
+      fireworks.update(0.2, intensity: 0.0);
+      expect(fireworks.activeIntensity, 0.0);
+      expect(fireworks.visibleSparkCount, 0);
+
+      var sawSparks = false;
+      for (var i = 0; i < 40; i++) {
+        fireworks.update(0.1, intensity: 1.0);
+        if (fireworks.visibleSparkCount > 0) {
+          sawSparks = true;
+        }
+      }
+      expect(fireworks.activeIntensity, 1.0);
+      expect(sawSparks, isTrue);
+
+      fireworks.update(0.1, intensity: 0.0);
+      expect(fireworks.visibleSparkCount, 0);
+    });
+
+    test('TalkController progresses time-of-day monotonically and closes laptop at finale', () {
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+
+      expect(talk.dayProgress, 0.0);
+      expect(talk.isDeskClosing, isFalse);
+      expect(talk.laptopLidCloseProgress, 0.0);
+
+      talk.jumpToSection(3);
+      expect(talk.dayProgress, inInclusiveRange(0.45, 0.62));
+      expect(host.lastDayProgress, talk.dayProgress);
+
+      talk.jumpToSection(7);
+      talk.lastInSection();
+      expect(talk.stop.id, 'closing');
+      expect(talk.isDeskClosing, isTrue);
+      expect(talk.dayProgress, 1.0);
+      expect(host.lastDayProgress, 1.0);
+      expect(talk.laptopLidCloseProgress, 0.0);
+      expect(talk.closingBannerOpacity, 0.0);
+
+      // Simulate time advancing so the lid closes and closing banner appears.
+      for (var i = 0; i < 36; i++) {
+        talk.tick(0.1);
+      }
+      expect(talk.laptopLidCloseProgress, 1.0);
+      expect(host.lastLidClose, 1.0);
+      expect(talk.closingBannerOpacity, 1.0);
+      expect(talk.chromeOpacity, 0.0);
+
+      // Stepping backward reopens the lid cleanly.
+      talk.back();
+      expect(talk.isDeskClosing, isFalse);
+      expect(talk.laptopLidCloseProgress, 0.0);
+      expect(host.lastLidClose, 0.0);
+    });
+
+    test('DeskScene.closingLaptopShot stays on rooftop cafe facing north over laptop', () {
+      final shot = DeskScene.closingLaptopShot;
+      expect(shot.target.z, lessThan(shot.eye.z));
+      expect(
+        (shot.eye.x - DeskScene.deckOrigin.x).abs(),
+        lessThan(4.0),
+      );
+      expect(
+        (shot.eye.z - DeskScene.deckOrigin.z).abs(),
+        lessThan(3.2),
+      );
+      expect(shot.eye.y, greaterThan(DeskScene.deckOrigin.y + 1.0));
     });
   });
 

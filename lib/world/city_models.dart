@@ -86,6 +86,12 @@ class CityModelAssets {
     ..metallicFactor = 0.08
     ..roughnessFactor = 0.55;
 
+  /// Adjusts instanced street-lamp bulb glow for [nightFactor] (`0.0` day -> `1.0` night).
+  void setNightGlow(double nightFactor) {
+    final n = nightFactor.clamp(0.0, 1.0);
+    _lampGlowMat.emissiveStrength = 0.35 + 3.2 * n;
+  }
+
   static Future<Map<String, MeshData>> _loadParts(String asset) {
     return _partsCache[asset] ??= () async {
       final root = await Node.fromGlbAsset(asset);

@@ -119,6 +119,8 @@ abstract interface class CameraFlightHost {
   void flyTo(Shot targetShot, {double fly = 1.6, bool back = false, bool cut = false});
   void flyCurve(ShotCurveEvaluator evaluator, {required double duration});
   void setActiveDistrict(Object district);
+  void setDayProgress(double progress);
+  void setLaptopLidClose(double progress);
 }
 
 /// Drives the live [PerspectiveCamera] using [Flight] transitions and optional
@@ -188,6 +190,14 @@ class CameraDirector implements CameraFlightHost {
   /// Updates the active district marker (used by [World3D] subclasses/hosts).
   @override
   void setActiveDistrict(Object district) {}
+
+  /// Updates the target time-of-day progress (`0.0` morning -> `1.0` night).
+  @override
+  void setDayProgress(double progress) {}
+
+  /// Updates the rooftop laptop lid closure target (`0.0` open -> `1.0` closed).
+  @override
+  void setLaptopLidClose(double progress) {}
 
   /// Adds subtle pointer orbit while the presenter drags the stage.
   void orbitDelta(double dx, double dy) {

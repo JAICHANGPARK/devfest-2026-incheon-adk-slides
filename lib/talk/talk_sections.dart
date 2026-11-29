@@ -1127,6 +1127,25 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           ),
         ],
       ),
+      TalkStop(
+        id: 'closing',
+        label: '마무리',
+        card: const TalkCard(
+          '발표를 마칩니다',
+          'Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기',
+          [],
+          eyebrow: 'GDG DEVFEST 2026 인천',
+        ),
+        beats: [
+          TalkBeat(
+            shot: DeskScene.closingLaptopShot,
+            fly: 2.4,
+            showCard: false,
+            district: DistrictId.overview,
+            overlayMode: SlideOverlayMode.deskClosing,
+          ),
+        ],
+      ),
     ],
   ),
 ];

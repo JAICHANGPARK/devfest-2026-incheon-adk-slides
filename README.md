@@ -77,4 +77,6 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 4. **`04` Tool · OpenAPI**: LLM-Runner 간 Tool Calling 파이프라인 + `FunctionTool`, `OpenAPI $ref`, `SkillToolset`
 5. **`05` MCP · A2A**: `adk_mcp` (`Streamable HTTP` vs `Stdio`) & `A2A` (`RemoteA2aAgent`로 이기종 Python/Go 에이전트 연동)
 6. **`06` Flutter 통합 & 데모**: `flutter_adk` (`adk_core` + 위젯 40여 종) + 슬라이드 내 라이브 데모
-7. **`07` 아키텍처 선택 · Q&A**: `인앱 실행 (flutter_adk)` vs `전용 서버 (adk api_server)` 기준 + Q&A
+7. **`07` 아키텍처 선택 · Q&A**: `인앱 실행 (flutter_adk)` vs `전용 서버 (adk api_server)` 기준 + Q&A (밤하늘 불꽃놀이 · 루프탑 노트북 덮기 피날레)
+
+> 발표 진행 흐름(`00`~`07`)에 따라 3D 도시의 시간대가 **아침 -> 낮 -> 노을 -> 불꽃놀이 밤하늘**로 자연스럽게 전환되며, 마지막 `마무리` 비트에서 루프탑 카페 노트북으로 돌아가 덮개를 닫으며 발표를 마칩니다.

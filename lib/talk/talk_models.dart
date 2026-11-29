@@ -155,6 +155,9 @@ enum SlideOverlayMode {
 
   /// Full-bleed 2D architecture deep-dive slide (`AdkDeepDiveSlide`).
   deepDive2d,
+
+  /// Finale flight back to the rooftop laptop as its lid closes to end the talk.
+  deskClosing,
 }
 
 /// A single camera beat within a [TalkStop].

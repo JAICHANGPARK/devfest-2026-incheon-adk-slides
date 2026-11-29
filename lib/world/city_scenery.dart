@@ -29,7 +29,7 @@ void buildAgentsCityScenery(
   scene.add(root);
 
   _buildStreetsCurbsAndMarkings(root, pbr);
-  _buildCentralParkAndGymPad(root, pbr);
+  _buildCentralParkAndGymPad(root, handles, pbr);
   _buildSongdoWaterfrontPark(root, handles, pbr);
   _buildPlazaParkProps(handles);
   _buildSongdoSkylineAndBlocks(root, pbr);
@@ -297,7 +297,11 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
 // Central Park Lawn, Plaza Walkways, Bollards & East Park Outdoor Dash Gym
 // ─────────────────────────────────────────────────────────────────────────────
 
-void _buildCentralParkAndGymPad(Node root, CityPbrAssets pbr) {
+void _buildCentralParkAndGymPad(
+  Node root,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
   final curbMat = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
   final rubberMat = WorldShapes.darkSlab(const Color(0xFF282D35), roughness: 0.88);
   final oakMat = WorldShapes.darkSlab(const Color(0xFFA87D52), roughness: 0.65);
@@ -340,6 +344,7 @@ void _buildCentralParkAndGymPad(Node root, CityPbrAssets pbr) {
     emissiveStrength: 0.35,
     roughness: 0.25,
   );
+  handles.nightGlowMaterials.add(bollardCapMat);
   final posts = InstancedMesh(
     geometry: CylinderGeometry(bottomRadius: 0.10, topRadius: 0.10, height: 0.68, radialSegments: 10),
     material: bollardPostMat,

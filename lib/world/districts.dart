@@ -50,6 +50,8 @@ class CityAnimationHandles {
   final List<PropPlacement> bushPlacements = <PropPlacement>[];
   final List<PropPlacement> lampPlacements = <PropPlacement>[];
   final List<PropPlacement> benchPlacements = <PropPlacement>[];
+  final List<PhysicallyBasedMaterial> nightGlowMaterials =
+      <PhysicallyBasedMaterial>[];
 
   /// Every [DashInstance] placed anywhere inside the city (plaza, agents, village).
   Iterable<DashInstance> get allCityDashes sync* {

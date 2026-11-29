@@ -48,6 +48,39 @@ class TalkController extends ChangeNotifier {
       !_overview && beat.overlayMode == SlideOverlayMode.deskReveal;
   bool get isDeepDive2d =>
       !_overview && beat.overlayMode == SlideOverlayMode.deepDive2d;
+  bool get isDeskClosing =>
+      !_overview && beat.overlayMode == SlideOverlayMode.deskClosing;
+
+  /// Target normalized laptop lid closure (`0.0` open -> `1.0` flat closed)
+  /// during the closing finale beat.
+  double get laptopLidCloseProgress =>
+      isDeskClosing ? smoothstep(1.8, 3.0, _beatElapsed) : 0.0;
+
+  /// Opacity (`0..1`) of the clean sign-off banner shown after the laptop closes.
+  double get closingBannerOpacity =>
+      isDeskClosing ? smoothstep(2.85, 3.55, _beatElapsed) : 0.0;
+
+  /// Normalized time-of-day progress across the entire talk (`0.0` morning ->
+  /// `0.5` midday -> `0.75` golden hour sunset -> `1.0` festival night).
+  double get dayProgress {
+    if (isIntro2d) return 0.0;
+    const sectionStops = <List<double>>[
+      [0.00, 0.06, 0.12],
+      [0.22],
+      [0.34, 0.42],
+      [0.48, 0.52, 0.56, 0.60],
+      [0.66],
+      [0.72, 0.78],
+      [0.84, 0.90],
+      [0.94, 0.98, 1.00],
+    ];
+    if (_sectionIndex < 0 || _sectionIndex >= sectionStops.length) {
+      return 0.5;
+    }
+    final stops = sectionStops[_sectionIndex];
+    final idx = _stopIndex.clamp(0, stops.length - 1);
+    return stops[idx];
+  }
 
   /// Opacity (`0..1`) of the full-screen 2D opening canvas.
   double get introFadeOpacity {
@@ -56,7 +89,9 @@ class TalkController extends ChangeNotifier {
       SlideOverlayMode.intro2d => 1.0,
       SlideOverlayMode.deskReveal =>
         1.0 - smoothstep(0.0, 0.34, _beatElapsed),
-      SlideOverlayMode.none || SlideOverlayMode.deepDive2d => 0.0,
+      SlideOverlayMode.none ||
+      SlideOverlayMode.deepDive2d ||
+      SlideOverlayMode.deskClosing => 0.0,
     };
   }
 
@@ -64,6 +99,7 @@ class TalkController extends ChangeNotifier {
   double get chromeOpacity {
     if (isIntro2d) return 0.0;
     if (isDeskReveal) return smoothstep(1.8, 2.7, _beatElapsed);
+    if (isDeskClosing) return 1.0 - smoothstep(2.0, 3.0, _beatElapsed);
     return 1.0;
   }
 
@@ -73,10 +109,13 @@ class TalkController extends ChangeNotifier {
   /// Immediately settles beat-local 2D animations and reveal transitions for export.
   void settleForCapture() {
     _beatElapsed = 4.0;
+    host.setDayProgress(dayProgress);
+    host.setLaptopLidClose(laptopLidCloseProgress);
     notifyListeners();
   }
 
-  /// Advances beat-local animation clock (2D sketch drawing & reveal fade).
+  /// Advances beat-local animation clock (2D sketch drawing, reveal fade, and
+  /// finale laptop lid closure).
   void tick(double dt) {
     final active = beat.overlayMode;
     if (active == SlideOverlayMode.none ||
@@ -86,6 +125,9 @@ class TalkController extends ChangeNotifier {
     }
     if (_beatElapsed < 4.0) {
       _beatElapsed += dt;
+      if (active == SlideOverlayMode.deskClosing) {
+        host.setLaptopLidClose(laptopLidCloseProgress);
+      }
       notifyListeners();
     }
   }
@@ -250,6 +292,8 @@ class TalkController extends ChangeNotifier {
     final active = beat;
     _beatElapsed = 0.0;
     host.setActiveDistrict(active.district);
+    host.setDayProgress(dayProgress);
+    host.setLaptopLidClose(laptopLidCloseProgress);
     if (active.useDeskRevealFlight && !cut && !back) {
       host.flyCurve(DeskScene.computeRevealShot, duration: active.fly);
     } else {
