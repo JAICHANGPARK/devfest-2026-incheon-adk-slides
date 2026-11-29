@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import '../world/conference_room.dart';
+import '../world/data_center_room.dart';
 import '../world/desk_scene.dart';
 import '../world/districts.dart';
 import '../world/flight.dart';
 import '../world/math_helpers.dart';
+import '../world/shot.dart';
 import 'intro_slides.dart';
 import 'talk_models.dart';
 import 'talk_sections.dart';
@@ -30,8 +32,11 @@ class TalkController extends ChangeNotifier {
   double _beatElapsed = 0.0;
   bool _animateDeepDiveZoom = false;
   bool _animateConferenceExit = false;
+  bool _animateDataCenterZoom = false;
+  bool _animateDataCenterExit = false;
   int _exitDeepDivePage = 3;
   SlideOverlayMode? _lastAppliedMode;
+  Shot? _lastAppliedShot;
   int _lastDeepDivePage = 0;
 
   int get sectionIndex => _sectionIndex;
@@ -55,8 +60,22 @@ class TalkController extends ChangeNotifier {
       !_overview && beat.overlayMode == SlideOverlayMode.deskReveal;
   bool get isDeepDive2d =>
       !_overview && beat.overlayMode == SlideOverlayMode.deepDive2d;
+  bool get isLocalLlmStudio2d =>
+      !_overview && beat.overlayMode == SlideOverlayMode.localLlmStudio2d;
   bool get isDeskClosing =>
       !_overview && beat.overlayMode == SlideOverlayMode.deskClosing;
+
+  /// Target normalized Data Center operator laptop lid opening (`0.0` closed -> `1.0` open).
+  double get dataCenterLidOpenProgress {
+    if (isLocalLlmStudio2d) return 1.0;
+    if (_animateDataCenterExit) {
+      return 1.0 - smoothstep(0.9, 1.8, _beatElapsed);
+    }
+    if (!_overview && beat.district == DistrictId.dataCenter) {
+      return smoothstep(0.55, 1.85, _beatElapsed);
+    }
+    return 0.0;
+  }
 
   /// Target normalized laptop lid closure (`0.0` open -> `1.0` flat closed)
   /// during the closing finale beat.
@@ -74,8 +93,8 @@ class TalkController extends ChangeNotifier {
     const sectionStops = <List<double>>[
       [0.06, 0.12],
       [0.20, 0.26],
-      [0.34, 0.44],
-      [0.50, 0.54, 0.58, 0.64],
+      [0.34, 0.40, 0.46],
+      [0.50, 0.54, 0.58, 0.62, 0.66],
       [0.72],
       [0.80, 0.86],
       [0.95],
@@ -98,6 +117,7 @@ class TalkController extends ChangeNotifier {
         1.0 - smoothstep(0.0, 0.34, _beatElapsed),
       SlideOverlayMode.none ||
       SlideOverlayMode.deepDive2d ||
+      SlideOverlayMode.localLlmStudio2d ||
       SlideOverlayMode.deskClosing => 0.0,
     };
   }
@@ -125,10 +145,33 @@ class TalkController extends ChangeNotifier {
     return 1.0;
   }
 
+  /// Opacity (`0..1`) of the full-screen Local Gemma 4 + Web Search studio app
+  /// after zooming into the opened Data Center operator laptop.
+  double get localStudioFadeOpacity {
+    if (_overview) return 0.0;
+    if (_animateDataCenterExit) {
+      return 1.0 - smoothstep(0.0, 0.36, _beatElapsed);
+    }
+    if (beat.overlayMode != SlideOverlayMode.localLlmStudio2d) {
+      return 0.0;
+    }
+    if (_animateDataCenterZoom) {
+      return smoothstep(1.35, 1.75, _beatElapsed);
+    }
+    return 1.0;
+  }
+
   /// Opacity (`0..1`) of the left-side HUD card and world pins, delayed while
-  /// flying out from the 3D conference room into Page 14 so the exit view stays clear.
-  double get hudCardOpacity =>
-      _animateConferenceExit ? smoothstep(2.65, 3.25, _beatElapsed) : 1.0;
+  /// flying out from the 3D conference room or Data Center room so exit stays clear.
+  double get hudCardOpacity {
+    if (_animateConferenceExit) {
+      return smoothstep(2.65, 3.25, _beatElapsed);
+    }
+    if (_animateDataCenterExit) {
+      return smoothstep(2.4, 3.0, _beatElapsed);
+    }
+    return 1.0;
+  }
 
   /// Opacity (`0..1`) of the 3D chrome (top progress bar & bottom breadcrumb).
   double get chromeOpacity {
@@ -146,6 +189,7 @@ class TalkController extends ChangeNotifier {
     _beatElapsed = 4.0;
     host.setDayProgress(dayProgress);
     host.setLaptopLidClose(laptopLidCloseProgress);
+    host.setDataCenterLidOpen(dataCenterLidOpenProgress);
     notifyListeners();
   }
 
@@ -153,8 +197,13 @@ class TalkController extends ChangeNotifier {
   /// finale laptop lid closure).
   void tick(double dt) {
     final active = beat.overlayMode;
-    if ((active == SlideOverlayMode.none && !_animateConferenceExit) ||
+    final inDataCenter = beat.district == DistrictId.dataCenter;
+    if ((active == SlideOverlayMode.none &&
+            !_animateConferenceExit &&
+            !_animateDataCenterExit &&
+            !inDataCenter) ||
         (active == SlideOverlayMode.deepDive2d && !_animateDeepDiveZoom) ||
+        (active == SlideOverlayMode.localLlmStudio2d && !_animateDataCenterZoom) ||
         _overview) {
       return;
     }
@@ -162,6 +211,9 @@ class TalkController extends ChangeNotifier {
       _beatElapsed += dt;
       if (active == SlideOverlayMode.deskClosing) {
         host.setLaptopLidClose(laptopLidCloseProgress);
+      }
+      if (inDataCenter || _animateDataCenterExit) {
+        host.setDataCenterLidOpen(dataCenterLidOpenProgress);
       }
       notifyListeners();
     }
@@ -332,8 +384,15 @@ class TalkController extends ChangeNotifier {
         _lastAppliedMode == SlideOverlayMode.deepDive2d &&
         active.overlayMode == SlideOverlayMode.none &&
         active.district == DistrictId.entryGate;
+    final leavingDataCenter =
+        !cut &&
+        !back &&
+        _lastAppliedMode == SlideOverlayMode.localLlmStudio2d &&
+        active.overlayMode == SlideOverlayMode.none;
     _animateConferenceExit = leavingConference;
     _animateDeepDiveZoom = active.useConferenceZoomFlight && !cut && !back;
+    _animateDataCenterExit = leavingDataCenter;
+    _animateDataCenterZoom = active.useDataCenterZoomFlight && !cut && !back;
     if (leavingConference) {
       _exitDeepDivePage = _lastDeepDivePage;
       host.setConferenceMonitorPage(_exitDeepDivePage);
@@ -343,6 +402,7 @@ class TalkController extends ChangeNotifier {
     host.setActiveDistrict(active.district);
     host.setDayProgress(dayProgress);
     host.setLaptopLidClose(laptopLidCloseProgress);
+    host.setDataCenterLidOpen(dataCenterLidOpenProgress);
     if (active.useDeskRevealFlight && !cut && !back) {
       host.flyCurve(DeskScene.computeRevealShot, duration: active.fly);
     } else if (_animateDeepDiveZoom) {
@@ -352,6 +412,22 @@ class TalkController extends ChangeNotifier {
         (p) => ConferenceRoomScene.computeExitShot(p, active.shot),
         duration: 3.4,
       );
+    } else if (active.useDataCenterEntryFlight && !cut && !back) {
+      final fromShot = _lastAppliedShot ?? active.shot;
+      host.flyCurve(
+        (p) => DataCenterRoomScene.computeEntryShot(p, fromShot),
+        duration: active.fly,
+      );
+    } else if (_animateDataCenterZoom) {
+      host.flyCurve(
+        DataCenterRoomScene.computeLaptopZoomShot,
+        duration: active.fly,
+      );
+    } else if (leavingDataCenter) {
+      host.flyCurve(
+        (p) => DataCenterRoomScene.computeExitShot(p, active.shot),
+        duration: 3.1,
+      );
     } else {
       final instant =
           cut ||
@@ -360,6 +436,7 @@ class TalkController extends ChangeNotifier {
       host.flyTo(active.shot, fly: active.fly, back: back, cut: instant);
     }
     _lastAppliedMode = active.overlayMode;
+    _lastAppliedShot = active.shot;
     _lastDeepDivePage = active.deepDivePage;
     _pendingLivePrompt = active.livePresetPrompt;
     notifyListeners();

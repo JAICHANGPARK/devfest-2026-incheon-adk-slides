@@ -15,6 +15,10 @@ abstract final class IntroSlides {
   static const String speakerPhotoAsset = 'assets/images/speaker_profile.jpg';
   static const String linkedInUrl = 'https://www.linkedin.com/in/park-jaichang/';
   static const String linkedInQrAsset = 'assets/images/linkedin_qr.png';
+  static const String devFestCoverBgAsset =
+      'assets/images/devfest_2026_cover_bg.png';
+  static const String devFestGdgBadgeAsset =
+      'assets/images/devfest_2026_gdg_badge.png';
 
   static const Map<String, String> languageLogoAssets = <String, String>{
     'python': 'assets/images/logo_python.png',
@@ -29,6 +33,8 @@ abstract final class IntroSlides {
 
   static ui.Image? _speakerPhoto;
   static ui.Image? _linkedInQr;
+  static ui.Image? _devFestCoverBg;
+  static ui.Image? _devFestGdgBadge;
   static final Map<String, ui.Image> _languageLogos = <String, ui.Image>{};
   static Future<void>? _loadFuture;
 
@@ -57,12 +63,16 @@ abstract final class IntroSlides {
       final results = await Future.wait<ui.Image?>(<Future<ui.Image?>>[
         decodeAsset(speakerPhotoAsset),
         decodeAsset(linkedInQrAsset),
+        decodeAsset(devFestCoverBgAsset),
+        decodeAsset(devFestGdgBadgeAsset),
         for (final entry in logoEntries) decodeAsset(entry.value),
       ]);
       _speakerPhoto = results[0];
       _linkedInQr = results[1];
+      _devFestCoverBg = results[2];
+      _devFestGdgBadge = results[3];
       for (var i = 0; i < logoEntries.length; i++) {
-        final img = results[2 + i];
+        final img = results[4 + i];
         if (img != null) {
           _languageLogos[logoEntries[i].key] = img;
         }
@@ -70,6 +80,8 @@ abstract final class IntroSlides {
     }();
   }
 
+  static const Color canvasBg = Color(0xFFF0F0F0);
+  static const Color frameStroke = Color(0xFF1E1E1E);
   static const Color _bg = Color(0xFFFFFFFF);
   static const Color _black = Color(0xFF111827);
   static const Color _gray = Color(0xFF4B5563);
@@ -77,6 +89,50 @@ abstract final class IntroSlides {
   static const Color _inkBlue = Color(0xFF0B63CE);
   static const Color _red = Color(0xFFD93025);
   static const Color _teal = Color(0xFF0F766E);
+
+  /// Official DevFest 2026 inner white notched card path (`1600x900` space)
+  /// leaving a rounded bottom-right cutout for the GDG badge.
+  static Path buildDevFestContentFramePath() {
+    const double left = 64;
+    const double top = 56;
+    const double right = 1536;
+    const double bottom = 844;
+    const double notchLeft = 1142;
+    const double notchTop = 724;
+    const double r = 36;
+
+    return Path()
+      ..moveTo(left + r, top)
+      ..lineTo(right - r, top)
+      ..arcToPoint(const Offset(right, top + r), radius: const Radius.circular(r))
+      ..lineTo(right, notchTop - r)
+      ..arcToPoint(
+        const Offset(right - r, notchTop),
+        radius: const Radius.circular(r),
+      )
+      ..lineTo(notchLeft + r, notchTop)
+      ..arcToPoint(
+        const Offset(notchLeft, notchTop + r),
+        radius: const Radius.circular(r),
+        clockwise: false,
+      )
+      ..lineTo(notchLeft, bottom - r)
+      ..arcToPoint(
+        const Offset(notchLeft - r, bottom),
+        radius: const Radius.circular(r),
+      )
+      ..lineTo(left + r, bottom)
+      ..arcToPoint(
+        const Offset(left, bottom - r),
+        radius: const Radius.circular(r),
+      )
+      ..lineTo(left, top + r)
+      ..arcToPoint(
+        const Offset(left + r, top),
+        radius: const Radius.circular(r),
+      )
+      ..close();
+  }
 
   static const List<String> _fallbacks = <String>[
     'SF Pro Display',
@@ -107,8 +163,12 @@ abstract final class IntroSlides {
     canvas.scale(size.width / 1600.0, size.height / 900.0);
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, 1600, 900),
-      Paint()..color = _bg,
+      Paint()..color = safePage == 0 ? canvasBg : canvasBg,
     );
+
+    if (safePage > 0) {
+      paintDevFestContentFrame(canvas);
+    }
 
     switch (safePage) {
       case 0:
@@ -133,36 +193,112 @@ abstract final class IntroSlides {
       _drawText(
         canvas,
         '${safePage + 1}',
-        const Offset(1490, 835),
-        _style(22, const Color(0xFF9CA3AF), weight: FontWeight.w500),
-        alignRight: true,
+        const Offset(110, 796),
+        _style(20, const Color(0xFF9CA3AF), weight: FontWeight.w500),
       );
     }
     canvas.restore();
   }
 
-  // Page 0: Talk Title
+  /// Paints the DevFest 2026 inner white notched card + bottom-right GDG badge.
+  static void paintDevFestContentFrame(Canvas canvas) {
+    final framePath = buildDevFestContentFramePath();
+    canvas.drawPath(framePath, Paint()..color = _bg);
+    canvas.drawPath(
+      framePath,
+      Paint()
+        ..color = frameStroke
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+    final badge = _devFestGdgBadge;
+    if (badge != null) {
+      final src = Rect.fromLTWH(
+        0,
+        0,
+        badge.width.toDouble(),
+        badge.height.toDouble(),
+      );
+      const dst = Rect.fromLTWH(1176, 738, 340, 114);
+      canvas.drawImageRect(
+        badge,
+        src,
+        dst,
+        Paint()..filterQuality = FilterQuality.high,
+      );
+    } else {
+      _drawText(
+        canvas,
+        'Google Developer Groups',
+        const Offset(1210, 772),
+        _style(22, frameStroke, weight: FontWeight.w600),
+      );
+    }
+  }
+
+  // Page 0: DevFest 2026 Presentation Template (Slide 7 Cover)
   static void _paintTitleSlide(Canvas canvas) {
+    final coverBg = _devFestCoverBg;
+    if (coverBg != null) {
+      canvas.drawImageRect(
+        coverBg,
+        Rect.fromLTWH(
+          0,
+          0,
+          coverBg.width.toDouble(),
+          coverBg.height.toDouble(),
+        ),
+        const Rect.fromLTWH(0, 0, 1600, 900),
+        Paint()..filterQuality = FilterQuality.high,
+      );
+    } else {
+      paintDevFestContentFrame(canvas);
+    }
+
     _drawCentered(
+      canvas,
+      'Incheon',
+      const Offset(290, 169),
+      _style(22, frameStroke, weight: FontWeight.w600),
+      maxWidth: 270,
+    );
+    _drawCentered(
+      canvas,
+      '2026',
+      const Offset(1334, 116),
+      const TextStyle(
+        fontSize: 82,
+        color: frameStroke,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 4.0,
+        fontFamilyFallback: <String>['Roboto Mono', 'SF Mono', 'Menlo', 'monospace'],
+      ),
+      maxWidth: 320,
+    );
+
+    _drawText(
       canvas,
       'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
-      const Offset(800, 265),
-      _style(76, _black, weight: FontWeight.w800, height: 1.18),
-      maxWidth: 1320,
+      const Offset(140, 326),
+      _style(66, frameStroke, weight: FontWeight.w800, height: 1.18),
     );
-    _drawCentered(
+    _drawText(
       canvas,
       'ADK Dart 소개와 실전 활용기',
-      const Offset(800, 505),
-      _style(40, _inkBlue, weight: FontWeight.w600),
-      maxWidth: 1200,
+      const Offset(140, 502),
+      _style(31, _inkBlue, weight: FontWeight.w700),
     );
-    _drawCentered(
+    _drawText(
       canvas,
-      'GDG DevFest 2026 인천 · 박제창',
-      const Offset(800, 770),
-      _style(24, _gray, weight: FontWeight.w500),
-      maxWidth: 1000,
+      '박제창 (Jaichang Park)\nGDE Dart & Flutter · GDG Golang Korea',
+      const Offset(142, 668),
+      const TextStyle(
+        fontSize: 22,
+        color: frameStroke,
+        height: 1.48,
+        fontWeight: FontWeight.w500,
+        fontFamilyFallback: <String>['Roboto Mono', 'SF Mono', 'Menlo', 'monospace'],
+      ),
     );
   }
 

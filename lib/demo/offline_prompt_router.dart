@@ -1,4 +1,5 @@
 import 'demo_scenarios.dart';
+import 'web_search_tool.dart';
 
 /// Offline routing decision for a user's prompt on [DemoScenarioId.streamSingle].
 class OfflineStreamPlan {
@@ -135,6 +136,7 @@ String formatToolResultMarkdown(
 - **일정 및 장소**: **${data['slot']}**
 - **연사**: ${data['speaker']}
 - **핵심 내용**: Python/Node 에이전트 서버 없이 `adk_dart` · `flutter_adk` 단일 코드베이스로 AI 에이전트 앱을 구축하는 실전 가이드입니다.''',
+    'web_search' => formatWebSearchMarkdown(data),
     _ => '''### `$toolName` 실행 결과
 - **데이터**: `${data.toString()}`''',
   };

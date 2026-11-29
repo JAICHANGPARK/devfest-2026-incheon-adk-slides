@@ -61,28 +61,33 @@ await for (final event in runner.runAsync(
         DemoScenarioId.localLlm: DemoScenarioSpec(
           id: DemoScenarioId.localLlm,
           shortLabel: '로컬 Gemma 4',
-          title: 'stream_dash · LM Studio + Gemma 4 로컬 추론',
-          defaultPrompt: 'DevFest 2026 인천 세션 3 정보를 조회해 오프라인 Gemma 4로 요약해줘',
-          dashIds: <String>['stream_dash'],
+          title: 'gemma_dash · 데이터 센터 로컬 Gemma 4 + 웹 검색',
+          defaultPrompt: '최신 Flutter 릴리즈와 adk_dart 패키지 정보를 웹 검색해서 3줄로 요약해줘',
+          dashIds: <String>['gemma_dash'],
           codeTitle: 'lm_studio_gemma4.dart',
           runnableCode: '''final localModel = LiteLlm(
   model: 'google/gemma-4-e4b-it',
   baseUrl: 'http://localhost:1234/v1', // LM Studio (Ollama: :11434/v1)
   apiKey: 'lm-studio',
 );
+final webSearchTool = FunctionTool(
+  name: 'web_search',
+  description: '실시간 웹 · pub.dev 검색 결과를 반환합니다.',
+  func: ({required String query}) => executeWebSearch(query),
+);
 final agent = Agent(
-  name: 'stream_dash',
+  name: 'gemma_dash',
   model: localModel,
-  instruction: '도구 조회 결과를 바탕으로 한국어로 간결하게 답하세요.',
-  tools: [FunctionTool(func: getSessionInfo)],
+  instruction: '최신 질문은 web_search 툴을 호출해 한국어 Markdown으로 요약하세요.',
+  tools: [webSearchTool],
 );
 final runner = InMemoryRunner(agent: agent);
 await for (final event in runner.runAsync(
   userId: 'u1',
   sessionId: session.id,
-  newMessage: Content.userText('세션 3 요약해줘'),
+  newMessage: Content.userText('adk_dart 최신 버전 검색해줘'),
 )) {
-  renderToUi(event); // 외부 API 없이 로컬 Gemma 4로 동일 루프 실행
+  renderToUi(event); // 로컬 Gemma 4 + 실시간 웹 검색 스트리밍
 }''',
         ),
         DemoScenarioId.sequential: DemoScenarioSpec(

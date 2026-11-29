@@ -110,6 +110,7 @@ abstract final class SongdoPlan {
   static final vm.Vector3 protocolBridgesCenter = vm.Vector3(32.5, 0.0, 29.5);
   static final vm.Vector3 seesawCenter = vm.Vector3(-32.5, 0.0, 29.5);
   static final vm.Vector3 conferenceHallCenter = seesawCenter;
+  static final vm.Vector3 dataCenterOrigin = vm.Vector3(-61.0, 0.0, -33.2);
   static final vm.Vector3 cafeDeckOrigin = vm.Vector3(-1.8, 8.8, 27.5);
 
   static const PlanRect canalRect = PlanRect(-10.2, -26.8, 10.2, -21.6);
@@ -130,9 +131,7 @@ abstract final class SongdoPlan {
     PlanRect(18.5, -61.5, 25.5, -52.5),
     PlanRect(-61.5, -61.0, -54.0, -52.5),
     PlanRect(54.0, -61.0, 61.5, -52.5),
-    // Outer West Avenue storefront & tower row (facing East toward outerWestX)
-    PlanRect(-61.5, -39.5, -54.0, -29.5),
-    PlanRect(-61.5, -27.5, -54.0, -18.5),
+    // Outer West Avenue storefront & tower row (facing East toward outerWestX; leaves (-67.4..-54.6, -38.6..-20.0) clear for Data Center)
     PlanRect(-61.5, -10.5, -54.0, -1.5),
     PlanRect(-61.5, 1.5, -54.0, 10.5),
     PlanRect(-61.5, 20.5, -54.0, 30.0),
@@ -168,6 +167,8 @@ abstract final class SongdoPlan {
     PlanRect(-38.5, -61.5, -26.5, -51.5), // G-Tower
     PlanRect(24.5, -62.5, 40.5, -50.5), // Songdo Convensia
     PlanRect(66.0, -76.0, 86.0, -60.0), // Northeast Ferris Wheel plaza
+    // ADK On-Premise Data Center & South approach
+    PlanRect(-67.4, -38.6, -54.6, -20.0),
     // ADK Rooftop Cafe & Reveal Camera Corridor
     PlanRect(-6.6, 22.8, 3.6, 32.4),
     PlanRect(-5.6, 32.4, 5.4, 58.0),

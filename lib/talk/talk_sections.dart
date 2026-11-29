@@ -3,6 +3,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../demo/demo_scenarios.dart';
 import '../theme/deck_theme.dart';
 import '../world/conference_room.dart';
+import '../world/data_center_room.dart';
 import '../world/desk_scene.dart';
 import '../world/districts.dart';
 import '../world/shot.dart';
@@ -488,56 +489,49 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
       ),
       TalkStop(
         id: 'local_llm_gemma',
-        label: '로컬 LLM (Gemma 4)',
+        label: '로컬 LLM (데이터 센터 · Gemma 4)',
         card: TalkCard(
-          '로컬 LLM: LM Studio + Gemma 4',
-          '외부 API 키나 인터넷 없이도 LiteLlm의 baseUrl만 바꾸면 LM Studio(:1234/v1) · Ollama(:11434/v1)로 구동되는 Gemma 4에 동일한 Runner · Tool 루프를 그대로 연결합니다.',
+          '온프레미스 데이터 센터: LM Studio + Gemma 4 + 웹 검색',
+          '사내 데이터 센터 서버실로 들어가 로컬 Gemma 4를 연결합니다. LiteLlm의 baseUrl만 바꾸면 동일한 Runner 루프에서 실시간 web_search FunctionTool까지 실행됩니다.',
           const [
             FactRow('모델 교체', 'Gemini(...) → LiteLlm(model: "google/gemma-4-e4b-it") 한 줄 변경'),
-            FactRow('로컬 설정', '라이브 패널 ⚙ 설정에서 LM Studio · Ollama 전환 (미연결 시 자동 폴백)'),
+            FactRow('웹 검색 툴', 'FunctionTool(name: "web_search")로 pub.dev · DuckDuckGo 실시간 검색 연동'),
           ],
-          eyebrow: '모델 독립 실행 · LM Studio · Ollama',
+          eyebrow: '모델 독립 실행 · 온프레미스 데이터 센터',
           codeTitle: DemoScenarios.of(DemoScenarioId.localLlm).codeTitle,
           codeSnippet: DemoScenarios.of(DemoScenarioId.localLlm).runnableCode,
           runnableScenario: DemoScenarioId.localLlm,
           codeHighlights: const <int, List<int>>{
-            0: <int>[1, 2, 3, 4, 5, 8],
-            1: <int>[6, 7, 12, 13, 14, 15, 16, 17, 18],
+            0: <int>[1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            1: <int>[11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24],
           },
           beatNotes: const <int, String>{
-            0: '1단계: Gemini 대신 LiteLlm에 LM Studio 서버 주소(http://localhost:1234/v1)와 Gemma 4 모델 ID 지정',
-            1: '2단계: 동일한 Agent · FunctionTool · InMemoryRunner로 로컬 추론과 실시간 데모 실행 (⚙ 설정에서 엔드포인트 변경 가능)',
+            0: '1단계: 데이터 센터 내부 워크스테이션 노트북이 열리며 LM Studio(:1234)와 web_search 툴 구성을 확인합니다.',
+            1: '2단계: 노트북 화면 전체로 줌인해 Gemma 4 + 실시간 웹 검색 앱을 직접 시연합니다.',
           },
         ),
         beats: [
           TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(-24.0, 9.6, -12.5),
-              subject: vm.Vector3(-31.5, 3.6, -29.5),
-              fov: 40,
-              rightBias: 0.48,
-            ),
-            fly: 1.1,
-            district: DistrictId.eventHighway,
+            shot: DataCenterRoomScene.roomOverviewShot,
+            fly: 2.3,
+            district: DistrictId.dataCenter,
+            useDataCenterEntryFlight: true,
             pins: [
               TalkPin(
-                vm.Vector3(-31.5, 5.4, -29.5),
-                'LiteLlm → LM Studio (:1234)',
+                DataCenterRoomScene.screenMid + vm.Vector3(0, 0.72, 0),
+                'On-Premise Gemma 4 · LM Studio (:1234)',
                 color: DeckPalette.emerald,
               ),
             ],
           ),
           TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(-21.5, 9.5, -13.0),
-              subject: vm.Vector3(-31.5, 3.6, -29.5),
-              fov: 40,
-              rightBias: 0.12,
-            ),
-            fly: 1.1,
-            district: DistrictId.eventHighway,
-            showLivePanel: true,
-            livePresetPrompt: 'DevFest 2026 인천 세션 3 정보를 조회해 오프라인 Gemma 4로 요약해줘',
+            shot: DataCenterRoomScene.laptopLockShot,
+            fly: 1.8,
+            showCard: false,
+            district: DistrictId.dataCenter,
+            overlayMode: SlideOverlayMode.localLlmStudio2d,
+            useDataCenterZoomFlight: true,
+            livePresetPrompt: '최신 Flutter 릴리즈와 adk_dart 패키지 정보를 웹 검색해서 3줄로 요약해줘',
           ),
         ],
       ),

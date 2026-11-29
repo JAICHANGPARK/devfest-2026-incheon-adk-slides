@@ -44,7 +44,7 @@
 ### 섹션 00 · 시작하며 (`1/50 ~ 9/50`, 약 5분 00초)
 
 #### [1/50] 타이틀: Dart와 Flutter로 끝내는 AI 에이전트 개발 (20초)
-- **화면/동작**: 노트북 화면 2D 인트로 첫 화면. 청중이 자리에 착석하는 동안 대기.
+- **화면/동작**: DevFest 2026 공식 발표 템플릿(7번 표지 레이아웃: `Incheon · 2026` + Google Developer Groups 프레임) 첫 화면. 청중 착석 대기.
 - **멘트**:
   > 안녕하세요. 오늘 GDG DevFest 인천에서 **"Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기"**를 발표할 박제창입니다. 반갑습니다.
   > 지금까지 AI 에이전트 하면 Python 서버부터 띄우는 그림을 먼저 떠올리셨을 텐데요. 오늘은 Dart와 Flutter만으로 에이전트를 처음부터 끝까지 만들고 실행하는 방법을 실제 동작하는 발표 앱 위에서 보여드리겠습니다.
@@ -192,16 +192,17 @@
   > 바로 실행해 보겠습니다. 오른쪽 라이브 러너에서 사용자 입력을 받아 추론하고, `get_devfest_session_info` 툴을 호출해 실제 JSON을 받은 뒤 아래 **Markdown 최종 응답**까지 실시간으로 그려집니다.
   > 입력창에 `"너는 누구인가요?"`처럼 다른 질문을 넣으면 불필요하게 세션 툴을 부르지 않고 질문 의도에 맞춰 응답을 Markdown으로 돌려줍니다.
 
-#### [25/50] 로컬 LLM · LM Studio + Gemma 4 모델 교체 (35초)
-- **화면/동작**: `lm_studio_gemma4.dart` 1~5줄·8줄 강조 (`LiteLlm(model: 'google/gemma-4-e4b-it', baseUrl: 'http://localhost:1234/v1')`).
+#### [25/50] 로컬 LLM · 온프레미스 데이터 센터 진입 & 모델 교체 (40초)
+- **화면/동작**: 카메라가 ADK City 서쪽 **3D 데이터 센터 서버실** 내부로 진입하며 중앙 워크스테이션 노트북이 물리적으로 열림 (`lm_studio_gemma4.dart` 1~10줄 강조).
 - **멘트**:
-  > 여기서 많은 분들이 궁금해하시는 점이 하나 더 있습니다. **"클라우드 API 키 없이 내 노트북에서 돌리는 로컬 Gemma 4도 그대로 쓸 수 있나요?"**입니다.
-  > 코드 변화는 단 1줄입니다. `Gemini(...)` 대신 `LiteLlm(model: 'google/gemma-4-e4b-it', baseUrl: 'http://localhost:1234/v1')`를 넘겨주면 됩니다. Ollama를 쓰실 때는 포트만 `11434/v1`로 바꾸시면 됩니다. Agent의 `instruction`이나 `FunctionTool`은 한 글자도 바꿀 필요가 없습니다.
+  > 이번에는 사내 온프레미스 **데이터 센터 서버실** 안으로 들어가 보겠습니다. 많이 묻는 질문이 **"클라우드 API 키 없이 로컬 Gemma 4를 쓰면서 웹 검색 같은 도구도 붙일 수 있나요?"**입니다.
+  > 코드 변화는 단 1줄입니다. `Gemini(...)` 대신 `LiteLlm(model: 'google/gemma-4-e4b-it', baseUrl: 'http://localhost:1234/v1')`로 교체하고, ADK의 내장 `GoogleSearchTool`은 Gemini 전용이므로 Dart `FunctionTool(name: 'web_search')`를 그대로 붙여 주면 됩니다.
 
-#### [26/50] 로컬 LLM · LM Studio 실시간 실행 (`R` / ⚙ 설정) (45초)
-- **화면/동작**: 우측 라이브 패널 `로컬 Gemma 4` 시나리오 열림. 상단 ⚙ 설정에서 `LM Studio / Ollama (로컬 Gemma 4)` 선택 가능. LM Studio 서버가 켜져 있으면 로컬 Gemma 4가 직접 응답하고, 꺼져 있어도 내장 러너로 자동 폴백됨을 설명.
+#### [26/50] 로컬 LLM · 전체화면 LM Studio + Gemma 4 + 웹 검색 라이브 데모 (55초)
+- **화면/동작**: 열려 있는 데이터 센터 노트북 화면 전체로 줌인되며 **전체 화면 Local ADK Studio (`LocalLlmStudioView`)** 전환. `서버 확인`으로 LM Studio 상태 점검, 프리셋 클릭 또는 직접 질문으로 `web_search` 툴 호출 -> 한국어 Markdown 요약 실시간 시연.
 - **멘트**:
-  > 우측 라이브 패널 우상단 설정(⚙)에서도 `LM Studio / Ollama` 백엔드와 `google/gemma-4-e4b-it` 모델을 바로 전환할 수 있습니다. 노트북에 LM Studio 로컬 서버를 켜 두면 인터넷이 완전히 끊긴 비행기 안에서도 동일한 Runner와 Tool 루프로 Gemma 4 에이전트를 실행할 수 있습니다.
+  > 방금 열린 데이터 센터 노트북 화면 전체로 들어가 실제 앱을 실행해 보겠습니다. 왼쪽에서 LM Studio(`:1234`)와 `google/gemma-4-e4b-it`를 선택하고 **서버 확인**을 누르면 현재 로드된 로컬 모델을 바로 인식합니다.
+  > `"최신 Flutter 릴리즈와 adk_dart 패키지 정보를 웹 검색해서 3줄로 요약해줘"`를 실행하면, 로컬 Gemma 4가 단독으로 모르는 최신 정보를 `web_search` 툴 호출(`FunctionCall`)로 조회해 가운데 화면에 깔끔한 한국어 Markdown으로 요약해 줍니다. 다음 슬라이드로 넘기면 다시 데이터 센터 밖으로 부드럽게 빠져나옵니다.
 
 ---
 

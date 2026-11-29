@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
 import 'offline_prompt_router.dart';
+import 'web_search_tool.dart';
 
 /// Web-compatible ADK showcase runtime (no `dart:io` or `dart:ffi` dependencies)
 /// so the interactive 3D slides compile and run smoothly on GitHub Pages while
@@ -138,6 +139,54 @@ class DemoAdkRuntime extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Probes the configured OpenAI-compatible local server (`/models`).
+  Future<({bool reachable, List<String> models, String? error})>
+  probeLocalServer() async {
+    final base = _localBaseUrl.endsWith('/')
+        ? _localBaseUrl.substring(0, _localBaseUrl.length - 1)
+        : _localBaseUrl;
+    if (base.isEmpty) {
+      return (reachable: false, models: const <String>[], error: 'URL이 비어 있습니다');
+    }
+    try {
+      final res = await http
+          .get(
+            Uri.parse('$base/models'),
+            headers: _localApiKey.isNotEmpty
+                ? <String, String>{'Authorization': 'Bearer $_localApiKey'}
+                : const <String, String>{},
+          )
+          .timeout(const Duration(milliseconds: 2500));
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        return (
+          reachable: false,
+          models: const <String>[],
+          error: 'HTTP ${res.statusCode}',
+        );
+      }
+      final decoded = jsonDecode(res.body);
+      final models = <String>[];
+      if (decoded is Map<String, Object?>) {
+        final data = decoded['data'] as List<Object?>?;
+        if (data != null) {
+          for (final item in data) {
+            if (item is Map<String, Object?>) {
+              final id = (item['id'] as String? ?? '').trim();
+              if (id.isNotEmpty) models.add(id);
+            }
+          }
+        }
+      }
+      return (reachable: true, models: models, error: null);
+    } catch (e) {
+      return (
+        reachable: false,
+        models: const <String>[],
+        error: summarizeRuntimeError(e, const Duration(seconds: 2)),
+      );
+    }
+  }
+
   /// Runs any free-form prompt on the currently selected scenario.
   Future<void> runPrompt(String prompt) =>
       runScenario(_activeScenario, customPrompt: prompt);
@@ -178,7 +227,7 @@ class DemoAdkRuntime extends ChangeNotifier {
         case DemoScenarioId.streamSingle:
           await _runStreamSingle(prompt, buffers);
         case DemoScenarioId.localLlm:
-          await _runStreamSingle(prompt, buffers);
+          await _runLocalLlm(prompt, buffers);
         case DemoScenarioId.sequential:
           await _runSequential(buffers);
         case DemoScenarioId.parallel:
@@ -255,6 +304,41 @@ class DemoAdkRuntime extends ChangeNotifier {
     await _streamFinalText(
       'stream_dash',
       formatToolResultMarkdown(plan.toolToCall!, toolRes),
+      buffers,
+    );
+  }
+
+  Future<void> _runLocalLlm(
+    String prompt,
+    Map<String, StringBuffer> buffers,
+  ) async {
+    _pulse('gemma_dash');
+    _appendTrace(
+      'gemma_dash',
+      'Thought',
+      '[Gemma 4 · $_localModel] 최신 정보를 확인하기 위해 web_search 툴을 호출합니다.',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    _appendTrace(
+      'gemma_dash',
+      'FunctionCall',
+      'web_search(${jsonEncode(<String, Object?>{'query': prompt})})',
+    );
+    final res = await executeWebSearch(
+      prompt,
+      allowNetwork: _allowLocalScenarioAutoConnect,
+      timeout: _liveTimeout,
+      tavilyApiKey: const String.fromEnvironment('TAVILY_API_KEY'),
+    );
+    _appendTrace(
+      'gemma_dash',
+      'FunctionResponse',
+      'web_search → ${jsonEncode(res)}',
+    );
+    await _streamFinalText(
+      'gemma_dash',
+      formatWebSearchMarkdown(res),
       buffers,
     );
   }

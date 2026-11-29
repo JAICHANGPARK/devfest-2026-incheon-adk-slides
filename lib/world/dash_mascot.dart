@@ -9,6 +9,7 @@ import '../theme/deck_theme.dart';
 import 'districts.dart';
 import 'math_helpers.dart';
 import 'shapes.dart';
+import 'songdo_plan.dart';
 
 /// Primary movement/locomotion style driven by [DashInstance] skeletal clips.
 enum DashMotionMode { idle, walk, run, jump, fly }
@@ -203,6 +204,7 @@ vm.Vector3 dashPerchFor(DistrictId district) => switch (district) {
   DistrictId.overview => vm.Vector3(4.2, 6.8, 4.0),
   DistrictId.entryGate => vm.Vector3(-32.5, 7.6, 1.2),
   DistrictId.eventHighway => vm.Vector3(-29.5, 6.4, -26.0),
+  DistrictId.dataCenter => SongdoPlan.dataCenterOrigin + vm.Vector3(-3.8, 6.4, 5.2),
   DistrictId.orchestration => vm.Vector3(34.5, 7.6, -24.0),
   DistrictId.toolsFoundry => vm.Vector3(35.2, 7.6, -1.0),
   DistrictId.protocolBridges => vm.Vector3(32.0, 7.2, 27.0),

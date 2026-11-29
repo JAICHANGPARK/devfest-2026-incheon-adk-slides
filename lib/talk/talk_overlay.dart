@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
 
+import '../demo/demo_adk_runtime.dart';
 import '../demo/demo_scenarios.dart';
+import '../demo/local_llm_studio_view.dart';
 import '../theme/deck_theme.dart';
 import '../world/math_helpers.dart';
 import 'adk_deep_dive_slides.dart';
@@ -20,11 +22,15 @@ class TalkOverlay extends StatelessWidget {
     required this.talk,
     required this.camera,
     this.onRunScenario,
+    this.runtime,
+    this.liveInputFocus,
   });
 
   final TalkController talk;
   final PerspectiveCamera camera;
   final void Function(DemoScenarioId scenario)? onRunScenario;
+  final DemoAdkRuntime? runtime;
+  final FocusNode? liveInputFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +42,7 @@ class TalkOverlay extends StatelessWidget {
         final beat = talk.beat;
         final introAlpha = talk.introFadeOpacity;
         final deepDiveAlpha = talk.deepDiveFadeOpacity;
+        final localStudioAlpha = talk.localStudioFadeOpacity;
         final cardAlpha = talk.hudCardOpacity;
         final chromeAlpha = talk.chromeOpacity;
         final nightFactor = smoothstep(0.75, 0.96, talk.dayProgress);
@@ -64,6 +71,7 @@ class TalkOverlay extends StatelessWidget {
             if (!talk.isOverview &&
                 !talk.isIntro2d &&
                 !talk.isDeepDive2d &&
+                !talk.isLocalLlmStudio2d &&
                 beat.showCard &&
                 cardAlpha > 0.01)
               Positioned(
@@ -91,7 +99,10 @@ class TalkOverlay extends StatelessWidget {
               ),
 
             // Projected 3D world-space labels (hidden when covered by left HUD card).
-            if (pins.isNotEmpty && chromeAlpha * cardAlpha > 0.01 && !talk.isDeepDive2d)
+            if (pins.isNotEmpty &&
+                chromeAlpha * cardAlpha > 0.01 &&
+                !talk.isDeepDive2d &&
+                !talk.isLocalLlmStudio2d)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Opacity(
@@ -134,6 +145,29 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
+            // Full-bleed interactive LM Studio + Gemma 4 + Web Search workbench,
+            // cross-fading in after zooming into the opened Data Center laptop.
+            if (localStudioAlpha > 0.001 &&
+                runtime != null &&
+                liveInputFocus != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 74,
+                child: IgnorePointer(
+                  ignoring: localStudioAlpha < 0.9,
+                  child: Opacity(
+                    opacity: localStudioAlpha,
+                    child: LocalLlmStudioView(
+                      runtime: runtime!,
+                      inputFocusNode: liveInputFocus!,
+                      onBackTo3d: () => talk.jumpToBeat(0),
+                    ),
+                  ),
+                ),
+              ),
+
             // Full-bleed plain 2D opening deck fading into the 3D laptop reveal.
             if (introAlpha > 0.001)
               Positioned.fill(
@@ -165,6 +199,7 @@ class TalkOverlay extends StatelessWidget {
             if (!talk.isOverview &&
                 !talk.isIntro2d &&
                 !talk.isDeepDive2d &&
+                !talk.isLocalLlmStudio2d &&
                 beat.showCard &&
                 cardAlpha > 0.01)
               Positioned(

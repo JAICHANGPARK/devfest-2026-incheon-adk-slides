@@ -55,11 +55,33 @@ class IntroSlideView extends StatelessWidget {
     return Container(
       width: 1600,
       height: 900,
-      color: _bg,
+      color: IntroSlides.canvasBg,
       child: SelectionArea(
         child: Stack(
           fit: StackFit.expand,
           children: [
+            if (safePage > 0) ...[
+              const Positioned.fill(
+                child: CustomPaint(painter: _DevFestContentFramePainter()),
+              ),
+              Positioned(
+                left: 1176,
+                top: 738,
+                width: 340,
+                height: 114,
+                child: Image.asset(
+                  IntroSlides.devFestGdgBadgeAsset,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Google Developer Groups',
+                      style: _style(20, IntroSlides.frameStroke, weight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             switch (safePage) {
               0 => _buildTitleSlide(),
               1 => _buildSpeakerIntroSlide(),
@@ -72,12 +94,12 @@ class IntroSlideView extends StatelessWidget {
             },
             if (safePage > 0)
               Positioned(
-                right: 110,
-                bottom: 40,
+                left: 110,
+                bottom: 72,
                 child: Text(
                   '${safePage + 1}',
                   style: _style(
-                    22,
+                    20,
                     const Color(0xFF9CA3AF),
                     weight: FontWeight.w500,
                   ),
@@ -92,38 +114,108 @@ class IntroSlideView extends StatelessWidget {
   Widget _header(String title) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(title, style: _style(48, _black, weight: FontWeight.w700)),
-      const SizedBox(height: 18),
+      Text(title, style: _style(46, _black, weight: FontWeight.w700)),
+      const SizedBox(height: 14),
       Container(height: 2, color: _lightGray),
     ],
   );
 
-  // Page 0: Talk Title
-  Widget _buildTitleSlide() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 140, vertical: 76),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Spacer(flex: 3),
-        Text(
-          'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
-          textAlign: TextAlign.center,
-          style: _style(76, _black, weight: FontWeight.w800, height: 1.18),
+  // Page 0: Official DevFest 2026 Presentation Template (Slide 7 Cover)
+  Widget _buildTitleSlide() => Stack(
+    fit: StackFit.expand,
+    children: [
+      Positioned.fill(
+        child: Image.asset(
+          IntroSlides.devFestCoverBgAsset,
+          fit: BoxFit.fill,
+          errorBuilder: (_, _, _) => const CustomPaint(
+            painter: _DevFestContentFramePainter(),
+          ),
         ),
-        const SizedBox(height: 46),
-        Text(
-          'ADK Dart 소개와 실전 활용기',
-          textAlign: TextAlign.center,
-          style: _style(40, _inkBlue, weight: FontWeight.w600),
+      ),
+      Positioned(
+        left: 145,
+        top: 156,
+        width: 290,
+        height: 57,
+        child: Center(
+          child: Text(
+            'Incheon',
+            style: _style(22, IntroSlides.frameStroke, weight: FontWeight.w600),
+          ),
         ),
-        const Spacer(flex: 3),
-        Text(
-          'GDG DevFest 2026 인천 · 박제창',
-          textAlign: TextAlign.center,
-          style: _style(24, _gray, weight: FontWeight.w500),
+      ),
+      Positioned(
+        left: 1163,
+        top: 84,
+        width: 342,
+        height: 172,
+        child: Center(
+          child: Text(
+            '2026',
+            style: TextStyle(
+              fontSize: 82,
+              color: IntroSlides.frameStroke,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 4.0,
+              decoration: TextDecoration.none,
+              fontFamilyFallback: const <String>[
+                'Roboto Mono',
+                'SF Mono',
+                'Menlo',
+                'monospace',
+              ],
+            ),
+          ),
         ),
-      ],
-    ),
+      ),
+      Positioned(
+        left: 140,
+        top: 326,
+        width: 1300,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
+              style: _style(
+                66,
+                IntroSlides.frameStroke,
+                weight: FontWeight.w800,
+                height: 1.18,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'ADK Dart 소개와 실전 활용기',
+              style: _style(31, _inkBlue, weight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+      Positioned(
+        left: 142,
+        top: 668,
+        width: 820,
+        child: Text(
+          '박제창 (Jaichang Park)\nGDE Dart & Flutter · GDG Golang Korea',
+          style: const TextStyle(
+            fontSize: 22,
+            color: IntroSlides.frameStroke,
+            height: 1.48,
+            fontWeight: FontWeight.w500,
+            decoration: TextDecoration.none,
+            fontFamilyFallback: <String>[
+              'Roboto Mono',
+              'SF Mono',
+              'Menlo',
+              'monospace',
+            ],
+          ),
+        ),
+      ),
+    ],
   );
 
   // Page 1: Speaker Intro (Profile + GDE/Community + LinkedIn QR, clean minimal)
@@ -305,7 +397,7 @@ class IntroSlideView extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(110, 68, 110, 64),
+      padding: const EdgeInsets.fromLTRB(110, 78, 110, 178),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -489,7 +581,7 @@ class IntroSlideView extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(110, 64, 110, 56),
+      padding: const EdgeInsets.fromLTRB(110, 78, 110, 178),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -639,7 +731,7 @@ class IntroSlideView extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(110, 64, 110, 60),
+      padding: const EdgeInsets.fromLTRB(110, 78, 110, 178),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1068,4 +1160,27 @@ class _WaveUnderlinePainter extends CustomPainter {
   @override
   bool shouldRepaint(_WaveUnderlinePainter oldDelegate) =>
       (oldDelegate.progress - progress).abs() > 1e-4;
+}
+
+class _DevFestContentFramePainter extends CustomPainter {
+  const _DevFestContentFramePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 1600.0, size.height / 900.0);
+    final framePath = IntroSlides.buildDevFestContentFramePath();
+    canvas.drawPath(framePath, Paint()..color = const Color(0xFFFFFFFF));
+    canvas.drawPath(
+      framePath,
+      Paint()
+        ..color = IntroSlides.frameStroke
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_DevFestContentFramePainter oldDelegate) => false;
 }

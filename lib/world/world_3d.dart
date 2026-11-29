@@ -11,6 +11,7 @@ import 'city_traffic.dart';
 import 'conference_room.dart';
 import 'dash_life.dart';
 import 'dash_mascot.dart';
+import 'data_center_room.dart';
 import 'day_cycle.dart';
 import 'desk_scene.dart';
 import 'districts.dart';
@@ -37,6 +38,7 @@ class World3D implements CameraFlightHost {
     scene.add(fireworks.root);
     desk = DeskScene(scene, pbrAssets);
     conferenceRoom = ConferenceRoomScene(scene, pbrAssets);
+    dataCenterRoom = DataCenterRoomScene(scene, pbrAssets);
     dayCycle.applyToScene(scene, _currentDayProgress);
   }
 
@@ -52,6 +54,7 @@ class World3D implements CameraFlightHost {
   late final DashLifeSystem dashLife;
   late final DeskScene desk;
   late final ConferenceRoomScene conferenceRoom;
+  late final DataCenterRoomScene dataCenterRoom;
 
   GradientSkySource? _skySource;
   SkyEnvironment? _skyEnvironment;
@@ -76,6 +79,7 @@ class World3D implements CameraFlightHost {
       _loadSkyEnvironment(),
       desk.bakeSlideTexture(),
       conferenceRoom.bakeMonitorTexture(),
+      dataCenterRoom.bakeLaptopScreenTexture(),
       _handles.entryPhoneApp?.syncTextureIfNeeded(force: true) ??
           Future<void>.value(),
       _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
@@ -119,6 +123,8 @@ class World3D implements CameraFlightHost {
     if (template != null) {
       var phase = 0.0;
       desk.deskDash.attachOfficialModel(template, phase: phase);
+      phase += 0.5;
+      dataCenterRoom.deskDash.attachOfficialModel(template, phase: phase);
       for (final d in desk.cafeDashes) {
         phase += 0.8;
         d.attachOfficialModel(template, phase: phase);
@@ -159,6 +165,11 @@ class World3D implements CameraFlightHost {
   @override
   void setLaptopLidClose(double progress) {
     desk.setLidCloseTarget(progress);
+  }
+
+  @override
+  void setDataCenterLidOpen(double progress) {
+    dataCenterRoom.setLidOpenTarget(progress);
   }
 
   @override
@@ -234,6 +245,9 @@ class World3D implements CameraFlightHost {
   /// whenever `adk_dart` emits a runtime event or workflow node transition.
   void triggerAgentPulse([String? agentId]) {
     _eventSpeedBoost = 2.4;
+    if (agentId == 'gemma_dash') {
+      dataCenterRoom.deskDash.excite(1.0);
+    }
     if (agentId != null) {
       _handles.agentDashes[agentId]?.excite(1.0);
     }
@@ -271,6 +285,7 @@ class World3D implements CameraFlightHost {
     );
     fireworks.update(clampedDt, intensity: atmo.fireworkIntensity);
     desk.updateLid(clampedDt);
+    dataCenterRoom.update(_time, clampedDt);
 
     director.update(clampedDt);
 

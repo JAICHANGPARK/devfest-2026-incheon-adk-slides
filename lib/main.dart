@@ -117,7 +117,7 @@ class _SlidesStageState extends State<_SlidesStage> {
       for (var step = 0; step < 75; step++) {
         _world.update(0.05);
       }
-      if (_talk.showLivePanel) {
+      if (_talk.showLivePanel || _talk.isLocalLlmStudio2d) {
         var waitedMs = 0;
         while (_adkRuntime.isRunning && waitedMs < 2500) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -156,7 +156,7 @@ class _SlidesStageState extends State<_SlidesStage> {
   void _onTalkChanged() {
     final preset = _talk.takePendingLivePrompt();
     if (preset != null &&
-        _talk.showLivePanel &&
+        (_talk.showLivePanel || _talk.isLocalLlmStudio2d) &&
         _adkRuntime.activeUserPrompt != preset &&
         !_adkRuntime.isRunning) {
       final scenario = _talk.card.runnableScenario ?? DemoScenarioId.streamSingle;
@@ -165,7 +165,9 @@ class _SlidesStageState extends State<_SlidesStage> {
   }
 
   void _runScenario(DemoScenarioId scenario) {
-    _talk.openLivePanel();
+    if (!_talk.isLocalLlmStudio2d) {
+      _talk.openLivePanel();
+    }
     _adkRuntime.runScenario(scenario);
   }
 
@@ -173,9 +175,11 @@ class _SlidesStageState extends State<_SlidesStage> {
     if (event is! KeyDownEvent) return false;
     final key = event.logicalKey;
 
-    // Yield typing keys when the live ADK input field is focused.
-    if (_liveInputFocus.hasFocus) {
+    // Yield typing keys when any TextField (live input or local studio config) is focused.
+    if (_liveInputFocus.hasFocus ||
+        FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
       if (key == LogicalKeyboardKey.escape) {
+        FocusManager.instance.primaryFocus?.unfocus();
         _liveInputFocus.unfocus();
         return true;
       }
@@ -336,6 +340,8 @@ class _SlidesStageState extends State<_SlidesStage> {
                     talk: _talk,
                     camera: _world.director.camera,
                     onRunScenario: _runScenario,
+                    runtime: _adkRuntime,
+                    liveInputFocus: _liveInputFocus,
                   ),
 
                   // Embedded Live flutter_adk Stage Drawer (right side).
@@ -344,11 +350,13 @@ class _SlidesStageState extends State<_SlidesStage> {
                     builder: (context, _) => AnimatedPositioned(
                       duration: const Duration(milliseconds: 340),
                       curve: Curves.easeOutCubic,
-                      right: _talk.showLivePanel ? DeckLayout.margin : -700,
+                      right: (_talk.showLivePanel && !_talk.isLocalLlmStudio2d)
+                          ? DeckLayout.margin
+                          : -700,
                       top: 38,
                       bottom: 86,
                       child: IgnorePointer(
-                        ignoring: !_talk.showLivePanel,
+                        ignoring: !_talk.showLivePanel || _talk.isLocalLlmStudio2d,
                         child: LiveAdkPanel(
                           runtime: _adkRuntime,
                           inputFocusNode: _liveInputFocus,

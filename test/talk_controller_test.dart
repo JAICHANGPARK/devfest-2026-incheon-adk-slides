@@ -13,6 +13,7 @@ import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
 import 'package:adk_dart_3d_slides/demo/live_adk_panel.dart';
+import 'package:adk_dart_3d_slides/demo/local_llm_studio_view.dart';
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
@@ -23,6 +24,7 @@ import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
 import 'package:adk_dart_3d_slides/world/conference_room.dart';
 import 'package:adk_dart_3d_slides/world/dash_life.dart';
+import 'package:adk_dart_3d_slides/world/data_center_room.dart';
 import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
 import 'package:adk_dart_3d_slides/world/day_cycle.dart';
 import 'package:adk_dart_3d_slides/world/desk_scene.dart';
@@ -41,6 +43,7 @@ class _FakeFlightHost implements CameraFlightHost {
   Object? lastDistrict;
   double lastDayProgress = 0.0;
   double lastLidClose = 0.0;
+  double lastDataCenterLidOpen = 0.0;
   int lastMonitorPage = 0;
   int flyCount = 0;
   int curveCount = 0;
@@ -70,6 +73,11 @@ class _FakeFlightHost implements CameraFlightHost {
   @override
   void setLaptopLidClose(double progress) {
     lastLidClose = progress;
+  }
+
+  @override
+  void setDataCenterLidOpen(double progress) {
+    lastDataCenterLidOpen = progress;
   }
 
   @override
@@ -242,7 +250,12 @@ void main() {
           ),
         );
         expect(find.byType(SelectionArea), findsOneWidget);
-        if (p == 1) {
+        if (p == 0) {
+          expect(find.text('Incheon'), findsOneWidget);
+          expect(find.text('2026'), findsOneWidget);
+          expect(find.text('Dart와 Flutter로 끝내는\nAI 에이전트 개발'), findsOneWidget);
+          expect(find.textContaining('박제창 (Jaichang Park)'), findsOneWidget);
+        } else if (p == 1) {
           expect(find.text('LinkedIn'), findsOneWidget);
           expect(find.text('QR 코드로 연결하기'), findsOneWidget);
           expect(find.text(IntroSlides.linkedInUrl), findsNothing);
@@ -1279,6 +1292,98 @@ final agent = Agent(name: 'dash');
       await tester.pump();
       expect(find.text('Local · $kDefaultLocalGemmaModel'), findsOneWidget);
       expect(find.text('로컬 Gemma 4'), findsOneWidget);
+
+      // Verify web_search FunctionTool code and offline web_search trace execution.
+      expect(localStop.card.codeSnippet, contains('web_search'));
+      expect(localStop.beats[0].useDataCenterEntryFlight, isTrue);
+      expect(localStop.beats[1].overlayMode, SlideOverlayMode.localLlmStudio2d);
+
+      await tester.runAsync(
+        () => localBadgeRuntime.runScenario(DemoScenarioId.localLlm),
+      );
+      expect(
+        localBadgeRuntime.traces.any(
+          (t) => t.kind == 'FunctionCall' && t.summary.contains('web_search'),
+        ),
+        isTrue,
+      );
+      expect(
+        localBadgeRuntime.traces.any(
+          (t) =>
+              t.kind == 'FunctionResponse' && t.summary.contains('web_search'),
+        ),
+        isTrue,
+      );
+
+      // Full-screen LocalLlmStudioView renders cleanly without overflow at 1600x900.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LocalLlmStudioView(
+              runtime: localBadgeRuntime,
+              inputFocusNode: focus,
+              onBackTo3d: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.text('ADK Local Studio · LM Studio + Gemma 4 + Web Search'),
+        findsOneWidget,
+      );
+      expect(find.byType(AdkMarkdownView), findsOneWidget);
+    });
+
+    test('DataCenterRoomScene placement, camera shots, and lid transitions work cleanly', () {
+      expect(
+        SongdoPlan.isOnRoadOrSidewalk(
+          SongdoPlan.dataCenterOrigin.x,
+          SongdoPlan.dataCenterOrigin.z,
+        ),
+        isFalse,
+      );
+
+      for (final shot in <Shot>[
+        DataCenterRoomScene.roomOverviewShot,
+        DataCenterRoomScene.laptopLockShot,
+        DataCenterRoomScene.computeEntryShot(0.0, overviewCityShot),
+        DataCenterRoomScene.computeEntryShot(0.5, overviewCityShot),
+        DataCenterRoomScene.computeEntryShot(1.0, overviewCityShot),
+        DataCenterRoomScene.computeLaptopZoomShot(0.5),
+        DataCenterRoomScene.computeLaptopZoomShot(1.0),
+        DataCenterRoomScene.computeExitShot(0.3, overviewCityShot),
+        DataCenterRoomScene.computeExitShot(0.8, overviewCityShot),
+      ]) {
+        expect(shot.eye.x.isFinite && shot.eye.y.isFinite && shot.eye.z.isFinite, isTrue);
+        expect(shot.target.x.isFinite && shot.target.y.isFinite && shot.target.z.isFinite, isTrue);
+      }
+
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+      talk.jumpToSection(2);
+      final localIdx = talk.section.stops.indexWhere((s) => s.id == 'local_llm_gemma');
+      expect(localIdx, greaterThanOrEqualTo(0));
+      talk.jumpToStop(localIdx);
+      expect(talk.stop.id, 'local_llm_gemma');
+      expect(talk.beatIndex, 0);
+
+      for (var i = 0; i < 60; i++) {
+        talk.tick(0.05);
+      }
+      expect(host.lastDataCenterLidOpen, greaterThan(0.9));
+
+      talk.next();
+      expect(talk.isLocalLlmStudio2d, isTrue);
+      talk.settleForCapture();
+      expect(talk.localStudioFadeOpacity, closeTo(1.0, 1e-4));
+
+      // Advance into Section 03 and verify clean Data Center exit flight.
+      talk.next();
+      expect(talk.sectionIndex, 3);
+      expect(talk.isLocalLlmStudio2d, isFalse);
+      talk.tick(0.05);
+      expect(host.curveCount, greaterThanOrEqualTo(1));
     });
   });
 }

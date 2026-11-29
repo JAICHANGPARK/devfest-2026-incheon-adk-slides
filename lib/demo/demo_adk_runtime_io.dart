@@ -4,10 +4,12 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_adk/flutter_adk.dart';
+import 'package:http/http.dart' as http;
 
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
 import 'offline_prompt_router.dart';
+import 'web_search_tool.dart';
 
 /// Offline-safe streaming [BaseLlm] tailored to each Dash agent role so every
 /// `adk_dart` runner pattern (`Agent`, `SequentialAgent`, `ParallelAgent`,
@@ -353,6 +355,55 @@ class DemoAdkRuntime extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Probes the configured OpenAI-compatible local server (`/models`) to
+  /// verify reachability and discover loaded Gemma 4 models.
+  Future<({bool reachable, List<String> models, String? error})>
+  probeLocalServer() async {
+    final base = _localBaseUrl.endsWith('/')
+        ? _localBaseUrl.substring(0, _localBaseUrl.length - 1)
+        : _localBaseUrl;
+    if (base.isEmpty) {
+      return (reachable: false, models: const <String>[], error: 'URL이 비어 있습니다');
+    }
+    try {
+      final res = await http
+          .get(
+            Uri.parse('$base/models'),
+            headers: _localApiKey.isNotEmpty
+                ? <String, String>{'Authorization': 'Bearer $_localApiKey'}
+                : const <String, String>{},
+          )
+          .timeout(const Duration(milliseconds: 2500));
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        return (
+          reachable: false,
+          models: const <String>[],
+          error: 'HTTP ${res.statusCode}',
+        );
+      }
+      final decoded = jsonDecode(res.body);
+      final models = <String>[];
+      if (decoded is Map<String, Object?>) {
+        final data = decoded['data'] as List<Object?>?;
+        if (data != null) {
+          for (final item in data) {
+            if (item is Map<String, Object?>) {
+              final id = (item['id'] as String? ?? '').trim();
+              if (id.isNotEmpty) models.add(id);
+            }
+          }
+        }
+      }
+      return (reachable: true, models: models, error: null);
+    } catch (e) {
+      return (
+        reachable: false,
+        models: const <String>[],
+        error: summarizeRuntimeError(e, const Duration(seconds: 2)),
+      );
+    }
+  }
+
   /// Runs any free-form prompt on the currently selected scenario.
   Future<void> runPrompt(String prompt) =>
       runScenario(_activeScenario, customPrompt: prompt);
@@ -630,6 +681,26 @@ class DemoAdkRuntime extends ChangeNotifier {
       },
     );
 
+    final String tavilyKey = () {
+      const defineKey = String.fromEnvironment('TAVILY_API_KEY');
+      if (defineKey.trim().isNotEmpty) return defineKey.trim();
+      if (_allowLocalScenarioAutoConnect) {
+        return (Platform.environment['TAVILY_API_KEY'] ?? '').trim();
+      }
+      return '';
+    }();
+
+    final FunctionTool webSearchTool = FunctionTool(
+      name: 'web_search',
+      description: '실시간 웹 · pub.dev · 기술 문서 검색 결과를 반환합니다.',
+      func: ({String query = 'adk_dart'}) => executeWebSearch(
+        query,
+        allowNetwork: _allowLocalScenarioAutoConnect,
+        timeout: _liveTimeout,
+        tavilyApiKey: tavilyKey,
+      ),
+    );
+
     final List<Object> optionalLiveMcp = (!forceOffline && _mcpUrl.isNotEmpty)
         ? <Object>[
             McpToolset(
@@ -657,19 +728,23 @@ class DemoAdkRuntime extends ChangeNotifier {
         tools: <Object>[sessionInfoTool, weatherTool, ...optionalLiveMcp],
       ),
       DemoScenarioId.localLlm => Agent(
-        name: 'stream_dash',
+        name: 'gemma_dash',
         model: modelFor(
-          'stream_dash',
-          toolToCall: singlePlan.toolToCall,
-          toolArgs: singlePlan.toolArgs,
+          'gemma_dash',
+          toolToCall: 'web_search',
+          toolArgs: <String, Object?>{'query': prompt},
           thoughtText:
-              '[Gemma 4 Local · $_localModel] 로컬 OpenAI 호환 엔드포인트로 추론합니다.',
-          responseText: singlePlan.directMarkdownResponse,
+              '[Gemma 4 · $_localModel] 최신 정보를 확인하기 위해 web_search 툴을 호출합니다.',
         ),
         instruction:
-            'You are stream_dash running locally via LM Studio / Ollama with Gemma 4. '
-            'Answer clearly in Korean Markdown.',
-        tools: <Object>[sessionInfoTool, weatherTool, ...optionalLiveMcp],
+            'You are gemma_dash running locally via LM Studio / Ollama with Gemma 4. '
+            'For up-to-date questions, call web_search first and summarize cleanly in Korean Markdown.',
+        tools: <Object>[
+          webSearchTool,
+          sessionInfoTool,
+          weatherTool,
+          ...optionalLiveMcp,
+        ],
       ),
       DemoScenarioId.sequential => SequentialAgent(
         name: 'relay_pipeline',

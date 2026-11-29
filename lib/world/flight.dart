@@ -121,6 +121,7 @@ abstract interface class CameraFlightHost {
   void setActiveDistrict(Object district);
   void setDayProgress(double progress);
   void setLaptopLidClose(double progress);
+  void setDataCenterLidOpen(double progress);
   void setConferenceMonitorPage(int page);
 }
 
@@ -199,6 +200,10 @@ class CameraDirector implements CameraFlightHost {
   /// Updates the rooftop laptop lid closure target (`0.0` open -> `1.0` closed).
   @override
   void setLaptopLidClose(double progress) {}
+
+  /// Updates the Data Center laptop lid opening target (`0.0` closed -> `1.0` open).
+  @override
+  void setDataCenterLidOpen(double progress) {}
 
   /// Updates the conference hall wall monitor preview page.
   @override

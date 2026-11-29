@@ -832,6 +832,10 @@ void _buildUrbanInfill(Node root, CityPbrAssets pbr) {
           // Leave clean plaza space around the Northeast Ferris Wheel (`76, -68`)
           continue;
         }
+        if (side < 0 && xRing < 80 && zBand == -30.0) {
+          // Leave clean plaza space around the West Data Center Room (`-61, -33.2`)
+          continue;
+        }
         final x = side * (xRing + ((seed % 3) - 1) * 1.8);
         final z = zBand + ((seed % 5) - 2) * 1.2;
         final w = 9.0 + (seed % 4) * 1.4;

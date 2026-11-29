@@ -158,6 +158,9 @@ enum SlideOverlayMode {
   /// Full-bleed 2D architecture deep-dive slide (`AdkDeepDiveSlide`).
   deepDive2d,
 
+  /// Full-bleed interactive LM Studio + Gemma 4 + Web Search studio (`LocalLlmStudioView`).
+  localLlmStudio2d,
+
   /// Finale flight back to the rooftop laptop as its lid closes to end the talk.
   deskClosing,
 }
@@ -178,6 +181,8 @@ class TalkBeat {
     this.deepDivePage = 0,
     this.useDeskRevealFlight = false,
     this.useConferenceZoomFlight = false,
+    this.useDataCenterEntryFlight = false,
+    this.useDataCenterZoomFlight = false,
   });
 
   final Shot shot;
@@ -193,6 +198,8 @@ class TalkBeat {
   final int deepDivePage;
   final bool useDeskRevealFlight;
   final bool useConferenceZoomFlight;
+  final bool useDataCenterEntryFlight;
+  final bool useDataCenterZoomFlight;
 }
 
 /// One stop along a section's route, pairing a [TalkCard] with 1+ camera beats.

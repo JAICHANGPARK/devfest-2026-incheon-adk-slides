@@ -20,6 +20,7 @@ enum DistrictId {
   overview,
   entryGate,
   eventHighway,
+  dataCenter,
   orchestration,
   toolsFoundry,
   protocolBridges,
