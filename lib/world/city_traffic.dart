@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'city_models.dart';
+import 'glb_catalog.dart';
 import 'math_helpers.dart';
 import 'shapes.dart';
 import 'songdo_plan.dart';
@@ -101,6 +102,7 @@ class SimulatedVehicle {
     required this.dist,
     required this.maxSpeed,
     required this.halfLength,
+    this.scale = 1.0,
   }) : speed = maxSpeed;
 
   final String id;
@@ -110,6 +112,7 @@ class SimulatedVehicle {
   double dist;
   final double maxSpeed;
   final double halfLength;
+  final double scale;
   double speed;
   double x = 0.0;
   double z = 0.0;
@@ -257,40 +260,44 @@ class TrafficSimulation {
     ),
     SimulatedVehicle(
       id: 'car_inner_cw_yellow',
-      asset: 'assets/models/vehicle_car.glb',
-      tint: const Color(0xFFF0B429),
+      asset: 'assets/models/car_taxi.glb',
+      tint: null,
       trackIndex: 0,
       dist: 76.0,
       maxSpeed: 4.2,
       halfLength: 1.60,
+      scale: 1.12,
     ),
     // Track 1: inner_ccw (perimeter 136.8m, 3 vehicles -> ~45m spacing)
     SimulatedVehicle(
       id: 'car_inner_ccw_blue',
-      asset: 'assets/models/vehicle_car.glb',
-      tint: const Color(0xFF2B6CB0),
+      asset: 'assets/models/car_hatchback.glb',
+      tint: null,
       trackIndex: 1,
       dist: 8.0,
       maxSpeed: 4.3,
       halfLength: 1.60,
+      scale: 1.12,
     ),
     SimulatedVehicle(
       id: 'van_inner_ccw_mint',
-      asset: 'assets/models/vehicle_van.glb',
-      tint: const Color(0xFF56C2A3),
+      asset: 'assets/models/car_van.glb',
+      tint: null,
       trackIndex: 1,
       dist: 52.0,
       maxSpeed: 4.0,
-      halfLength: 1.85,
+      halfLength: 1.75,
+      scale: 1.15,
     ),
     SimulatedVehicle(
       id: 'car_inner_ccw_taxi',
-      asset: 'assets/models/vehicle_car.glb',
-      tint: const Color(0xFFF59E0B),
+      asset: 'assets/models/car_police.glb',
+      tint: null,
       trackIndex: 1,
       dist: 98.0,
       maxSpeed: 4.3,
-      halfLength: 1.60,
+      halfLength: 1.70,
+      scale: 1.12,
     ),
     // Track 2: outer_cw (perimeter 359.2m, 4 vehicles -> ~90m spacing)
     SimulatedVehicle(
@@ -313,21 +320,23 @@ class TrafficSimulation {
     ),
     SimulatedVehicle(
       id: 'van_outer_cw_blue',
-      asset: 'assets/models/vehicle_van.glb',
-      tint: const Color(0xFF4299E1),
+      asset: 'assets/models/car_delivery.glb',
+      tint: null,
       trackIndex: 2,
       dist: 196.0,
       maxSpeed: 5.2,
       halfLength: 1.85,
+      scale: 1.12,
     ),
     SimulatedVehicle(
       id: 'car_outer_cw_coral',
-      asset: 'assets/models/vehicle_car.glb',
-      tint: const Color(0xFFE05263),
+      asset: 'assets/models/car_suv.glb',
+      tint: null,
       trackIndex: 2,
       dist: 284.0,
       maxSpeed: 5.5,
-      halfLength: 1.60,
+      halfLength: 1.65,
+      scale: 1.14,
     ),
     // Track 3: outer_ccw (perimeter 384.8m, 5 vehicles -> ~77m spacing)
     SimulatedVehicle(
@@ -341,39 +350,43 @@ class TrafficSimulation {
     ),
     SimulatedVehicle(
       id: 'van_outer_ccw_cream',
-      asset: 'assets/models/vehicle_van.glb',
-      tint: const Color(0xFFEADBC8),
+      asset: 'assets/models/car_ambulance.glb',
+      tint: null,
       trackIndex: 3,
       dist: 102.0,
       maxSpeed: 5.1,
       halfLength: 1.85,
+      scale: 1.12,
     ),
     SimulatedVehicle(
       id: 'car_outer_ccw_taxi',
-      asset: 'assets/models/vehicle_car.glb',
-      tint: const Color(0xFFF6AD3C),
+      asset: 'assets/models/car_taxi.glb',
+      tint: null,
       trackIndex: 3,
       dist: 178.0,
       maxSpeed: 5.6,
       halfLength: 1.60,
+      scale: 1.12,
     ),
     SimulatedVehicle(
       id: 'car_outer_ccw_navy',
-      asset: 'assets/models/vehicle_car.glb',
-      tint: const Color(0xFF2C5282),
+      asset: 'assets/models/car_sedan.glb',
+      tint: null,
       trackIndex: 3,
       dist: 254.0,
       maxSpeed: 5.4,
       halfLength: 1.60,
+      scale: 1.14,
     ),
     SimulatedVehicle(
       id: 'car_outer_ccw_sage',
-      asset: 'assets/models/vehicle_car.glb',
-      tint: const Color(0xFF48BB78),
+      asset: 'assets/models/car_suv.glb',
+      tint: null,
       trackIndex: 3,
       dist: 330.0,
       maxSpeed: 5.5,
-      halfLength: 1.60,
+      halfLength: 1.65,
+      scale: 1.14,
     ),
   ];
 
@@ -572,16 +585,25 @@ class CityTrafficSystem {
 
   /// Loads sculpted vehicle GLBs, builds Korean cantilever traffic lights at
   /// Songdo intersections, and initializes vehicle bindings.
-  Future<void> init(CityModelAssets models) async {
+  Future<void> init(CityModelAssets models, [GlbCatalog? catalog]) async {
     _buildTrafficSignalGantries();
 
     await Future.wait(
       simulation.vehicles.map((sim) async {
-        final node = await models.loadVehicleNode(
-          sim.asset,
-          name: sim.id,
-          paintTint: sim.tint,
-        );
+        final Node? node;
+        if (catalog != null && sim.asset.contains('car_')) {
+          node = await catalog.instantiate(
+            sim.asset,
+            name: sim.id,
+            tintFactor: sim.tint,
+          );
+        } else {
+          node = await models.loadVehicleNode(
+            sim.asset,
+            name: sim.id,
+            paintTint: sim.tint,
+          );
+        }
         if (node == null) return;
         root.add(node);
         _bindings.add(_VehicleBinding(sim: sim, node: node));
@@ -773,6 +795,7 @@ class CityTrafficSystem {
       b.node.localTransform = trs(
         vm.Vector3(b.sim.x, SongdoPlan.vehicleY, b.sim.z),
         rotY: b.sim.yaw,
+        scale: vm.Vector3.all(b.sim.scale),
       );
     }
   }

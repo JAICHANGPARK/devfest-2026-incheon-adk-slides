@@ -37,6 +37,7 @@ import 'package:adk_dart_3d_slides/world/drone_show.dart';
 import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
 import 'package:adk_dart_3d_slides/world/flutter_phone_app.dart';
+import 'package:adk_dart_3d_slides/world/glb_catalog.dart';
 import 'package:adk_dart_3d_slides/world/math_helpers.dart';
 import 'package:adk_dart_3d_slides/world/pbr_materials.dart';
 import 'package:adk_dart_3d_slides/world/plaza_device_screens.dart';
@@ -1728,6 +1729,21 @@ final agent = Agent(name: 'dash');
         CityPbrAssets.paintWindowEmissiveMask(canvas, const Size(256, 256), spec);
         final picture = recorder.endRecording();
         picture.dispose();
+      }
+    });
+
+    test('GlbCatalog bundledAssets all exist with valid glTF binary headers', () {
+      expect(GlbCatalog.bundledAssets.length, greaterThanOrEqualTo(40));
+      for (final assetPath in GlbCatalog.bundledAssets) {
+        final file = File(assetPath);
+        expect(file.existsSync(), isTrue, reason: 'Missing GLB asset: $assetPath');
+        final bytes = file.readAsBytesSync();
+        expect(bytes.length, greaterThan(128), reason: 'Empty GLB: $assetPath');
+        expect(
+          String.fromCharCodes(bytes.sublist(0, 4)),
+          equals('glTF'),
+          reason: 'Invalid glTF magic header in $assetPath',
+        );
       }
     });
   });

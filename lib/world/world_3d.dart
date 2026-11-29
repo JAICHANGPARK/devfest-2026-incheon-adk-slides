@@ -19,6 +19,7 @@ import 'drone_show.dart';
 import 'fireworks_system.dart';
 import 'flight.dart';
 import 'flutter_phone_app.dart';
+import 'glb_catalog.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shot.dart';
@@ -46,6 +47,7 @@ class World3D implements CameraFlightHost {
   final Scene scene = Scene();
   final CameraDirector director;
   final CityPbrAssets pbrAssets = CityPbrAssets();
+  final GlbCatalog glbCatalog = GlbCatalog();
   final CityModelAssets cityModels = CityModelAssets();
   final CityTrafficSystem cityTraffic = CityTrafficSystem();
   final DayCycleController dayCycle = DayCycleController();
@@ -136,8 +138,11 @@ class World3D implements CameraFlightHost {
           Future<void>.value(),
       _handles.plazaDeviceScreens?.bakeAll() ?? Future<void>.value(),
       pbrAssets.loadTextures(),
-      cityModels.populate(scene, _handles),
-      cityTraffic.init(cityModels),
+      cityModels.populate(scene, _handles, glbCatalog),
+      cityTraffic.init(cityModels, glbCatalog),
+      dataCenterRoom.loadGlbAssets(glbCatalog),
+      desk.loadGlbAssets(glbCatalog),
+      conferenceRoom.loadGlbAssets(glbCatalog),
       dashLife.attachGymProps(cityModels),
       _loadOfficialDashes(),
     ]);

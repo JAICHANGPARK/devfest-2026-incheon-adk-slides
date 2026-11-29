@@ -32,7 +32,7 @@ void buildAgentsCityScenery(
   _buildCentralParkAndGymPad(root, handles, pbr);
   _buildSongdoWaterfrontPark(root, handles, pbr);
   _buildPlazaParkProps(handles);
-  _buildSongdoSkylineAndBlocks(root, pbr);
+  _buildSongdoSkylineAndBlocks(root, pbr, handles);
   _buildCoastalHorizonAndFerrisWheel(root, handles);
   _buildTreesAndLamps(handles);
   _buildHarborBoats(root);
@@ -767,13 +767,78 @@ void _buildPlazaParkProps(CityAnimationHandles handles) {
       PropPlacement(vm.Vector3(x, 0.015, z), rotY: i * 1.3, scale: sc),
     );
   }
+
+  // Wildflower clusters in Central Park lawns & Canal banks (`nat_flower_*`)
+  final flowerSpots = <(double, double)>[
+    (-8.8, 7.6),
+    (-7.6, 8.2),
+    (7.6, 8.2),
+    (8.8, 7.5),
+    (-8.6, -7.8),
+    (8.6, -7.8),
+    (-4.2, 8.9),
+    (4.2, 8.9),
+    (-4.6, -27.4),
+    (4.6, -27.4),
+    (22.6, 3.2),
+    (27.2, 3.2),
+  ];
+  for (var i = 0; i < flowerSpots.length; i++) {
+    final (fx, fz) = flowerSpots[i];
+    handles.glbProps.add(
+      GlbPropPlacement(
+        i.isEven
+            ? 'assets/models/nat_flower_purple.glb'
+            : 'assets/models/nat_flower_yellow.glb',
+        vm.Vector3(fx, 0.095, fz),
+        rotY: i * 0.9,
+        scale: 1.9,
+        castShadow: false,
+      ),
+    );
+  }
+
+  // Park trash cans beside benches & Hanok gate potted plants
+  for (final (tx, tz, yaw) in <(double, double, double)>[
+    (-5.1, 8.6, math.pi),
+    (5.1, 8.6, math.pi),
+    (-5.1, -8.6, 0.0),
+    (5.1, -8.6, 0.0),
+    (-4.4, -27.8, 0.0),
+    (4.4, -27.8, 0.0),
+  ]) {
+    handles.glbProps.add(
+      GlbPropPlacement(
+        'assets/models/furn_trashcan.glb',
+        vm.Vector3(tx, 0.015, tz),
+        rotY: yaw,
+        scale: 0.95,
+      ),
+    );
+  }
+
+  // Protective sidewalk barriers bordering South Canal overlook & East Gym
+  for (final bx in [-7.5, -2.5, 2.5, 7.5]) {
+    handles.glbProps.add(
+      GlbPropPlacement(
+        'assets/models/prop_barrier.glb',
+        vm.Vector3(bx, 0.015, -20.8),
+        rotY: 0.0,
+        scale: 2.1,
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Songdo Signature Skyline, Streetside Commercial Blocks & Urban Infill
 // ─────────────────────────────────────────────────────────────────────────────
 
-void _buildSongdoSkylineAndBlocks(Node root, CityPbrAssets pbr) {
+void _buildSongdoSkylineAndBlocks(
+  Node root,
+  CityPbrAssets pbr,
+  CityAnimationHandles handles,
+) {
   // 1. 3 Signature Songdo North Landmarks along Outer North Boulevard
   _addPoscoSongdoTower(root, pbr);
   _addGTower(root, pbr);
@@ -796,6 +861,7 @@ void _buildSongdoSkylineAndBlocks(Node root, CityPbrAssets pbr) {
     final localD = yaw.abs() > 0.5 && (yaw.abs() - math.pi).abs() > 0.5 ? w : d;
     _addRealisticBuilding(
       root,
+      handles: handles,
       name: 'songdo_block_$i',
       position: vm.Vector3(r.cx, 0, r.cz),
       yaw: yaw,
@@ -811,19 +877,32 @@ void _buildSongdoSkylineAndBlocks(Node root, CityPbrAssets pbr) {
     );
   }
 
-  // 3. Dense Urban Infill Offices & Residential High-Rises (east/west/north backdrop, zero shadow cost)
-  _buildUrbanInfill(root, pbr);
+  // 3. Dense Urban Infill Offices & Sculpted Village GLB Neighborhoods
+  _buildUrbanInfill(root, pbr, handles);
 }
 
-void _buildUrbanInfill(Node root, CityPbrAssets pbr) {
+void _buildUrbanInfill(
+  Node root,
+  CityPbrAssets pbr,
+  CityAnimationHandles handles,
+) {
   final capMat = WorldShapes.darkSlab(const Color(0xFFC2BBAE), roughness: 0.72);
   final roofHouseMat = WorldShapes.darkSlab(const Color(0xFF9EA5AF), roughness: 0.78);
 
+  const villageAssets = <String>[
+    'assets/models/bldg_suburban_a.glb',
+    'assets/models/bldg_suburban_b.glb',
+    'assets/models/bldg_suburban_c.glb',
+    'assets/models/bldg_commercial_a.glb',
+    'assets/models/bldg_commercial_b.glb',
+    'assets/models/bldg_commercial_c.glb',
+  ];
+
   // Paved Songdo infill districts on outer West (`-110..-66`), East (`+66..+110`), and North (`-94..-70`)
-  final clusters = <(double x, double z, double w, double d, List<double> tierHs, int seed)>[];
+  final clusters = <(double x, double z, double w, double d, List<double> tierHs, int seed, double yaw, bool isVillage)>[];
   var seed = 200;
 
-  // East & West Songdo Residential/Office Courts
+  // East & West Songdo Residential/Office Courts (low/mid outer southern & waterfront blocks use sculpted Kenney GLBs)
   for (final side in [-1.0, 1.0]) {
     for (final zBand in [-80.0, -56.0, -30.0, -2.0, 28.0, 56.0]) {
       for (final xRing in [72.0, 89.0, 106.0]) {
@@ -842,7 +921,9 @@ void _buildUrbanInfill(Node root, CityPbrAssets pbr) {
         final d = 8.4 + ((seed + 2) % 3) * 1.3;
         final h1 = 14.0 + ((seed * 7) % 18);
         final tiers = (seed % 3 == 0) ? <double>[4.5, h1 + 6.0] : <double>[h1];
-        clusters.add((x, z, w, d, tiers, seed));
+        final isVillage = zBand >= 28.0 || (zBand >= -2.0 && seed.isOdd);
+        final facingYaw = side > 0 ? -math.pi * 0.5 : math.pi * 0.5;
+        clusters.add((x, z, w, d, tiers, seed, facingYaw, isVillage));
       }
     }
   }
@@ -852,11 +933,26 @@ void _buildUrbanInfill(Node root, CityPbrAssets pbr) {
     seed++;
     final h1 = 18.0 + ((seed * 11) % 24);
     final tiers = (seed % 2 == 0) ? <double>[h1, 5.0] : <double>[h1];
-    clusters.add((x, -76.0 - (seed % 3) * 7.5, 11.0, 9.0, tiers, seed));
+    clusters.add((x, -76.0 - (seed % 3) * 7.5, 11.0, 9.0, tiers, seed, 0.0, false));
   }
 
   for (var c = 0; c < clusters.length; c++) {
-    final (x, z, w, d, tiers, s) = clusters[c];
+    final (x, z, w, d, tiers, s, yaw, isVillage) = clusters[c];
+    if (isVillage) {
+      final asset = villageAssets[s % villageAssets.length];
+      final sc = 6.2 + (s % 3) * 0.65;
+      handles.glbProps.add(
+        GlbPropPlacement(
+          asset,
+          vm.Vector3(x, 0.0, z),
+          rotY: yaw + ((s % 4 == 0) ? math.pi * 0.5 : 0.0),
+          scale: sc,
+          castShadow: false,
+        ),
+      );
+      continue;
+    }
+
     final facadeIdx = s % pbr.facades.length;
     final facadeMat = pbr.facades[facadeIdx];
     var y = 0.0;
@@ -902,6 +998,16 @@ void _buildUrbanInfill(Node root, CityPbrAssets pbr) {
           material: roofHouseMat,
           position: vm.Vector3(x - topW * 0.18, y + 1.15, z + topD * 0.16),
           shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    } else {
+      handles.glbProps.add(
+        GlbPropPlacement(
+          'assets/models/prop_roof_tank.glb',
+          vm.Vector3(x + topW * 0.16, y + 0.45, z - topD * 0.14),
+          rotY: (s % 4) * math.pi * 0.5,
+          scale: 2.6,
+          castShadow: false,
         ),
       );
     }
@@ -1080,6 +1186,7 @@ void _addSongdoConvensia(Node root, CityPbrAssets pbr) {
 
 void _addRealisticBuilding(
   Node root, {
+  required CityAnimationHandles handles,
   required String name,
   required vm.Vector3 position,
   required double yaw,
@@ -1143,28 +1250,26 @@ void _addRealisticBuilding(
     ),
   );
 
+  vm.Vector3 toWorld(double lx, double ly, double lz) {
+    final c = math.cos(yaw);
+    final s = math.sin(yaw);
+    return vm.Vector3(
+      position.x + lx * c + lz * s,
+      position.y + ly,
+      position.z - lx * s + lz * c,
+    );
+  }
+
   if (hasAwning) {
-    final awningPalette = [
-      const Color(0xFF2563EB),
-      const Color(0xFFC2410C),
-      const Color(0xFF0F766E),
-      const Color(0xFF1D4ED8),
-    ];
-    final stripeA = WorldShapes.darkSlab(awningPalette[seed % awningPalette.length], roughness: 0.7);
-    final stripeB = WorldShapes.darkSlab(const Color(0xFFF8FAFC), roughness: 0.7);
-    const segs = 7;
-    final segW = (w * 0.78) / segs;
-    for (var s = 0; s < segs; s++) {
-      bldg.add(
-        WorldShapes.meshNode(
-          name: '${name}_awning_$s',
-          geometry: WedgeGeometry(vm.Vector3(segW - 0.01, 0.34, 0.62)),
-          material: s.isEven ? stripeA : stripeB,
-          position: vm.Vector3(-w * 0.39 + (s + 0.5) * segW, 2.12, d * 0.5 + 0.38),
-          shadowMode: ShadowCastingMode.off,
-        ),
-      );
-    }
+    handles.glbProps.add(
+      GlbPropPlacement(
+        'assets/models/prop_awning.glb',
+        toWorld(0, 1.85, d * 0.5 - 0.10),
+        rotY: yaw,
+        scaleVec: vm.Vector3(w * 0.85 / 0.80, 1.35, 2.8),
+        castShadow: false,
+      ),
+    );
   }
 
   bldg.add(
@@ -1282,39 +1387,48 @@ void _addRealisticBuilding(
     final tx = -sideSign * (w * 0.22);
     final tz = d * 0.18;
     if (seed % 3 == 0) {
-      bldg.add(
-        WorldShapes.meshNode(
-          name: '${name}_stairbox',
-          geometry: CuboidGeometry(vm.Vector3(1.6, 1.45, 1.5)),
-          material: trimMat,
-          position: vm.Vector3(tx, roofTop + 0.725, tz),
-          shadowMode: ShadowCastingMode.off,
+      handles.glbProps.add(
+        GlbPropPlacement(
+          'assets/models/prop_chimney.glb',
+          toWorld(tx, roofTop, tz),
+          rotY: yaw,
+          scale: 1.15,
+          castShadow: false,
         ),
       );
     } else {
-      for (final lx in [-0.42, 0.42]) {
-        for (final lz in [-0.42, 0.42]) {
-          bldg.add(
-            WorldShapes.meshNode(
-              name: '${name}_tank_leg_${lx}_$lz',
-              geometry: CuboidGeometry(vm.Vector3(0.1, 0.85, 0.1)),
-              material: darkMetalMat,
-              position: vm.Vector3(tx + lx, roofTop + 0.425, tz + lz),
-              shadowMode: ShadowCastingMode.off,
-            ),
-          );
-        }
-      }
-      bldg.add(
-        WorldShapes.meshNode(
-          name: '${name}_tank',
-          geometry: CylinderGeometry(bottomRadius: 0.62, topRadius: 0.62, height: 1.05, radialSegments: 14),
-          material: hvacMat,
-          position: vm.Vector3(tx, roofTop + 1.375, tz),
-          shadowMode: ShadowCastingMode.off,
+      handles.glbProps.add(
+        GlbPropPlacement(
+          'assets/models/prop_roof_tank.glb',
+          toWorld(tx, roofTop, tz),
+          rotY: yaw,
+          scale: 2.5,
+          castShadow: false,
         ),
       );
     }
+  }
+
+  // Sidewalk storefront trash can + alley dumpster
+  if (seed.isEven) {
+    handles.glbProps.add(
+      GlbPropPlacement(
+        'assets/models/furn_trashcan.glb',
+        toWorld(w * 0.34, 0.0, d * 0.5 + 0.68),
+        rotY: yaw,
+        scale: 0.95,
+      ),
+    );
+  } else {
+    handles.glbProps.add(
+      GlbPropPlacement(
+        'assets/models/prop_dumpster.glb',
+        toWorld(-w * 0.26, 0.0, -d * 0.5 - 0.65),
+        rotY: yaw + math.pi,
+        scale: 1.9,
+        castShadow: false,
+      ),
+    );
   }
 
   if (hasBillboard) {

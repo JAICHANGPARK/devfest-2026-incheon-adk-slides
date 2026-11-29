@@ -72,6 +72,7 @@ class CityAnimationHandles {
   final List<PropPlacement> bushPlacements = <PropPlacement>[];
   final List<PropPlacement> lampPlacements = <PropPlacement>[];
   final List<PropPlacement> benchPlacements = <PropPlacement>[];
+  final List<GlbPropPlacement> glbProps = <GlbPropPlacement>[];
   final List<PhysicallyBasedMaterial> nightGlowMaterials =
       <PhysicallyBasedMaterial>[];
 

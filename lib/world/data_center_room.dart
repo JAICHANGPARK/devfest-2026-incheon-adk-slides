@@ -9,6 +9,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../theme/deck_theme.dart';
 import 'dash_mascot.dart';
 import 'flutter_phone_app.dart';
+import 'glb_catalog.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
@@ -65,8 +66,13 @@ class DataCenterRoomScene {
     ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
 
   final List<PhysicallyBasedMaterial> _rackLedMats = <PhysicallyBasedMaterial>[];
+  final List<(String id, vm.Vector3 pos, double rotY)> _rackPlacements =
+      <(String, vm.Vector3, double)>[];
+  final List<Node> _primitiveShellSwapNodes = <Node>[];
+  late final Node _roomRoot;
   late final Node _lidPivot;
   late final DashInstance deskDash;
+  bool _glbsLoaded = false;
   bool _baked = false;
   double _targetLidOpen = 0.0;
   double _currentLidOpen = 0.0;
@@ -162,6 +168,7 @@ class DataCenterRoomScene {
 
   void _build(Scene scene, CityPbrAssets pbr) {
     final root = Node(name: 'district_data_center_room')..position = origin;
+    _roomRoot = root;
     scene.add(root);
 
     final concretePadMat = WorldShapes.darkSlab(const Color(0xFFCBD5E1));
@@ -283,15 +290,15 @@ class DataCenterRoomScene {
 
     // Overhead cable trays & cool LED ceiling strips.
     for (final sx in [-2.6, 2.6]) {
-      root.add(
-        WorldShapes.meshNode(
-          name: 'dc_cable_tray_$sx',
-          geometry: CuboidGeometry(vm.Vector3(0.56, 0.08, _roomD - 1.6)),
-          material: metalTrimMat,
-          position: vm.Vector3(sx, _roomH - 0.12, -0.2),
-          shadowMode: ShadowCastingMode.off,
-        ),
+      final tray = WorldShapes.meshNode(
+        name: 'dc_cable_tray_$sx',
+        geometry: CuboidGeometry(vm.Vector3(0.56, 0.08, _roomD - 1.6)),
+        material: metalTrimMat,
+        position: vm.Vector3(sx, _roomH - 0.12, -0.2),
+        shadowMode: ShadowCastingMode.off,
       );
+      _primitiveShellSwapNodes.add(tray);
+      root.add(tray);
       root.add(
         WorldShapes.meshNode(
           name: 'dc_ceiling_light_$sx',
@@ -331,39 +338,41 @@ class DataCenterRoomScene {
 
     // 3. 10 Server Racks (4 West aisle, 4 East aisle, 2 North wall corners).
     void addServerRack(String id, vm.Vector3 pos, double rotY, int seed) {
+      _rackPlacements.add((id, pos, rotY));
       final rack = Node(
         name: id,
         localTransform: trs(pos, rotY: rotY),
       );
-      rack.add(
-        WorldShapes.meshNode(
-          name: '${id}_chassis',
-          geometry: CuboidGeometry(vm.Vector3(1.18, 2.75, 1.05)),
-          material: rackBodyMat,
-          position: vm.Vector3(0, 1.375, 0),
-        ),
+      final chassis = WorldShapes.meshNode(
+        name: '${id}_chassis',
+        geometry: CuboidGeometry(vm.Vector3(1.18, 2.75, 1.05)),
+        material: rackBodyMat,
+        position: vm.Vector3(0, 1.375, 0),
       );
-      rack.add(
-        WorldShapes.meshNode(
-          name: '${id}_door_frame',
-          geometry: CuboidGeometry(vm.Vector3(1.04, 2.55, 0.06)),
-          material: rackBezelMat,
-          position: vm.Vector3(0, 1.375, 0.52),
-          shadowMode: ShadowCastingMode.off,
-        ),
+      final door = WorldShapes.meshNode(
+        name: '${id}_door_frame',
+        geometry: CuboidGeometry(vm.Vector3(1.04, 2.55, 0.06)),
+        material: rackBezelMat,
+        position: vm.Vector3(0, 1.375, 0.52),
+        shadowMode: ShadowCastingMode.off,
       );
+      _primitiveShellSwapNodes.addAll(<Node>[chassis, door]);
+      rack.add(chassis);
+      rack.add(door);
+      // 3 GPU-blade LED strips aligned to `dc_server_rack.glb` (scaleY = 1.12 -> y = 1.04, 1.42, 1.80, plus switch 2.25)
       for (var blade = 0; blade < 4; blade++) {
         final ledColor = (blade + seed).isEven
             ? DeckPalette.emerald
             : DeckPalette.cyan;
         final ledMat = WorldShapes.glow(ledColor, strength: 1.5);
         _rackLedMats.add(ledMat);
+        final ledY = blade < 3 ? (1.03 + blade * 0.34) * 1.12 - 0.115 : 2.01 * 1.12;
         rack.add(
           WorldShapes.meshNode(
             name: '${id}_led_$blade',
-            geometry: CuboidGeometry(vm.Vector3(0.76, 0.055, 0.03)),
+            geometry: CuboidGeometry(vm.Vector3(0.56, 0.022, 0.018)),
             material: ledMat,
-            position: vm.Vector3(0, 0.65 + blade * 0.54, 0.555),
+            position: vm.Vector3(0, ledY, 0.485),
             shadowMode: ShadowCastingMode.off,
           ),
         );
@@ -415,28 +424,28 @@ class DataCenterRoomScene {
     );
 
     // 4. Central Operator Workstation & Hinged 16:9 Gemma 4 Laptop.
-    root.add(
-      WorldShapes.meshNode(
-        name: 'dc_desk_top',
-        geometry: CuboidGeometry(vm.Vector3(2.6, 0.08, 1.15)),
-        material: exteriorShellMat,
-        position: vm.Vector3(0, _deskTopY - 0.04, _deskZ),
-      ),
+    final deskTopNode = WorldShapes.meshNode(
+      name: 'dc_desk_top',
+      geometry: CuboidGeometry(vm.Vector3(2.6, 0.08, 1.15)),
+      material: exteriorShellMat,
+      position: vm.Vector3(0, _deskTopY - 0.04, _deskZ),
     );
+    _primitiveShellSwapNodes.add(deskTopNode);
+    root.add(deskTopNode);
     for (final (lx, lz) in [
       (-1.12, _deskZ - 0.44),
       (1.12, _deskZ - 0.44),
       (-1.12, _deskZ + 0.44),
       (1.12, _deskZ + 0.44),
     ]) {
-      root.add(
-        WorldShapes.meshNode(
-          name: 'dc_desk_leg_${lx}_$lz',
-          geometry: CuboidGeometry(vm.Vector3(0.09, _deskTopY - 0.08, 0.09)),
-          material: rackBodyMat,
-          position: vm.Vector3(lx, (_deskTopY - 0.08) * 0.5, lz),
-        ),
+      final legNode = WorldShapes.meshNode(
+        name: 'dc_desk_leg_${lx}_$lz',
+        geometry: CuboidGeometry(vm.Vector3(0.09, _deskTopY - 0.08, 0.09)),
+        material: rackBodyMat,
+        position: vm.Vector3(lx, (_deskTopY - 0.08) * 0.5, lz),
       );
+      _primitiveShellSwapNodes.add(legNode);
+      root.add(legNode);
     }
 
     // Operator Dash mascot (`gemma_dash`) perched beside the laptop.
@@ -547,6 +556,183 @@ class DataCenterRoomScene {
 
     final glow = 0.15 + 0.85 * smoothstep(0.15, 0.65, _currentLidOpen);
     _screenMaterial.baseColorFactor = vm.Vector4(glow, glow, glow, 1.0);
+  }
+
+  /// Replaces placeholder primitive racks, desk, and cable trays with sculpted
+  /// multi-material `.glb` models and furnishes walls, aisle panels & portals.
+  Future<void> loadGlbAssets(GlbCatalog catalog) async {
+    if (_glbsLoaded) return;
+    _glbsLoaded = true;
+
+    final container = Node(name: 'dc_glb_hardware');
+    final tasks = <Future<void>>[];
+
+    void mount(
+      String asset, {
+      required String name,
+      required vm.Vector3 position,
+      double rotY = 0.0,
+      double rotX = 0.0,
+      double scale = 1.0,
+      vm.Vector3? scaleVec,
+      bool castShadow = true,
+      Color? tintFactor,
+    }) {
+      tasks.add(
+        catalog
+            .instantiate(
+              asset,
+              name: name,
+              position: position,
+              rotY: rotY,
+              rotX: rotX,
+              scale: scale,
+              scaleVec: scaleVec,
+              castShadow: castShadow,
+              tintFactor: tintFactor,
+            )
+            .then((n) {
+              if (n != null) container.add(n);
+            }),
+      );
+    }
+
+    // 1. 10x Sculpted 42U GPU Server Racks (`1.13 x 2.42 x 1.02` -> `1.18 x 2.71 x 1.04`).
+    for (final (id, pos, rotY) in _rackPlacements) {
+      mount(
+        'assets/models/dc_server_rack.glb',
+        name: '${id}_glb',
+        position: pos,
+        rotY: rotY,
+        scaleVec: vm.Vector3(1.04, 1.12, 1.02),
+      );
+    }
+
+    // 2. Sculpted Workstation Desk centered flush between raised floor (`y=0.38`)
+    // and `_deskTopY = 1.02` (`dc_desk.glb` raw bounds: `0.73 x 0.38 x 0.39`, ctr `(0.36, _, -0.18)`).
+    const deskSx = 3.20;
+    const deskSy = (_deskTopY - 0.38) / 0.38;
+    const deskSz = 2.65;
+    mount(
+      'assets/models/dc_desk.glb',
+      name: 'dc_desk_glb',
+      position: vm.Vector3(-0.36 * deskSx, 0.38, _deskZ + 0.18 * deskSz),
+      scaleVec: vm.Vector3(deskSx, deskSy, deskSz),
+      tintFactor: const Color(0xFF475569),
+    );
+
+    // 3. Sculpted Ergonomic Chair tucked off-axis right so `laptopLockShot` stays clear.
+    mount(
+      'assets/models/dc_chair.glb',
+      name: 'dc_chair_glb',
+      position: vm.Vector3(1.08, 0.38, _deskZ + 0.62),
+      rotY: -2.42,
+      scale: 1.55,
+    );
+
+    // 4. Sculpted Coffee Cup next to the Gemma 4 laptop.
+    mount(
+      'assets/models/food_cup_coffee.glb',
+      name: 'dc_coffee_cup',
+      position: vm.Vector3(0.86, _deskTopY, _deskZ + 0.22),
+      rotY: 0.4,
+      scale: 0.58,
+      castShadow: false,
+    );
+
+    // 5. North Backdrop Wide Telemetry Console, Twin Monitoring Terminals & Wall Display.
+    mount(
+      'assets/models/dc_console_wide.glb',
+      name: 'dc_north_console',
+      position: vm.Vector3(0.0, 0.38, -4.15),
+      scale: 2.35,
+    );
+    for (final sx in [-1.85, 1.85]) {
+      mount(
+        'assets/models/dc_terminal.glb',
+        name: 'dc_north_terminal_$sx',
+        position: vm.Vector3(sx, 0.38, -3.95),
+        rotY: sx < 0 ? 0.22 : -0.22,
+        scale: 1.85,
+      );
+    }
+    mount(
+      'assets/models/dc_display_wall.glb',
+      name: 'dc_north_display_wall',
+      position: vm.Vector3(0.0, 2.05, -4.55),
+      scaleVec: vm.Vector3(5.8, 3.8, 2.2),
+      castShadow: false,
+    );
+
+    // 6. Raised Anti-Static Server Aisle Floor Plates & Architectural Ribbed Wall Panels.
+    for (var i = 0; i < 4; i++) {
+      final fz = -2.75 + i * 1.85;
+      mount(
+        'assets/models/dc_floor_panel.glb',
+        name: 'dc_aisle_panel_$i',
+        position: vm.Vector3(0.0, 0.315, fz),
+        scaleVec: vm.Vector3(2.8, 0.24, 1.8),
+        castShadow: false,
+      );
+    }
+    for (final zPanel in [-3.0, -0.9, 1.2, 3.2]) {
+      mount(
+        'assets/models/dc_wall_detail.glb',
+        name: 'dc_wall_rib_w_$zPanel',
+        position: vm.Vector3(-_roomW * 0.5 + 0.26, 0.38, zPanel),
+        rotY: math.pi * 0.5,
+        scaleVec: vm.Vector3(3.4, 3.6, 1.8),
+        castShadow: false,
+      );
+      mount(
+        'assets/models/dc_wall_detail.glb',
+        name: 'dc_wall_rib_e_$zPanel',
+        position: vm.Vector3(_roomW * 0.5 - 0.26, 0.38, zPanel),
+        rotY: -math.pi * 0.5,
+        scaleVec: vm.Vector3(3.4, 3.6, 1.8),
+        castShadow: false,
+      );
+    }
+
+    // 7. Overhead Industrial Cooling Conduits (`dc_pipe.glb` + `dc_pipe_bend.glb`).
+    for (final sx in [-2.6, 2.6]) {
+      mount(
+        'assets/models/dc_pipe.glb',
+        name: 'dc_overhead_pipe_$sx',
+        position: vm.Vector3(sx, _roomH - 0.24, -4.35),
+        rotX: math.pi * 0.5,
+        scaleVec: vm.Vector3(1.35, 15.0, 1.35),
+        castShadow: false,
+      );
+      mount(
+        'assets/models/dc_pipe.glb',
+        name: 'dc_riser_pipe_$sx',
+        position: vm.Vector3(sx, 0.38, -4.45),
+        scaleVec: vm.Vector3(1.35, 8.2, 1.35),
+        castShadow: false,
+      );
+    }
+
+    // 8. Potted Entrance Plants flanking the South glass doorway.
+    for (final sx in [-3.45, 3.45]) {
+      mount(
+        'assets/models/furn_potted_plant.glb',
+        name: 'dc_portal_plant_$sx',
+        position: vm.Vector3(sx, 0.38, _roomD * 0.5 - 0.55),
+        scale: 1.95,
+      );
+    }
+
+    await Future.wait<void>(tasks);
+
+    // Swap out the placeholder cuboids only once the real GLBs loaded cleanly.
+    if (container.children.isNotEmpty) {
+      for (final oldNode in _primitiveShellSwapNodes) {
+        oldNode.detach();
+      }
+      _primitiveShellSwapNodes.clear();
+      _roomRoot.add(container);
+    }
   }
 
   /// Bakes the 1280x720 preview of `LocalLlmStudioView` onto the 3D laptop

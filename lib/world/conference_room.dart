@@ -10,6 +10,7 @@ import '../theme/deck_theme.dart';
 import 'dash_mascot.dart';
 import 'desk_scene.dart';
 import 'flutter_phone_app.dart';
+import 'glb_catalog.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
@@ -43,8 +44,11 @@ class ConferenceRoomScene {
 
   /// Presenter Dash (index 0) and 6 seated/perched meeting team Dashes (1..6).
   final List<DashInstance> conferenceDashes = <DashInstance>[];
+  final List<Node> _glbSwapNodes = <Node>[];
+  late final Node _roomRoot;
   Texture2D? _entryMonitorTexture;
   Texture2D? _exitMonitorTexture;
+  bool _glbsLoaded = false;
   bool _baked = false;
 
   /// Framing locked squarely on the 16:9 conference room monitor (`progress = 1.0`).
@@ -121,6 +125,7 @@ class ConferenceRoomScene {
 
   void _build(Scene scene, CityPbrAssets pbr) {
     final root = Node(name: 'district_conference_hall')..position = origin;
+    _roomRoot = root;
     scene.add(root);
 
     final stonePadMat = WorldShapes.darkSlab(const Color(0xFFE1E8F0));
@@ -362,20 +367,20 @@ class ConferenceRoomScene {
           ),
         );
       }
-      root.add(
-        WorldShapes.meshNode(
-          name: 'conf_cup_$lz',
-          geometry: CylinderGeometry(
-            bottomRadius: 0.07,
-            topRadius: 0.08,
-            height: 0.14,
-            radialSegments: 10,
-          ),
-          material: plasterWallMat,
-          position: vm.Vector3(lz == 1.0 ? 0.12 : -0.10, 1.18, lz + 0.22),
-          shadowMode: ShadowCastingMode.off,
+      final cupNode = WorldShapes.meshNode(
+        name: 'conf_cup_$lz',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.07,
+          topRadius: 0.08,
+          height: 0.14,
+          radialSegments: 10,
         ),
+        material: plasterWallMat,
+        position: vm.Vector3(lz == 1.0 ? 0.12 : -0.10, 1.18, lz + 0.22),
+        shadowMode: ShadowCastingMode.off,
       );
+      _glbSwapNodes.add(cupNode);
+      root.add(cupNode);
     }
 
     // 7. Presenter Dash (index 0) beside the monitor + 6 Team Dashes around table.
@@ -402,19 +407,19 @@ class ConferenceRoomScene {
 
     for (var i = 0; i < seatSpecs.length; i++) {
       final (sx, sz, scarf, yaw) = seatSpecs[i];
-      root.add(
-        WorldShapes.meshNode(
-          name: 'conf_stool_$i',
-          geometry: CylinderGeometry(
-            bottomRadius: 0.34,
-            topRadius: 0.36,
-            height: 0.34,
-            radialSegments: 14,
-          ),
-          material: trimSlateMat,
-          position: vm.Vector3(sx, 0.61, sz),
+      final stoolNode = WorldShapes.meshNode(
+        name: 'conf_stool_$i',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.34,
+          topRadius: 0.36,
+          height: 0.34,
+          radialSegments: 14,
         ),
+        material: trimSlateMat,
+        position: vm.Vector3(sx, 0.61, sz),
       );
+      _glbSwapNodes.add(stoolNode);
+      root.add(stoolNode);
       final dash = DashMascot.create(
         name: 'conf_team_dash_$i',
         position: vm.Vector3(sx, 0.78, sz),
@@ -426,6 +431,112 @@ class ConferenceRoomScene {
       );
       root.add(dash.root);
       conferenceDashes.add(dash);
+    }
+  }
+
+  /// Replaces primitive meeting stools and cups with sculpted `.glb` office
+  /// chairs, coffee cups, and corner potted plants from [GlbCatalog].
+  Future<void> loadGlbAssets(GlbCatalog catalog) async {
+    if (_glbsLoaded) return;
+    _glbsLoaded = true;
+
+    final container = Node(name: 'conf_glb_furniture');
+    final tasks = <Future<void>>[];
+
+    void mount(
+      String asset, {
+      required String name,
+      required vm.Vector3 position,
+      double rotY = 0.0,
+      double scale = 1.0,
+      bool castShadow = false,
+    }) {
+      tasks.add(
+        catalog
+            .instantiate(
+              asset,
+              name: name,
+              position: position,
+              rotY: rotY,
+              scale: scale,
+              castShadow: castShadow,
+            )
+            .then((n) {
+              if (n != null) container.add(n);
+            }),
+      );
+    }
+
+    // 1. 6 Sculpted office chairs beneath seated Team Dashes.
+    const seatCoords = <(double, double, double)>[
+      (1.78, -0.2, -math.pi * 0.5),
+      (1.78, 1.0, -math.pi * 0.5),
+      (1.78, 2.2, -math.pi * 0.5),
+      (-1.78, -0.2, math.pi * 0.5),
+      (-1.78, 1.0, math.pi * 0.5),
+      (-1.78, 2.2, math.pi * 0.5),
+    ];
+    for (var i = 0; i < seatCoords.length; i++) {
+      final (sx, sz, rotY) = seatCoords[i];
+      tasks.add(
+        catalog
+            .instantiate(
+              'assets/models/furn_chair_desk.glb',
+              name: 'conf_chair_mesh_$i',
+              position: vm.Vector3(-0.07, 0.0, 0.06),
+              castShadow: false,
+            )
+            .then((inner) {
+              if (inner == null) return;
+              container.add(
+                Node(
+                  name: 'conf_chair_glb_$i',
+                  localTransform: trs(
+                    vm.Vector3(sx, 0.44, sz),
+                    rotY: rotY,
+                    scale: vm.Vector3.all(1.45),
+                  ),
+                )..add(inner),
+              );
+            }),
+      );
+    }
+
+    // 2. Sculpted coffee cups on the conference oak table (`y = 1.11`).
+    for (final lz in [-0.2, 1.0, 2.1]) {
+      mount(
+        'assets/models/food_cup_coffee.glb',
+        name: 'conf_cup_glb_$lz',
+        position: vm.Vector3(lz == 1.0 ? 0.12 : -0.10, 1.11, lz + 0.22),
+        rotY: lz * 0.6,
+        scale: 0.56,
+      );
+    }
+
+    // 3. Potted greenery in the 4 interior corners (`floor y = 0.44`).
+    for (final (px, pz) in [
+      (-5.6, -4.2),
+      (5.6, -4.2),
+      (-5.6, 4.2),
+      (5.6, 4.2),
+    ]) {
+      mount(
+        'assets/models/furn_potted_plant.glb',
+        name: 'conf_plant_${px}_$pz',
+        position: vm.Vector3(px, 0.44, pz),
+        rotY: px * 0.3,
+        scale: 2.2,
+      );
+    }
+
+    await Future.wait<void>(tasks);
+
+    if (container.children.isNotEmpty) {
+      for (final oldNode in _glbSwapNodes) {
+        oldNode.detach();
+      }
+      _glbSwapNodes.clear();
+      _roomRoot.add(container);
     }
   }
 

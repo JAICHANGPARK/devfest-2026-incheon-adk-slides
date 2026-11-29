@@ -10,6 +10,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../talk/intro_slides.dart';
 import '../theme/deck_theme.dart';
 import 'dash_mascot.dart';
+import 'glb_catalog.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
@@ -62,6 +63,9 @@ class DeskScene {
   late final PhysicallyBasedMaterial _lidEmblemMat;
   late final PointLight _cafeLampLight;
   late final DashInstance deskDash;
+  late final Node _deckRoot;
+  final List<Node> _glbSwapNodes = <Node>[];
+  bool _glbsLoaded = false;
 
   /// Animated Dash guests lounging and working on the rooftop cafe terrace.
   final List<DashInstance> cafeDashes = <DashInstance>[];
@@ -112,6 +116,7 @@ class DeskScene {
 
   void _build(Scene scene, CityPbrAssets pbr) {
     final root = Node(name: 'rooftop_desk')..position = deckOrigin.clone();
+    _deckRoot = root;
     scene.add(root);
 
     _buildCafeBuildingShell(root, pbr);
@@ -436,6 +441,7 @@ class DeskScene {
         name: 'desk_chair_$sx',
         localTransform: trs(vm.Vector3(cx, 0, 0.05), rotY: -sx * 1.25),
       );
+      _glbSwapNodes.add(chair);
       chair.add(
         WorldShapes.meshNode(
           name: 'chair_seat_$sx',
@@ -467,23 +473,22 @@ class DeskScene {
     }
 
     // Latte mug + espresso coaster + notebook + presenter clicker on the table.
-    root.add(
-      WorldShapes.meshNode(
-        name: 'coffee_mug',
-        geometry: CylinderGeometry(bottomRadius: 0.065, topRadius: 0.07, height: 0.14, radialSegments: 20),
-        material: WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.22),
-        position: vm.Vector3(-0.74, _tableTopY + 0.07, 0.18),
-      ),
+    final mugNode = WorldShapes.meshNode(
+      name: 'coffee_mug',
+      geometry: CylinderGeometry(bottomRadius: 0.065, topRadius: 0.07, height: 0.14, radialSegments: 20),
+      material: WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.22),
+      position: vm.Vector3(-0.74, _tableTopY + 0.07, 0.18),
     );
-    root.add(
-      WorldShapes.meshNode(
-        name: 'coffee_surface',
-        geometry: CylinderGeometry(bottomRadius: 0.058, topRadius: 0.058, height: 0.01, radialSegments: 16),
-        material: WorldShapes.darkSlab(const Color(0xFF5C3A21), roughness: 0.35),
-        position: vm.Vector3(-0.74, _tableTopY + 0.138, 0.18),
-        shadowMode: ShadowCastingMode.off,
-      ),
+    final coffeeSurfaceNode = WorldShapes.meshNode(
+      name: 'coffee_surface',
+      geometry: CylinderGeometry(bottomRadius: 0.058, topRadius: 0.058, height: 0.01, radialSegments: 16),
+      material: WorldShapes.darkSlab(const Color(0xFF5C3A21), roughness: 0.35),
+      position: vm.Vector3(-0.74, _tableTopY + 0.138, 0.18),
+      shadowMode: ShadowCastingMode.off,
     );
+    _glbSwapNodes.addAll(<Node>[mugNode, coffeeSurfaceNode]);
+    root.add(mugNode);
+    root.add(coffeeSurfaceNode);
     root.add(
       WorldShapes.meshNode(
         name: 'notebook',
@@ -667,14 +672,14 @@ class DeskScene {
       ),
     );
     // Espresso machine & pastry cloche on bar top.
-    root.add(
-      WorldShapes.meshNode(
-        name: 'cafe_espresso_machine',
-        geometry: CuboidGeometry(vm.Vector3(0.42, 0.42, 0.56)),
-        material: espressoChrome,
-        position: vm.Vector3(3.18, 1.30, -1.45),
-      ),
+    final espressoNode = WorldShapes.meshNode(
+      name: 'cafe_espresso_machine',
+      geometry: CuboidGeometry(vm.Vector3(0.42, 0.42, 0.56)),
+      material: espressoChrome,
+      position: vm.Vector3(3.18, 1.30, -1.45),
     );
+    _glbSwapNodes.add(espressoNode);
+    root.add(espressoNode);
     root.add(
       WorldShapes.meshNode(
         name: 'cafe_pastry_dome',
@@ -751,37 +756,35 @@ class DeskScene {
       ),
     );
     // Patio parasol umbrella rising above the bistro table.
-    root.add(
-      WorldShapes.meshNode(
-        name: 'parasol_pole',
-        geometry: CylinderGeometry(bottomRadius: 0.032, topRadius: 0.028, height: 2.38, radialSegments: 10),
-        material: counterMat,
-        position: vm.Vector3(bistroX, 1.19, bistroZ),
-        shadowMode: ShadowCastingMode.off,
-      ),
+    final pPole = WorldShapes.meshNode(
+      name: 'parasol_pole',
+      geometry: CylinderGeometry(bottomRadius: 0.032, topRadius: 0.028, height: 2.38, radialSegments: 10),
+      material: counterMat,
+      position: vm.Vector3(bistroX, 1.19, bistroZ),
+      shadowMode: ShadowCastingMode.off,
     );
-    root.add(
-      WorldShapes.meshNode(
-        name: 'parasol_canopy',
-        geometry: CylinderGeometry(
-          bottomRadius: 1.28,
-          topRadius: 0.08,
-          height: 0.48,
-          radialSegments: 16,
-        ),
-        material: WorldShapes.pbr(DeckPalette.coral, roughness: 0.65),
-        position: vm.Vector3(bistroX, 2.38, bistroZ),
+    final pCanopy = WorldShapes.meshNode(
+      name: 'parasol_canopy',
+      geometry: CylinderGeometry(
+        bottomRadius: 1.28,
+        topRadius: 0.08,
+        height: 0.48,
+        radialSegments: 16,
       ),
+      material: WorldShapes.pbr(DeckPalette.coral, roughness: 0.65),
+      position: vm.Vector3(bistroX, 2.38, bistroZ),
     );
-    root.add(
-      WorldShapes.meshNode(
-        name: 'parasol_trim',
-        geometry: CylinderGeometry(bottomRadius: 1.29, topRadius: 1.27, height: 0.08, radialSegments: 16),
-        material: WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.65),
-        position: vm.Vector3(bistroX, 2.13, bistroZ),
-        shadowMode: ShadowCastingMode.off,
-      ),
+    final pTrim = WorldShapes.meshNode(
+      name: 'parasol_trim',
+      geometry: CylinderGeometry(bottomRadius: 1.29, topRadius: 1.27, height: 0.08, radialSegments: 16),
+      material: WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.65),
+      position: vm.Vector3(bistroX, 2.13, bistroZ),
+      shadowMode: ShadowCastingMode.off,
     );
+    _glbSwapNodes.addAll(<Node>[pPole, pCanopy, pTrim]);
+    root.add(pPole);
+    root.add(pCanopy);
+    root.add(pTrim);
 
     // 4. Planter boxes with greenery framing the rooftop terrace corners.
     for (final (idx, px, pz) in [
@@ -799,24 +802,23 @@ class DeskScene {
           shadowMode: ShadowCastingMode.off,
         ),
       );
-      root.add(
-        WorldShapes.meshNode(
-          name: 'terrace_shrub_${idx}_a',
-          geometry: SphereGeometry(radius: 0.26, segments: 10, rings: 8),
-          material: foliageMat,
-          position: vm.Vector3(px - 0.16, 0.56, pz),
-          shadowMode: ShadowCastingMode.off,
-        ),
+      final shrubA = WorldShapes.meshNode(
+        name: 'terrace_shrub_${idx}_a',
+        geometry: SphereGeometry(radius: 0.26, segments: 10, rings: 8),
+        material: foliageMat,
+        position: vm.Vector3(px - 0.16, 0.56, pz),
+        shadowMode: ShadowCastingMode.off,
       );
-      root.add(
-        WorldShapes.meshNode(
-          name: 'terrace_shrub_${idx}_b',
-          geometry: SphereGeometry(radius: 0.22, segments: 10, rings: 8),
-          material: foliageMat,
-          position: vm.Vector3(px + 0.18, 0.52, pz),
-          shadowMode: ShadowCastingMode.off,
-        ),
+      final shrubB = WorldShapes.meshNode(
+        name: 'terrace_shrub_${idx}_b',
+        geometry: SphereGeometry(radius: 0.22, segments: 10, rings: 8),
+        material: foliageMat,
+        position: vm.Vector3(px + 0.18, 0.52, pz),
+        shadowMode: ShadowCastingMode.off,
       );
+      _glbSwapNodes.addAll(<Node>[shrubA, shrubB]);
+      root.add(shrubA);
+      root.add(shrubB);
     }
   }
 
@@ -878,6 +880,160 @@ class DeskScene {
     _pergolaBulbMat.emissiveStrength = 0.7 + 3.5 * n;
     _warmWindowGlowMat.emissiveStrength = 0.25 + 2.15 * n;
     _cafeLampLight.intensity = 16.0 * n;
+  }
+
+  /// Replaces placeholder cafe chairs, mug, espresso machine, parasol, and
+  /// shrubs with sculpted `.glb` models from [GlbCatalog].
+  Future<void> loadGlbAssets(GlbCatalog catalog) async {
+    if (_glbsLoaded) return;
+    _glbsLoaded = true;
+
+    final container = Node(name: 'cafe_glb_props');
+    final tasks = <Future<void>>[];
+
+    void mountCenteredChair(
+      String name,
+      vm.Vector3 pos,
+      double rotY,
+      double scale,
+    ) {
+      tasks.add(
+        catalog
+            .instantiate(
+              'assets/models/furn_chair_cafe.glb',
+              name: '${name}_mesh',
+              position: vm.Vector3(-0.10, 0.0, 0.10),
+              castShadow: false,
+            )
+            .then((inner) {
+              if (inner == null) return;
+              container.add(
+                Node(
+                  name: name,
+                  localTransform: trs(
+                    pos,
+                    rotY: rotY,
+                    scale: vm.Vector3.all(scale),
+                  ),
+                )..add(inner),
+              );
+            }),
+      );
+    }
+
+    void mount(
+      String asset, {
+      required String name,
+      required vm.Vector3 position,
+      double rotY = 0.0,
+      double scale = 1.0,
+      bool castShadow = false,
+    }) {
+      tasks.add(
+        catalog
+            .instantiate(
+              asset,
+              name: name,
+              position: position,
+              rotY: rotY,
+              scale: scale,
+              castShadow: castShadow,
+            )
+            .then((n) {
+              if (n != null) container.add(n);
+            }),
+      );
+    }
+
+    // 1. Flanking presenter terrace chairs (`furn_chair_cafe.glb`).
+    for (final sx in [-1.0, 1.0]) {
+      mountCenteredChair(
+        'cafe_presenter_chair_glb_$sx',
+        vm.Vector3(sx * 1.32, 0.0, 0.05),
+        -sx * 1.25,
+        1.9,
+      );
+    }
+
+    // 2. Coffee cup & croissant on the presenter table (`y = _tableTopY = 0.96`).
+    mount(
+      'assets/models/food_cup_coffee.glb',
+      name: 'cafe_presenter_cup_glb',
+      position: vm.Vector3(-0.74, _tableTopY, 0.18),
+      rotY: 0.35,
+      scale: 0.56,
+    );
+    mount(
+      'assets/models/food_croissant.glb',
+      name: 'cafe_presenter_croissant_glb',
+      position: vm.Vector3(-0.54, _tableTopY, 0.25),
+      rotY: -0.45,
+      scale: 0.36,
+    );
+
+    // 3. Sculpted espresso machine on the bar stone counter (`y = 1.09`).
+    mount(
+      'assets/models/furn_coffee_machine.glb',
+      name: 'cafe_espresso_glb',
+      position: vm.Vector3(3.02, 1.09, -1.25),
+      rotY: -math.pi * 0.5,
+      scale: 2.2,
+    );
+
+    // 4. West bistro patio parasol + two lounge chairs around bistro table.
+    mount(
+      'assets/models/prop_parasol.glb',
+      name: 'cafe_parasol_glb',
+      position: vm.Vector3(-2.75, 0.0, -0.85),
+      rotY: 0.3,
+      scale: 6.0,
+      castShadow: true,
+    );
+    mountCenteredChair(
+      'cafe_bistro_chair_l',
+      vm.Vector3(-3.45, 0.0, -0.85),
+      math.pi * 0.5,
+      1.85,
+    );
+    mountCenteredChair(
+      'cafe_bistro_chair_r',
+      vm.Vector3(-2.05, 0.0, -0.85),
+      -math.pi * 0.5,
+      1.85,
+    );
+
+    // 5. Potted foliage & small plants atop the 4 terrace planter boxes (`y = 0.42`).
+    for (final (idx, px, pz) in [
+      (0, -3.55, -2.75),
+      (1, -1.95, -2.85),
+      (2, -3.55, 2.65),
+      (3, 1.65, -2.85),
+    ]) {
+      mount(
+        'assets/models/furn_potted_plant.glb',
+        name: 'cafe_planter_tall_$idx',
+        position: vm.Vector3(px - 0.16, 0.42, pz),
+        rotY: idx * 0.8,
+        scale: 1.55,
+      );
+      mount(
+        'assets/models/furn_plant_small.glb',
+        name: 'cafe_planter_small_$idx',
+        position: vm.Vector3(px + 0.18, 0.42, pz),
+        rotY: -idx * 0.6,
+        scale: 2.2,
+      );
+    }
+
+    await Future.wait<void>(tasks);
+
+    if (container.children.isNotEmpty) {
+      for (final oldNode in _glbSwapNodes) {
+        oldNode.detach();
+      }
+      _glbSwapNodes.clear();
+      _deckRoot.add(container);
+    }
   }
 
   /// Renders the final 2D intro slide onto a 1600x900 GPU texture and binds it
