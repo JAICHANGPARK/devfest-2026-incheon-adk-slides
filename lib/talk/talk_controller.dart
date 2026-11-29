@@ -65,7 +65,7 @@ class TalkController extends ChangeNotifier {
   double get dayProgress {
     if (isIntro2d) return 0.0;
     const sectionStops = <List<double>>[
-      [0.00, 0.06, 0.12],
+      [0.06, 0.12],
       [0.22],
       [0.34, 0.42],
       [0.48, 0.52, 0.56, 0.60],

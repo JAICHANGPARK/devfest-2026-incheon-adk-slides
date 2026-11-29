@@ -110,81 +110,15 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ],
       ),
       TalkStop(
-        id: 'title',
-        label: '세션 개요',
-        card: const TalkCard(
-          'Dart와 Flutter로 끝내는\nAI 에이전트 개발',
-          'ADK Dart 소개와 실전 활용기 · GDG DevFest 2026 인천',
-          [
-            FactSpeaker(
-              name: '박제창',
-              role: 'GDE Dart & Flutter · GDG Golang Korea · Flutter Seoul',
-              avatarAsset: IntroSlides.speakerPhotoAsset,
-            ),
-            FactRow('아젠다', 'ADK 소개 -> adk_dart 동작 원리 -> 멀티 에이전트 · MCP · 라이브 데모'),
-            FactRow('발표 환경', '이 발표 앱 자체가 Flutter 3D + flutter_adk 런타임으로 동작합니다', accent: true, accentColor: DeckPalette.cyan),
-          ],
-          eyebrow: 'GDG DEVFEST 2026 인천 · 세션 3',
-        ),
-        beats: [
-          TalkBeat(
-            shot: DeskScene.revealEndShot,
-            fly: 1.4,
-            district: DistrictId.overview,
-            pins: _cityOverviewPins,
-          ),
-        ],
-      ),
-      TalkStop(
         id: 'what_is_adk',
-        label: 'ADK란?',
+        label: 'ADK 핵심 구조',
         card: const TalkCard(
-          'ADK란 무엇인가요?',
-          'Agent Development Kit(adk.dev)은 AI 에이전트를 설계·평가·배포하기 위한 오픈소스 프레임워크입니다.',
-          [
-            FactFlow(
-              [
-                FlowStep(
-                  'Agent',
-                  'LLM 추론 · 제어',
-                  DeckPalette.cyan,
-                ),
-                FlowStep(
-                  'Tool',
-                  'Function · API · MCP',
-                  DeckPalette.emerald,
-                ),
-                FlowStep(
-                  'Session',
-                  '컨텍스트 · 상태',
-                  DeckPalette.indigo,
-                ),
-                FlowStep(
-                  'Runner',
-                  '실행 · 스트리밍',
-                  DeckPalette.amber,
-                ),
-              ],
-            ),
-            FactRow('Code-First', '긴 프롬프트 대신 정적 타입 코드와 테스트 가능한 모듈로 에이전트 설계', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('패키지 구성', 'adk(CLI) · adk_dart(코어/DAG/A2A) · flutter_adk(UI/Web) · adk_mcp · adk_litertlm'),
-            FactRow('상세 보기', '다음(->)으로 넘기면 2D 슬라이드에서 4개 블록을 하나씩 상세히 살펴봅니다', accent: true, accentColor: DeckPalette.indigo),
-          ],
-          eyebrow: 'ADK 아키텍처 개요',
+          'ADK 핵심 아키텍처 상세',
+          'ADK를 구성하는 Agent · Tool · Session · Runner 4개 핵심 블록을 하나씩 살펴봅니다.',
+          [],
+          eyebrow: 'ADK 아키텍처 상세',
         ),
         beats: [
-          TalkBeat(
-            shot: Shot.at(-3.5, 11.5, 19.5, 0, 3.4, -2.0, fov: 42),
-            fly: 1.5,
-            district: DistrictId.flutterPlaza,
-            pins: [
-              TalkPin(vm.Vector3(-4.5, 6.2, -5.6), 'adk CLI', color: DeckPalette.amber),
-              TalkPin(vm.Vector3(-2.3, 7.3, -6.9), 'adk_dart', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(0.0, 6.8, -7.2), 'flutter_adk', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(2.3, 5.8, -6.9), 'adk_mcp', color: DeckPalette.magenta),
-              TalkPin(vm.Vector3(4.5, 5.2, -5.6), 'adk_litertlm', color: DeckPalette.indigo),
-            ],
-          ),
           for (var page = 0; page < 4; page++)
             TalkBeat(
               shot: Shot.at(0, 12.0, 19.0, 0, 3.4, -2.0, fov: 41),
@@ -208,33 +142,26 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
     stops: [
       TalkStop(
         id: 'why_adk_dart',
-        label: '제작 배경',
+        label: '단일 스택',
         card: const TalkCard(
-          'Python · JS/TS는 있는데\nDart만 없었습니다',
-          '공식 ADK는 Python, TypeScript, Java, Kotlin, Go만 지원합니다. Flutter 앱에서 바로 쓸 Dart 네이티브 ADK가 필요해 직접 구현했습니다.',
+          '이중 스택 제거 · Dart 단일 런타임',
+          '앱(Flutter)과 에이전트 백엔드를 별도 언어로 나눌 필요 없이, Dart 코드베이스 하나로 UI와 에이전트를 함께 개발합니다.',
           [
             FactRow('기존 구조의 한계', 'Flutter 앱 외에 Python/TS 서버 별도 구축 · API/타입 스키마 이중 관리', accent: true, accentColor: DeckPalette.coral),
-            FactRow('adk_dart', 'ADK 스펙을 Dart 네이티브로 구현해 앱 내부에서 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan, beat: 1),
-            FactRow('기대 효과', '정적 타입 · 컴파일 타임 검증 · Flutter/서버/CLI 단일 코드베이스 공유', beat: 1),
+            FactRow('adk_dart', 'ADK 스펙을 Dart 네이티브로 구현해 앱 내부에서 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('기대 효과', '정적 타입 · 컴파일 타임 검증 · Flutter/서버/CLI 단일 코드베이스 공유'),
           ],
-          eyebrow: 'ADK DART 개발 배경',
+          eyebrow: 'ADK DART 단일 스택',
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-37.5, 9.5, 16.0, -33.0, 3.2, 1.0, fov: 40),
+            shot: Shot.at(-24.0, 7.0, 11.5, -29.3, 3.6, 1.0, fov: 36),
+            fly: 1.4,
             chapter: true,
             district: DistrictId.entryGate,
             pins: [
               TalkPin(vm.Vector3(-35.8, 6.8, 1.0), '기존: 이중 스택 (Flutter + Python/TS)', color: DeckPalette.coral),
               TalkPin(vm.Vector3(-29.3, 7.6, 1.0), 'adk_dart: Dart 단일 런타임', color: DeckPalette.cyan),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.at(-24.0, 7.0, 11.5, -29.3, 3.6, 1.0, fov: 36),
-            fly: 1.3,
-            district: DistrictId.entryGate,
-            pins: [
-              TalkPin(vm.Vector3(-29.3, 7.6, 1.0), 'Dart 단일 스택 · 프록시 레이어 제거', color: DeckPalette.cyan),
             ],
           ),
         ],

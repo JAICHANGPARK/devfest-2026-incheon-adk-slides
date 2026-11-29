@@ -42,7 +42,7 @@ class TalkOverlay extends StatelessWidget {
         final mistTopAlpha = 0.70 - 0.22 * nightFactor;
         final mistMidAlpha = 0.30 - 0.12 * nightFactor;
         final pins = talk.isOverview
-            ? talk.sections.first.stops[1].beats.first.pins
+            ? talk.sections.first.stops.first.beats.last.pins
             : beat.pins;
 
         final hasCode = card.codeSnippet != null;
@@ -114,8 +114,8 @@ class TalkOverlay extends StatelessWidget {
                     key: ValueKey('deep_dive_${beat.deepDivePage}'),
                     child: AdkDeepDiveSlide(
                       page: beat.deepDivePage,
-                      onSelectStep: (idx) => talk.jumpToBeat(idx + 1),
-                      onBackTo3d: () => talk.jumpToBeat(0),
+                      onSelectStep: (idx) => talk.jumpToBeat(idx),
+                      onBackTo3d: talk.toggleOverview,
                     ),
                   ),
                 ),

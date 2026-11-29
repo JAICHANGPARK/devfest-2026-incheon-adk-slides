@@ -424,19 +424,23 @@ void main() {
       talk.toggleLivePanel();
       expect(talk.showLivePanel, isTrue);
 
-      // Section 00 -> what_is_adk starts in 3D overview then switches back to 4 2D deep-dive slides.
+      // Section 00 -> what_is_adk goes straight to 4 2D deep-dive slides.
       talk.jumpToSection(0);
-      talk.jumpToStop(2);
+      talk.jumpToStop(1);
       expect(talk.stop.id, 'what_is_adk');
-      expect(talk.stop.beats.length, 5);
-      expect(talk.isDeepDive2d, isFalse);
+      expect(talk.stop.beats.length, 4);
       for (var p = 0; p < 4; p++) {
-        talk.jumpToBeat(p + 1);
+        talk.jumpToBeat(p);
         expect(talk.isDeepDive2d, isTrue);
         expect(talk.beat.deepDivePage, p);
         expect(talk.chromeOpacity, 1.0);
         expect(talk.introFadeOpacity, 0.0);
       }
+
+      // Section 01 -> why_adk_dart has 1 focused 3D beat without repeating 2D Page 7.
+      talk.jumpToSection(1);
+      expect(talk.stop.id, 'why_adk_dart');
+      expect(talk.stop.beats.length, 1);
 
       // Step-by-step FactFlow navigation (Section 02 -> how_adk_works has 5 beats).
       talk.jumpToSection(2);

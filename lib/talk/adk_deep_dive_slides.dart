@@ -198,7 +198,7 @@ await for (final event in runner.runAsync(
                           border: Border.all(color: DeckPalette.line),
                         ),
                         child: Text(
-                          '3D 개요로',
+                          '3D 도시 보기',
                           style: DeckText.mono(
                             12.0,
                             color: DeckPalette.inkDim,
