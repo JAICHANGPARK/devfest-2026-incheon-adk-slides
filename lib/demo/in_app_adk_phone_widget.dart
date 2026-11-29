@@ -27,10 +27,12 @@ class InAppAdkPhoneWidget extends StatefulWidget {
     super.key,
     required this.runtime,
     this.onCounterChanged,
+    this.embeddedIn3dScreen = false,
   });
 
   final DemoAdkRuntime runtime;
   final ValueChanged<int>? onCounterChanged;
+  final bool embeddedIn3dScreen;
 
   @override
   State<InAppAdkPhoneWidget> createState() => _InAppAdkPhoneWidgetState();
@@ -206,7 +208,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_expanded) {
+    if (!widget.embeddedIn3dScreen && !_expanded) {
       return Align(
         alignment: Alignment.topRight,
         child: FilledButton.icon(
@@ -228,6 +230,129 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
       );
     }
 
+    final screenContent = ClipRRect(
+      borderRadius: BorderRadius.circular(widget.embeddedIn3dScreen ? 18 : 23),
+      child: Column(
+        children: [
+          // Simulated phone speaker notch + status bar
+          Container(
+            color: _tabIndex == 0
+                ? const Color(0xFF0284C7)
+                : const Color(0xFF0F766E),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              widget.embeddedIn3dScreen ? 7 : 8,
+              widget.embeddedIn3dScreen ? 14 : 12,
+              4,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '9:41',
+                  style: DeckText.mono(
+                    11.5,
+                    color: const Color(0xFFE0F2FE),
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  width: 68,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const Spacer(),
+                if (widget.embeddedIn3dScreen)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '3D Live Widget',
+                      style: DeckText.mono(
+                        9.5,
+                        color: const Color(0xFFE0F2FE),
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  )
+                else
+                  Tooltip(
+                    message: '폰 화면 접기',
+                    child: InkWell(
+                      onTap: () => setState(() => _expanded = false),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Padding(
+                        padding: EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.close_fullscreen_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // Interactive Active Tab Screen
+          Expanded(
+            child: Material(
+              color: const Color(0xFFF8FAFC),
+              child: _tabIndex == 0
+                  ? _buildCounterTab()
+                  : _buildChatbotTab(),
+            ),
+          ),
+
+          // Material 3 Bottom Navigation Bar (Counter vs ADK Chatbot)
+          Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _PhoneNavButton(
+                    icon: Icons.touch_app_rounded,
+                    label: '카운터 앱',
+                    active: _tabIndex == 0,
+                    activeColor: const Color(0xFF0284C7),
+                    onTap: () => setState(() => _tabIndex = 0),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _PhoneNavButton(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: 'ADK 챗봇',
+                    active: _tabIndex == 1,
+                    activeColor: const Color(0xFF0F766E),
+                    onTap: () => setState(() => _tabIndex = 1),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (widget.embeddedIn3dScreen) {
+      return SizedBox.expand(child: screenContent);
+    }
+
     return SizedBox(
       width: 392,
       child: Container(
@@ -244,99 +369,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
           ],
         ),
         padding: const EdgeInsets.all(10),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(23),
-          child: Column(
-            children: [
-              // Simulated phone speaker notch + status bar
-              Container(
-                color: _tabIndex == 0
-                    ? const Color(0xFF0284C7)
-                    : const Color(0xFF0F766E),
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
-                child: Row(
-                  children: [
-                    Text(
-                      '9:41',
-                      style: DeckText.mono(
-                        11.5,
-                        color: const Color(0xFFE0F2FE),
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      width: 72,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                    const Spacer(),
-                    Tooltip(
-                      message: '폰 화면 접기',
-                      child: InkWell(
-                        onTap: () => setState(() => _expanded = false),
-                        borderRadius: BorderRadius.circular(8),
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.close_fullscreen_rounded,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Interactive Active Tab Screen
-              Expanded(
-                child: Material(
-                  color: const Color(0xFFF8FAFC),
-                  child: _tabIndex == 0
-                      ? _buildCounterTab()
-                      : _buildChatbotTab(),
-                ),
-              ),
-
-              // Material 3 Bottom Navigation Bar (Counter vs ADK Chatbot)
-              Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _PhoneNavButton(
-                        icon: Icons.touch_app_rounded,
-                        label: '카운터 앱',
-                        active: _tabIndex == 0,
-                        activeColor: const Color(0xFF0284C7),
-                        onTap: () => setState(() => _tabIndex = 0),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _PhoneNavButton(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        label: 'ADK 챗봇',
-                        active: _tabIndex == 1,
-                        activeColor: const Color(0xFF0F766E),
-                        onTap: () => setState(() => _tabIndex = 1),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: screenContent,
       ),
     );
   }
@@ -360,101 +393,108 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
               ),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 84),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.45),
+              child: SelectionArea(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    widget.embeddedIn3dScreen ? 14 : 22,
+                    20,
+                    84,
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(0xFF10B981),
-                            ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.45),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'In-App Agent · Local',
-                              overflow: TextOverflow.ellipsis,
-                              style: DeckText.mono(
-                                11.5,
-                                color: const Color(0xFF065F46),
-                                weight: FontWeight.w700,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFF10B981),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'In-App Agent · Local',
+                                overflow: TextOverflow.ellipsis,
+                                style: DeckText.mono(
+                                  11.5,
+                                  color: const Color(0xFF065F46),
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: widget.embeddedIn3dScreen ? 18 : 36),
+                      Text(
+                        'You have pushed the button:',
+                        textAlign: TextAlign.center,
+                        style: DeckText.body(
+                          15,
+                          color: const Color(0xFF475569),
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$_count',
+                        style: DeckText.display(
+                          widget.embeddedIn3dScreen ? 64 : 72,
+                          color: const Color(0xFF0F172A),
+                          weight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: widget.embeddedIn3dScreen ? 12 : 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: _count > 0
+                                ? () => _updateCounter(_count - 1)
+                                : null,
+                            icon: const Icon(Icons.remove, size: 16),
+                            label: const Text('1 감소'),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: _count > 0
+                                ? () => _updateCounter(0)
+                                : null,
+                            child: const Text('초기화'),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 36),
-                    Text(
-                      'You have pushed the button:',
-                      textAlign: TextAlign.center,
-                      style: DeckText.body(
-                        15,
-                        color: const Color(0xFF475569),
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '$_count',
-                      style: DeckText.display(
-                        72,
-                        color: const Color(0xFF0F172A),
-                        weight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: _count > 0
-                              ? () => _updateCounter(_count - 1)
-                              : null,
-                          icon: const Icon(Icons.remove, size: 16),
-                          label: const Text('1 감소'),
+                      SizedBox(height: widget.embeddedIn3dScreen ? 12 : 18),
+                      FilledButton.icon(
+                        onPressed: _askAboutCounter,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF0F766E),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                          onPressed: _count > 0
-                              ? () => _updateCounter(0)
-                              : null,
-                          child: const Text('초기화'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    FilledButton.icon(
-                      onPressed: _askAboutCounter,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F766E),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
+                        icon: const Icon(Icons.smart_toy_outlined, size: 18),
+                        label: const Text('AI 챗봇에게 카운트 묻기'),
                       ),
-                      icon: const Icon(Icons.smart_toy_outlined, size: 18),
-                      label: const Text('AI 챗봇에게 카운트 묻기'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -576,12 +616,14 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
 
             // Scrollable Chat Bubbles
             Expanded(
-              child: ListView.separated(
-                controller: _chatScrollCtrl,
-                padding: const EdgeInsets.all(12),
-                itemCount: _messages.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) => _ChatBubble(msg: _messages[i]),
+              child: SelectionArea(
+                child: ListView.separated(
+                  controller: _chatScrollCtrl,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: _messages.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) => _ChatBubble(msg: _messages[i]),
+                ),
               ),
             ),
 

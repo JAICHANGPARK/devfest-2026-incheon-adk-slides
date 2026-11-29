@@ -15,6 +15,14 @@ import 'shapes.dart';
 import 'songdo_plan.dart';
 import 'tool_pipeline_display.dart';
 
+/// Disables scene raycasting recursively for [node] and all descendants.
+void disableNodeRaycast(Node node) {
+  node.raycastable = false;
+  for (final child in node.children) {
+    disableNodeRaycast(child);
+  }
+}
+
 /// Identifiers for the 7 architectural districts in ADK Runtime City.
 enum DistrictId {
   overview,
@@ -46,6 +54,8 @@ class CityAnimationHandles {
   Node? seesawBeam;
   Node? ferrisWheelRotor;
   FlutterPhoneAppDisplay? entryPhoneApp;
+  Node? entryPhoneScreenNode;
+  WidgetComponent? entryPhoneWidgetComponent;
   Node? entryFabButton;
   final List<Node> entryHttpPackets = <Node>[];
   DashInstance? guideDash;
@@ -588,39 +598,39 @@ void _buildEntryGate(
     ),
   );
 
-  // Large Unified Flutter App Frame with live Counter UI directly behind Dash.
+  // Large Unified Flutter App Frame with live WidgetComponent screen directly beside Dash.
   root.add(
     WorldShapes.meshNode(
       name: 'after_app_bezel',
-      geometry: CuboidGeometry(vm.Vector3(3.8, 5.2, 0.28)),
+      geometry: CuboidGeometry(vm.Vector3(4.18, 5.66, 0.28)),
       material: WorldShapes.darkSlab(_deepSlate, metallic: 0.55, roughness: 0.28),
-      position: vm.Vector3(-3.3, 3.22, -0.95),
+      position: vm.Vector3(-3.3, 3.52, -0.95),
     ),
   );
   final phoneApp = FlutterPhoneAppDisplay();
   handles.entryPhoneApp = phoneApp;
-  root.add(
-    Node(
-      name: 'after_app_screen',
-      localTransform: trs(vm.Vector3(-3.3, 3.22, -0.79)),
-      mesh: Mesh(
-        FlutterPhoneAppDisplay.buildScreenQuad(3.44, 4.68),
-        phoneApp.screenMaterial,
-      ),
-    )..shadowCastingMode = ShadowCastingMode.off,
-  );
+  final screenNode = Node(
+    name: 'after_app_screen',
+    localTransform: trs(vm.Vector3(-3.3, 3.52, -0.79)),
+    mesh: Mesh(
+      FlutterPhoneAppDisplay.buildScreenQuad(3.83, 5.24),
+      phoneApp.screenMaterial,
+    ),
+  )..shadowCastingMode = ShadowCastingMode.off;
+  handles.entryPhoneScreenNode = screenNode;
+  root.add(screenNode);
 
-  // Physical 3D '+' FAB button on the pedestal that Dash repeatedly hops onto.
+  // Physical 3D '+' FAB button beside the phone bezel so Dash never blocks screen clicks.
   final fabNode = Node(
     name: 'after_fab_button',
-    localTransform: trs(vm.Vector3(-4.48, 0.76, 0.65)),
-  );
+    localTransform: trs(vm.Vector3(-5.75, 0.76, 0.65)),
+  )..raycastable = false;
   fabNode.add(
     WorldShapes.meshNode(
       name: 'after_fab_puck',
       geometry: CylinderGeometry(bottomRadius: 0.56, topRadius: 0.52, height: 0.22),
       material: WorldShapes.glow(DeckPalette.cyan, strength: 2.4),
-    ),
+    )..raycastable = false,
   );
   for (final dims in [
     vm.Vector3(0.48, 0.06, 0.13),
@@ -633,7 +643,7 @@ void _buildEntryGate(
         material: WorldShapes.pbr(_plasterBase, metallic: 0.04, roughness: 0.28),
         position: vm.Vector3(0, 0.12, 0),
         shadowMode: ShadowCastingMode.off,
-      ),
+      )..raycastable = false,
     );
   }
   root.add(fabNode);
@@ -641,12 +651,13 @@ void _buildEntryGate(
 
   final entryDash = DashMascot.create(
     name: 'entry_dash',
-    position: vm.Vector3(-4.48, 0.88, 0.65),
+    position: vm.Vector3(-5.75, 0.88, 0.65),
     rotY: 0.25,
     scale: 1.15,
     scarfColor: DeckPalette.cyan,
     haloColor: DeckPalette.cyan,
   );
+  disableNodeRaycast(entryDash.root);
   root.add(entryDash.root);
   handles.agentDashes['entry_dash'] = entryDash;
 }

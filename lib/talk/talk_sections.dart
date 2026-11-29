@@ -159,9 +159,9 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         beats: [
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(-32.5, 9.5, 21.0),
-              subject: vm.Vector3(-32.5, 3.0, 0.6),
-              fov: 45,
+              eye: vm.Vector3(-32.5, 7.6, 17.5),
+              subject: vm.Vector3(-32.5, 3.3, 0.4),
+              fov: 44,
               rightBias: 0.44,
             ),
             fly: 1.4,
@@ -175,7 +175,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
                 color: DeckPalette.coral,
               ),
               TalkPin(
-                vm.Vector3(-35.8, 6.2, -0.8),
+                vm.Vector3(-35.8, 6.7, -0.8),
                 'After: 인앱 adk_dart',
                 sub: 'Flutter 단일 런타임',
                 color: DeckPalette.cyan,

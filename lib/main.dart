@@ -59,6 +59,8 @@ class _SlidesStageState extends State<_SlidesStage> {
   late final DemoAdkRuntime _adkRuntime;
   final FocusNode _liveInputFocus = FocusNode();
   final GlobalKey _captureKey = GlobalKey();
+  bool _pointerOnWidgetSurface = false;
+  bool _entryPhoneZoomed = false;
 
   @override
   void initState() {
@@ -66,6 +68,13 @@ class _SlidesStageState extends State<_SlidesStage> {
     _world = World3D();
     _talk = TalkController(_world);
     _adkRuntime = DemoAdkRuntime(onAgentPulse: _world.triggerAgentPulse);
+    _world.attachEntryPhoneWidget(
+      InAppAdkPhoneWidget(
+        runtime: _adkRuntime,
+        embeddedIn3dScreen: true,
+        onCounterChanged: _world.syncEntryPhoneCounter,
+      ),
+    );
     _talk.addListener(_onTalkChanged);
     HardwareKeyboard.instance.addHandler(_onKey);
     final introReady = IntroSlides.loadAssets().then((_) {
@@ -156,6 +165,9 @@ class _SlidesStageState extends State<_SlidesStage> {
   }
 
   void _onTalkChanged() {
+    if (_entryPhoneZoomed && _talk.stop.id != 'why_adk_dart') {
+      _entryPhoneZoomed = false;
+    }
     final preset = _talk.takePendingLivePrompt();
     if (preset != null &&
         (_talk.showLivePanel || _talk.isLocalLlmStudio2d) &&
@@ -164,6 +176,26 @@ class _SlidesStageState extends State<_SlidesStage> {
       final scenario = _talk.card.runnableScenario ?? DemoScenarioId.streamSingle;
       _adkRuntime.runScenario(scenario, customPrompt: preset);
     }
+  }
+
+  bool _hitsWidgetSurface(Offset localPosition) {
+    final hit = _world.scene.raycast(
+      _world.director.camera.screenPointToRay(
+        localPosition,
+        DeckLayout.canvasSize,
+      ),
+    );
+    return hit?.node.getComponent<WidgetComponent>() != null;
+  }
+
+  void _toggleEntryPhoneZoom() {
+    setState(() {
+      _entryPhoneZoomed = !_entryPhoneZoomed;
+    });
+    _world.flyTo(
+      _entryPhoneZoomed ? World3D.entryPhoneZoomShot : _talk.beat.shot,
+      fly: 0.85,
+    );
   }
 
   void _runScenario(DemoScenarioId scenario) {
@@ -291,11 +323,25 @@ class _SlidesStageState extends State<_SlidesStage> {
                 fit: StackFit.expand,
                 children: [
                   // Interactive 3D SceneView (Flutter GPU).
-                  GestureDetector(
-                    onPanUpdate: (d) =>
-                        _world.director.orbitDelta(d.delta.dx, d.delta.dy),
-                    onDoubleTap: _world.director.resetOrbit,
-                    child: SceneView(
+                  Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: (e) {
+                      _pointerOnWidgetSurface = _hitsWidgetSurface(
+                        e.localPosition,
+                      );
+                    },
+                    onPointerUp: (_) => _pointerOnWidgetSurface = false,
+                    onPointerCancel: (_) => _pointerOnWidgetSurface = false,
+                    child: GestureDetector(
+                      onPanUpdate: (d) {
+                        if (_pointerOnWidgetSurface) return;
+                        _world.director.orbitDelta(d.delta.dx, d.delta.dy);
+                      },
+                      onDoubleTap: () {
+                        if (_pointerOnWidgetSurface) return;
+                        _world.director.resetOrbit();
+                      },
+                      child: SceneView(
                       _world.scene,
                       camera: _world.director.camera,
                       onTick: (_, dt) {
@@ -336,6 +382,7 @@ class _SlidesStageState extends State<_SlidesStage> {
                       ),
                     ),
                   ),
+                  ),
 
                   // 2D Presentation HUD Overlay (Top bar, World pins, TalkCard, Footer).
                   TalkOverlay(
@@ -346,26 +393,49 @@ class _SlidesStageState extends State<_SlidesStage> {
                     liveInputFocus: _liveInputFocus,
                   ),
 
-                  // Interactive Flutter Counter + In-App Chatbot Phone on Page 14 (`why_adk_dart`).
+                  // Close-up toggle pill for the interactive 3D smartphone on Page 14 (`why_adk_dart`).
                   ListenableBuilder(
                     listenable: _talk,
                     builder: (context, _) {
-                      final showPhoneWidget =
+                      final showPhoneZoom =
                           !_talk.isOverview &&
                           !_talk.isBlank &&
                           !_talk.showLivePanel &&
                           _talk.stop.id == 'why_adk_dart';
-                      return AnimatedPositioned(
-                        duration: const Duration(milliseconds: 320),
-                        curve: Curves.easeOutCubic,
-                        right: showPhoneWidget ? 44 : -480,
-                        top: 38,
-                        bottom: 86,
-                        child: IgnorePointer(
-                          ignoring: !showPhoneWidget,
-                          child: InAppAdkPhoneWidget(
-                            runtime: _adkRuntime,
-                            onCounterChanged: _world.syncEntryPhoneCounter,
+                      if (!showPhoneZoom) {
+                        return const SizedBox.shrink();
+                      }
+                      return Positioned(
+                        right: 44,
+                        bottom: 92,
+                        child: FilledButton.icon(
+                          onPressed: _toggleEntryPhoneZoom,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _entryPhoneZoomed
+                                ? const Color(0xFF0F172A)
+                                : const Color(0xFF0284C7),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            elevation: 6,
+                          ),
+                          icon: Icon(
+                            _entryPhoneZoomed
+                                ? Icons.zoom_out_rounded
+                                : Icons.zoom_in_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _entryPhoneZoomed
+                                ? 'Before · After 전체 보기'
+                                : '3D 폰 가까이 보기',
+                            style: DeckText.display(
+                              13.5,
+                              color: Colors.white,
+                              weight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       );

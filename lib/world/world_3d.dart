@@ -56,18 +56,59 @@ class World3D implements CameraFlightHost {
   late final ConferenceRoomScene conferenceRoom;
   late final DataCenterRoomScene dataCenterRoom;
 
+  static final Shot entryPhoneZoomShot = Shot.rightFramed(
+    eye: vm.Vector3(-35.8, 3.62, 8.6),
+    subject: vm.Vector3(-35.8, 3.52, 0.21),
+    fov: 40,
+    rightBias: 0.34,
+  );
+
   GradientSkySource? _skySource;
   SkyEnvironment? _skyEnvironment;
   double _time = 0.0;
   double _eventSpeedBoost = 0.0;
   double _targetDayProgress = 0.0;
   double _currentDayProgress = 0.0;
+  double _entryPhoneTapPulse = 0.0;
   DistrictId activeDistrict = DistrictId.overview;
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
 
   /// Current smoothed time-of-day progress (`0.0` morning -> `1.0` night).
   double get dayProgress => _currentDayProgress;
+
+  /// Whether a live interactive [WidgetComponent] is mounted on the 3D phone.
+  bool get hasInteractiveEntryPhone => _handles.entryPhoneWidgetComponent != null;
+
+  /// Replaces the fallback static phone texture on `after_app_screen` with a
+  /// live interactive [WidgetComponent] using `WidgetInput.automatic`.
+  void attachEntryPhoneWidget(
+    Widget child, {
+    Size logicalSize = const Size(392, 536),
+    double worldHeight = 5.24,
+  }) {
+    final screenNode = _handles.entryPhoneScreenNode;
+    if (screenNode == null) return;
+    for (final existing in screenNode.getComponents<MeshComponent>().toList()) {
+      screenNode.removeComponent(existing);
+    }
+    for (final existing in screenNode.getComponents<WidgetComponent>().toList()) {
+      screenNode.removeComponent(existing);
+    }
+    final component = WidgetComponent(
+      child: child,
+      size: logicalSize,
+      worldHeight: worldHeight,
+      pixelRatio: kIsWeb ? 1.5 : 2.0,
+      displayReferred: true,
+      input: WidgetInput.automatic,
+      update: kIsWeb
+          ? const WidgetUpdatePolicy.interval(Duration(milliseconds: 50))
+          : WidgetUpdatePolicy.everyFrame,
+    );
+    screenNode.addComponent(component);
+    _handles.entryPhoneWidgetComponent = component;
+  }
 
   /// Loads HDRI sky environment IBL, PBR textures, laptop texture, instanced
   /// trees & props, gym equipment, and `dash.glb`.
@@ -80,8 +121,9 @@ class World3D implements CameraFlightHost {
       desk.bakeSlideTexture(),
       conferenceRoom.bakeMonitorTexture(),
       dataCenterRoom.bakeLaptopScreenTexture(),
-      _handles.entryPhoneApp?.syncTextureIfNeeded(force: true) ??
-          Future<void>.value(),
+      _handles.entryPhoneApp != null && !hasInteractiveEntryPhone
+          ? _handles.entryPhoneApp!.syncTextureIfNeeded(force: true)
+          : Future<void>.value(),
       _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
           Future<void>.value(),
       pbrAssets.loadTextures(),
@@ -136,6 +178,9 @@ class World3D implements CameraFlightHost {
       for (final dash in _handles.allCityDashes) {
         phase += 0.7;
         dash.attachOfficialModel(template, phase: phase);
+      }
+      if (_handles.agentDashes['entry_dash'] case final entryDash?) {
+        disableNodeRaycast(entryDash.root);
       }
     }
   }
@@ -256,9 +301,12 @@ class World3D implements CameraFlightHost {
   /// Syncs external interactive counter taps onto the 3D Flutter phone screen
   /// in Section 01 and triggers `entry_dash` to react visibly.
   void syncEntryPhoneCounter(int newCount) {
-    _handles.entryPhoneApp?.setCount(newCount);
-    unawaited(_handles.entryPhoneApp?.syncTextureIfNeeded(force: true));
+    _entryPhoneTapPulse = 1.0;
     _handles.agentDashes['entry_dash']?.excite(1.0);
+    if (!hasInteractiveEntryPhone) {
+      _handles.entryPhoneApp?.setCount(newCount);
+      unawaited(_handles.entryPhoneApp?.syncTextureIfNeeded(force: true));
+    }
   }
 
   /// Advances all 3D world animations and camera flight by [dt] seconds.
@@ -549,13 +597,38 @@ class World3D implements CameraFlightHost {
       pkt.rotation = vm.Quaternion.euler(t * 2.2, t * 1.4, 0);
     }
 
-    if (_handles.entryPhoneApp case final phoneApp?) {
+    if (hasInteractiveEntryPhone) {
+      _entryPhoneTapPulse = (_entryPhoneTapPulse - clampedDt * 2.2).clamp(0.0, 1.0);
+      final press = math.sin(_entryPhoneTapPulse * math.pi);
+      final hopY = press * 0.55 + math.sin(_time * 2.4).abs() * 0.06;
+      final isJumping = _entryPhoneTapPulse > 0.15;
+      if (_handles.entryFabButton case final fab?) {
+        fab.position = vm.Vector3(-5.75, 0.76 - press * 0.10, 0.65);
+      }
+      if (_handles.agentDashes['entry_dash'] case final entryDash?) {
+        entryDash.motionMode = isJumping ? DashMotionMode.jump : DashMotionMode.idle;
+        entryDash.motionSpeed = isJumping ? 1.4 : 1.0;
+        entryDash.pitch = press * 0.18;
+        entryDash.root.position = vm.Vector3(
+          -5.75,
+          0.88 + hopY - press * 0.10,
+          0.65,
+        );
+        entryDash.animate(
+          _time,
+          dt: clampedDt,
+          flapSpeed: isJumping ? 10.5 : 5.2,
+          flapAmp: isJumping ? 0.52 : 0.30,
+          bobAmp: 0.0,
+        );
+      }
+    } else if (_handles.entryPhoneApp case final phoneApp?) {
       final isViewingEntry =
           activeDistrict == DistrictId.entryGate ||
           activeDistrict == DistrictId.overview;
       final tap = phoneApp.step(clampedDt, active: isViewingEntry);
       if (_handles.entryFabButton case final fab?) {
-        fab.position = vm.Vector3(-4.48, 0.76 - tap.buttonPress * 0.10, 0.65);
+        fab.position = vm.Vector3(-5.75, 0.76 - tap.buttonPress * 0.10, 0.65);
       }
       if (_handles.agentDashes['entry_dash'] case final entryDash?) {
         if (tap.didIncrement) {
@@ -566,7 +639,7 @@ class World3D implements CameraFlightHost {
         entryDash.motionSpeed = tap.isJumping ? 1.4 : 1.0;
         entryDash.pitch = tap.buttonPress * 0.18;
         entryDash.root.position = vm.Vector3(
-          -4.48,
+          -5.75,
           0.88 + tap.dashHopY - tap.buttonPress * 0.10,
           0.65,
         );

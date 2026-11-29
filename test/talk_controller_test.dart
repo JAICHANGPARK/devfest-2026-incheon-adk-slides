@@ -38,6 +38,7 @@ import 'package:adk_dart_3d_slides/world/math_helpers.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
 import 'package:adk_dart_3d_slides/world/tool_pipeline_display.dart';
+import 'package:adk_dart_3d_slides/world/world_3d.dart';
 
 class _FakeFlightHost implements CameraFlightHost {
   Shot? lastShot;
@@ -1485,6 +1486,53 @@ final agent = Agent(name: 'dash');
       await tester.pumpAndSettle();
       expect(find.byType(AdkMarkdownView), findsWidgets);
       expect(find.textContaining('GDG DevFest 2026 Incheon'), findsOneWidget);
+
+      // Verify embedded 3D screen layout (392x536), SelectionArea, and zoom shot framing.
+      final embeddedCounts = <int>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 392,
+                height: 536,
+                child: InAppAdkPhoneWidget(
+                  runtime: runtime,
+                  embeddedIn3dScreen: true,
+                  onCounterChanged: embeddedCounts.add,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('3D Live Widget'), findsOneWidget);
+      expect(find.byType(SelectionArea), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('in_app_counter_fab')));
+      await tester.pump();
+      expect(embeddedCounts, <int>[1]);
+
+      await tester.tap(find.text('ADK 챗봇'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SelectionArea), findsAtLeastNWidgets(1));
+      expect(find.byType(TextField), findsOneWidget);
+
+      final zoomCam = PerspectiveCamera(
+        position: World3D.entryPhoneZoomShot.eye,
+        target: World3D.entryPhoneZoomShot.target,
+        fovRadiansY: World3D.entryPhoneZoomShot.fovRadians,
+        fovNear: 0.2,
+        fovFar: 400.0,
+      );
+      final phoneCenter = projectToScreen(
+        vm.Vector3(-35.8, 3.52, 0.21),
+        zoomCam,
+        const Size(1600, 900),
+      );
+      expect(phoneCenter, isNotNull);
+      expect(phoneCenter!.dx, inInclusiveRange(840.0, 1560.0));
     });
   });
 }
