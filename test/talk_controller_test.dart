@@ -30,6 +30,7 @@ import 'package:adk_dart_3d_slides/world/flutter_phone_app.dart';
 import 'package:adk_dart_3d_slides/world/math_helpers.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
+import 'package:adk_dart_3d_slides/world/tool_pipeline_display.dart';
 
 class _FakeFlightHost implements CameraFlightHost {
   Shot? lastShot;
@@ -616,6 +617,8 @@ void main() {
       expect(host.lastDayProgress, greaterThanOrEqualTo(0.94));
 
       talk.jumpToSection(7);
+      expect(talk.section.stops.length, 2);
+      expect(talk.section.stops.map((s) => s.id), ['thanks', 'closing']);
       talk.lastInSection();
       expect(talk.stop.id, 'closing');
       expect(talk.isDeskClosing, isTrue);
@@ -708,9 +711,30 @@ void main() {
       talk.jumpToStop(3);
       expectOnRightHalf(talk.beat.shot, vm.Vector3(35.5, 2.2, -26.3), '03_workflow_dag');
 
-      // Section 04: Tools Foundry
+      // Section 04: Tools Foundry (tool_dash on left -> Runner center -> Tool stations right)
       talk.jumpToSection(4);
-      expectOnRightHalf(talk.beat.shot, vm.Vector3(32.5, 2.2, -2.2), '04_tools_foundry');
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(35.0, 2.5, -2.0), '04_tools_foundry');
+      for (var b = 0; b < talk.stop.beats.length; b++) {
+        talk.jumpToBeat(b);
+        for (var p = 0; p < talk.beat.pins.length; p++) {
+          expectOnRightHalf(
+            talk.beat.shot,
+            talk.beat.pins[p].worldPos,
+            '04_tools_foundry_b${b}_p$p',
+          );
+        }
+      }
+      talk.jumpToBeat(0);
+      final toolsCam = PerspectiveCamera(
+        position: talk.beat.shot.eye,
+        target: talk.beat.shot.target,
+        fovRadiansY: talk.beat.shot.fovRadians,
+        fovNear: 0.2,
+        fovFar: 400.0,
+      );
+      final dashPinX = projectToScreen(talk.beat.pins[0].worldPos, toolsCam, viewport)!.dx;
+      final stationPinX = projectToScreen(talk.beat.pins[1].worldPos, toolsCam, viewport)!.dx;
+      expect(dashPinX, lessThan(stationPinX));
 
       // Section 05: MCP & A2A Bridges
       talk.jumpToSection(5);
@@ -748,6 +772,27 @@ void main() {
       expect(sawJump, isTrue);
       expect(sawPress, isTrue);
       expect(display.count, greaterThanOrEqualTo(2));
+    });
+
+    test('ToolPipelineDisplay paints 3 Tool Calling stages and cycles sequentially', () {
+      for (var stage = 0; stage < 3; stage++) {
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, 420, 280));
+        ToolPipelineDisplay.paintPipelineScreen(
+          canvas,
+          const Size(420, 280),
+          activeStage: stage,
+        );
+        final picture = recorder.endRecording();
+        picture.dispose();
+      }
+
+      final display = ToolPipelineDisplay();
+      final seenStages = <int>{};
+      for (var i = 0; i < 40; i++) {
+        seenStages.add(display.step(0.1).stage);
+      }
+      expect(seenStages, containsAll(const <int>[0, 1, 2]));
     });
   });
 

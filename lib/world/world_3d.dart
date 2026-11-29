@@ -74,6 +74,8 @@ class World3D implements CameraFlightHost {
       desk.bakeSlideTexture(),
       _handles.entryPhoneApp?.syncTextureIfNeeded(force: true) ??
           Future<void>.value(),
+      _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
+          Future<void>.value(),
       pbrAssets.loadTextures(),
       cityModels.populate(scene, _handles),
       cityTraffic.init(cityModels),
@@ -331,9 +333,51 @@ class World3D implements CameraFlightHost {
       n.scale = vm.Vector3.all(s);
     }
 
-    // 6. FunctionTool core rotation.
+    // 6. FunctionTool core rotation & live 3-stage Tool Calling pipeline orbs.
     if (_handles.functionGear case final gear?) {
       gear.rotation = vm.Quaternion.euler(_time * 0.7, _time * 0.4, 0);
+    }
+    if (_handles.toolsPipelineDisplay case final pipeline?) {
+      final isViewingTools =
+          activeDistrict == DistrictId.toolsFoundry ||
+          activeDistrict == DistrictId.overview;
+      final res = pipeline.step(clampedDt, active: isViewingTools);
+      final callOrb = _handles.toolCallOrb;
+      final respOrb = _handles.toolResponseOrb;
+      if (isViewingTools) {
+        final p = res.stageProgress;
+        final agentPos = vm.Vector3(3.8, 1.55, 1.0);
+        final runnerPos = vm.Vector3(0.2, 1.75, -0.2);
+        final toolPos = vm.Vector3(-4.0, 1.85, 0.0);
+        if (res.stage == 0) {
+          final pos = agentPos + (runnerPos - agentPos) * p
+            ..y += math.sin(p * math.pi) * 0.75;
+          callOrb
+            ?..position = pos
+            ..scale = vm.Vector3.all(1.0);
+          respOrb?.scale = vm.Vector3.zero();
+        } else if (res.stage == 1) {
+          final pos = runnerPos + (toolPos - runnerPos) * p
+            ..y += math.sin(p * math.pi) * 0.75;
+          callOrb
+            ?..position = pos
+            ..scale = vm.Vector3.all(1.0);
+          respOrb?.scale = vm.Vector3.zero();
+        } else {
+          final pos = p < 0.5
+              ? toolPos + (runnerPos - toolPos) * (p * 2.0)
+              : runnerPos + (agentPos - runnerPos) * ((p - 0.5) * 2.0);
+          pos.y += math.sin(p * math.pi) * 0.85;
+          callOrb?.scale = vm.Vector3.zero();
+          respOrb
+            ?..position = pos
+            ..scale = vm.Vector3.all(1.0);
+        }
+      } else {
+        callOrb?.scale = vm.Vector3.zero();
+        respOrb?.scale = vm.Vector3.zero();
+      }
+      unawaited(pipeline.syncTextureIfNeeded());
     }
 
     // 7. MCP beacon pulse.

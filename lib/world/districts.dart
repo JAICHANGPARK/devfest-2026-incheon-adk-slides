@@ -13,6 +13,7 @@ import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
 import 'songdo_plan.dart';
+import 'tool_pipeline_display.dart';
 
 /// Identifiers for the 7 architectural districts in ADK Runtime City.
 enum DistrictId {
@@ -36,6 +37,9 @@ class CityAnimationHandles {
   Node? plazaCore;
   DashInstance? loopRunnerDash;
   Node? functionGear;
+  ToolPipelineDisplay? toolsPipelineDisplay;
+  Node? toolCallOrb;
+  Node? toolResponseOrb;
   Node? mcpBeacon;
   Node? seesawBeam;
   Node? ferrisWheelRotor;
@@ -1126,79 +1130,265 @@ void _buildToolsFoundry(
     ),
   );
 
-  // Rotating FunctionTool core.
+  // 1. Screen-LEFT (+X): tool_dash (Agent) podium.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'tool_dash_pedestal',
+      geometry: CylinderGeometry(bottomRadius: 1.5, topRadius: 1.4, height: 0.42),
+      material: WorldShapes.darkSlab(_stonePad),
+      position: vm.Vector3(3.8, 0.57, 1.0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'tool_dash_ring',
+      geometry: CylinderGeometry(bottomRadius: 1.54, topRadius: 1.54, height: 0.06),
+      material: WorldShapes.glow(DeckPalette.amber, strength: 2.2),
+      position: vm.Vector3(3.8, 0.76, 1.0),
+    ),
+  );
+  final toolDash = DashMascot.create(
+    name: 'tool_dash',
+    position: vm.Vector3(3.8, 0.78, 1.0),
+    rotY: -0.35,
+    scale: 1.32,
+    scarfColor: DeckPalette.amber,
+    haloColor: DeckPalette.amber,
+  );
+  root.add(toolDash.root);
+  handles.agentDashes['tool_dash'] = toolDash;
+
+  // 2. Center: InMemoryRunner dispatch console + rotating core + live billboard.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'runner_console',
+      geometry: CylinderGeometry(bottomRadius: 1.35, topRadius: 1.25, height: 1.15),
+      material: WorldShapes.darkSlab(_deepSlate, metallic: 0.35, roughness: 0.38),
+      position: vm.Vector3(0.2, 0.94, -0.2),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'runner_console_ring',
+      geometry: CylinderGeometry(bottomRadius: 1.40, topRadius: 1.40, height: 0.08),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.4),
+      position: vm.Vector3(0.2, 1.48, -0.2),
+    ),
+  );
   final gear = Node(name: 'function_tool_core')
-    ..position = vm.Vector3(-2.6, 2.7, -2.0);
+    ..position = vm.Vector3(0.2, 2.05, -0.2);
   gear.add(
     WorldShapes.meshNode(
       name: 'gear_box',
-      geometry: CuboidGeometry(vm.Vector3(2.2, 2.2, 2.2)),
-      material: WorldShapes.pbr(DeckPalette.amber, metallic: 0.18, roughness: 0.42),
+      geometry: CuboidGeometry(vm.Vector3(0.65, 0.65, 0.65)),
+      material: WorldShapes.pbr(DeckPalette.amber, metallic: 0.22, roughness: 0.38),
     ),
   );
   gear.add(
     WorldShapes.meshNode(
       name: 'gear_ring',
-      geometry: TorusGeometry(radius: 1.9, tubeRadius: 0.12, radialSegments: 32),
-      material: WorldShapes.pbr(_slateStructure, metallic: 0.4, roughness: 0.38),
+      geometry: TorusGeometry(radius: 0.85, tubeRadius: 0.06, radialSegments: 28),
+      material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.35, roughness: 0.34),
       shadowMode: ShadowCastingMode.off,
     ),
   );
   root.add(gear);
   handles.functionGear = gear;
 
-  // Stacked OpenAPI $ref schema slabs.
-  for (var i = 0; i < 4; i++) {
+  // Billboard monitor behind Runner showing live Tool Calling JSON stages.
+  for (final px in [-1.15, 1.55]) {
     root.add(
       WorldShapes.meshNode(
-        name: 'openapi_slab_$i',
-        geometry: CuboidGeometry(vm.Vector3(3.4 - i * 0.35, 0.55, 2.4 - i * 0.2)),
-        material: WorldShapes.pbr(
-          i.isEven ? _stonePad : DeckPalette.cyan,
-          metallic: 0.05,
-          roughness: 0.55,
-        ),
-        position: vm.Vector3(2.8, 0.8 + i * 0.95, -1.6),
+        name: 'pipeline_post_$px',
+        geometry: CylinderGeometry(bottomRadius: 0.12, topRadius: 0.12, height: 2.2),
+        material: WorldShapes.darkSlab(_slateStructure, metallic: 0.5, roughness: 0.35),
+        position: vm.Vector3(px, 1.46, -2.1),
       ),
     );
   }
-
-  // SkillToolset modular pillars.
-  for (var i = 0; i < 3; i++) {
-    root.add(
-      WorldShapes.meshNode(
-        name: 'skill_pillar_$i',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.5,
-          topRadius: 0.15,
-          height: 2.5 + i * 0.7,
-          radialSegments: 6,
-        ),
-        material: WorldShapes.pbr(DeckPalette.emerald, metallic: 0.06, roughness: 0.45),
-        position: vm.Vector3(-1.2 + i * 1.6, 1.4 + i * 0.3, 3.2),
-      ),
-    );
-  }
-
-  // Warm oak workbench + tool_dash inspecting the tools.
   root.add(
     WorldShapes.meshNode(
-      name: 'tools_workbench',
-      geometry: CuboidGeometry(vm.Vector3(2.8, 0.65, 1.4)),
-      material: WorldShapes.darkSlab(const Color(0xFFB88454), roughness: 0.65),
-      position: vm.Vector3(-2.4, 0.68, 1.5),
+      name: 'pipeline_billboard_frame',
+      geometry: CuboidGeometry(vm.Vector3(3.8, 2.65, 0.22)),
+      material: WorldShapes.darkSlab(_deepSlate, metallic: 0.5, roughness: 0.30),
+      position: vm.Vector3(0.2, 3.65, -2.1),
     ),
   );
-  final toolDash = DashMascot.create(
-    name: 'tool_dash',
-    position: vm.Vector3(-4.2, 0.36, 2.6),
-    rotY: -0.75,
-    scale: 1.35,
-    scarfColor: DeckPalette.amber,
-    haloColor: DeckPalette.amber,
+  final pipelineDisplay = ToolPipelineDisplay();
+  handles.toolsPipelineDisplay = pipelineDisplay;
+  root.add(
+    Node(
+      name: 'pipeline_billboard_screen',
+      localTransform: trs(vm.Vector3(0.2, 3.65, -1.97)),
+      mesh: Mesh(
+        ToolPipelineDisplay.buildScreenQuad(3.52, 2.36),
+        pipelineDisplay.screenMaterial,
+      ),
+    )..shadowCastingMode = ShadowCastingMode.off,
   );
-  root.add(toolDash.root);
-  handles.agentDashes['tool_dash'] = toolDash;
+
+  // 3. Screen-RIGHT (-X): 3 distinct Tool Stations (FunctionTool, OpenAPI, Skill).
+  // 3a. Back-right (-3.6, -2.8): FunctionTool Dart code workstation.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'fn_station_pad',
+      geometry: CylinderGeometry(bottomRadius: 1.3, topRadius: 1.2, height: 0.36),
+      material: WorldShapes.darkSlab(_stonePad),
+      position: vm.Vector3(-3.6, 0.54, -2.8),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'fn_station_ring',
+      geometry: CylinderGeometry(bottomRadius: 1.34, topRadius: 1.34, height: 0.06),
+      material: WorldShapes.glow(DeckPalette.amber, strength: 2.0),
+      position: vm.Vector3(-3.6, 0.70, -2.8),
+    ),
+  );
+  final fnMonitor = Node(
+    name: 'fn_workstation',
+    localTransform: trs(vm.Vector3(-3.6, 0.72, -2.8), rotY: 0.25),
+  );
+  fnMonitor.add(
+    WorldShapes.meshNode(
+      name: 'fn_stand',
+      geometry: CuboidGeometry(vm.Vector3(0.28, 0.55, 0.28)),
+      material: WorldShapes.darkSlab(_slateStructure),
+      position: vm.Vector3(0, 0.275, 0),
+    ),
+  );
+  fnMonitor.add(
+    WorldShapes.meshNode(
+      name: 'fn_bezel',
+      geometry: CuboidGeometry(vm.Vector3(1.7, 1.25, 0.16)),
+      material: WorldShapes.darkSlab(_deepSlate, metallic: 0.5, roughness: 0.3),
+      position: vm.Vector3(0, 1.15, 0),
+    ),
+  );
+  fnMonitor.add(
+    WorldShapes.meshNode(
+      name: 'fn_screen',
+      geometry: CuboidGeometry(vm.Vector3(1.46, 1.00, 0.18)),
+      material: WorldShapes.pbr(const Color(0xFFFEF3C7), metallic: 0.04, roughness: 0.24),
+      position: vm.Vector3(0, 1.15, 0.01),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (var row = 0; row < 3; row++) {
+    fnMonitor.add(
+      WorldShapes.meshNode(
+        name: 'fn_code_bar_$row',
+        geometry: CuboidGeometry(vm.Vector3(1.05 - row * 0.18, 0.14, 0.04)),
+        material: WorldShapes.pbr(DeckPalette.amber, metallic: 0.05, roughness: 0.35),
+        position: vm.Vector3(-0.08, 1.42 - row * 0.26, 0.105),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  root.add(fnMonitor);
+
+  // 3b. Mid-right (-4.0, 0.0): OpenApiToolset compact REST API server rack.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'openapi_rack',
+      geometry: CuboidGeometry(vm.Vector3(1.5, 2.3, 1.2)),
+      material: WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.45, roughness: 0.36),
+      position: vm.Vector3(-4.0, 1.51, 0.0),
+    ),
+  );
+  for (var slot = 0; slot < 3; slot++) {
+    final sy = 0.92 + slot * 0.58;
+    root.add(
+      WorldShapes.meshNode(
+        name: 'openapi_blade_$slot',
+        geometry: CuboidGeometry(vm.Vector3(1.22, 0.24, 0.06)),
+        material: WorldShapes.glow(DeckPalette.cyan, strength: 2.6),
+        position: vm.Vector3(-4.0, sy, 0.62),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  root.add(
+    WorldShapes.meshNode(
+      name: 'openapi_api_orb',
+      geometry: IcosphereGeometry(radius: 0.28, subdivisions: 2),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.8),
+      position: vm.Vector3(-4.0, 2.95, 0.0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // 3c. Front-right (-3.6, +2.8): SkillToolset modular skill cartridge dock.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'skill_dock_base',
+      geometry: CuboidGeometry(vm.Vector3(1.8, 0.35, 1.4)),
+      material: WorldShapes.darkSlab(_stonePad),
+      position: vm.Vector3(-3.6, 0.54, 2.8),
+    ),
+  );
+  for (var k = 0; k < 3; k++) {
+    root.add(
+      WorldShapes.meshNode(
+        name: 'skill_card_$k',
+        geometry: CuboidGeometry(vm.Vector3(0.22, 1.25, 0.92)),
+        material: WorldShapes.pbr(
+          k == 1 ? const Color(0xFF34D399) : DeckPalette.emerald,
+          metallic: 0.10,
+          roughness: 0.35,
+        ),
+        position: vm.Vector3(-3.6 + (k - 1) * 0.48, 1.32, 2.8),
+      ),
+    );
+  }
+
+  // Connecting floor rail conduits: Agent <-> Runner <-> Tool Stations.
+  final railMat = WorldShapes.pbr(DeckPalette.cyan, metallic: 0.25, roughness: 0.32);
+  root.add(
+    WorldShapes.beam(
+      name: 'rail_agent_runner',
+      start: vm.Vector3(3.8, 0.54, 1.0),
+      end: vm.Vector3(0.2, 0.54, -0.2),
+      thickness: 0.15,
+      material: railMat,
+    ),
+  );
+  for (final (idx, dest) in [
+    (0, vm.Vector3(-3.6, 0.54, -2.8)),
+    (1, vm.Vector3(-4.0, 0.54, 0.0)),
+    (2, vm.Vector3(-3.6, 0.54, 2.8)),
+  ]) {
+    root.add(
+      WorldShapes.beam(
+        name: 'rail_runner_tool_$idx',
+        start: vm.Vector3(0.2, 0.54, -0.2),
+        end: dest,
+        thickness: 0.13,
+        material: railMat,
+      ),
+    );
+  }
+
+  // Animated FunctionCall (amber) & FunctionResponse (emerald) orbs.
+  final callOrb = WorldShapes.meshNode(
+    name: 'tool_call_orb',
+    geometry: IcosphereGeometry(radius: 0.26, subdivisions: 2),
+    material: WorldShapes.glow(DeckPalette.amber, strength: 3.4),
+    position: vm.Vector3(3.8, 1.5, 1.0),
+    shadowMode: ShadowCastingMode.off,
+  );
+  final respOrb = WorldShapes.meshNode(
+    name: 'tool_response_orb',
+    geometry: IcosphereGeometry(radius: 0.26, subdivisions: 2),
+    material: WorldShapes.glow(DeckPalette.emerald, strength: 3.4),
+    position: vm.Vector3(-4.0, 1.5, 0.0),
+    scale: vm.Vector3.zero(),
+    shadowMode: ShadowCastingMode.off,
+  );
+  root.add(callOrb);
+  root.add(respOrb);
+  handles.toolCallOrb = callOrb;
+  handles.toolResponseOrb = respOrb;
 }
 
 void _buildProtocolBridges(

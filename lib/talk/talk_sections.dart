@@ -57,9 +57,9 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   ),
   TalkPin(
     vm.Vector3(-32.5, 6.5, 29.5),
-    '07 아키텍처 선택',
+    '07 마무리 · Q&A',
     order: 7,
-    sub: '인앱 vs 서버 분리',
+    sub: 'adk_dart · Q&A',
     color: DeckPalette.coral,
   ),
   TalkPin(
@@ -952,44 +952,71 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
         beats: [
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(34.5, 9.8, 12.5),
-              subject: vm.Vector3(32.5, 2.2, -2.2),
-              fov: 42,
-              rightBias: 0.45,
+              eye: vm.Vector3(35.0, 10.6, 17.5),
+              subject: vm.Vector3(35.0, 2.5, -2.0),
+              fov: 44,
+              rightBias: 0.43,
             ),
             chapter: true,
             district: DistrictId.toolsFoundry,
             pins: [
-              TalkPin(vm.Vector3(30.8, 3.2, 0.1), '1. tool_dash (Tool 등록)', order: 1, color: DeckPalette.amber),
-              TalkPin(vm.Vector3(32.4, 5.6, -4.5), 'FunctionTool 스키마', color: DeckPalette.amber),
+              TalkPin(
+                vm.Vector3(38.8, 3.4, -1.5),
+                '1. tool_dash (Agent)',
+                order: 1,
+                color: DeckPalette.amber,
+              ),
+              TalkPin(
+                vm.Vector3(31.4, 3.4, -5.3),
+                'FunctionTool · OpenAPI · Skill',
+                color: DeckPalette.cyan,
+              ),
             ],
           ),
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(34.5, 9.8, 12.5),
-              subject: vm.Vector3(35.2, 2.4, -3.2),
-              fov: 42,
-              rightBias: 0.45,
+              eye: vm.Vector3(34.5, 10.2, 16.5),
+              subject: vm.Vector3(34.2, 2.6, -2.6),
+              fov: 44,
+              rightBias: 0.43,
             ),
             fly: 1.0,
             district: DistrictId.toolsFoundry,
             pins: [
-              TalkPin(vm.Vector3(32.4, 5.6, -4.5), 'FunctionTool', color: DeckPalette.amber),
-              TalkPin(vm.Vector3(37.8, 5.2, -4.1), 'OpenApiToolset', color: DeckPalette.cyan),
+              TalkPin(
+                vm.Vector3(35.2, 5.4, -4.6),
+                '2. Runner (FunctionCall)',
+                order: 2,
+                color: DeckPalette.cyan,
+              ),
+              TalkPin(
+                vm.Vector3(31.0, 3.3, -2.5),
+                'OpenAPI · Dart 함수',
+                color: DeckPalette.amber,
+              ),
             ],
           ),
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(34.5, 9.8, 12.5),
-              subject: vm.Vector3(34.0, 2.0, -0.5),
-              fov: 42,
-              rightBias: 0.45,
+              eye: vm.Vector3(35.6, 10.4, 17.0),
+              subject: vm.Vector3(35.5, 2.5, -2.0),
+              fov: 44,
+              rightBias: 0.43,
             ),
             fly: 1.0,
             district: DistrictId.toolsFoundry,
             pins: [
-              TalkPin(vm.Vector3(35.0, 4.4, 0.7), 'SkillToolset', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(30.8, 3.2, 0.1), '3. FunctionResponse 완료', order: 3, color: DeckPalette.emerald),
+              TalkPin(
+                vm.Vector3(38.8, 3.5, -1.5),
+                '3. FunctionResponse 반영',
+                order: 3,
+                color: DeckPalette.emerald,
+              ),
+              TalkPin(
+                vm.Vector3(35.2, 5.4, -4.6),
+                '최종 답변 생성',
+                color: DeckPalette.cyan,
+              ),
             ],
           ),
         ],
@@ -1193,49 +1220,13 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
     ],
   ),
 
-  // ── 07: 도입 기준 & Q&A ──────────────────────────────────────────────────
+  // ── 07: 마무리 · Q&A ─────────────────────────────────────────────────────
   TalkSection(
     number: '07',
-    title: '도입 기준 · Q&A',
-    subtitle: '인앱 실행으로 빠르게 검증하고, 트래픽·보안 요구에 따라 서버로 분리',
-    badges: const ['인앱 vs 서버', 'adk eval', 'Q&A'],
+    title: '마무리 · Q&A',
+    subtitle: 'Dart와 Flutter로 끝내는 AI 에이전트 개발',
+    badges: const ['adk_dart', 'flutter_adk', 'Q&A'],
     stops: [
-      TalkStop(
-        id: 'tradeoff',
-        label: '아키텍처 선택',
-        card: const TalkCard(
-          '인앱 실행 vs 서버 분리',
-          '에이전트 코드 구조는 유지한 채 실행 위치만 선택합니다. 초기 검증(MVP)은 인앱으로 빠르게, API 키 보호와 트래픽 제어가 필요해지면 서버로 분리합니다.',
-          [
-            FactScale('앱 내 실행 (flutter_adk)', '전용 서버 (adk api_server)', [
-              ('온디바이스', -0.82, false),
-              ('Flutter MVP', -0.58, true),
-              ('하이브리드+MCP', 0.05, true),
-              ('API 서버', 0.62, false),
-              ('Cloud Run/A2A', 0.88, false),
-            ]),
-            FactRow('품질 검증', 'adk eval (pass@k / pass^k 반복 평가 · OpenTelemetry 트레이싱)'),
-            FactRow('확장 전략', '클라이언트·서버 전환 시에도 에이전트·Tool·MCP/A2A 인터페이스 그대로 재사용', accent: true, accentColor: DeckPalette.cyan),
-          ],
-          eyebrow: '프로덕션 아키텍처 가이드',
-        ),
-        beats: [
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(-31.0, 9.6, 44.5),
-              subject: vm.Vector3(-32.5, 3.2, 29.5),
-              fov: 42,
-              rightBias: 0.44,
-            ),
-            chapter: true,
-            district: DistrictId.tradeOffSeesaw,
-            pins: [
-              TalkPin(vm.Vector3(-36.7, 5.2, 29.5), '앱 내 실행 (flutter_adk)', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(-28.3, 5.4, 29.5), '서버 분리 (adk api_server)', color: DeckPalette.amber),
-            ],
-          ),
-        ],
-      ),
       TalkStop(
         id: 'thanks',
         label: '감사합니다',
@@ -1260,6 +1251,7 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
               drift: 0.25,
             ),
             fly: 2.2,
+            chapter: true,
             district: DistrictId.overview,
             pins: _cityOverviewPins,
           ),
