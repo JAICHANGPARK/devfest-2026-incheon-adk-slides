@@ -137,8 +137,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
   TalkSection(
     number: '01',
     title: '왜 Dart인가',
-    subtitle: 'Python · JS/TS 공식 SDK는 있었지만, Dart와 Flutter용 패키지가 없었습니다',
-    badges: const ['제작 배경', '단일 스택'],
+    subtitle: '단일 Dart 스택 도입 배경과 5개 ADK 패키지 생태계 구성',
+    badges: const ['adk', 'adk_dart', 'flutter_adk', 'adk_mcp', 'adk_litertlm'],
     stops: [
       TalkStop(
         id: 'why_adk_dart',
@@ -149,7 +149,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           [
             FactRow('기존 방식 (Before)', 'Flutter(UI) + Python/Node(에이전트) 서버 이중 구성 · API 직렬화 반복', accent: true, accentColor: DeckPalette.coral),
             FactRow('adk_dart (After)', 'Dart 네이티브 구현으로 Flutter 앱 내 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('5개 패키지 구성', 'adk(CLI) · adk_dart · flutter_adk(UI/WASM) · adk_mcp · adk_litertlm'),
+            FactRow('도입 효과', '네트워크 직렬화·서버 관리 부담 없이 단일 Dart 코드베이스로 즉시 시작'),
           ],
           eyebrow: 'ADK DART 개발 배경',
         ),
@@ -167,6 +167,73 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             pins: [
               TalkPin(vm.Vector3(-35.8, 6.8, 1.0), '기존: 이중 스택 (Flutter + Python/TS)', color: DeckPalette.coral),
               TalkPin(vm.Vector3(-29.3, 7.6, 1.0), 'adk_dart: Dart 단일 런타임', color: DeckPalette.cyan),
+            ],
+          ),
+        ],
+      ),
+      TalkStop(
+        id: 'adk_packages',
+        label: '패키지 구성',
+        card: const TalkCard(
+          'ADK Dart 패키지 구성',
+          '실행 환경(CLI · 서버 · Flutter · MCP · 온디바이스)에 맞춰 5개 패키지로 모듈화되어 있습니다.',
+          [
+            FactRow('adk', 'CLI(create·run·web·eval·deploy) 및 Dart VM 통합 진입점', accent: true, accentColor: DeckPalette.amber),
+            FactRow('adk_dart', '핵심 런타임 SDK (Agent·Runner·Workflow·A2A·adk_core)', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('flutter_adk', 'Flutter 멀티플랫폼(WASM 포함) · 40+ UI 위젯 · 6개 컨트롤러', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('adk_mcp', '독립 MCP 프로토콜 클라이언트/서버 (HTTP · SSE · Stdio)', accent: true, accentColor: DeckPalette.magenta),
+            FactRow('adk_litertlm', '온디바이스 LiteRT-LM · Gemini Nano 엣지 모델 연동', accent: true, accentColor: DeckPalette.indigo),
+          ],
+          eyebrow: 'ADK DART ECOSYSTEM · 5개 패키지',
+          codeTitle: 'packages_ecosystem.sh',
+          codeSnippet: '''# 의존성: adk / flutter_adk -> adk_dart -> adk_mcp (+ adk_litertlm)
+dart pub global activate adk   # CLI (create / run / web / eval)
+dart pub add adk_dart          # Dart 서버 · VM 코어 SDK 직접 사용
+flutter pub add flutter_adk    # Flutter 앱 (Mobile · Desktop · WASM)
+dart pub add adk_mcp           # MCP 프로토콜만 독립 연동 시
+dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
+          codeHighlights: {
+            0: [1],
+            1: [2, 3, 4, 5, 6],
+          },
+          beatNotes: {
+            0: 'adk와 flutter_adk는 adk_dart 코어를 감싸고, adk_mcp·adk_litertlm이 프로토콜과 온디바이스를 확장합니다',
+            1: 'CLI·서버는 adk, 코어 직접 제어는 adk_dart, Flutter 앱은 flutter_adk 하나로 바로 시작합니다',
+          },
+        ),
+        beats: [
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(0.0, 12.0, 20.5),
+              subject: vm.Vector3(0.0, 3.2, -4.5),
+              fov: 44,
+              rightBias: 0.44,
+            ),
+            fly: 1.5,
+            district: DistrictId.flutterPlaza,
+            pins: [
+              TalkPin(vm.Vector3(-5.51, 5.1, -4.56), 'adk', order: 1, sub: 'CLI · VM 진입점', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-3.04, 6.1, -6.47), 'adk_dart', order: 2, sub: '코어 런타임 SDK', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(0.00, 5.7, -7.15), 'flutter_adk', order: 3, sub: 'UI Kit · WASM', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(3.04, 4.9, -6.47), 'adk_mcp', order: 4, sub: 'MCP 트랜스포트', color: DeckPalette.magenta),
+              TalkPin(vm.Vector3(5.51, 4.5, -4.56), 'adk_litertlm', order: 5, sub: '온디바이스 LLM', color: DeckPalette.indigo),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(3.8, 9.8, 16.5),
+              subject: vm.Vector3(0.0, 3.0, -3.5),
+              fov: 43,
+              rightBias: 0.44,
+            ),
+            fly: 1.1,
+            district: DistrictId.flutterPlaza,
+            pins: [
+              TalkPin(vm.Vector3(-5.51, 5.1, -4.56), 'adk (CLI)', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(-3.04, 6.1, -6.47), 'adk_dart (Core)', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(0.00, 5.7, -7.15), 'flutter_adk (Flutter)', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(3.04, 4.9, -6.47), 'adk_mcp', color: DeckPalette.magenta),
+              TalkPin(vm.Vector3(5.51, 4.5, -4.56), 'adk_litertlm', color: DeckPalette.indigo),
             ],
           ),
         ],

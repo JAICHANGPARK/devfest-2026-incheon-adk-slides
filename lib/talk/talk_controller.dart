@@ -66,7 +66,7 @@ class TalkController extends ChangeNotifier {
     if (isIntro2d) return 0.0;
     const sectionStops = <List<double>>[
       [0.06, 0.12],
-      [0.22],
+      [0.20, 0.26],
       [0.34, 0.44],
       [0.50, 0.54, 0.58, 0.64],
       [0.72],

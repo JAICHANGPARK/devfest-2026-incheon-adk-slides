@@ -443,10 +443,30 @@ void main() {
         expect(talk.introFadeOpacity, 0.0);
       }
 
-      // Section 01 -> why_adk_dart has 1 focused 3D beat without repeating 2D Page 7.
+      // Section 01 -> why_adk_dart + adk_packages stops cleanly showcase the 5 packages.
       talk.jumpToSection(1);
+      expect(talk.section.stops.length, 2);
       expect(talk.stop.id, 'why_adk_dart');
       expect(talk.stop.beats.length, 1);
+
+      talk.next();
+      expect(talk.stop.id, 'adk_packages');
+      expect(talk.stop.beats.length, 2);
+      expect(talk.beat.district, DistrictId.flutterPlaza);
+      final packageLabels = talk.card.facts
+          .whereType<FactRow>()
+          .map((f) => f.label)
+          .toList();
+      expect(
+        packageLabels,
+        containsAll(const <String>[
+          'adk',
+          'adk_dart',
+          'flutter_adk',
+          'adk_mcp',
+          'adk_litertlm',
+        ]),
+      );
 
       // Step-by-step FactFlow navigation (Section 02 -> how_adk_works has 5 beats).
       talk.jumpToSection(2);
