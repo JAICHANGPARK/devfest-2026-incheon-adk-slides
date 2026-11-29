@@ -122,6 +122,27 @@ class _SlidesStageState extends State<_SlidesStage> {
     }
 
     if (_captureStop.isNotEmpty) {
+      if (_captureStop == 'desk_reveal') {
+        _talk.jumpToSection(0);
+        _talk.jumpToStop(0);
+        _talk.jumpToBeat(8);
+        _talk.settleForCapture();
+        for (var step = 0; step < 75; step++) {
+          _world.update(0.05);
+        }
+        await _pumpFrames(6);
+        await captureFrame('desk_reveal_wide.png');
+
+        _talk.jumpToSection(1);
+        _talk.jumpToStop(1);
+        _talk.settleForCapture();
+        for (var step = 0; step < 75; step++) {
+          _world.update(0.05);
+        }
+        await _pumpFrames(6);
+        await captureFrame('adk_packages_wide.png');
+        sink.finish();
+      }
       for (var sIdx = 0; sIdx < _talk.sections.length; sIdx++) {
         final stops = _talk.sections[sIdx].stops;
         final stopIdx = stops.indexWhere((s) => s.id == _captureStop);

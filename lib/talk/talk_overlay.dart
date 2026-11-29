@@ -110,6 +110,7 @@ class TalkOverlay extends StatelessWidget {
                     child: _WorldPinsLayer(
                       pins: pins,
                       camera: camera,
+                      spacious: talk.isOverview || !beat.showCard || pins.length <= 4,
                       occludedCardRect: (!talk.isOverview && !talk.isIntro2d && beat.showCard)
                           ? Rect.fromLTWH(DeckLayout.margin - 20, 20, cardWidth + 95, 580)
                           : null,
@@ -951,15 +952,22 @@ class _WorldPinsLayer extends StatelessWidget {
   const _WorldPinsLayer({
     required this.pins,
     required this.camera,
+    this.spacious = true,
     this.occludedCardRect,
   });
 
   final List<TalkPin> pins;
   final PerspectiveCamera camera;
+  final bool spacious;
   final Rect? occludedCardRect;
 
   @override
   Widget build(BuildContext context) {
+    final halfEstW = spacious ? 120.0 : 96.0;
+    final maxLeft = DeckLayout.canvasSize.width - (spacious ? 276.0 : 228.0);
+    final offsetTop = spacious ? 36.0 : 28.0;
+    final maxTop = DeckLayout.canvasSize.height - 154.0;
+
     return Stack(
       children: [
         for (final pin in pins)
@@ -967,69 +975,79 @@ class _WorldPinsLayer extends StatelessWidget {
               case final pos?)
             if (occludedCardRect == null || !occludedCardRect!.contains(pos))
               Positioned(
-              left: pos.dx - 75,
-              top: pos.dy - 26,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: pin.color.withValues(alpha: 0.45)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
+                left: (pos.dx - halfEstW).clamp(16.0, maxLeft),
+                top: (pos.dy - offsetTop).clamp(16.0, maxTop),
+                child: Container(
+                  padding: spacious
+                      ? const EdgeInsets.symmetric(horizontal: 16, vertical: 9)
+                      : const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.96),
+                    borderRadius: BorderRadius.circular(spacious ? 12 : 10),
+                    border: Border.all(
+                      color: pin.color.withValues(alpha: 0.72),
+                      width: 1.8,
                     ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (pin.order != null) ...[
-                      Container(
-                        width: 18,
-                        height: 18,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: pin.color,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          '${pin.order}',
-                          style: DeckText.mono(10.5, color: Colors.white),
-                        ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.16),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
                       ),
-                      const SizedBox(width: 6),
                     ],
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          pin.label,
-                          style: DeckText.mono(
-                            11.5,
-                            color: DeckPalette.ink,
-                            letterSpacing: 0.2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (pin.order != null) ...[
+                        Container(
+                          width: spacious ? 28 : 24,
+                          height: spacious ? 28 : 24,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: pin.color,
+                            shape: BoxShape.circle,
                           ),
-                        ),
-                        if (pin.sub != null)
-                          Text(
-                            pin.sub!,
+                          child: Text(
+                            '${pin.order}',
                             style: DeckText.mono(
-                              10.0,
-                              color: pin.color,
-                              weight: FontWeight.w500,
-                              letterSpacing: 0.1,
+                              spacious ? 15.5 : 13.5,
+                              color: Colors.white,
+                              weight: FontWeight.w800,
                             ),
                           ),
+                        ),
+                        SizedBox(width: spacious ? 10 : 8),
                       ],
-                    ),
-                  ],
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            pin.label,
+                            style: DeckText.display(
+                              spacious ? 18.5 : 15.5,
+                              color: DeckPalette.ink,
+                              weight: FontWeight.w800,
+                              height: 1.15,
+                            ),
+                          ),
+                          if (pin.sub != null)
+                            Text(
+                              pin.sub!,
+                              style: DeckText.body(
+                                spacious ? 14.5 : 12.5,
+                                color: pin.color,
+                                weight: FontWeight.w700,
+                                height: 1.2,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
       ],
     );
   }
@@ -1045,7 +1063,7 @@ class _BottomRouteBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final section = talk.section;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: DeckLayout.margin, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: DeckLayout.margin, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.94),
         border: const Border(top: BorderSide(color: DeckPalette.line)),
@@ -1062,69 +1080,78 @@ class _BottomRouteBar extends StatelessWidget {
           Text(
             '${section.number}  ${section.title}',
             style: DeckText.mono(
-              13.0,
+              15.0,
               color: DeckPalette.ink,
               weight: FontWeight.w700,
               letterSpacing: 0.3,
             ),
           ),
-          const SizedBox(width: 22),
-          for (var i = 0; i < section.stops.length; i++) ...[
-            if (i > 0)
-              Container(
-                width: 18,
-                height: 1.5,
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: i <= talk.stopIndex
-                    ? DeckPalette.cyan.withValues(alpha: 0.65)
-                    : DeckPalette.line,
-              ),
-            InkWell(
-              onTap: () => talk.jumpToStop(i),
-              borderRadius: BorderRadius.circular(6),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: i == talk.stopIndex ? 9 : 7,
-                      height: i == talk.stopIndex ? 9 : 7,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i == talk.stopIndex
-                            ? DeckPalette.cyan
-                            : i < talk.stopIndex
-                            ? DeckPalette.cyan.withValues(alpha: 0.45)
-                            : Colors.transparent,
-                        border: Border.all(
-                          color: i <= talk.stopIndex
-                              ? DeckPalette.cyan
-                              : DeckPalette.inkMuted,
-                          width: 1.5,
+          const SizedBox(width: 14),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < section.stops.length; i++) ...[
+                    if (i > 0)
+                      Container(
+                        width: 12,
+                        height: 1.5,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        color: i <= talk.stopIndex
+                            ? DeckPalette.cyan.withValues(alpha: 0.65)
+                            : DeckPalette.line,
+                      ),
+                    InkWell(
+                      onTap: () => talk.jumpToStop(i),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: i == talk.stopIndex ? 9 : 7,
+                              height: i == talk.stopIndex ? 9 : 7,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i == talk.stopIndex
+                                    ? DeckPalette.cyan
+                                    : i < talk.stopIndex
+                                    ? DeckPalette.cyan.withValues(alpha: 0.45)
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: i <= talk.stopIndex
+                                      ? DeckPalette.cyan
+                                      : DeckPalette.inkMuted,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              section.stops[i].label,
+                              style: DeckText.body(
+                                15.0,
+                                color: i == talk.stopIndex
+                                    ? DeckPalette.ink
+                                    : DeckPalette.inkDim,
+                                weight: i == talk.stopIndex
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                height: 1.2,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      section.stops[i].label,
-                      style: DeckText.body(
-                        13.5,
-                        color: i == talk.stopIndex
-                            ? DeckPalette.ink
-                            : DeckPalette.inkDim,
-                        weight: i == talk.stopIndex
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        height: 1.2,
-                      ),
-                    ),
                   ],
-                ),
+                ],
               ),
             ),
-          ],
-          const Spacer(),
+          ),
+          const SizedBox(width: 10),
           if (!talk.isLocalLlmStudio2d) ...[
             _QuietLink(
               label: talk.showLivePanel ? '데모 닫기 (L)' : '라이브 데모 (L)',
@@ -1156,9 +1183,9 @@ class _BottomRouteBar extends StatelessWidget {
           Text(
             '${talk.globalBeatIndex + 1} / ${talk.totalBeats}',
             style: DeckText.mono(
-              13.0,
+              15.0,
               color: DeckPalette.ink,
-              weight: FontWeight.w600,
+              weight: FontWeight.w700,
               letterSpacing: 0.2,
             ),
           ),
@@ -1192,7 +1219,7 @@ class _QuietLink extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: active
               ? color.withValues(alpha: 0.12)
@@ -1205,7 +1232,7 @@ class _QuietLink extends StatelessWidget {
         child: Text(
           label,
           style: DeckText.mono(
-            13.0,
+            14.0,
             color: active ? color : DeckPalette.ink,
             weight: active ? FontWeight.w700 : FontWeight.w600,
             letterSpacing: 0.2,
@@ -1240,16 +1267,19 @@ class _OverviewBanner extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.map_outlined, color: DeckPalette.cyan, size: 18),
+          const Icon(Icons.map_outlined, color: DeckPalette.cyan, size: 20),
           const SizedBox(width: 10),
           Text(
             'ADK City 전체 맵 (드래그: 회전 · O: 복귀)',
-            style: DeckText.body(14.5, color: DeckPalette.ink, weight: FontWeight.w600),
+            style: DeckText.body(16.5, color: DeckPalette.ink, weight: FontWeight.w700),
           ),
           const SizedBox(width: 12),
           TextButton(
             onPressed: onReturn,
-            child: Text('복귀', style: DeckText.mono(12.5, color: DeckPalette.cyan)),
+            child: Text(
+              '복귀',
+              style: DeckText.mono(14.5, color: DeckPalette.cyan, weight: FontWeight.w700),
+            ),
           ),
         ],
       ),

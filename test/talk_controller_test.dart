@@ -21,6 +21,7 @@ import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
+import 'package:adk_dart_3d_slides/talk/talk_overlay.dart';
 import 'package:adk_dart_3d_slides/talk/talk_sections.dart';
 import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
@@ -1551,6 +1552,65 @@ final agent = Agent(name: 'dash');
         final picture = recorder.endRecording();
         picture.dispose();
       }
+    });
+
+    testWidgets('TalkOverlay world pins and bottom bar stay auditorium-readable without overflow', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final runtime = DemoAdkRuntime(initialApiKey: '', readProcessEnv: false);
+      addTearDown(runtime.dispose);
+
+      Widget buildOverlay(PerspectiveCamera cam) => MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 1600,
+            height: 900,
+            child: TalkOverlay(
+              talk: talk,
+              camera: cam,
+              runtime: runtime,
+              liveInputFocus: focus,
+            ),
+          ),
+        ),
+      );
+
+      PerspectiveCamera cameraFor(Shot shot) => PerspectiveCamera(
+        position: shot.eye,
+        target: shot.target,
+        fovRadiansY: shot.fovRadians,
+        fovNear: 0.2,
+        fovFar: 400.0,
+      );
+
+      // Page 9 / 50 (desk_reveal): full-city overview pins must render large (>= 18.0).
+      talk.jumpToSection(0);
+      talk.jumpToStop(0);
+      talk.jumpToBeat(8);
+      talk.settleForCapture();
+      await tester.pumpWidget(buildOverlay(cameraFor(talk.beat.shot)));
+      await tester.pumpAndSettle();
+
+      final plazaPin = tester.widget<Text>(find.text('06 Flutter 통합'));
+      expect(plazaPin.style?.fontSize, greaterThanOrEqualTo(18.0));
+      expect(find.text('03 멀티 에이전트'), findsOneWidget);
+
+      // Section 02 (with long local_llm_gemma stop label) and Section 03 (5 stops) must not overflow.
+      talk.jumpToSection(2);
+      talk.settleForCapture();
+      await tester.pumpWidget(buildOverlay(cameraFor(talk.beat.shot)));
+      await tester.pump();
+
+      talk.jumpToSection(3);
+      talk.settleForCapture();
+      await tester.pumpWidget(buildOverlay(cameraFor(talk.beat.shot)));
+      await tester.pump();
+      expect(find.text('Workflow 2.0 DAG'), findsOneWidget);
     });
   });
 }
