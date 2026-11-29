@@ -121,6 +121,7 @@ abstract interface class CameraFlightHost {
   void setActiveDistrict(Object district);
   void setDayProgress(double progress);
   void setLaptopLidClose(double progress);
+  void setConferenceMonitorPage(int page);
 }
 
 /// Drives the live [PerspectiveCamera] using [Flight] transitions and optional
@@ -198,6 +199,10 @@ class CameraDirector implements CameraFlightHost {
   /// Updates the rooftop laptop lid closure target (`0.0` open -> `1.0` closed).
   @override
   void setLaptopLidClose(double progress) {}
+
+  /// Updates the conference hall wall monitor preview page.
+  @override
+  void setConferenceMonitorPage(int page) {}
 
   /// Adds subtle pointer orbit while the presenter drags the stage.
   void orbitDelta(double dx, double dy) {

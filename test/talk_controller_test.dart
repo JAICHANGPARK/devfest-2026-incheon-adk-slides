@@ -39,6 +39,7 @@ class _FakeFlightHost implements CameraFlightHost {
   Object? lastDistrict;
   double lastDayProgress = 0.0;
   double lastLidClose = 0.0;
+  int lastMonitorPage = 0;
   int flyCount = 0;
   int curveCount = 0;
 
@@ -67,6 +68,11 @@ class _FakeFlightHost implements CameraFlightHost {
   @override
   void setLaptopLidClose(double progress) {
     lastLidClose = progress;
+  }
+
+  @override
+  void setConferenceMonitorPage(int page) {
+    lastMonitorPage = page;
   }
 }
 
@@ -142,14 +148,42 @@ void main() {
 
       talk.tick(1.7);
       expect(talk.deepDiveFadeOpacity, 1.0);
+
+      // Step through Pages 10..13 and pull back out of conference room toward Page 14.
+      for (var k = 0; k < 3; k++) {
+        talk.next();
+      }
+      expect(talk.beat.deepDivePage, 3);
+      expect(host.lastMonitorPage, 3);
+
+      talk.next();
+      expect(talk.stop.id, 'why_adk_dart');
+      expect(host.curveCount, 3);
+      expect(host.lastMonitorPage, 3);
+      expect(talk.activeDeepDivePage, 3);
+      expect(talk.deepDiveFadeOpacity, 1.0);
+      expect(talk.hudCardOpacity, 0.0);
+
+      talk.tick(0.5);
+      expect(talk.deepDiveFadeOpacity, 0.0);
+      expect(talk.hudCardOpacity, 0.0);
+
+      talk.tick(3.0);
+      expect(talk.hudCardOpacity, 1.0);
     });
 
     test('ConferenceRoomScene paints monitor preview and flies smoothly from city overview into north monitor', () {
-      final recorder = ui.PictureRecorder();
-      final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, 1600, 900));
-      ConferenceRoomScene.paintMonitorPreview(canvas, const Size(1600, 900));
-      final picture = recorder.endRecording();
-      picture.dispose();
+      for (final page in const [0, 3]) {
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, 1600, 900));
+        ConferenceRoomScene.paintMonitorPreview(
+          canvas,
+          const Size(1600, 900),
+          page: page,
+        );
+        final picture = recorder.endRecording();
+        picture.dispose();
+      }
 
       final start = ConferenceRoomScene.computeEntryShot(0.0);
       final mid = ConferenceRoomScene.computeEntryShot(0.58);
@@ -160,6 +194,25 @@ void main() {
       expect(mid.eye.z, greaterThan(ConferenceRoomScene.origin.z));
       expect(lock.fovDegrees, closeTo(34.0, 1e-4));
       expect(lock.target.distanceTo(ConferenceRoomScene.screenMid), lessThan(1e-5));
+
+      final destShot = Shot.rightFramed(
+        eye: vm.Vector3(-32.5, 9.5, 21.0),
+        subject: vm.Vector3(-32.5, 3.0, 0.6),
+        fov: 45,
+        rightBias: 0.44,
+      );
+      final exitStart = ConferenceRoomScene.computeExitShot(0.0, destShot);
+      final exitDoorway = ConferenceRoomScene.computeExitShot(0.45, destShot);
+      final exitArc = ConferenceRoomScene.computeExitShot(0.72, destShot);
+      final exitEnd = ConferenceRoomScene.computeExitShot(1.0, destShot);
+
+      expect(
+        exitStart.eye.distanceTo(ConferenceRoomScene.monitorLockShot.eye),
+        lessThan(1e-4),
+      );
+      expect(exitDoorway.eye.z, greaterThan(ConferenceRoomScene.origin.z + 10.0));
+      expect(exitArc.eye.y, greaterThan(7.5));
+      expect(exitEnd.eye.distanceTo(destShot.eye), lessThan(1e-4));
     });
 
     test('IntroSlides paints all 8 2D pages cleanly without layout or canvas errors', () {

@@ -43,10 +43,49 @@ class ConferenceRoomScene {
 
   /// Presenter Dash (index 0) and 6 seated/perched meeting team Dashes (1..6).
   final List<DashInstance> conferenceDashes = <DashInstance>[];
+  Texture2D? _entryMonitorTexture;
+  Texture2D? _exitMonitorTexture;
   bool _baked = false;
 
   /// Framing locked squarely on the 16:9 conference room monitor (`progress = 1.0`).
   static Shot get monitorLockShot => computeEntryShot(1.0);
+
+  /// Switches the conference room monitor GPU texture between the entry page
+  /// (`01 Agent`, pages `0..2`) and the exit page (`04 Runner · Event`, page `3`).
+  void showMonitorPage(int deepDivePage) {
+    final target =
+        deepDivePage >= 3 ? _exitMonitorTexture : _entryMonitorTexture;
+    if (target != null) {
+      _monitorMaterial.baseColorTexture = target;
+    }
+  }
+
+  /// Evaluates a smooth exit flight pulling straight out from the north
+  /// conference monitor through the open south doorway (`p <= 0.45`) and arcing
+  /// gracefully over the west side of the building into [destShot].
+  static Shot computeExitShot(double progress, Shot destShot) {
+    final p = progress.clamp(0.0, 1.0);
+    final startEye = monitorLockShot.eye;
+    final doorwayOutEye = origin + vm.Vector3(0.4, 4.1, 12.2);
+
+    if (p <= 0.45) {
+      final u = smoothstep(0.0, 1.0, p / 0.45);
+      final eye = startEye * (1.0 - u) + doorwayOutEye * u;
+      final fov = fov0 + (44.0 - fov0) * u;
+      return Shot(eye, screenMid, fovDegrees: fov, drift: 0.0);
+    }
+
+    final v = smoothstep(0.0, 1.0, (p - 0.45) / 0.55);
+    final inv = 1.0 - v;
+    final controlEye = vm.Vector3(-44.5, 16.5, 32.0);
+    final eye =
+        doorwayOutEye * (inv * inv) +
+        controlEye * (2.0 * inv * v) +
+        destShot.eye * (v * v);
+    final target = screenMid * (1.0 - v) + destShot.target * v;
+    final fov = 44.0 + (destShot.fovDegrees - 44.0) * v;
+    return Shot(eye, target, fovDegrees: fov, drift: 0.0);
+  }
 
   /// Evaluates a continuous 2-phase curved flight starting seamlessly from Page 9's
   /// aerial city overview (`DeskScene.revealEndShot`), descending to the open
@@ -390,23 +429,29 @@ class ConferenceRoomScene {
     }
   }
 
-  /// Renders a crisp 1600x900 visual preview of Page 10 (`01 Agent`) onto the
-  /// conference monitor's GPU [Texture2D] so entering the room zooms smoothly
-  /// into the live slide.
+  /// Pre-bakes both the `01 Agent` (page 0) and `04 Runner · Event` (page 3)
+  /// conference monitor textures so both room entry and exit match 2D slides.
   Future<void> bakeMonitorTexture() async {
     if (_baked) return;
     _baked = true;
+    final (entryTex, exitTex) = await (_bakePage(0), _bakePage(3)).wait;
+    _entryMonitorTexture = entryTex;
+    _exitMonitorTexture = exitTex;
+    _monitorMaterial.baseColorTexture = entryTex;
+  }
+
+  Future<Texture2D> _bakePage(int page) async {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(
       recorder,
       const ui.Rect.fromLTWH(0, 0, 1600, 900),
     );
-    paintMonitorPreview(canvas, const Size(1600, 900));
+    paintMonitorPreview(canvas, const Size(1600, 900), page: page);
     final picture = recorder.endRecording();
     final image = await picture.toImage(1600, 900);
     picture.dispose();
     try {
-      final texture = await Texture2D.fromImage(
+      return await Texture2D.fromImage(
         image,
         opaque: true,
         sampling: const TextureSampling(
@@ -414,17 +459,17 @@ class ConferenceRoomScene {
           addressMode: gpu.SamplerAddressMode.clampToEdge,
         ),
       );
-      _monitorMaterial.baseColorTexture = texture;
     } finally {
       image.dispose();
     }
   }
 
-  /// Paints the crisp 1600x900 `01 Agent` preview card matching `AdkDeepDiveSlide`
-  /// page 0 into [size].
-  static void paintMonitorPreview(Canvas canvas, Size size) {
+  /// Paints the crisp 1600x900 deep-dive preview card (`page == 0` Agent or
+  /// `page == 3` Runner · Event) matching `AdkDeepDiveSlide` into [size].
+  static void paintMonitorPreview(Canvas canvas, Size size, {int page = 0}) {
     final w = size.width;
     final h = size.height;
+    final isRunner = page >= 3;
 
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
@@ -438,8 +483,9 @@ class ConferenceRoomScene {
       '03 Session · State',
       '04 Runner · Event',
     ];
+    final activeTab = isRunner ? 3 : 0;
     for (var i = 0; i < tabs.length; i++) {
-      final active = i == 0;
+      final active = i == activeTab;
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(80.0 + i * 310.0, 48, 286, 48),
         const Radius.circular(10),
@@ -469,10 +515,66 @@ class ConferenceRoomScene {
         ..strokeWidth = 2,
     );
 
-    // Header title + subtitle matching Page 10.
+    final heading = isRunner
+        ? 'Runner · Event · Code-First 실행 엔진'
+        : 'Agent · LLM 판단과 실행 흐름의 기본 단위';
+    final sub = isRunner
+        ? 'InvocationContext를 만들어 멀티 턴 루프를 돌리고, 모든 상태 변화를 Stream<Event>로 발행합니다.'
+        : '하나의 거대한 프롬프트에 모든 로직을 넣지 않고, 역할별 에이전트 트리로 설계합니다.';
+    final points = isRunner
+        ? const <(String, String)>[
+            (
+              '실행 루프 자동 관리',
+              'InMemoryRunner가 세션을 불러온 뒤 LLM 응답 -> Tool 실행 -> 재호출 루프를 돌립니다.',
+            ),
+            (
+              'EventActions 기반 제어 신호',
+              '각 Event는 stateDelta뿐 아니라 escalate, transferToAgent 제어 신호를 담습니다.',
+            ),
+            (
+              'Dart async* UI 실시간 스트리밍',
+              'Runner.runAsync() Stream<Event>를 구독해 Flutter UI에 즉시 렌더링합니다.',
+            ),
+          ]
+        : const <(String, String)>[
+            (
+              'LlmAgent (LLM 기반 에이전트)',
+              'model · instruction · tools만 선언하면 응답과 Tool 반복을 처리합니다.',
+            ),
+            (
+              'Workflow Agent (정해진 순서대로 실행)',
+              'Sequential · Parallel · Loop · Workflow DAG가 실행 순서를 보장합니다.',
+            ),
+            (
+              '위임 & AgentTool 재사용',
+              'subAgents 간 컨텍스트를 위임하거나 하위 에이전트를 Tool처럼 호출합니다.',
+            ),
+          ];
+    final codeTitle = isRunner ? 'adk_runner_stream.dart' : 'adk_agent_tree.dart';
+    final codeBody = isRunner
+        ? '''final runner = InMemoryRunner(agent: planner);
+await for (final event in runner.runAsync(
+  userId: 'jaichang',
+  sessionId: session.id,
+  newMessage: Content.userText('세션 요약해줘'),
+)) {
+  renderStreamEvent(event);
+}'''
+        : '''final planner = SequentialAgent(
+  name: 'release_planner',
+  subAgents: [
+    Agent(
+      name: 'researcher',
+      model: Gemini(...),
+      tools: [docsTool],
+    ),
+    Agent(name: 'reviewer'),
+  ],
+);''';
+
     _drawText(
       canvas,
-      'Agent · LLM 판단과 실행 흐름의 기본 단위',
+      heading,
       const Offset(80, 146),
       const TextStyle(
         color: Color(0xFF111827),
@@ -482,7 +584,7 @@ class ConferenceRoomScene {
     );
     _drawText(
       canvas,
-      '하나의 거대한 프롬프트에 모든 로직을 넣지 않고, 역할별 에이전트 트리로 설계합니다.',
+      sub,
       const Offset(80, 212),
       const TextStyle(
         color: Color(0xFF4B5563),
@@ -491,21 +593,6 @@ class ConferenceRoomScene {
       ),
     );
 
-    // Left 3 conceptual bullet cards.
-    const points = <(String, String)>[
-      (
-        'LlmAgent (LLM 기반 에이전트)',
-        'model · instruction · tools만 선언하면 응답과 Tool 반복을 처리합니다.',
-      ),
-      (
-        'Workflow Agent (정해진 순서대로 실행)',
-        'Sequential · Parallel · Loop · Workflow DAG가 실행 순서를 보장합니다.',
-      ),
-      (
-        '위임 & AgentTool 재사용',
-        'subAgents 간 컨텍스트를 위임하거나 하위 에이전트를 Tool처럼 호출합니다.',
-      ),
-    ];
     for (var i = 0; i < points.length; i++) {
       final top = 285.0 + i * 165.0;
       final card = RRect.fromRectAndRadius(
@@ -547,7 +634,7 @@ class ConferenceRoomScene {
       );
     }
 
-    // Right dark code block preview (`adk_agent_tree.dart`).
+    // Right dark code block preview.
     final codeRect = RRect.fromRectAndRadius(
       const Rect.fromLTWH(820, 285, 700, 475),
       const Radius.circular(16),
@@ -562,7 +649,7 @@ class ConferenceRoomScene {
     );
     _drawText(
       canvas,
-      'adk_agent_tree.dart',
+      codeTitle,
       const Offset(852, 300),
       const TextStyle(
         color: Color(0xFF93C5FD),
@@ -572,17 +659,7 @@ class ConferenceRoomScene {
     );
     _drawText(
       canvas,
-      '''final planner = SequentialAgent(
-  name: 'release_planner',
-  subAgents: [
-    Agent(
-      name: 'researcher',
-      model: Gemini(...),
-      tools: [docsTool],
-    ),
-    Agent(name: 'reviewer'),
-  ],
-);''',
+      codeBody,
       const Offset(852, 372),
       const TextStyle(
         color: Color(0xFFE2E8F0),

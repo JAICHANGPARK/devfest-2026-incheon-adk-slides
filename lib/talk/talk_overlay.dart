@@ -36,6 +36,7 @@ class TalkOverlay extends StatelessWidget {
         final beat = talk.beat;
         final introAlpha = talk.introFadeOpacity;
         final deepDiveAlpha = talk.deepDiveFadeOpacity;
+        final cardAlpha = talk.hudCardOpacity;
         final chromeAlpha = talk.chromeOpacity;
         final nightFactor = smoothstep(0.75, 0.96, talk.dayProgress);
         final mistColor =
@@ -63,22 +64,26 @@ class TalkOverlay extends StatelessWidget {
             if (!talk.isOverview &&
                 !talk.isIntro2d &&
                 !talk.isDeepDive2d &&
-                beat.showCard)
+                beat.showCard &&
+                cardAlpha > 0.01)
               Positioned(
                 left: 0,
                 top: 0,
                 bottom: 0,
                 width: cardWidth + 190,
                 child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          mistColor.withValues(alpha: mistTopAlpha),
-                          mistColor.withValues(alpha: mistMidAlpha),
-                          mistColor.withValues(alpha: 0.0),
-                        ],
-                        stops: const [0.0, 0.58, 1.0],
+                  child: Opacity(
+                    opacity: cardAlpha,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            mistColor.withValues(alpha: mistTopAlpha),
+                            mistColor.withValues(alpha: mistMidAlpha),
+                            mistColor.withValues(alpha: 0.0),
+                          ],
+                          stops: const [0.0, 0.58, 1.0],
+                        ),
                       ),
                     ),
                   ),
@@ -86,11 +91,11 @@ class TalkOverlay extends StatelessWidget {
               ),
 
             // Projected 3D world-space labels (hidden when covered by left HUD card).
-            if (pins.isNotEmpty && chromeAlpha > 0.01 && !talk.isDeepDive2d)
+            if (pins.isNotEmpty && chromeAlpha * cardAlpha > 0.01 && !talk.isDeepDive2d)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Opacity(
-                    opacity: chromeAlpha,
+                    opacity: chromeAlpha * cardAlpha,
                     child: _WorldPinsLayer(
                       pins: pins,
                       camera: camera,
@@ -117,9 +122,9 @@ class TalkOverlay extends StatelessWidget {
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       child: SelectionArea(
-                        key: ValueKey('deep_dive_${beat.deepDivePage}'),
+                        key: ValueKey('deep_dive_${talk.activeDeepDivePage}'),
                         child: AdkDeepDiveSlide(
-                          page: beat.deepDivePage,
+                          page: talk.activeDeepDivePage,
                           onSelectStep: (idx) => talk.jumpToBeat(idx),
                           onBackTo3d: talk.toggleOverview,
                         ),
@@ -160,34 +165,41 @@ class TalkOverlay extends StatelessWidget {
             if (!talk.isOverview &&
                 !talk.isIntro2d &&
                 !talk.isDeepDive2d &&
-                beat.showCard)
+                beat.showCard &&
+                cardAlpha > 0.01)
               Positioned(
                 left: DeckLayout.margin,
                 top: 38,
                 width: cardWidth,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(-0.03, 0),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: child,
-                    ),
-                  ),
-                  child: SelectionArea(
-                    key: ValueKey('${section.number}_${talk.stop.id}'),
-                    child: _HudCard(
-                      section: section,
-                      card: card,
-                      beatIndex: talk.beatIndex,
-                      compactWidth: talk.showLivePanel,
-                      onSelectBeat: talk.jumpToBeat,
-                      onRunScenario: onRunScenario,
+                child: IgnorePointer(
+                  ignoring: cardAlpha < 0.9,
+                  child: Opacity(
+                    opacity: cardAlpha,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(-0.03, 0),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: SelectionArea(
+                        key: ValueKey('${section.number}_${talk.stop.id}'),
+                        child: _HudCard(
+                          section: section,
+                          card: card,
+                          beatIndex: talk.beatIndex,
+                          compactWidth: talk.showLivePanel,
+                          onSelectBeat: talk.jumpToBeat,
+                          onRunScenario: onRunScenario,
+                        ),
+                      ),
                     ),
                   ),
                 ),

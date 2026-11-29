@@ -161,6 +161,11 @@ class World3D implements CameraFlightHost {
     desk.setLidCloseTarget(progress);
   }
 
+  @override
+  void setConferenceMonitorPage(int page) {
+    conferenceRoom.showMonitorPage(page);
+  }
+
   void _configureScene() {
     scene.antiAliasingMode = AntiAliasingMode.auto;
     scene.toneMapping = ToneMappingMode.pbrNeutral;

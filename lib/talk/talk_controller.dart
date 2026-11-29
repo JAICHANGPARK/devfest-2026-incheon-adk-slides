@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../world/conference_room.dart';
 import '../world/desk_scene.dart';
+import '../world/districts.dart';
 import '../world/flight.dart';
 import '../world/math_helpers.dart';
 import 'intro_slides.dart';
@@ -28,6 +29,10 @@ class TalkController extends ChangeNotifier {
   String? _pendingLivePrompt;
   double _beatElapsed = 0.0;
   bool _animateDeepDiveZoom = false;
+  bool _animateConferenceExit = false;
+  int _exitDeepDivePage = 3;
+  SlideOverlayMode? _lastAppliedMode;
+  int _lastDeepDivePage = 0;
 
   int get sectionIndex => _sectionIndex;
   int get stopIndex => _stopIndex;
@@ -97,13 +102,21 @@ class TalkController extends ChangeNotifier {
     };
   }
 
+  /// Active deep-dive slide page (`0..3`), holding the outgoing page while
+  /// pulling out of the 3D conference monitor toward Page 14.
+  int get activeDeepDivePage =>
+      _animateConferenceExit ? _exitDeepDivePage : beat.deepDivePage;
+
   /// Opacity (`0..1`) of the full-bleed 2D architecture deep-dive slides.
   ///
-  /// When entering from the 3D conference hall flight (`_animateDeepDiveZoom`),
-  /// waits until the camera finishes zooming into the glowing conference monitor
-  /// before cross-fading to interactive 2D slides.
+  /// Cross-fades in after zooming into the conference monitor on room entry,
+  /// and cross-fades out back onto the monitor when pulling out toward Page 14.
   double get deepDiveFadeOpacity {
-    if (_overview || beat.overlayMode != SlideOverlayMode.deepDive2d) {
+    if (_overview) return 0.0;
+    if (_animateConferenceExit) {
+      return 1.0 - smoothstep(0.0, 0.38, _beatElapsed);
+    }
+    if (beat.overlayMode != SlideOverlayMode.deepDive2d) {
       return 0.0;
     }
     if (_animateDeepDiveZoom) {
@@ -111,6 +124,11 @@ class TalkController extends ChangeNotifier {
     }
     return 1.0;
   }
+
+  /// Opacity (`0..1`) of the left-side HUD card and world pins, delayed while
+  /// flying out from the 3D conference room into Page 14 so the exit view stays clear.
+  double get hudCardOpacity =>
+      _animateConferenceExit ? smoothstep(2.65, 3.25, _beatElapsed) : 1.0;
 
   /// Opacity (`0..1`) of the 3D chrome (top progress bar & bottom breadcrumb).
   double get chromeOpacity {
@@ -135,7 +153,7 @@ class TalkController extends ChangeNotifier {
   /// finale laptop lid closure).
   void tick(double dt) {
     final active = beat.overlayMode;
-    if (active == SlideOverlayMode.none ||
+    if ((active == SlideOverlayMode.none && !_animateConferenceExit) ||
         (active == SlideOverlayMode.deepDive2d && !_animateDeepDiveZoom) ||
         _overview) {
       return;
@@ -308,7 +326,20 @@ class TalkController extends ChangeNotifier {
   void _applyCurrentBeat({bool back = false, bool cut = false}) {
     final active = beat;
     _beatElapsed = 0.0;
+    final leavingConference =
+        !cut &&
+        !back &&
+        _lastAppliedMode == SlideOverlayMode.deepDive2d &&
+        active.overlayMode == SlideOverlayMode.none &&
+        active.district == DistrictId.entryGate;
+    _animateConferenceExit = leavingConference;
     _animateDeepDiveZoom = active.useConferenceZoomFlight && !cut && !back;
+    if (leavingConference) {
+      _exitDeepDivePage = _lastDeepDivePage;
+      host.setConferenceMonitorPage(_exitDeepDivePage);
+    } else if (active.overlayMode == SlideOverlayMode.deepDive2d) {
+      host.setConferenceMonitorPage(active.deepDivePage);
+    }
     host.setActiveDistrict(active.district);
     host.setDayProgress(dayProgress);
     host.setLaptopLidClose(laptopLidCloseProgress);
@@ -316,6 +347,11 @@ class TalkController extends ChangeNotifier {
       host.flyCurve(DeskScene.computeRevealShot, duration: active.fly);
     } else if (_animateDeepDiveZoom) {
       host.flyCurve(ConferenceRoomScene.computeEntryShot, duration: active.fly);
+    } else if (leavingConference) {
+      host.flyCurve(
+        (p) => ConferenceRoomScene.computeExitShot(p, active.shot),
+        duration: 3.4,
+      );
     } else {
       final instant =
           cut ||
@@ -323,6 +359,8 @@ class TalkController extends ChangeNotifier {
               !back);
       host.flyTo(active.shot, fly: active.fly, back: back, cut: instant);
     }
+    _lastAppliedMode = active.overlayMode;
+    _lastDeepDivePage = active.deepDivePage;
     _pendingLivePrompt = active.livePresetPrompt;
     notifyListeners();
   }
