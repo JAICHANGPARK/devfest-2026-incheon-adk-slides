@@ -18,6 +18,7 @@ import 'districts.dart';
 import 'drone_show.dart';
 import 'fireworks_system.dart';
 import 'flight.dart';
+import 'flutter_phone_app.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shot.dart';
@@ -57,9 +58,9 @@ class World3D implements CameraFlightHost {
   late final DataCenterRoomScene dataCenterRoom;
 
   static final Shot entryPhoneZoomShot = Shot.rightFramed(
-    eye: vm.Vector3(-35.8, 3.62, 8.6),
-    subject: vm.Vector3(-35.8, 3.52, 0.21),
-    fov: 40,
+    eye: vm.Vector3(-35.8, 3.85, 11.2),
+    subject: vm.Vector3(-35.8, 3.45, 0.21),
+    fov: 42,
     rightBias: 0.34,
   );
 
@@ -95,10 +96,17 @@ class World3D implements CameraFlightHost {
     for (final existing in screenNode.getComponents<WidgetComponent>().toList()) {
       screenNode.removeComponent(existing);
     }
+    final worldWidth = worldHeight * (logicalSize.width / logicalSize.height);
+    final screenMaterial = UnlitMaterial()
+      ..alphaMode = AlphaMode.blend
+      ..displayReferred = true
+      ..doubleSided = true;
     final component = WidgetComponent(
       child: child,
       size: logicalSize,
       worldHeight: worldHeight,
+      geometry: FlutterPhoneAppDisplay.buildScreenQuad(worldWidth, worldHeight),
+      material: screenMaterial,
       pixelRatio: kIsWeb ? 1.5 : 2.0,
       displayReferred: true,
       input: WidgetInput.automatic,

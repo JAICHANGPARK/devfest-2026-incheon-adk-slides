@@ -17,6 +17,7 @@ import 'theme/deck_theme.dart';
 import 'world/world_3d.dart';
 
 const String _captureTag = String.fromEnvironment('CAPTURE_TAG');
+const String _captureStop = String.fromEnvironment('CAPTURE_STOP');
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -118,6 +119,38 @@ class _SlidesStageState extends State<_SlidesStage> {
         sink.save(filename, png.buffer.asUint8List());
         sink.log('captured $filename');
       }
+    }
+
+    if (_captureStop.isNotEmpty) {
+      for (var sIdx = 0; sIdx < _talk.sections.length; sIdx++) {
+        final stops = _talk.sections[sIdx].stops;
+        final stopIdx = stops.indexWhere((s) => s.id == _captureStop);
+        if (stopIdx >= 0) {
+          _talk.jumpToSection(sIdx);
+          _talk.jumpToStop(stopIdx);
+          break;
+        }
+      }
+      _talk.settleForCapture();
+      for (var step = 0; step < 75; step++) {
+        _world.update(0.05);
+      }
+      await _pumpFrames(6);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      _world.update(0.05);
+      await _pumpFrames(4);
+      await captureFrame('${_captureStop}_wide.png');
+
+      if (_captureStop == 'why_adk_dart' && mounted) {
+        _toggleEntryPhoneZoom();
+        for (var step = 0; step < 40; step++) {
+          _world.update(0.05);
+        }
+        await _pumpFrames(6);
+        await captureFrame('${_captureStop}_zoom.png');
+      }
+
+      sink.finish();
     }
 
     final total = _talk.totalBeats;
