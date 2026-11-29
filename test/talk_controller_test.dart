@@ -556,6 +556,10 @@ void main() {
           'adk_litertlm',
         ]),
       );
+      expect(
+        talk.card.codeSnippet,
+        contains('adk · flutter_adk · adk_litertlm -> adk_dart -> adk_mcp'),
+      );
 
       // Step-by-step FactFlow navigation (Section 02 -> how_adk_works has 5 beats).
       talk.jumpToSection(2);
@@ -566,9 +570,11 @@ void main() {
       expect(flow.steps.length, 5);
       for (final step in flow.steps) {
         expect(step.headline, isNotNull);
+        expect(step.dataFlow, isNotNull);
         expect(step.details, isNotEmpty);
         expect(step.apiSignature, isNotNull);
       }
+      expect(flow.steps[3].apiSignature, contains('tool.run('));
       talk.jumpToBeat(3);
       expect(talk.beatIndex, 3);
       talk.jumpToBeat(1);
@@ -1018,6 +1024,47 @@ void main() {
       expect(find.text('최종 응답 (Stream<Event>)'), findsOneWidget);
       expect(find.textContaining('GeminiRestApiException'), findsNothing);
       expect(find.text('자동 폴백'), findsNothing);
+    });
+
+    testWidgets('Intro slides Page 2 title and Page 7 language logos render cleanly', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // Page 2 (index 1): Speaker Intro title
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: IntroSlideView(page: 1, time: 3.0),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('연사자 소개'), findsOneWidget);
+      expect(find.text('안녕하세요, 박제창입니다'), findsNothing);
+
+      // Page 7 (index 6): Language logos + titles + status
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: IntroSlideView(page: 6, time: 3.0),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Python'), findsOneWidget);
+      expect(find.text('JS / TS'), findsOneWidget);
+      expect(find.text('Java'), findsOneWidget);
+      expect(find.text('Kotlin'), findsOneWidget);
+      expect(find.text('Go'), findsOneWidget);
+      expect(find.text('Dart / Flutter'), findsOneWidget);
+
+      // Also exercise offscreen Canvas renderer path for all language logos.
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      IntroSlides.paint(canvas, const Size(1600, 900), 1, 3.0);
+      IntroSlides.paint(canvas, const Size(1600, 900), 6, 3.0);
+      final picture = recorder.endRecording();
+      picture.dispose();
     });
   });
 }

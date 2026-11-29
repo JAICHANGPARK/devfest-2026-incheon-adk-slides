@@ -62,13 +62,14 @@ class FactSpeaker extends FactItem {
 }
 
 /// Single step node inside a [FactFlow] architecture diagram, optionally
-/// carrying step-by-step detail bullets and an ADK Dart API signature.
+/// carrying concrete runtime payload flow, detail bullets, and ADK Dart code.
 class FlowStep {
   const FlowStep(
     this.title,
     this.sub,
     this.color, {
     this.headline,
+    this.dataFlow,
     this.details = const <String>[],
     this.apiSignature,
   });
@@ -77,6 +78,7 @@ class FlowStep {
   final String sub;
   final Color color;
   final String? headline;
+  final String? dataFlow;
   final List<String> details;
   final String? apiSignature;
 }

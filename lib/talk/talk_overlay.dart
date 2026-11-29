@@ -730,6 +730,27 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               ),
             ],
           ),
+          if (step.dataFlow != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFBFDBFE), width: 1.0),
+              ),
+              child: Text(
+                step.dataFlow!,
+                style: DeckText.body(
+                  14.5,
+                  color: const Color(0xFF1E3A8A),
+                  weight: FontWeight.w600,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
           if (step.details.isNotEmpty) ...[
             const SizedBox(height: 10),
             for (var i = 0; i < step.details.length; i++) ...[
@@ -767,20 +788,36 @@ class _ActiveStepDetailPanel extends StatelessWidget {
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
-                step.apiSignature!,
-                style: DeckText.mono(
-                  13.0,
-                  color: const Color(0xFFE2E8F0),
-                  weight: FontWeight.w500,
-                  letterSpacing: 0.0,
-                  height: 1.35,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'adk_dart 실제 호출 흐름',
+                    style: DeckText.mono(
+                      11.5,
+                      color: const Color(0xFF94A3B8),
+                      weight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    step.apiSignature!,
+                    style: DeckText.mono(
+                      13.8,
+                      color: const Color(0xFFE2E8F0),
+                      weight: FontWeight.w500,
+                      letterSpacing: 0.0,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

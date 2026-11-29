@@ -138,7 +138,7 @@ class IntroSlideView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _header('안녕하세요, 박제창입니다'),
+          _header('연사자 소개'),
           const SizedBox(height: 68),
           Expanded(
             child: Row(
@@ -789,13 +789,13 @@ class IntroSlideView extends StatelessWidget {
 
   // Page 6: Why I Built ADK Dart
   Widget _buildWhyBuiltAdkDartSlide() {
-    const langs = <(String, bool)>[
-      ('Python', true),
-      ('JS / TS', true),
-      ('Java', true),
-      ('Kotlin', true),
-      ('Go', true),
-      ('Dart / Flutter', false),
+    const langs = <(String, String, bool)>[
+      ('python', 'Python', true),
+      ('jsts', 'JS / TS', true),
+      ('java', 'Java', true),
+      ('kotlin', 'Kotlin', true),
+      ('go', 'Go', true),
+      ('dart_flutter', 'Dart / Flutter', false),
     ];
     final captionA = smoothstep(1.35, 1.95, time);
     final waveP = smoothstep(0.95, 1.45, time);
@@ -812,22 +812,30 @@ class IntroSlideView extends StatelessWidget {
             children: [
               for (var i = 0; i < langs.length; i++)
                 Expanded(
-                  flex: langs[i].$2 ? 10 : 13,
+                  flex: langs[i].$3 ? 10 : 13,
                   child: Opacity(
                     opacity: smoothstep(0.15 + i * 0.14, 0.45 + i * 0.14, time),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        SizedBox(
+                          width: langs[i].$1 == 'dart_flutter' ? 116 : 78,
+                          height: 74,
+                          child: CustomPaint(
+                            painter: _LanguageLogoPainter(langKey: langs[i].$1),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
                         Text(
-                          langs[i].$1,
+                          langs[i].$2,
                           textAlign: TextAlign.center,
                           style: _style(
                             36,
-                            langs[i].$2 ? _black : _red,
+                            langs[i].$3 ? _black : _red,
                             weight: FontWeight.w700,
                           ),
                         ),
-                        if (!langs[i].$2)
+                        if (!langs[i].$3)
                           SizedBox(
                             height: 16,
                             width: 190,
@@ -839,11 +847,11 @@ class IntroSlideView extends StatelessWidget {
                           const SizedBox(height: 16),
                         const SizedBox(height: 18),
                         Text(
-                          langs[i].$2 ? '공식 지원' : '미지원',
+                          langs[i].$3 ? '공식 지원' : '미지원',
                           textAlign: TextAlign.center,
                           style: _style(
                             23,
-                            langs[i].$2 ? _teal : _red,
+                            langs[i].$3 ? _teal : _red,
                             weight: FontWeight.w600,
                           ),
                         ),
@@ -1044,4 +1052,24 @@ class _WaveUnderlinePainter extends CustomPainter {
   @override
   bool shouldRepaint(_WaveUnderlinePainter oldDelegate) =>
       (oldDelegate.progress - progress).abs() > 1e-4;
+}
+
+class _LanguageLogoPainter extends CustomPainter {
+  const _LanguageLogoPainter({required this.langKey});
+
+  final String langKey;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    IntroSlides.paintLanguageLogo(
+      canvas,
+      Offset.zero & size,
+      langKey,
+      1.0,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LanguageLogoPainter oldDelegate) =>
+      oldDelegate.langKey != langKey;
 }

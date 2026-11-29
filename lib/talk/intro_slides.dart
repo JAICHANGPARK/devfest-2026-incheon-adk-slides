@@ -148,7 +148,7 @@ abstract final class IntroSlides {
 
   // Page 1: Speaker Self-Introduction
   static void _paintSpeakerIntroSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '안녕하세요, 박제창입니다');
+    _drawHeader(canvas, '연사자 소개');
 
     final photoA = smoothstep(0.05, 0.45, t);
     if (photoA > 0.01) {
@@ -867,34 +867,44 @@ abstract final class IntroSlides {
   static void _paintWhyBuiltAdkDartSlide(Canvas canvas, double t) {
     _drawHeader(canvas, '왜 adk_dart를 직접 만들었나요?');
 
-    const langs = <(String, double, bool)>[
-      ('Python', 175, true),
-      ('JS / TS', 415, true),
-      ('Java', 640, true),
-      ('Kotlin', 865, true),
-      ('Go', 1075, true),
-      ('Dart / Flutter', 1355, false),
+    const langs = <(String, String, double, bool)>[
+      ('python', 'Python', 175, true),
+      ('jsts', 'JS / TS', 415, true),
+      ('java', 'Java', 640, true),
+      ('kotlin', 'Kotlin', 865, true),
+      ('go', 'Go', 1075, true),
+      ('dart_flutter', 'Dart / Flutter', 1355, false),
     ];
 
     for (var i = 0; i < langs.length; i++) {
-      final (name, cx, supported) = langs[i];
+      final (logoKey, name, cx, supported) = langs[i];
       final a = smoothstep(0.15 + i * 0.14, 0.45 + i * 0.14, t);
       if (a <= 0.01) continue;
+
+      final logoW = logoKey == 'dart_flutter' ? 118.0 : 76.0;
+      const logoH = 74.0;
+      paintLanguageLogo(
+        canvas,
+        Rect.fromLTWH(cx - logoW * 0.5, 240, logoW, logoH),
+        logoKey,
+        a,
+      );
+
       final col = (supported ? _black : _red).withValues(alpha: a);
       final tp = _layoutCentered(name, _style(36, col, weight: FontWeight.w700), 280);
-      tp.paint(canvas, Offset(cx - tp.width / 2, 330));
+      tp.paint(canvas, Offset(cx - tp.width / 2, 336));
 
       final status = supported ? '공식 지원' : '미지원';
       final statusCol = (supported ? _teal : _red).withValues(alpha: a);
       final stp = _layoutCentered(status, _style(23, statusCol, weight: FontWeight.w600), 240);
-      stp.paint(canvas, Offset(cx - stp.width / 2, 415));
+      stp.paint(canvas, Offset(cx - stp.width / 2, 421));
 
       if (!supported) {
         final waveP = smoothstep(0.95, 1.45, t);
         if (waveP > 0) {
           _drawSquiggle(
             canvas,
-            Offset(cx - tp.width / 2, 386),
+            Offset(cx - tp.width / 2, 392),
             tp.width * waveP,
           );
         }
@@ -908,11 +918,302 @@ abstract final class IntroSlides {
       _drawCentered(
         canvas,
         'Python, JS/TS, Java, Kotlin, Go 공식 SDK는 있지만 Dart와 Flutter용 패키지가 없었습니다.\n그래서 ADK 스펙과 아키텍처를 그대로 따르는 adk_dart를 직접 구현했습니다.',
-        const Offset(800, 580),
+        const Offset(800, 585),
         _style(32, _inkBlue.withValues(alpha: captionA), weight: FontWeight.w600, height: 1.45),
         maxWidth: 1360,
       );
     }
+  }
+
+  /// Paints crisp vector language logos shared between Canvas & Flutter views.
+  static void paintLanguageLogo(
+    Canvas canvas,
+    Rect rect,
+    String langKey,
+    double alpha,
+  ) {
+    if (alpha <= 0.01) return;
+    final viewW = langKey == 'dart_flutter' ? 118.0 : 76.0;
+    const viewH = 76.0;
+    canvas.save();
+    canvas.translate(rect.left, rect.top);
+    canvas.scale(rect.width / viewW, rect.height / viewH);
+
+    switch (langKey) {
+      case 'python':
+        Path snakeHalf() => Path()
+          ..moveTo(38, 8)
+          ..lineTo(25, 8)
+          ..quadraticBezierTo(18, 8, 18, 15)
+          ..lineTo(18, 22)
+          ..lineTo(38, 22)
+          ..lineTo(38, 25)
+          ..lineTo(15, 25)
+          ..quadraticBezierTo(8, 25, 8, 33)
+          ..lineTo(8, 43)
+          ..quadraticBezierTo(8, 51, 15, 51)
+          ..lineTo(22, 51)
+          ..lineTo(22, 42)
+          ..quadraticBezierTo(22, 36, 28, 36)
+          ..lineTo(48, 36)
+          ..quadraticBezierTo(54, 36, 54, 29)
+          ..lineTo(54, 15)
+          ..quadraticBezierTo(54, 8, 46, 8)
+          ..close();
+
+        final halfPath = snakeHalf();
+        canvas.drawPath(
+          halfPath,
+          Paint()..color = const Color(0xFF3776AB).withValues(alpha: alpha),
+        );
+        canvas.drawCircle(
+          const Offset(26, 15),
+          2.8,
+          Paint()..color = _bg.withValues(alpha: alpha),
+        );
+
+        canvas.save();
+        canvas.translate(38, 38);
+        canvas.rotate(math.pi);
+        canvas.translate(-38, -38);
+        canvas.drawPath(
+          halfPath,
+          Paint()..color = const Color(0xFFFFD43B).withValues(alpha: alpha),
+        );
+        canvas.drawCircle(
+          const Offset(26, 15),
+          2.8,
+          Paint()..color = _bg.withValues(alpha: alpha),
+        );
+        canvas.restore();
+
+      case 'jsts':
+        final jsRect = RRect.fromRectAndRadius(
+          const Rect.fromLTWH(6, 7, 44, 44),
+          const Radius.circular(8),
+        );
+        canvas.drawRRect(
+          jsRect,
+          Paint()..color = const Color(0xFFF7DF1E).withValues(alpha: alpha),
+        );
+        _drawText(
+          canvas,
+          'JS',
+          const Offset(21, 25),
+          _style(19, _black.withValues(alpha: alpha), weight: FontWeight.w800),
+        );
+
+        final tsRect = RRect.fromRectAndRadius(
+          const Rect.fromLTWH(26, 25, 44, 44),
+          const Radius.circular(8),
+        );
+        canvas.drawRRect(
+          tsRect,
+          Paint()..color = const Color(0xFF3178C6).withValues(alpha: alpha),
+        );
+        canvas.drawRRect(
+          tsRect,
+          Paint()
+            ..color = _bg.withValues(alpha: alpha)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5,
+        );
+        _drawText(
+          canvas,
+          'TS',
+          const Offset(40, 42),
+          _style(19, _bg.withValues(alpha: alpha), weight: FontWeight.w800),
+        );
+
+      case 'java':
+        final steamPaint = Paint()
+          ..color = const Color(0xFFE76F00).withValues(alpha: alpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.8
+          ..strokeCap = StrokeCap.round;
+        final steam1 = Path()
+          ..moveTo(31, 26)
+          ..cubicTo(24, 20, 39, 14, 32, 7);
+        final steam2 = Path()
+          ..moveTo(42, 26)
+          ..cubicTo(36, 21, 49, 15, 43, 9);
+        canvas.drawPath(steam1, steamPaint);
+        canvas.drawPath(steam2, steamPaint);
+
+        final cupPaint = Paint()
+          ..color = const Color(0xFF5382A1).withValues(alpha: alpha);
+        canvas.drawRRect(
+          RRect.fromLTRBAndCorners(
+            18,
+            32,
+            52,
+            57,
+            topLeft: const Radius.circular(3),
+            topRight: const Radius.circular(3),
+            bottomLeft: const Radius.circular(14),
+            bottomRight: const Radius.circular(14),
+          ),
+          cupPaint,
+        );
+        final handle = Path()
+          ..moveTo(51, 36)
+          ..cubicTo(64, 36, 64, 51, 50, 51);
+        canvas.drawPath(
+          handle,
+          Paint()
+            ..color = const Color(0xFF5382A1).withValues(alpha: alpha)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4.0
+            ..strokeCap = StrokeCap.round,
+        );
+        canvas.drawOval(
+          const Rect.fromLTWH(13, 60, 46, 7),
+          cupPaint,
+        );
+
+      case 'kotlin':
+        final topLeft = Path()
+          ..moveTo(12, 12)
+          ..lineTo(39, 12)
+          ..lineTo(12, 39)
+          ..close();
+        final midRibbon = Path()
+          ..moveTo(39, 12)
+          ..lineTo(64, 12)
+          ..lineTo(12, 64)
+          ..lineTo(12, 39)
+          ..close();
+        final bottomTri = Path()
+          ..moveTo(12, 64)
+          ..lineTo(39, 37)
+          ..lineTo(64, 64)
+          ..close();
+        canvas.drawPath(
+          topLeft,
+          Paint()..color = const Color(0xFF0095D5).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          midRibbon,
+          Paint()..color = const Color(0xFF7F52FF).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          bottomTri,
+          Paint()..color = const Color(0xFFE44857).withValues(alpha: alpha),
+        );
+
+      case 'go':
+        final speedPaint = Paint()
+          ..color = const Color(0xFF00ADD8).withValues(alpha: alpha)
+          ..strokeWidth = 3.2
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(const Offset(5, 29), const Offset(15, 29), speedPaint);
+        canvas.drawLine(const Offset(3, 38), const Offset(15, 38), speedPaint);
+        canvas.drawLine(const Offset(7, 47), const Offset(15, 47), speedPaint);
+
+        final goPill = RRect.fromRectAndRadius(
+          const Rect.fromLTWH(18, 17, 52, 42),
+          const Radius.circular(12),
+        );
+        canvas.drawRRect(
+          goPill,
+          Paint()..color = const Color(0xFF00ADD8).withValues(alpha: alpha),
+        );
+        _drawCentered(
+          canvas,
+          'Go',
+          const Offset(44, 21),
+          _style(26, _bg.withValues(alpha: alpha), weight: FontWeight.w800),
+          maxWidth: 48,
+        );
+
+      case 'dart_flutter':
+        // Dart folded diamond (left half)
+        final dartLeftFin = Path()
+          ..moveTo(8, 34)
+          ..lineTo(15, 23)
+          ..lineTo(15, 48)
+          ..lineTo(8, 41)
+          ..close();
+        final dartTopCyan = Path()
+          ..moveTo(26, 13)
+          ..lineTo(43, 13)
+          ..lineTo(52, 22)
+          ..lineTo(52, 43)
+          ..lineTo(26, 19)
+          ..close();
+        final dartBottomBlue = Path()
+          ..moveTo(15, 23)
+          ..lineTo(26, 19)
+          ..lineTo(52, 43)
+          ..lineTo(52, 57)
+          ..lineTo(26, 57)
+          ..lineTo(15, 48)
+          ..close();
+        final dartDeep = Path()
+          ..moveTo(26, 13)
+          ..lineTo(26, 19)
+          ..lineTo(15, 23)
+          ..close();
+        canvas.drawPath(
+          dartLeftFin,
+          Paint()..color = const Color(0xFF29B6F6).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          dartTopCyan,
+          Paint()..color = const Color(0xFF00D2B8).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          dartBottomBlue,
+          Paint()..color = const Color(0xFF0175C2).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          dartDeep,
+          Paint()..color = const Color(0xFF00B0FF).withValues(alpha: alpha),
+        );
+
+        // Flutter double-chevron (right half)
+        final flutterTop = Path()
+          ..moveTo(91, 13)
+          ..lineTo(109, 13)
+          ..lineTo(78, 44)
+          ..lineTo(69, 35)
+          ..close();
+        final flutterMid = Path()
+          ..moveTo(91, 34)
+          ..lineTo(109, 34)
+          ..lineTo(87, 56)
+          ..lineTo(78, 47)
+          ..close();
+        final flutterBottom = Path()
+          ..moveTo(87, 56)
+          ..lineTo(96, 47)
+          ..lineTo(110, 61)
+          ..lineTo(92, 61)
+          ..close();
+        final flutterJoint = Path()
+          ..moveTo(78, 47)
+          ..lineTo(87, 38)
+          ..lineTo(96, 47)
+          ..lineTo(87, 56)
+          ..close();
+        canvas.drawPath(
+          flutterTop,
+          Paint()..color = const Color(0xFF54C5F8).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          flutterMid,
+          Paint()..color = const Color(0xFF54C5F8).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          flutterBottom,
+          Paint()..color = const Color(0xFF02569B).withValues(alpha: alpha),
+        );
+        canvas.drawPath(
+          flutterJoint,
+          Paint()..color = const Color(0xFF29B6F6).withValues(alpha: alpha),
+        );
+    }
+    canvas.restore();
   }
 
   // Page 7: Session Agenda Preview
