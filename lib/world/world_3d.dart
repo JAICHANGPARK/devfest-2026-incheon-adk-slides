@@ -362,28 +362,28 @@ class World3D implements CameraFlightHost {
             ..y += math.sin(p * math.pi) * 0.75;
           callOrb
             ?..position = pos
-            ..scale = vm.Vector3.all(1.0);
-          respOrb?.scale = vm.Vector3.zero();
+            ..visible = true;
+          respOrb?.visible = false;
         } else if (res.stage == 1) {
           final pos = runnerPos + (toolPos - runnerPos) * p
             ..y += math.sin(p * math.pi) * 0.75;
           callOrb
             ?..position = pos
-            ..scale = vm.Vector3.all(1.0);
-          respOrb?.scale = vm.Vector3.zero();
+            ..visible = true;
+          respOrb?.visible = false;
         } else {
           final pos = p < 0.5
               ? toolPos + (runnerPos - toolPos) * (p * 2.0)
               : runnerPos + (agentPos - runnerPos) * ((p - 0.5) * 2.0);
           pos.y += math.sin(p * math.pi) * 0.85;
-          callOrb?.scale = vm.Vector3.zero();
+          callOrb?.visible = false;
           respOrb
             ?..position = pos
-            ..scale = vm.Vector3.all(1.0);
+            ..visible = true;
         }
       } else {
-        callOrb?.scale = vm.Vector3.zero();
-        respOrb?.scale = vm.Vector3.zero();
+        callOrb?.visible = false;
+        respOrb?.visible = false;
       }
       unawaited(pipeline.syncTextureIfNeeded());
     }

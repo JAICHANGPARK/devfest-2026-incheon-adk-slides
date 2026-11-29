@@ -44,6 +44,7 @@ abstract final class DemoScenarios {
           runnableCode: '''final agent = Agent(
   name: 'stream_dash',
   model: Gemini(model: 'gemini-4-hydrogen'),
+  instruction: '당신은 DevFest 행사 안내 도우미입니다. 조회 결과를 한국어로 요약하세요.',
   tools: [FunctionTool(func: getSessionInfo)],
 );
 final runner = InMemoryRunner(agent: agent);

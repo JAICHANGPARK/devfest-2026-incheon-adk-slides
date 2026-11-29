@@ -803,6 +803,13 @@ void main() {
       expect(display.count, greaterThanOrEqualTo(2));
     });
 
+    test('Slide 22 first_agent code includes customizable domain instruction', () {
+      final spec = DemoScenarios.of(DemoScenarioId.streamSingle);
+      expect(spec.runnableCode, contains('instruction:'));
+      final lines = spec.runnableCode.split('\n');
+      expect(lines.length, greaterThanOrEqualTo(14));
+    });
+
     test('ToolPipelineDisplay paints 3 Tool Calling stages and cycles sequentially', () {
       for (var stage = 0; stage < 3; stage++) {
         final recorder = ui.PictureRecorder();

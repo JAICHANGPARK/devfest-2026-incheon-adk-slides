@@ -1382,9 +1382,8 @@ void _buildToolsFoundry(
     geometry: IcosphereGeometry(radius: 0.26, subdivisions: 2),
     material: WorldShapes.glow(DeckPalette.emerald, strength: 3.4),
     position: vm.Vector3(-4.0, 1.5, 0.0),
-    scale: vm.Vector3.zero(),
     shadowMode: ShadowCastingMode.off,
-  );
+  )..visible = false;
   root.add(callOrb);
   root.add(respOrb);
   handles.toolCallOrb = callOrb;
