@@ -2,6 +2,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../demo/demo_scenarios.dart';
 import '../theme/deck_theme.dart';
+import '../world/conference_room.dart';
 import '../world/desk_scene.dart';
 import '../world/districts.dart';
 import '../world/shot.dart';
@@ -121,12 +122,13 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         beats: [
           for (var page = 0; page < 4; page++)
             TalkBeat(
-              shot: Shot.at(0, 12.0, 19.0, 0, 3.4, -2.0, fov: 41),
-              fly: 0.6,
+              shot: ConferenceRoomScene.monitorLockShot,
+              fly: page == 0 ? 2.6 : 0.4,
               showCard: false,
-              district: DistrictId.flutterPlaza,
+              district: DistrictId.conferenceHall,
               overlayMode: SlideOverlayMode.deepDive2d,
               deepDivePage: page,
+              useConferenceZoomFlight: page == 0,
             ),
         ],
       ),

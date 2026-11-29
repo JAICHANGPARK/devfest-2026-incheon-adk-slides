@@ -915,14 +915,14 @@ abstract final class IntroSlides {
     }
   }
 
-  // Page 7: Bridge into the 3D Interactive World
+  // Page 7: Session Agenda Preview
   static void _paintTwistInto3DSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '이제 3D ADK City로 들어가 보겠습니다');
+    _drawHeader(canvas, '오늘 살펴볼 내용');
 
     const cityStages = <(String, String, Color)>[
-      ('01 실행 흐름', 'Agent · Tool · Runner가\n이벤트를 주고받는 구조', _inkBlue),
-      ('02 멀티 에이전트', 'Sequential · Parallel · Loop ·\nWorkflow 협업 패턴', _teal),
-      ('03 라이브 데모', '발표 앱 안에서 adk_dart와\nflutter_adk를 직접 실행', _black),
+      ('01 핵심 아키텍처', 'Agent · Tool · Session · Runner\n기본 구조와 5개 패키지 구성', _inkBlue),
+      ('02 멀티 에이전트', 'Sequential · Parallel · Loop ·\nWorkflow 2.0 협업 패턴', _teal),
+      ('03 도구 연동 & Flutter', 'FunctionTool · OpenAPI · MCP ·\nA2A · Flutter 통합 가이드', _black),
     ];
 
     final cardsAlpha = smoothstep(0.15, 0.65, t);
@@ -956,7 +956,7 @@ abstract final class IntroSlides {
     if (punchAlpha > 0) {
       _drawCentered(
         canvas,
-        '이 발표 앱 자체가 Flutter 3D와 adk_dart로 동작합니다.\n지금 바로 3D 도시 안으로 들어가 하나씩 살펴보겠습니다.',
+        '핵심 아키텍처부터 실전 코드와 라이브 데모까지 순서대로 살펴보겠습니다.',
         const Offset(800, 625),
         _style(32, _inkBlue.withValues(alpha: punchAlpha), weight: FontWeight.w700, height: 1.45),
         maxWidth: 1380,

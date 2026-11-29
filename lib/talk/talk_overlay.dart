@@ -35,6 +35,7 @@ class TalkOverlay extends StatelessWidget {
         final card = talk.card;
         final beat = talk.beat;
         final introAlpha = talk.introFadeOpacity;
+        final deepDiveAlpha = talk.deepDiveFadeOpacity;
         final chromeAlpha = talk.chromeOpacity;
         final nightFactor = smoothstep(0.75, 0.96, talk.dayProgress);
         final mistColor =
@@ -101,21 +102,28 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
-            // Full-bleed plain 2D architecture deep-dive slides (`00 -> ADK란?`).
-            if (talk.isDeepDive2d)
+            // Full-bleed plain 2D architecture deep-dive slides (`00 -> ADK란?`),
+            // cross-fading in after zooming into the 3D conference room monitor.
+            if (deepDiveAlpha > 0.001)
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
                 bottom: 74,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: SelectionArea(
-                    key: ValueKey('deep_dive_${beat.deepDivePage}'),
-                    child: AdkDeepDiveSlide(
-                      page: beat.deepDivePage,
-                      onSelectStep: (idx) => talk.jumpToBeat(idx),
-                      onBackTo3d: talk.toggleOverview,
+                child: IgnorePointer(
+                  ignoring: deepDiveAlpha < 0.9,
+                  child: Opacity(
+                    opacity: deepDiveAlpha,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: SelectionArea(
+                        key: ValueKey('deep_dive_${beat.deepDivePage}'),
+                        child: AdkDeepDiveSlide(
+                          page: beat.deepDivePage,
+                          onSelectStep: (idx) => talk.jumpToBeat(idx),
+                          onBackTo3d: talk.toggleOverview,
+                        ),
+                      ),
                     ),
                   ),
                 ),

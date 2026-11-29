@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../world/conference_room.dart';
 import '../world/desk_scene.dart';
 import '../world/flight.dart';
 import '../world/math_helpers.dart';
@@ -26,6 +27,7 @@ class TalkController extends ChangeNotifier {
   bool? _livePanelOverride;
   String? _pendingLivePrompt;
   double _beatElapsed = 0.0;
+  bool _animateDeepDiveZoom = false;
 
   int get sectionIndex => _sectionIndex;
   int get stopIndex => _stopIndex;
@@ -95,6 +97,21 @@ class TalkController extends ChangeNotifier {
     };
   }
 
+  /// Opacity (`0..1`) of the full-bleed 2D architecture deep-dive slides.
+  ///
+  /// When entering from the 3D conference hall flight (`_animateDeepDiveZoom`),
+  /// waits until the camera finishes zooming into the glowing conference monitor
+  /// before cross-fading to interactive 2D slides.
+  double get deepDiveFadeOpacity {
+    if (_overview || beat.overlayMode != SlideOverlayMode.deepDive2d) {
+      return 0.0;
+    }
+    if (_animateDeepDiveZoom) {
+      return smoothstep(2.15, 2.60, _beatElapsed);
+    }
+    return 1.0;
+  }
+
   /// Opacity (`0..1`) of the 3D chrome (top progress bar & bottom breadcrumb).
   double get chromeOpacity {
     if (isIntro2d) return 0.0;
@@ -119,7 +136,7 @@ class TalkController extends ChangeNotifier {
   void tick(double dt) {
     final active = beat.overlayMode;
     if (active == SlideOverlayMode.none ||
-        active == SlideOverlayMode.deepDive2d ||
+        (active == SlideOverlayMode.deepDive2d && !_animateDeepDiveZoom) ||
         _overview) {
       return;
     }
@@ -291,11 +308,14 @@ class TalkController extends ChangeNotifier {
   void _applyCurrentBeat({bool back = false, bool cut = false}) {
     final active = beat;
     _beatElapsed = 0.0;
+    _animateDeepDiveZoom = active.useConferenceZoomFlight && !cut && !back;
     host.setActiveDistrict(active.district);
     host.setDayProgress(dayProgress);
     host.setLaptopLidClose(laptopLidCloseProgress);
     if (active.useDeskRevealFlight && !cut && !back) {
       host.flyCurve(DeskScene.computeRevealShot, duration: active.fly);
+    } else if (_animateDeepDiveZoom) {
+      host.flyCurve(ConferenceRoomScene.computeEntryShot, duration: active.fly);
     } else {
       final instant =
           cut ||

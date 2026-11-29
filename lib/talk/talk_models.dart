@@ -175,6 +175,7 @@ class TalkBeat {
     this.introPage = 0,
     this.deepDivePage = 0,
     this.useDeskRevealFlight = false,
+    this.useConferenceZoomFlight = false,
   });
 
   final Shot shot;
@@ -189,6 +190,7 @@ class TalkBeat {
   final int introPage;
   final int deepDivePage;
   final bool useDeskRevealFlight;
+  final bool useConferenceZoomFlight;
 }
 
 /// One stop along a section's route, pairing a [TalkCard] with 1+ camera beats.

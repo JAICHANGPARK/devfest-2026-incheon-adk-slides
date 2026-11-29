@@ -18,6 +18,7 @@ import 'package:adk_dart_3d_slides/talk/talk_models.dart';
 import 'package:adk_dart_3d_slides/talk/talk_sections.dart';
 import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
+import 'package:adk_dart_3d_slides/world/conference_room.dart';
 import 'package:adk_dart_3d_slides/world/dash_life.dart';
 import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
 import 'package:adk_dart_3d_slides/world/day_cycle.dart';
@@ -127,6 +128,33 @@ void main() {
 
       talk.tick(2.4);
       expect(talk.chromeOpacity, 1.0);
+
+      // Next beat enters the 3D conference room via curved monitor zoom.
+      talk.next();
+      expect(talk.stop.id, 'what_is_adk');
+      expect(talk.isDeepDive2d, isTrue);
+      expect(host.curveCount, 2);
+      expect(talk.deepDiveFadeOpacity, 0.0);
+
+      talk.tick(2.7);
+      expect(talk.deepDiveFadeOpacity, 1.0);
+    });
+
+    test('ConferenceRoomScene paints monitor preview and flies cleanly into north monitor', () {
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, 1600, 900));
+      ConferenceRoomScene.paintMonitorPreview(canvas, const Size(1600, 900));
+      final picture = recorder.endRecording();
+      picture.dispose();
+
+      final start = ConferenceRoomScene.computeEntryShot(0.0);
+      final mid = ConferenceRoomScene.computeEntryShot(0.5);
+      final lock = ConferenceRoomScene.computeEntryShot(1.0);
+
+      expect(start.eye.z, greaterThan(ConferenceRoomScene.origin.z + 10.0));
+      expect(mid.eye.z, lessThan(start.eye.z));
+      expect(lock.fovDegrees, closeTo(34.0, 1e-4));
+      expect(lock.target.distanceTo(ConferenceRoomScene.screenMid), lessThan(1e-5));
     });
 
     test('IntroSlides paints all 8 2D pages cleanly without layout or canvas errors', () {
@@ -165,7 +193,8 @@ void main() {
           expect(find.text('Anthropic · Claude Agent SDK'), findsOneWidget);
           expect(find.text('ADK (Agent Development Kit)'), findsOneWidget);
         } else if (p == 7) {
-          expect(find.text('이제 3D ADK City로 들어가 보겠습니다'), findsOneWidget);
+          expect(find.text('오늘 살펴볼 내용'), findsOneWidget);
+          expect(find.text('이제 3D ADK City로 들어가 보겠습니다'), findsNothing);
         }
       }
     });

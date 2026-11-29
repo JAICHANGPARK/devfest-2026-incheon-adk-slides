@@ -1,0 +1,601 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/painting.dart';
+import 'package:flutter_scene/gpu.dart' as gpu;
+import 'package:flutter_scene/scene.dart';
+import 'package:vector_math/vector_math.dart' as vm;
+
+import '../theme/deck_theme.dart';
+import 'dash_mascot.dart';
+import 'flutter_phone_app.dart';
+import 'math_helpers.dart';
+import 'pbr_materials.dart';
+import 'shapes.dart';
+import 'shot.dart';
+import 'songdo_plan.dart';
+
+/// Standalone glass-fronted 3D ADK Conference Hall in Songdo where team Dashes
+/// gather around a long oak table facing a glowing 16:9 presentation monitor.
+///
+/// Pages 10-13 smoothly fly into this hall, pause to frame the meeting table
+/// and Dash team, zoom into the 16:9 wall monitor (`01 Agent`), and cross-fade
+/// seamlessly into the crisp interactive 2D `AdkDeepDiveSlide`.
+class ConferenceRoomScene {
+  ConferenceRoomScene(Scene scene, CityPbrAssets pbr) {
+    _build(scene, pbr);
+  }
+
+  static final vm.Vector3 origin = SongdoPlan.conferenceHallCenter;
+
+  static const double screenW = 4.64;
+  static const double screenH = 2.61;
+  static final vm.Vector3 _screenLocalPos = vm.Vector3(0.0, 3.05, -4.46);
+  static final vm.Vector3 screenMid = origin + _screenLocalPos;
+
+  static const double fov0 = 34.0;
+  static const double fov1 = 46.0;
+
+  final UnlitMaterial _monitorMaterial = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
+
+  /// Presenter Dash (index 0) and 6 seated/perched meeting team Dashes (1..6).
+  final List<DashInstance> conferenceDashes = <DashInstance>[];
+  bool _baked = false;
+
+  /// Framing locked squarely on the 16:9 conference room monitor (`progress = 1.0`).
+  static Shot get monitorLockShot => computeEntryShot(1.0);
+
+  /// Evaluates the smooth quadratic Bezier flight from outside the glass
+  /// entrance (`progress = 0.0`), through the meeting room center, straight
+  /// into the glowing north-wall monitor (`progress = 1.0`).
+  static Shot computeEntryShot(double progress) {
+    final e = smoothstep(0.0, 1.0, progress.clamp(0.0, 1.0));
+    final d0 = (screenH * 0.5) / math.tan(fov0 * math.pi / 360.0);
+
+    final startEye = origin + vm.Vector3(2.4, 5.2, 13.5);
+    final midEye = origin + vm.Vector3(0.6, 3.35, 5.2);
+    final endEye = screenMid + vm.Vector3(0.0, 0.0, d0);
+
+    final inv = 1.0 - e;
+    final eye =
+        startEye * (inv * inv) + midEye * (2.0 * inv * e) + endEye * (e * e);
+
+    final targetBlend = smoothstep(0.0, 0.55, e);
+    final startTarget = origin + vm.Vector3(0.0, 2.5, -1.5);
+    final target = startTarget * (1.0 - targetBlend) + screenMid * targetBlend;
+    final fov = fov1 + (fov0 - fov1) * smoothstep(0.45, 1.0, e);
+
+    return Shot(eye, target, fovDegrees: fov, drift: 0.0);
+  }
+
+  void _build(Scene scene, CityPbrAssets pbr) {
+    final root = Node(name: 'district_conference_hall')..position = origin;
+    scene.add(root);
+
+    final stonePadMat = WorldShapes.darkSlab(const Color(0xFFE1E8F0));
+    final plasterWallMat = WorldShapes.darkSlab(
+      const Color(0xFFF3F6FA),
+      roughness: 0.82,
+    );
+    final trimSlateMat = WorldShapes.darkSlab(
+      const Color(0xFF334155),
+      metallic: 0.35,
+      roughness: 0.42,
+    );
+    final oakMat = WorldShapes.darkSlab(
+      const Color(0xFFC99D70),
+      roughness: 0.64,
+    );
+    final deepOakMat = WorldShapes.darkSlab(
+      const Color(0xFF9C7148),
+      roughness: 0.68,
+    );
+    final ceilingStripMat = WorldShapes.pbr(
+      const Color(0xFFFFFBEB),
+      roughness: 0.25,
+      emissive: const Color(0xFFFFE7BA),
+      emissiveStrength: 1.8,
+    );
+
+    // 1. Stone plaza pad & tiled surround.
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_plaza_pad',
+        geometry: CuboidGeometry(vm.Vector3(14.8, 0.36, 12.6)),
+        material: stonePadMat,
+        position: vm.Vector3(0, 0.18, 0),
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_plaza_tiles',
+        geometry: tiledFlatRect(14.5, 12.3, tileW: 3.6, tileD: 3.6),
+        material: pbr.plazaTiles,
+        position: vm.Vector3(0, 0.372, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 2. Interior warm oak floor (`y = 0.44` top surface).
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_oak_floor',
+        geometry: CuboidGeometry(vm.Vector3(12.8, 0.08, 10.6)),
+        material: oakMat,
+        position: vm.Vector3(0, 0.40, 0),
+      ),
+    );
+
+    // 3. Left, Right, and North architectural walls.
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_wall_north',
+        geometry: CuboidGeometry(vm.Vector3(13.28, 6.0, 0.28)),
+        material: plasterWallMat,
+        position: vm.Vector3(0, 3.36, -5.4),
+      ),
+    );
+    for (final sideX in [-6.5, 6.5]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_wall_side_$sideX',
+          geometry: CuboidGeometry(vm.Vector3(0.28, 6.0, 10.8)),
+          material: plasterWallMat,
+          position: vm.Vector3(sideX, 3.36, 0),
+        ),
+      );
+      // Horizontal glass-window mullions along side walls.
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_window_accent_$sideX',
+          geometry: CuboidGeometry(vm.Vector3(0.32, 0.16, 8.2)),
+          material: trimSlateMat,
+          position: vm.Vector3(sideX, 2.2, 0.2),
+        ),
+      );
+    }
+
+    // Acoustic vertical wood-slat accent behind north monitor.
+    for (var i = -7; i <= 7; i++) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_slat_$i',
+          geometry: CuboidGeometry(vm.Vector3(0.14, 5.2, 0.10)),
+          material: deepOakMat,
+          position: vm.Vector3(i * 0.62, 3.05, -5.21),
+        ),
+      );
+    }
+
+    // 4. Roof canopy, exterior cyan ADK LAB fascia trim, and ceiling strip lights.
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_roof_slab',
+        geometry: CuboidGeometry(vm.Vector3(14.0, 0.34, 11.8)),
+        material: plasterWallMat,
+        position: vm.Vector3(0, 6.42, 0),
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_roof_fascia',
+        geometry: CuboidGeometry(vm.Vector3(14.12, 0.22, 11.92)),
+        material: WorldShapes.glow(DeckPalette.cyan, strength: 1.8),
+        position: vm.Vector3(0, 6.62, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final stripX in [-2.8, 2.8]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_ceiling_strip_$stripX',
+          geometry: CuboidGeometry(vm.Vector3(0.22, 0.08, 7.6)),
+          material: ceilingStripMat,
+          position: vm.Vector3(stripX, 6.22, 0.2),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+
+    // Open South glass-framed portal (`x = -4.95..+4.95` unobstructed for camera flight).
+    for (final sideX in [-6.35, -4.95, 4.95, 6.35]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_south_mullion_$sideX',
+          geometry: CuboidGeometry(vm.Vector3(0.18, 6.0, 0.22)),
+          material: trimSlateMat,
+          position: vm.Vector3(sideX, 3.36, 5.32),
+        ),
+      );
+    }
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_south_transom',
+        geometry: CuboidGeometry(vm.Vector3(10.0, 0.85, 0.10)),
+        material: WorldShapes.pbr(
+          const Color(0xFFBAE6FD),
+          metallic: 0.15,
+          roughness: 0.14,
+          alpha: 0.32,
+        ),
+        position: vm.Vector3(0, 5.82, 5.32),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // Warm interior ceiling PointLight illuminating the table and monitor area.
+    final roomLight = PointLight(
+      color: linRgb(const Color(0xFFFFF4E0)),
+      intensity: 18.0,
+      range: 18.0,
+    );
+    root.add(
+      Node(
+        name: 'conf_interior_light',
+        localTransform: trs(vm.Vector3(0.0, 5.2, 0.5)),
+      )..addComponent(PointLightComponent(roomLight)),
+    );
+
+    // 5. Wall-mounted 16:9 Conference Monitor displaying 01 Agent slide.
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_monitor_bezel',
+        geometry: CuboidGeometry(vm.Vector3(4.96, 2.86, 0.14)),
+        material: trimSlateMat,
+        position: _screenLocalPos + vm.Vector3(0, 0, -0.09),
+      ),
+    );
+    root.add(
+      Node(
+        name: 'conf_monitor_screen',
+        localTransform: trs(_screenLocalPos),
+        mesh: Mesh(
+          FlutterPhoneAppDisplay.buildScreenQuad(screenW, screenH),
+          _monitorMaterial,
+        ),
+      )..shadowCastingMode = ShadowCastingMode.off,
+    );
+
+    // 6. Long Oak Conference Table centered along North-South aisle (`z = -1.4..+3.2`).
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_table_top',
+        geometry: CuboidGeometry(vm.Vector3(2.15, 0.12, 4.6)),
+        material: oakMat,
+        position: vm.Vector3(0, 1.05, 0.9),
+      ),
+    );
+    for (final (lx, lz) in [
+      (-0.85, -0.95),
+      (0.85, -0.95),
+      (-0.85, 2.75),
+      (0.85, 2.75),
+    ]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_table_leg_${lx}_$lz',
+          geometry: CuboidGeometry(vm.Vector3(0.10, 0.58, 0.10)),
+          material: trimSlateMat,
+          position: vm.Vector3(lx, 0.72, lz),
+        ),
+      );
+    }
+
+    // Miniature meeting laptops and coffee cups along the conference table.
+    for (final lz in [-0.2, 1.0, 2.1]) {
+      for (final side in [-1.0, 1.0]) {
+        final laptopX = side * 0.62;
+        root.add(
+          WorldShapes.meshNode(
+            name: 'conf_laptop_base_${side}_$lz',
+            geometry: CuboidGeometry(vm.Vector3(0.42, 0.03, 0.30)),
+            material: trimSlateMat,
+            position: vm.Vector3(laptopX, 1.125, lz),
+            rotY: side * 0.3,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+        root.add(
+          WorldShapes.meshNode(
+            name: 'conf_laptop_lid_${side}_$lz',
+            geometry: CuboidGeometry(vm.Vector3(0.42, 0.26, 0.03)),
+            material: WorldShapes.pbr(
+              const Color(0xFFBAE6FD),
+              metallic: 0.1,
+              roughness: 0.25,
+            ),
+            position: vm.Vector3(laptopX - side * 0.10, 1.24, lz - 0.10),
+            rotY: side * 0.3,
+            rotX: -0.25,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_cup_$lz',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.07,
+            topRadius: 0.08,
+            height: 0.14,
+            radialSegments: 10,
+          ),
+          material: plasterWallMat,
+          position: vm.Vector3(lz == 1.0 ? 0.12 : -0.10, 1.18, lz + 0.22),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+
+    // 7. Presenter Dash (index 0) beside the monitor + 6 Team Dashes around table.
+    final presenterDash = DashMascot.create(
+      name: 'conf_presenter_dash',
+      position: vm.Vector3(2.85, 0.44, -3.1),
+      rotY: -0.55,
+      scale: 1.25,
+      scarfColor: DeckPalette.cyan,
+      withHalo: false,
+      phaseOffset: 0.2,
+    );
+    root.add(presenterDash.root);
+    conferenceDashes.add(presenterDash);
+
+    const seatSpecs = <(double, double, Color, double)>[
+      (1.78, -0.2, DeckPalette.cyan, math.pi - 0.65),
+      (1.78, 1.0, DeckPalette.indigo, math.pi - 0.55),
+      (1.78, 2.2, DeckPalette.emerald, math.pi - 0.45),
+      (-1.78, -0.2, DeckPalette.amber, -math.pi + 0.65),
+      (-1.78, 1.0, DeckPalette.magenta, -math.pi + 0.55),
+      (-1.78, 2.2, DeckPalette.cyan, -math.pi + 0.45),
+    ];
+
+    for (var i = 0; i < seatSpecs.length; i++) {
+      final (sx, sz, scarf, yaw) = seatSpecs[i];
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_stool_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.34,
+            topRadius: 0.36,
+            height: 0.34,
+            radialSegments: 14,
+          ),
+          material: trimSlateMat,
+          position: vm.Vector3(sx, 0.61, sz),
+        ),
+      );
+      final dash = DashMascot.create(
+        name: 'conf_team_dash_$i',
+        position: vm.Vector3(sx, 0.78, sz),
+        rotY: yaw,
+        scale: 1.08,
+        scarfColor: scarf,
+        withHalo: false,
+        phaseOffset: 0.5 + i * 0.7,
+      );
+      root.add(dash.root);
+      conferenceDashes.add(dash);
+    }
+  }
+
+  /// Renders a crisp 1600x900 visual preview of Page 10 (`01 Agent`) onto the
+  /// conference monitor's GPU [Texture2D] so entering the room zooms smoothly
+  /// into the live slide.
+  Future<void> bakeMonitorTexture() async {
+    if (_baked) return;
+    _baked = true;
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(
+      recorder,
+      const ui.Rect.fromLTWH(0, 0, 1600, 900),
+    );
+    paintMonitorPreview(canvas, const Size(1600, 900));
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(1600, 900);
+    picture.dispose();
+    try {
+      final texture = await Texture2D.fromImage(
+        image,
+        opaque: true,
+        sampling: const TextureSampling(
+          mipmaps: false,
+          addressMode: gpu.SamplerAddressMode.clampToEdge,
+        ),
+      );
+      _monitorMaterial.baseColorTexture = texture;
+    } finally {
+      image.dispose();
+    }
+  }
+
+  /// Paints the crisp 1600x900 `01 Agent` preview card matching `AdkDeepDiveSlide`
+  /// page 0 into [size].
+  static void paintMonitorPreview(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
+
+    // Top stepper tabs.
+    const tabs = <String>[
+      '01 Agent',
+      '02 Tool',
+      '03 Session · State',
+      '04 Runner · Event',
+    ];
+    for (var i = 0; i < tabs.length; i++) {
+      final active = i == 0;
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(80.0 + i * 310.0, 48, 286, 48),
+        const Radius.circular(10),
+      );
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = active ? const Color(0xFF0B63CE) : const Color(0xFFF3F4F6),
+      );
+      _drawText(
+        canvas,
+        tabs[i],
+        Offset(104.0 + i * 310.0, 59),
+        TextStyle(
+          color: active ? const Color(0xFFFFFFFF) : const Color(0xFF4B5563),
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+    }
+
+    canvas.drawLine(
+      const Offset(80, 120),
+      Offset(w - 80, 120),
+      Paint()
+        ..color = const Color(0xFFE5E7EB)
+        ..strokeWidth = 2,
+    );
+
+    // Header title + subtitle matching Page 10.
+    _drawText(
+      canvas,
+      'Agent · LLM 판단과 실행 흐름의 기본 단위',
+      const Offset(80, 146),
+      const TextStyle(
+        color: Color(0xFF111827),
+        fontSize: 44,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+    _drawText(
+      canvas,
+      '하나의 거대한 프롬프트에 모든 로직을 넣지 않고, 역할별 에이전트 트리로 설계합니다.',
+      const Offset(80, 212),
+      const TextStyle(
+        color: Color(0xFF4B5563),
+        fontSize: 24,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+
+    // Left 3 conceptual bullet cards.
+    const points = <(String, String)>[
+      (
+        'LlmAgent (LLM 기반 에이전트)',
+        'model · instruction · tools만 선언하면 응답과 Tool 반복을 처리합니다.',
+      ),
+      (
+        'Workflow Agent (정해진 순서대로 실행)',
+        'Sequential · Parallel · Loop · Workflow DAG가 실행 순서를 보장합니다.',
+      ),
+      (
+        '위임 & AgentTool 재사용',
+        'subAgents 간 컨텍스트를 위임하거나 하위 에이전트를 Tool처럼 호출합니다.',
+      ),
+    ];
+    for (var i = 0; i < points.length; i++) {
+      final top = 285.0 + i * 165.0;
+      final card = RRect.fromRectAndRadius(
+        Rect.fromLTWH(80, top, 700, 142),
+        const Radius.circular(14),
+      );
+      canvas.drawRRect(
+        card,
+        Paint()..color = const Color(0xFFF8FAFC),
+      );
+      canvas.drawRRect(
+        card,
+        Paint()
+          ..color = i == 0 ? const Color(0xFF0B63CE) : const Color(0xFFD1D5DB)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = i == 0 ? 2.4 : 1.5,
+      );
+      _drawText(
+        canvas,
+        points[i].$1,
+        Offset(108, top + 24),
+        const TextStyle(
+          color: Color(0xFF111827),
+          fontSize: 25,
+          fontWeight: FontWeight.w700,
+        ),
+        maxWidth: 644,
+      );
+      _drawText(
+        canvas,
+        points[i].$2,
+        Offset(108, top + 70),
+        const TextStyle(
+          color: Color(0xFF4B5563),
+          fontSize: 20,
+          fontWeight: FontWeight.w500,
+        ),
+        maxWidth: 644,
+      );
+    }
+
+    // Right dark code block preview (`adk_agent_tree.dart`).
+    final codeRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(820, 285, 700, 475),
+      const Radius.circular(16),
+    );
+    canvas.drawRRect(
+      codeRect,
+      Paint()..color = const Color(0xFF0F172A),
+    );
+    canvas.drawRect(
+      const Rect.fromLTWH(820, 285, 700, 56),
+      Paint()..color = const Color(0xFF1E293B),
+    );
+    _drawText(
+      canvas,
+      'adk_agent_tree.dart',
+      const Offset(852, 300),
+      const TextStyle(
+        color: Color(0xFF93C5FD),
+        fontSize: 21,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    _drawText(
+      canvas,
+      '''final planner = SequentialAgent(
+  name: 'release_planner',
+  subAgents: [
+    Agent(
+      name: 'researcher',
+      model: Gemini(...),
+      tools: [docsTool],
+    ),
+    Agent(name: 'reviewer'),
+  ],
+);''',
+      const Offset(852, 372),
+      const TextStyle(
+        color: Color(0xFFE2E8F0),
+        fontSize: 23,
+        height: 1.55,
+        fontWeight: FontWeight.w500,
+      ),
+      maxWidth: 640,
+    );
+  }
+
+  static void _drawText(
+    Canvas canvas,
+    String text,
+    Offset topLeft,
+    TextStyle style, {
+    double maxWidth = 1200,
+  }) {
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: maxWidth);
+    tp.paint(canvas, topLeft);
+    tp.dispose();
+  }
+}

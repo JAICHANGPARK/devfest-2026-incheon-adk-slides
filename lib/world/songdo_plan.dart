@@ -109,6 +109,7 @@ abstract final class SongdoPlan {
   static final vm.Vector3 eastGymCenter = vm.Vector3(25.0, 0.0, 5.4);
   static final vm.Vector3 protocolBridgesCenter = vm.Vector3(32.5, 0.0, 29.5);
   static final vm.Vector3 seesawCenter = vm.Vector3(-32.5, 0.0, 29.5);
+  static final vm.Vector3 conferenceHallCenter = seesawCenter;
   static final vm.Vector3 cafeDeckOrigin = vm.Vector3(-1.8, 8.8, 27.5);
 
   static const PlanRect canalRect = PlanRect(-10.2, -26.8, 10.2, -21.6);

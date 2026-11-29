@@ -8,6 +8,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'city_models.dart';
 import 'city_traffic.dart';
+import 'conference_room.dart';
 import 'dash_life.dart';
 import 'dash_mascot.dart';
 import 'day_cycle.dart';
@@ -35,6 +36,7 @@ class World3D implements CameraFlightHost {
     scene.add(droneShow.root);
     scene.add(fireworks.root);
     desk = DeskScene(scene, pbrAssets);
+    conferenceRoom = ConferenceRoomScene(scene, pbrAssets);
     dayCycle.applyToScene(scene, _currentDayProgress);
   }
 
@@ -49,6 +51,7 @@ class World3D implements CameraFlightHost {
   late final CityAnimationHandles _handles;
   late final DashLifeSystem dashLife;
   late final DeskScene desk;
+  late final ConferenceRoomScene conferenceRoom;
 
   GradientSkySource? _skySource;
   SkyEnvironment? _skyEnvironment;
@@ -72,6 +75,7 @@ class World3D implements CameraFlightHost {
     await Future.wait<void>(<Future<void>>[
       _loadSkyEnvironment(),
       desk.bakeSlideTexture(),
+      conferenceRoom.bakeMonitorTexture(),
       _handles.entryPhoneApp?.syncTextureIfNeeded(force: true) ??
           Future<void>.value(),
       _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
@@ -117,6 +121,10 @@ class World3D implements CameraFlightHost {
       desk.deskDash.attachOfficialModel(template, phase: phase);
       for (final d in desk.cafeDashes) {
         phase += 0.8;
+        d.attachOfficialModel(template, phase: phase);
+      }
+      for (final d in conferenceRoom.conferenceDashes) {
+        phase += 0.7;
         d.attachOfficialModel(template, phase: phase);
       }
       for (final dash in _handles.allCityDashes) {
@@ -449,6 +457,19 @@ class World3D implements CameraFlightHost {
         flapSpeed: 4.8,
         flapAmp: 0.26,
         bobAmp: 0.04,
+      );
+    }
+
+    // ADK Conference Hall presenter & seated team Dashes.
+    for (var i = 0; i < conferenceRoom.conferenceDashes.length; i++) {
+      final isPresenter = i == 0;
+      conferenceRoom.conferenceDashes[i].animate(
+        _time,
+        dt: clampedDt,
+        phase: 0.4 + i * 0.95,
+        flapSpeed: isPresenter ? 6.2 : 4.4,
+        flapAmp: isPresenter ? 0.34 : 0.22,
+        bobAmp: isPresenter ? 0.06 : 0.03,
       );
     }
 

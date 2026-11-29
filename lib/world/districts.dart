@@ -24,6 +24,7 @@ enum DistrictId {
   toolsFoundry,
   protocolBridges,
   flutterPlaza,
+  conferenceHall,
   tradeOffSeesaw,
 }
 
@@ -94,7 +95,6 @@ CityAnimationHandles buildAdkRuntimeCity(Scene scene, CityPbrAssets pbr) {
   _buildOrchestrationJunction(scene, handles, pbr);
   _buildToolsFoundry(scene, handles, pbr);
   _buildProtocolBridges(scene, handles, pbr);
-  _buildTradeOffSeesaw(scene, handles, pbr);
   buildAgentsCityScenery(scene, handles, pbr);
 
   // Flying Guide Dash hovering across ADK Runtime City districts.
@@ -1631,116 +1631,5 @@ void _buildProtocolBridges(
     );
     root.add(a2aCourier.root);
     handles.a2aCouriers.add(a2aCourier);
-  }
-}
-
-void _buildTradeOffSeesaw(
-  Scene scene,
-  CityAnimationHandles handles,
-  CityPbrAssets pbr,
-) {
-  final root = Node(name: 'district_seesaw')
-    ..position = SongdoPlan.seesawCenter;
-  scene.add(root);
-
-  root.add(
-    WorldShapes.meshNode(
-      name: 'seesaw_pad',
-      geometry: CylinderGeometry(bottomRadius: 7.5, topRadius: 7.2, height: 0.36),
-      material: WorldShapes.darkSlab(_stonePad),
-      position: vm.Vector3(0, 0.18, 0),
-    ),
-  );
-  root.add(
-    WorldShapes.meshNode(
-      name: 'seesaw_pad_tiles',
-      geometry: tiledFlatDisc(7.15, tileSize: 3.6, segments: 40),
-      material: pbr.plazaTiles,
-      position: vm.Vector3(0, 0.375, 0),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-
-  root.add(
-    WorldShapes.meshNode(
-      name: 'seesaw_fulcrum',
-      geometry: WedgeGeometry(vm.Vector3(2.2, 2.0, 2.4)),
-      material: WorldShapes.darkSlab(_stonePad),
-      position: vm.Vector3(0, 0.36, 0),
-    ),
-  );
-
-  final beam = Node(name: 'seesaw_beam')..position = vm.Vector3(0, 2.55, 0);
-  beam.add(
-    WorldShapes.meshNode(
-      name: 'seesaw_plank',
-      geometry: CuboidGeometry(vm.Vector3(10.6, 0.28, 1.4)),
-      material: WorldShapes.darkSlab(const Color(0xFFB88454), roughness: 0.62),
-    ),
-  );
-  beam.add(
-    WorldShapes.meshNode(
-      name: 'weight_inapp',
-      geometry: CuboidGeometry(vm.Vector3(1.8, 1.8, 1.1)),
-      material: WorldShapes.pbr(DeckPalette.cyan, roughness: 0.45),
-      position: vm.Vector3(-4.2, 1.04, 0),
-    ),
-  );
-  beam.add(
-    WorldShapes.meshNode(
-      name: 'weight_server',
-      geometry: CuboidGeometry(vm.Vector3(1.8, 2.2, 1.1)),
-      material: WorldShapes.pbr(DeckPalette.amber, roughness: 0.45),
-      position: vm.Vector3(4.2, 1.24, 0),
-    ),
-  );
-
-  final inAppDash = DashMascot.create(
-    name: 'seesaw_dash_inapp',
-    position: vm.Vector3(-4.2, 1.94, 0),
-    rotY: 0.45,
-    scale: 1.3,
-    scarfColor: DeckPalette.cyan,
-    withHalo: false,
-  );
-  final serverDash = DashMascot.create(
-    name: 'seesaw_dash_server',
-    position: vm.Vector3(4.2, 2.34, 0),
-    rotY: -0.35,
-    scale: 1.3,
-    scarfColor: DeckPalette.amber,
-    withHalo: false,
-  );
-  beam
-    ..add(inAppDash.root)
-    ..add(serverDash.root);
-  handles.seesawDashes
-    ..add(inAppDash)
-    ..add(serverDash);
-
-  root.add(beam);
-  handles.seesawBeam = beam;
-
-  final flyerColors = [
-    DeckPalette.cyan,
-    DeckPalette.emerald,
-    DeckPalette.amber,
-  ];
-  for (var i = 0; i < flyerColors.length; i++) {
-    final angle = i * (2 * math.pi / flyerColors.length);
-    final flyer = DashMascot.create(
-      name: 'finale_flyer_$i',
-      position: vm.Vector3(
-        math.cos(angle) * 5.4,
-        4.6 + (i.isEven ? 0.3 : 0.0),
-        math.sin(angle) * 5.4,
-      ),
-      scale: 0.95,
-      scarfColor: flyerColors[i],
-      withHalo: false,
-      phaseOffset: i * 1.3,
-    )..motionMode = DashMotionMode.fly;
-    root.add(flyer.root);
-    handles.finaleDashes.add(flyer);
   }
 }
