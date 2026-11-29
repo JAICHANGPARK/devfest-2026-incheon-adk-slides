@@ -319,9 +319,6 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                                 decoration: BoxDecoration(
                                   color: statusColor.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: statusColor.withValues(alpha: 0.35),
-                                  ),
                                 ),
                                 child: Text(
                                   statusLabel,
@@ -432,9 +429,8 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                           Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
-                              color: DeckPalette.panelElevated,
+                              color: const Color(0xFFF6F8FA),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: DeckPalette.line),
                             ),
                             child: Text(
                               '시나리오를 선택하거나 프롬프트를 입력하면\nInMemoryRunner.runAsync() 이벤트 스트림이 실시간 실행됩니다.',
@@ -452,10 +448,6 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             decoration: BoxDecoration(
                               color: const Color(0xFFECFDF5),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: DeckPalette.emerald.withValues(alpha: 0.55),
-                                width: 2.0,
-                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -601,95 +593,80 @@ class _TraceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Stack(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F8FA),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
-            decoration: BoxDecoration(
-              color: DeckPalette.panelElevated,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _color.withValues(alpha: 0.34)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _color.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        _kindLabel,
-                        style: DeckText.mono(
-                          13.5,
-                          color: _color,
-                          weight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ),
-                    if (entry.author.contains('dash')) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: DeckPalette.cyan.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          entry.author,
-                          style: DeckText.mono(
-                            13.5,
-                            color: DeckPalette.cyan,
-                            weight: FontWeight.w700,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 3,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  entry.summary,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: _isProse
-                      ? DeckText.body(
-                          15.5,
-                          color: DeckPalette.ink,
-                          weight: FontWeight.w500,
-                          height: 1.42,
-                        )
-                      : DeckText.mono(
-                          14.5,
-                          color: DeckPalette.ink,
-                          weight: FontWeight.w500,
-                          height: 1.42,
-                          letterSpacing: 0.1,
-                        ),
+                decoration: BoxDecoration(
+                  color: _color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  _kindLabel,
+                  style: DeckText.mono(
+                    13.5,
+                    color: _color,
+                    weight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+              if (entry.author.contains('dash')) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: DeckPalette.cyan.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    entry.author,
+                    style: DeckText.mono(
+                      13.5,
+                      color: DeckPalette.cyan,
+                      weight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 4.5,
-            child: Container(color: _color),
+          const SizedBox(height: 8),
+          Text(
+            entry.summary,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: _isProse
+                ? DeckText.body(
+                    15.5,
+                    color: DeckPalette.ink,
+                    weight: FontWeight.w500,
+                    height: 1.42,
+                  )
+                : DeckText.mono(
+                    14.5,
+                    color: DeckPalette.ink,
+                    weight: FontWeight.w500,
+                    height: 1.42,
+                    letterSpacing: 0.1,
+                  ),
           ),
         ],
       ),
