@@ -381,52 +381,264 @@ void _buildEntryGate(
     ),
   );
 
-  // LEFT ("Before"): Disconnected legacy server racks + proxy hops.
-  final legacyColors = [
-    _slateStructure,
-    DeckPalette.coral,
-    DeckPalette.amber,
-    DeckPalette.coral,
-  ];
-  for (var i = 0; i < 4; i++) {
-    final y = 1.1 + i * 1.45;
-    final offset = (i.isEven ? -0.35 : 0.35);
+  // Screen-LEFT (+X): Before zone pad + disconnected Flutter phone + server rack + HTTP hops.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'before_zone_pad',
+      geometry: CuboidGeometry(vm.Vector3(5.6, 0.08, 6.8)),
+      material: WorldShapes.pbr(DeckPalette.coral, metallic: 0.04, roughness: 0.65, alpha: 0.18),
+      position: vm.Vector3(3.3, 0.40, 0.2),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'before_zone_border',
+      geometry: CuboidGeometry(vm.Vector3(5.72, 0.06, 0.14)),
+      material: WorldShapes.glow(DeckPalette.coral, strength: 1.5),
+      position: vm.Vector3(3.3, 0.43, 3.55),
+    ),
+  );
+
+  // Front-left Flutter Phone client (`x = +4.55, z = +1.95`).
+  final phoneGroup = Node(
+    name: 'before_flutter_phone',
+    localTransform: trs(vm.Vector3(4.55, 0.44, 1.95), rotY: -0.22),
+  );
+  phoneGroup.add(
+    WorldShapes.meshNode(
+      name: 'phone_bezel',
+      geometry: CuboidGeometry(vm.Vector3(1.45, 2.65, 0.18)),
+      material: WorldShapes.darkSlab(_deepSlate, metallic: 0.55, roughness: 0.30),
+      position: vm.Vector3(0, 1.325, 0),
+    ),
+  );
+  phoneGroup.add(
+    WorldShapes.meshNode(
+      name: 'phone_screen',
+      geometry: CuboidGeometry(vm.Vector3(1.22, 2.25, 0.20)),
+      material: WorldShapes.pbr(const Color(0xFFBAE6FD), metallic: 0.05, roughness: 0.22),
+      position: vm.Vector3(0, 1.325, 0.01),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (var b = 0; b < 2; b++) {
+    phoneGroup.add(
+      WorldShapes.meshNode(
+        name: 'phone_chat_bar_$b',
+        geometry: CuboidGeometry(vm.Vector3(b == 0 ? 0.86 : 0.72, 0.24, 0.04)),
+        material: WorldShapes.pbr(_plasterBase, metallic: 0.02, roughness: 0.4),
+        position: vm.Vector3(b == 0 ? -0.10 : 0.12, 1.65 - b * 0.48, 0.115),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  root.add(phoneGroup);
+
+  // Back-left External Server Rack (`x = +2.05, z = -1.75`).
+  final serverGroup = Node(
+    name: 'before_external_server',
+    localTransform: trs(vm.Vector3(2.05, 0.44, -1.75), rotY: 0.12),
+  );
+  serverGroup.add(
+    WorldShapes.meshNode(
+      name: 'server_cabinet',
+      geometry: CuboidGeometry(vm.Vector3(2.2, 4.2, 1.8)),
+      material: WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.45, roughness: 0.38),
+      position: vm.Vector3(0, 2.1, 0),
+    ),
+  );
+  for (var slot = 0; slot < 5; slot++) {
+    final sy = 0.72 + slot * 0.72;
+    serverGroup.add(
+      WorldShapes.meshNode(
+        name: 'server_blade_$slot',
+        geometry: CuboidGeometry(vm.Vector3(1.88, 0.34, 0.06)),
+        material: WorldShapes.darkSlab(_slateStructure, metallic: 0.35, roughness: 0.42),
+        position: vm.Vector3(0, sy, 0.91),
+      ),
+    );
+    serverGroup.add(
+      WorldShapes.meshNode(
+        name: 'server_led_$slot',
+        geometry: CuboidGeometry(vm.Vector3(0.24, 0.12, 0.06)),
+        material: WorldShapes.glow(
+          slot.isEven ? DeckPalette.coral : DeckPalette.amber,
+          strength: 3.2,
+        ),
+        position: vm.Vector3(-0.62, sy, 0.94),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  serverGroup.add(
+    WorldShapes.meshNode(
+      name: 'server_antenna_mast',
+      geometry: CylinderGeometry(bottomRadius: 0.06, topRadius: 0.04, height: 0.85),
+      material: WorldShapes.pbr(_slateStructure, metallic: 0.65, roughness: 0.3),
+      position: vm.Vector3(0.55, 4.62, 0),
+    ),
+  );
+  serverGroup.add(
+    WorldShapes.meshNode(
+      name: 'server_antenna_tip',
+      geometry: IcosphereGeometry(radius: 0.16, subdivisions: 1),
+      material: WorldShapes.glow(DeckPalette.coral, strength: 3.0),
+      position: vm.Vector3(0.55, 5.10, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(serverGroup);
+
+  // Network Hops & Proxy Barrier arcing between Phone (`+4.55, +1.95`) and Server (`+2.05, -1.75`).
+  root.add(
+    WorldShapes.meshNode(
+      name: 'before_proxy_ring',
+      geometry: TorusGeometry(radius: 0.95, tubeRadius: 0.08, radialSegments: 28),
+      material: WorldShapes.glow(DeckPalette.coral, strength: 2.2),
+      position: vm.Vector3(3.3, 1.95, 0.1),
+      rotY: -0.58,
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (var p = 0; p < 5; p++) {
+    final t = p / 4.0;
+    final px = 4.35 + (2.25 - 4.35) * t;
+    final pz = 1.65 + (-1.35 - 1.65) * t;
+    final py = 1.55 + math.sin(t * math.pi) * 0.95 + t * 0.55;
     root.add(
       WorldShapes.meshNode(
-        name: 'legacy_block_$i',
-        geometry: CuboidGeometry(vm.Vector3(2.8, 0.72, 2.2)),
-        material: WorldShapes.pbr(legacyColors[i], metallic: 0.08, roughness: 0.58),
-        position: vm.Vector3(-3.3 + offset, y, 0),
-        rotY: (i - 1.5) * 0.12,
+        name: 'http_packet_$p',
+        geometry: CuboidGeometry(vm.Vector3(0.30, 0.22, 0.30)),
+        material: WorldShapes.glow(
+          p.isEven ? DeckPalette.coral : DeckPalette.amber,
+          strength: 2.8,
+        ),
+        position: vm.Vector3(px, py, pz),
+        rotY: t * 1.1,
+        shadowMode: ShadowCastingMode.off,
       ),
     );
   }
 
-  // RIGHT ("Now"): Unified clean white-and-blue Dart architectural tower + Dash.
+  // Center plaza transition arrow pointing screen-LEFT (+X) -> screen-RIGHT (-X).
   root.add(
     WorldShapes.meshNode(
-      name: 'dart_monolith',
-      geometry: CuboidGeometry(vm.Vector3(3.0, 6.2, 2.6)),
-      material: WorldShapes.darkSlab(_stonePad),
-      position: vm.Vector3(3.2, 3.46, 0),
+      name: 'entry_transition_shaft',
+      geometry: CuboidGeometry(vm.Vector3(1.15, 0.08, 0.26)),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.2),
+      position: vm.Vector3(0.08, 0.44, 0.4),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
-  for (var i = 0; i < 3; i++) {
+  for (final dirZ in [-1.0, 1.0]) {
     root.add(
       WorldShapes.meshNode(
-        name: 'dart_ring_$i',
-        geometry: CuboidGeometry(vm.Vector3(3.16, 0.18, 2.76)),
-        material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.08, roughness: 0.4),
-        position: vm.Vector3(3.2, 1.6 + i * 1.9, 0),
+        name: 'entry_transition_wing_$dirZ',
+        geometry: CuboidGeometry(vm.Vector3(0.62, 0.08, 0.22)),
+        material: WorldShapes.glow(DeckPalette.cyan, strength: 2.2),
+        position: vm.Vector3(-0.42, 0.44, 0.4 + dirZ * 0.24),
+        rotY: dirZ * 0.72,
+        shadowMode: ShadowCastingMode.off,
       ),
     );
   }
+
+  // Screen-RIGHT (-X): Unified Flutter App pedestal running adk_dart + Dash inside.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_zone_pad',
+      geometry: CuboidGeometry(vm.Vector3(5.6, 0.08, 6.8)),
+      material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.04, roughness: 0.55, alpha: 0.18),
+      position: vm.Vector3(-3.3, 0.40, 0.2),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_zone_border',
+      geometry: CuboidGeometry(vm.Vector3(5.72, 0.06, 0.14)),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 1.8),
+      position: vm.Vector3(-3.3, 0.43, 3.55),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_stage_pedestal',
+      geometry: CylinderGeometry(bottomRadius: 2.25, topRadius: 2.15, height: 0.28),
+      material: WorldShapes.darkSlab(_stonePad),
+      position: vm.Vector3(-3.3, 0.54, 0.35),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_stage_ring',
+      geometry: CylinderGeometry(bottomRadius: 2.30, topRadius: 2.30, height: 0.07),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.2),
+      position: vm.Vector3(-3.3, 0.65, 0.35),
+    ),
+  );
+
+  // Large Unified Flutter App Frame directly behind Dash.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_app_bezel',
+      geometry: CuboidGeometry(vm.Vector3(3.8, 5.2, 0.28)),
+      material: WorldShapes.darkSlab(_deepSlate, metallic: 0.55, roughness: 0.28),
+      position: vm.Vector3(-3.3, 3.22, -0.95),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_app_screen',
+      geometry: CuboidGeometry(vm.Vector3(3.38, 4.55, 0.30)),
+      material: WorldShapes.pbr(const Color(0xFFF0F9FF), metallic: 0.04, roughness: 0.24),
+      position: vm.Vector3(-3.3, 3.22, -0.94),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_app_topbar',
+      geometry: CuboidGeometry(vm.Vector3(3.38, 0.46, 0.32)),
+      material: WorldShapes.pbr(DeckPalette.cyan, metallic: 0.08, roughness: 0.30),
+      position: vm.Vector3(-3.3, 5.24, -0.93),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_app_homebar',
+      geometry: CuboidGeometry(vm.Vector3(1.35, 0.12, 0.32)),
+      material: WorldShapes.pbr(_slateStructure, metallic: 0.2, roughness: 0.35),
+      position: vm.Vector3(-3.3, 1.12, -0.93),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_halo_ring',
+      geometry: TorusGeometry(radius: 1.75, tubeRadius: 0.05, radialSegments: 36),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 2.5),
+      position: vm.Vector3(-3.3, 2.55, -0.35),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'after_agent_core_orb',
+      geometry: IcosphereGeometry(radius: 0.42, subdivisions: 2),
+      material: WorldShapes.glow(DeckPalette.cyan, strength: 3.0),
+      position: vm.Vector3(-3.3, 4.05, -0.45),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
 
   final entryDash = DashMascot.create(
     name: 'entry_dash',
-    position: vm.Vector3(3.2, 0.36, 2.5),
-    rotY: 0.2,
-    scale: 1.25,
+    position: vm.Vector3(-3.3, 0.68, 0.65),
+    rotY: 0.0,
+    scale: 1.35,
     scarfColor: DeckPalette.cyan,
     haloColor: DeckPalette.cyan,
   );

@@ -156,17 +156,27 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         beats: [
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(-34.0, 9.5, 17.5),
-              subject: vm.Vector3(-32.5, 3.6, 1.0),
-              fov: 42,
+              eye: vm.Vector3(-32.5, 9.5, 21.0),
+              subject: vm.Vector3(-32.5, 3.0, 0.6),
+              fov: 45,
               rightBias: 0.44,
             ),
             fly: 1.4,
             chapter: true,
             district: DistrictId.entryGate,
             pins: [
-              TalkPin(vm.Vector3(-35.8, 6.8, 1.0), '기존: 이중 스택 (Flutter + Python/TS)', color: DeckPalette.coral),
-              TalkPin(vm.Vector3(-29.3, 7.6, 1.0), 'adk_dart: Dart 단일 런타임', color: DeckPalette.cyan),
+              TalkPin(
+                vm.Vector3(-29.2, 5.4, -1.2),
+                'Before: 앱 + 별도 서버',
+                sub: 'HTTP 직렬화 왕복',
+                color: DeckPalette.coral,
+              ),
+              TalkPin(
+                vm.Vector3(-35.8, 6.2, -0.8),
+                'After: 인앱 adk_dart',
+                sub: 'Flutter 단일 런타임',
+                color: DeckPalette.cyan,
+              ),
             ],
           ),
         ],

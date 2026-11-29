@@ -674,9 +674,23 @@ void main() {
         );
       }
 
-      // Section 01: Entry Gate Dash
+      // Section 01: Entry Gate Before (screen-LEFT) -> After (screen-RIGHT)
       talk.jumpToSection(1);
-      expectOnRightHalf(talk.beat.shot, vm.Vector3(-32.5, 3.6, 1.0), '01_entry_gate');
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(-32.5, 3.0, 0.6), '01_entry_gate');
+      final entryCam = PerspectiveCamera(
+        position: talk.beat.shot.eye,
+        target: talk.beat.shot.target,
+        fovRadiansY: talk.beat.shot.fovRadians,
+        fovNear: 0.2,
+        fovFar: 400.0,
+      );
+      final beforePinPos = projectToScreen(talk.beat.pins[0].worldPos, entryCam, viewport);
+      final afterPinPos = projectToScreen(talk.beat.pins[1].worldPos, entryCam, viewport);
+      expect(beforePinPos, isNotNull);
+      expect(afterPinPos, isNotNull);
+      expect(beforePinPos!.dx, inInclusiveRange(840.0, 1560.0));
+      expect(afterPinPos!.dx, inInclusiveRange(840.0, 1560.0));
+      expect(beforePinPos.dx, lessThan(afterPinPos.dx));
 
       // Section 02: Event Highway center
       talk.jumpToSection(2);

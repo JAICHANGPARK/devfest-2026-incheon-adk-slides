@@ -201,7 +201,7 @@ class DashInstance {
 /// Hovering world-space perch coordinates for the flying Guide Dash per district.
 vm.Vector3 dashPerchFor(DistrictId district) => switch (district) {
   DistrictId.overview => vm.Vector3(4.2, 6.8, 4.0),
-  DistrictId.entryGate => vm.Vector3(-29.5, 8.2, 3.0),
+  DistrictId.entryGate => vm.Vector3(-32.5, 7.6, 1.2),
   DistrictId.eventHighway => vm.Vector3(-29.5, 6.4, -26.0),
   DistrictId.orchestration => vm.Vector3(34.5, 7.6, -24.0),
   DistrictId.toolsFoundry => vm.Vector3(33.5, 6.8, 0.5),
