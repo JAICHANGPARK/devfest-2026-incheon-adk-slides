@@ -12,6 +12,7 @@ import 'dash_mascot.dart';
 import 'day_cycle.dart';
 import 'desk_scene.dart';
 import 'districts.dart';
+import 'drone_show.dart';
 import 'fireworks_system.dart';
 import 'flight.dart';
 import 'math_helpers.dart';
@@ -30,6 +31,7 @@ class World3D implements CameraFlightHost {
     scene.add(dashLife.root);
     scene.add(cityTraffic.root);
     scene.add(dayCycle.starsRoot);
+    scene.add(droneShow.root);
     scene.add(fireworks.root);
     desk = DeskScene(scene, pbrAssets);
     dayCycle.applyToScene(scene, _currentDayProgress);
@@ -41,6 +43,7 @@ class World3D implements CameraFlightHost {
   final CityModelAssets cityModels = CityModelAssets();
   final CityTrafficSystem cityTraffic = CityTrafficSystem();
   final DayCycleController dayCycle = DayCycleController();
+  final DroneShowSystem droneShow = DroneShowSystem();
   final FireworksSystem fireworks = FireworksSystem();
   late final CityAnimationHandles _handles;
   late final DashLifeSystem dashLife;
@@ -63,6 +66,7 @@ class World3D implements CameraFlightHost {
   /// trees & props, gym equipment, and `dash.glb`.
   Future<void> initTextures() async {
     dayCycle.initStars();
+    droneShow.init();
     fireworks.init();
     await Future.wait<void>(<Future<void>>[
       _loadSkyEnvironment(),
@@ -243,6 +247,10 @@ class World3D implements CameraFlightHost {
     for (final mat in _handles.nightGlowMaterials) {
       mat.emissiveStrength = 0.35 + 2.8 * atmo.nightFactor;
     }
+    droneShow.update(
+      clampedDt,
+      intensity: smoothstep(0.85, 0.94, _currentDayProgress),
+    );
     fireworks.update(clampedDt, intensity: atmo.fireworkIntensity);
     desk.updateLid(clampedDt);
 

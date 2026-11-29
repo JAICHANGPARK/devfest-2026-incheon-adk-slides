@@ -6,7 +6,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'math_helpers.dart';
 
-enum _ShellPattern { chrysanthemum, willow, crownRing }
+enum _ShellPattern { dashMascot, chrysanthemum, willow, crownRing }
 
 class _FireworkShell {
   _FireworkShell({
@@ -74,10 +74,13 @@ class FireworksSystem {
   }
 
   static const int _ascentSlots = 6;
-  static const int _burstSparkCount = 36;
-  static const int _slotsPerShell = _ascentSlots + _burstSparkCount; // 42
+  static const int _burstSparkCount = 64;
+  static const int _slotsPerShell = _ascentSlots + _burstSparkCount; // 70
   static const double _ascentDuration = 0.85;
-  static const double _burstDuration = 2.05;
+  static const double _burstDuration = 2.15;
+
+  static final List<({vm.Vector3 offset, vm.Vector3 color})> _dashTemplate =
+      buildDashSparkTemplate();
 
   static final vm.Matrix4 _parkedTransform = trs(
     vm.Vector3(0, -25, 0),
@@ -102,44 +105,44 @@ class FireworksSystem {
 
   final List<_FireworkShell> _shells = <_FireworkShell>[
     _FireworkShell(
-      launchPos: vm.Vector3(-15.0, 1.5, -24.0),
-      burstHeight: 29.0,
-      cycleDuration: 3.4,
+      launchPos: vm.Vector3(-16.5, 1.5, -24.0),
+      burstHeight: 22.5,
+      cycleDuration: 3.5,
       elapsed: 0.4,
       paletteSeed: 0,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(13.5, 1.5, -27.0),
-      burstHeight: 33.0,
-      cycleDuration: 3.8,
+      launchPos: vm.Vector3(15.5, 1.5, -25.0),
+      burstHeight: 23.5,
+      cycleDuration: 3.9,
       elapsed: 1.5,
       paletteSeed: 1,
     ),
     _FireworkShell(
       launchPos: vm.Vector3(0.0, 1.5, -40.0),
-      burstHeight: 38.0,
-      cycleDuration: 4.1,
+      burstHeight: 29.0,
+      cycleDuration: 4.2,
       elapsed: 2.3,
       paletteSeed: 2,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(-27.0, 1.5, -37.0),
-      burstHeight: 30.0,
-      cycleDuration: 3.6,
+      launchPos: vm.Vector3(-26.0, 1.5, -34.0),
+      burstHeight: 24.0,
+      cycleDuration: 3.7,
       elapsed: 0.9,
       paletteSeed: 3,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(25.0, 1.5, -35.0),
-      burstHeight: 29.0,
-      cycleDuration: 3.9,
+      launchPos: vm.Vector3(25.0, 1.5, -33.0),
+      burstHeight: 23.5,
+      cycleDuration: 4.0,
       elapsed: 2.9,
       paletteSeed: 4,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(-5.5, 1.5, -15.0),
-      burstHeight: 22.5,
-      cycleDuration: 3.3,
+      launchPos: vm.Vector3(-10.5, 1.5, -18.0),
+      burstHeight: 19.5,
+      cycleDuration: 3.4,
       elapsed: 1.9,
       paletteSeed: 1,
     ),
@@ -154,6 +157,9 @@ class FireworksSystem {
 
   /// Number of active glowing rocket/burst spark instances in the latest frame.
   int get visibleSparkCount => _visibleSparkCount;
+
+  /// Whether this fireworks system includes Dash silhouette bursts.
+  bool get hasDashPattern => true;
 
   /// Advances fireworks simulation by [dt] seconds at normalized [intensity].
   void update(double dt, {required double intensity}) {
@@ -190,8 +196,7 @@ class FireworksSystem {
         }
 
         final baseIdx = s * _slotsPerShell;
-        final pattern = _ShellPattern
-            .values[(s + shell.launchCount) % _ShellPattern.values.length];
+        final pattern = _patternFor(s, shell.launchCount);
         final palette = _palettes[(shell.paletteSeed + shell.launchCount) % _palettes.length];
         final heightShift = ((shell.launchCount % 3) - 1) * 2.2;
         final burstPos = vm.Vector3(
@@ -245,37 +250,63 @@ class FireworksSystem {
 
           final bt = t - _ascentDuration;
           final u = (bt / _burstDuration).clamp(0.0, 1.0);
+          final isDash = pattern == _ShellPattern.dashMascot;
           final drag = pattern == _ShellPattern.willow ? 0.95 : 1.35;
-          final gravity = pattern == _ShellPattern.willow ? 5.6 : 4.2;
+          final gravity = isDash
+              ? 1.4
+              : pattern == _ShellPattern.willow
+              ? 5.6
+              : 4.2;
           final spreadDist = (1.0 - math.exp(-drag * bt)) / drag;
-          final fade = (1.0 - smoothstep(0.45, 1.0, u)) * _lastIntensity;
+          final dashScale = 8.2 * (1.0 - math.exp(-2.2 * bt));
+          final fade = (1.0 - smoothstep(isDash ? 0.55 : 0.45, 1.0, u)) * _lastIntensity;
 
           if (bt < 0.55) {
             final flashStrength = (1.0 - bt / 0.55) * 42.0 * _lastIntensity;
-            flashCandidates.add((flashStrength, burstPos, palette.$1));
+            flashCandidates.add(
+              (
+                flashStrength,
+                burstPos,
+                isDash ? linRgb(const Color(0xFF38BDF8), 1.4) : palette.$1,
+              ),
+            );
           }
 
           for (var i = 0; i < _burstSparkCount; i++) {
             final idx = baseIdx + _ascentSlots + i;
             if (transforms != null && mesh != null) {
-              final dir = _burstDirection(i, _burstSparkCount, pattern, s + shell.launchCount);
-              final speed = _burstSpeed(i, pattern);
-              final pos = vm.Vector3(
-                burstPos.x + dir.x * speed * spreadDist,
-                burstPos.y + dir.y * speed * spreadDist - 0.5 * gravity * bt * bt,
-                burstPos.z + dir.z * speed * spreadDist,
-              );
+              late final vm.Vector3 pos;
+              late final vm.Vector3 col;
+              if (isDash) {
+                final sample = _dashTemplate[i];
+                pos = vm.Vector3(
+                  burstPos.x + sample.offset.x * dashScale,
+                  burstPos.y + sample.offset.y * dashScale - 0.5 * gravity * bt * bt,
+                  burstPos.z + sample.offset.z * dashScale,
+                );
+                col = sample.color;
+              } else {
+                final dir = _burstDirection(i, _burstSparkCount, pattern, s + shell.launchCount);
+                final speed = _burstSpeed(i, pattern);
+                pos = vm.Vector3(
+                  burstPos.x + dir.x * speed * spreadDist,
+                  burstPos.y + dir.y * speed * spreadDist - 0.5 * gravity * bt * bt,
+                  burstPos.z + dir.z * speed * spreadDist,
+                );
+                col = (i % 3 == 0 || pattern == _ShellPattern.crownRing && i >= 36)
+                    ? palette.$2
+                    : palette.$1;
+              }
               final twinkle = 0.72 + 0.28 * math.sin(bt * 24.0 + i * 1.9);
-              final size = (0.14 + 0.14 * (1.0 - u)) * twinkle * _lastIntensity;
+              final size = (isDash ? (0.19 + 0.12 * (1.0 - u)) : (0.14 + 0.14 * (1.0 - u))) *
+                  twinkle *
+                  _lastIntensity;
               transforms[idx].setFrom(trs(pos, scale: vm.Vector3.all(size)));
 
-              final mix = (i % 3 == 0 || pattern == _ShellPattern.crownRing && i >= 24)
-                  ? palette.$2
-                  : palette.$1;
-              final emberFade = fade * (0.65 + 0.35 * twinkle);
+              final emberFade = fade * (0.68 + 0.32 * twinkle);
               mesh.setInstanceColor(
                 idx,
-                vm.Vector4(mix.x * emberFade, mix.y * emberFade, mix.z * emberFade, 1.0),
+                vm.Vector4(col.x * emberFade, col.y * emberFade, col.z * emberFade, 1.0),
               );
             }
             activeCount++;
@@ -312,16 +343,109 @@ class FireworksSystem {
     }
   }
 
+  static _ShellPattern _patternFor(int shellIdx, int launchCount) {
+    return switch (shellIdx) {
+      0 => launchCount.isEven ? _ShellPattern.dashMascot : _ShellPattern.chrysanthemum,
+      1 => launchCount.isOdd ? _ShellPattern.dashMascot : _ShellPattern.crownRing,
+      2 => const [
+        _ShellPattern.dashMascot,
+        _ShellPattern.chrysanthemum,
+        _ShellPattern.willow,
+      ][launchCount % 3],
+      5 => launchCount.isEven ? _ShellPattern.dashMascot : _ShellPattern.crownRing,
+      _ => _ShellPattern.values[(shellIdx + launchCount) % _ShellPattern.values.length],
+    };
+  }
+
+  /// Generates 64 spark offsets & linear HDR colors forming the unmistakable
+  /// Flutter Dash silhouette in the XY plane facing `+Z`.
+  static List<({vm.Vector3 offset, vm.Vector3 color})> buildDashSparkTemplate() {
+    final sparks = <({vm.Vector3 offset, vm.Vector3 color})>[];
+    final bodyBlue = linRgb(const Color(0xFF38BDF8), 1.45);
+    final wingCyan = linRgb(const Color(0xFF67E8F9), 1.45);
+    final tuftCyan = linRgb(const Color(0xFF7DD3FC), 1.50);
+    final bellySky = linRgb(const Color(0xFFE0F2FE), 1.25);
+    final eyeWhite = linRgb(const Color(0xFFFFFFFF), 1.65);
+    final beakGold = linRgb(const Color(0xFFFBBF24), 1.60);
+    final footAmber = linRgb(const Color(0xFFF59E0B), 1.50);
+
+    // 25 rounded body & head contour sparks.
+    for (var i = 0; i < 25; i++) {
+      final a = (i / 25.0) * math.pi * 2.0;
+      final rx = math.sin(a) < 0 ? 0.68 : 0.60;
+      final x = math.cos(a) * rx;
+      final y = math.sin(a) * 0.72;
+      final z = math.sin(a * 2.0) * 0.08;
+      sparks.add((offset: vm.Vector3(x, y, z), color: bodyBlue));
+    }
+
+    // 16 wing sparks (8 left + 8 right outstretched wings).
+    for (final side in [-1.0, 1.0]) {
+      for (var i = 0; i < 8; i++) {
+        final u = i / 7.0;
+        final x = side * (0.68 + u * 0.56);
+        final y = 0.05 + math.sin(u * math.pi) * 0.22 - u * 0.08;
+        final z = -0.05 * u;
+        sparks.add((offset: vm.Vector3(x, y, z), color: wingCyan));
+      }
+    }
+
+    // 4 top head crest feather sparks.
+    for (var i = 0; i < 4; i++) {
+      final fan = (i - 1.5) * 0.11;
+      sparks.add((
+        offset: vm.Vector3(fan, 0.76 + (i.isEven ? 0.10 : 0.04), 0.02),
+        color: tuftCyan,
+      ));
+    }
+
+    // 4 belly highlight sparks.
+    for (var i = 0; i < 4; i++) {
+      final u = i / 3.0;
+      sparks.add((
+        offset: vm.Vector3(-0.28 + u * 0.56, -0.34 - math.sin(u * math.pi) * 0.08, 0.08),
+        color: bellySky,
+      ));
+    }
+
+    // 8 white eye ring sparks (4 left + 4 right).
+    for (final sx in [-1.0, 1.0]) {
+      final cx = sx * 0.24;
+      const cy = 0.24;
+      for (var k = 0; k < 4; k++) {
+        final a = k * (math.pi * 0.5);
+        sparks.add((
+          offset: vm.Vector3(cx + math.cos(a) * 0.11, cy + math.sin(a) * 0.11, 0.10),
+          color: eyeWhite,
+        ));
+      }
+    }
+
+    // 3 golden beak sparks.
+    sparks.add((offset: vm.Vector3(-0.07, 0.11, 0.14), color: beakGold));
+    sparks.add((offset: vm.Vector3(0.07, 0.11, 0.14), color: beakGold));
+    sparks.add((offset: vm.Vector3(0.0, 0.02, 0.16), color: beakGold));
+
+    // 4 warm amber feet sparks (2 per foot).
+    for (final sx in [-1.0, 1.0]) {
+      sparks.add((offset: vm.Vector3(sx * 0.22 - 0.04, -0.78, 0.04), color: footAmber));
+      sparks.add((offset: vm.Vector3(sx * 0.22 + 0.04, -0.78, 0.04), color: footAmber));
+    }
+
+    assert(sparks.length == _burstSparkCount);
+    return sparks;
+  }
+
   static vm.Vector3 _burstDirection(int i, int n, _ShellPattern pattern, int seed) {
     if (pattern == _ShellPattern.crownRing) {
-      if (i < 24) {
-        final angle = (i / 24.0) * math.pi * 2.0;
+      if (i < 36) {
+        final angle = (i / 36.0) * math.pi * 2.0;
         final tilt = (seed % 2 == 0 ? 0.28 : -0.24);
         final flat = vm.Vector3(math.cos(angle), 0.12, math.sin(angle)).normalized();
         return vm.Quaternion.euler(0, tilt, tilt * 0.7).rotated(flat);
       }
       // Inner core Fibonacci sphere.
-      return _fibonacciSphere(i - 24, n - 24, seed * 1.1);
+      return _fibonacciSphere(i - 36, n - 36, seed * 1.1);
     }
     return _fibonacciSphere(i, n, seed * 0.7);
   }
@@ -340,9 +464,10 @@ class FireworksSystem {
   static double _burstSpeed(int i, _ShellPattern pattern) {
     final jitter = 0.88 + (i % 5) * 0.055;
     return switch (pattern) {
+      _ShellPattern.dashMascot => 8.2 * jitter,
       _ShellPattern.chrysanthemum => 10.5 * jitter,
       _ShellPattern.willow => 8.2 * jitter,
-      _ShellPattern.crownRing => (i < 24 ? 11.4 : 5.8) * jitter,
+      _ShellPattern.crownRing => (i < 36 ? 11.4 : 5.8) * jitter,
     };
   }
 }

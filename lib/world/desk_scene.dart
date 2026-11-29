@@ -81,9 +81,9 @@ class DeskScene {
   /// Finale framing back on the rooftop presenter table facing north over Songdo
   /// skyline & fireworks as the laptop lid closes to conclude the talk.
   static Shot get closingLaptopShot => Shot(
-    deckOrigin + vm.Vector3(0.46, 1.84, 2.22),
-    deckOrigin + vm.Vector3(0.0, 1.24, -0.35),
-    fovDegrees: 38.0,
+    deckOrigin + vm.Vector3(0.42, 1.50, 2.05),
+    deckOrigin + vm.Vector3(-0.04, 1.48, -0.45),
+    fovDegrees: 42.0,
     drift: 0.04,
   );
 

@@ -22,6 +22,7 @@ import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
 import 'package:adk_dart_3d_slides/world/day_cycle.dart';
 import 'package:adk_dart_3d_slides/world/desk_scene.dart';
 import 'package:adk_dart_3d_slides/world/districts.dart';
+import 'package:adk_dart_3d_slides/world/drone_show.dart';
 import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
@@ -488,6 +489,13 @@ void main() {
 
     test('FireworksSystem stays parked during daylight and bursts sparks at night', () {
       final fireworks = FireworksSystem();
+      expect(fireworks.hasDashPattern, isTrue);
+      final dashSparks = FireworksSystem.buildDashSparkTemplate();
+      expect(dashSparks.length, 64);
+      for (final s in dashSparks) {
+        expect(s.offset.x.isFinite && s.offset.y.isFinite && s.offset.z.isFinite, isTrue);
+      }
+
       fireworks.update(0.2, intensity: 0.0);
       expect(fireworks.activeIntensity, 0.0);
       expect(fireworks.visibleSparkCount, 0);
@@ -504,6 +512,36 @@ void main() {
 
       fireworks.update(0.1, intensity: 0.0);
       expect(fireworks.visibleSparkCount, 0);
+    });
+
+    test('DroneShowSystem forms 144-drone ADK, Dash, and GDG night formations', () {
+      for (final formation in DroneFormation.values) {
+        final pts = DroneShowSystem.buildFormation(formation);
+        expect(pts.length, DroneShowSystem.droneCount);
+        var minX = double.infinity;
+        var maxX = double.negativeInfinity;
+        for (final p in pts) {
+          expect(p.offset.x.isFinite && p.offset.y.isFinite && p.offset.z.isFinite, isTrue);
+          minX = math.min(minX, p.offset.x);
+          maxX = math.max(maxX, p.offset.x);
+        }
+        expect(maxX - minX, greaterThan(10.0));
+      }
+
+      final show = DroneShowSystem();
+      show.update(0.2, intensity: 0.0);
+      expect(show.activeDroneCount, 0);
+
+      final seenFormations = <DroneFormation>{};
+      for (var i = 0; i < 75; i++) {
+        show.update(0.2, intensity: 1.0);
+        expect(show.activeDroneCount, DroneShowSystem.droneCount);
+        seenFormations.add(show.currentFormation);
+      }
+      expect(seenFormations, containsAll(DroneFormation.values));
+
+      show.update(0.1, intensity: 0.0);
+      expect(show.activeDroneCount, 0);
     });
 
     test('TalkController progresses time-of-day monotonically and closes laptop at finale', () {
