@@ -19,6 +19,25 @@ import 'world/world_3d.dart';
 const String _captureTag = String.fromEnvironment('CAPTURE_TAG');
 const String _captureStop = String.fromEnvironment('CAPTURE_STOP');
 
+/// Returns `true` when any [TextField] or [EditableText] currently owns focus,
+/// including inputs hosted inside dialogs or `flutter_scene` `WidgetComponent`s.
+bool isTextInputFocused([
+  Iterable<FocusNode> trackedNodes = const <FocusNode>[],
+]) {
+  for (final node in trackedNodes) {
+    if (node.hasFocus) return true;
+  }
+  final primary = FocusManager.instance.primaryFocus;
+  final ctx = primary?.context;
+  if (ctx == null) return false;
+  if (ctx.widget is EditableText || ctx.widget is TextField) {
+    return true;
+  }
+  return ctx.findAncestorStateOfType<EditableTextState>() != null ||
+      ctx.findAncestorWidgetOfExactType<EditableText>() != null ||
+      ctx.findAncestorWidgetOfExactType<TextField>() != null;
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const AdkDart3dSlidesApp());
@@ -59,6 +78,7 @@ class _SlidesStageState extends State<_SlidesStage> {
   late final TalkController _talk;
   late final DemoAdkRuntime _adkRuntime;
   final FocusNode _liveInputFocus = FocusNode();
+  final FocusNode _phoneInputFocus = FocusNode();
   final GlobalKey _captureKey = GlobalKey();
   bool _pointerOnWidgetSurface = false;
   bool _entryPhoneZoomed = false;
@@ -73,6 +93,7 @@ class _SlidesStageState extends State<_SlidesStage> {
       InAppAdkPhoneWidget(
         runtime: _adkRuntime,
         embeddedIn3dScreen: true,
+        inputFocusNode: _phoneInputFocus,
         onCounterChanged: _world.syncEntryPhoneCounter,
       ),
     );
@@ -213,6 +234,7 @@ class _SlidesStageState extends State<_SlidesStage> {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _talk.removeListener(_onTalkChanged);
     _liveInputFocus.dispose();
+    _phoneInputFocus.dispose();
     _adkRuntime.dispose();
     _talk.dispose();
     super.dispose();
@@ -263,18 +285,22 @@ class _SlidesStageState extends State<_SlidesStage> {
     if (event is! KeyDownEvent) return false;
     final key = event.logicalKey;
 
-    // Yield typing keys when any TextField (live input or local studio config) is focused.
-    if (_liveInputFocus.hasFocus ||
-        FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
+    // Yield all typing keys when any TextField or EditableText is focused.
+    if (isTextInputFocused(<FocusNode>[_liveInputFocus, _phoneInputFocus])) {
       if (key == LogicalKeyboardKey.escape) {
         FocusManager.instance.primaryFocus?.unfocus();
         _liveInputFocus.unfocus();
+        _phoneInputFocus.unfocus();
         return true;
       }
       return false;
     }
 
-    if (HardwareKeyboard.instance.isMetaPressed) return false;
+    if (HardwareKeyboard.instance.isMetaPressed ||
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isAltPressed) {
+      return false;
+    }
 
     if (key == LogicalKeyboardKey.keyB || key == LogicalKeyboardKey.period) {
       _talk.toggleBlank();
@@ -383,6 +409,9 @@ class _SlidesStageState extends State<_SlidesStage> {
                       _pointerOnWidgetSurface = _hitsWidgetSurface(
                         e.localPosition,
                       );
+                      if (!_pointerOnWidgetSurface) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                      }
                     },
                     onPointerUp: (_) => _pointerOnWidgetSurface = false,
                     onPointerCancel: (_) => _pointerOnWidgetSurface = false,

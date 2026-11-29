@@ -28,11 +28,13 @@ class InAppAdkPhoneWidget extends StatefulWidget {
     required this.runtime,
     this.onCounterChanged,
     this.embeddedIn3dScreen = false,
+    this.inputFocusNode,
   });
 
   final DemoAdkRuntime runtime;
   final ValueChanged<int>? onCounterChanged;
   final bool embeddedIn3dScreen;
+  final FocusNode? inputFocusNode;
 
   @override
   State<InAppAdkPhoneWidget> createState() => _InAppAdkPhoneWidgetState();
@@ -639,6 +641,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
                   Expanded(
                     child: TextField(
                       controller: _chatCtrl,
+                      focusNode: widget.inputFocusNode,
                       style: DeckText.body(13.5, color: DeckPalette.ink),
                       decoration: InputDecoration(
                         isDense: true,

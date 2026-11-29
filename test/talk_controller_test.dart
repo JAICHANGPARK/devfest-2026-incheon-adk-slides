@@ -16,6 +16,7 @@ import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
 import 'package:adk_dart_3d_slides/demo/in_app_adk_phone_widget.dart';
 import 'package:adk_dart_3d_slides/demo/live_adk_panel.dart';
 import 'package:adk_dart_3d_slides/demo/local_llm_studio_view.dart';
+import 'package:adk_dart_3d_slides/main.dart' show isTextInputFocused;
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
@@ -1647,6 +1648,68 @@ final agent = Agent(name: 'dash');
       await tester.pumpWidget(buildOverlay(cameraFor(talk.beat.shot)));
       await tester.pump();
       expect(find.text('Workflow 2.0 DAG'), findsOneWidget);
+    });
+
+    testWidgets('isTextInputFocused detects anonymous and tracked TextFields including 3D phone chat', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // 1. Anonymous TextField (no explicit FocusNode, e.g. settings dialog / URL field)
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(child: TextField()),
+          ),
+        ),
+      );
+      expect(isTextInputFocused(), isFalse);
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(isTextInputFocused(), isTrue);
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(isTextInputFocused(), isFalse);
+
+      // 2. InAppAdkPhoneWidget chat input with Enter submission
+      final runtime = DemoAdkRuntime(
+        initialApiKey: '',
+        readProcessEnv: false,
+      );
+      addTearDown(runtime.dispose);
+      final phoneFocus = FocusNode();
+      addTearDown(phoneFocus.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 392,
+                height: 536,
+                child: InAppAdkPhoneWidget(
+                  runtime: runtime,
+                  embeddedIn3dScreen: true,
+                  inputFocusNode: phoneFocus,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('ADK 챗봇'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(isTextInputFocused(<FocusNode>[phoneFocus]), isTrue);
+      expect(isTextInputFocused(), isTrue);
+
+      await tester.enterText(find.byType(TextField), '이름이 무엇인가요?');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('stream_dash'), findsWidgets);
     });
   });
 }
