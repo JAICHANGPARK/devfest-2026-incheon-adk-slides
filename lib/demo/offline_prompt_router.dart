@@ -1,0 +1,165 @@
+import 'demo_scenarios.dart';
+
+/// Offline routing decision for a user's prompt on [DemoScenarioId.streamSingle].
+class OfflineStreamPlan {
+  const OfflineStreamPlan({
+    required this.thoughtText,
+    this.toolToCall,
+    this.toolArgs = const <String, Object?>{},
+    this.directMarkdownResponse,
+  });
+
+  final String? toolToCall;
+  final Map<String, Object?> toolArgs;
+  final String thoughtText;
+  final String? directMarkdownResponse;
+}
+
+/// Inspects [prompt] so the built-in offline runner answers the actual user
+/// question instead of blindly returning the canned Session 3 response.
+OfflineStreamPlan buildOfflineStreamSinglePlan(String prompt) {
+  final q = prompt.trim();
+  final lower = q.toLowerCase();
+
+  bool matchesAny(List<String> keywords) =>
+      keywords.any((kw) => lower.contains(kw));
+
+  if (matchesAny(const <String>[
+    '누구',
+    '소개',
+    '안녕',
+    '하이',
+    '이름',
+    '정체',
+    '뭐하는',
+    'who are',
+    'hello',
+    'hi',
+  ])) {
+    return OfflineStreamPlan(
+      thoughtText: '질문("$q")은 에이전트 소개 요청입니다. 도구 호출 없이 직접 답변합니다.',
+      directMarkdownResponse: '''### 안녕하세요, `stream_dash` 에이전트입니다
+저는 **GDG DevFest 2026 인천** 발표 앱 안에서 실행 중인 **ADK Dart (`adk_dart`)** 기본 에이전트입니다.
+
+- **핵심 역할**: 사용자 질문을 받아 필요한 `FunctionTool`을 호출하고, `Stream<Event>`로 사고 과정과 결과를 실시간 전달합니다.
+- **사용 가능한 도구**: `get_devfest_session_info` (세션 일정 조회) · `get_incheon_weather` (송도 날씨 조회)
+- **질문 예시**: `"인천 송도 날씨 어때?"`, `"세션 3 시간과 연사 알려줘"`, `"ADK 2.0이 뭐가 달라졌어?"`''',
+    );
+  }
+
+  if (matchesAny(const <String>['날씨', '기온', '온도', '송도', 'weather'])) {
+    return const OfflineStreamPlan(
+      toolToCall: 'get_incheon_weather',
+      toolArgs: <String, Object?>{'city': '인천 송도'},
+      thoughtText: '날씨 정보가 필요해 get_incheon_weather FunctionTool을 호출합니다.',
+    );
+  }
+
+  if (matchesAny(const <String>[
+    '세션',
+    'devfest',
+    '발표',
+    '일정',
+    '시간',
+    '장소',
+    '연사',
+    '박제창',
+    '요약',
+  ])) {
+    return const OfflineStreamPlan(
+      toolToCall: 'get_devfest_session_info',
+      toolArgs: <String, Object?>{'session': '세션 3'},
+      thoughtText: '세션 상세 조회가 필요해 get_devfest_session_info FunctionTool을 호출합니다.',
+    );
+  }
+
+  if (matchesAny(const <String>[
+    'adk',
+    'dart',
+    'flutter',
+    'mcp',
+    'a2a',
+    'workflow',
+    '2.0',
+    '에이전트',
+    'agent',
+    '패키지',
+    '코드',
+  ])) {
+    return OfflineStreamPlan(
+      thoughtText: '질문("$q")에 맞춰 ADK Dart 핵심 개념과 코드 예시를 Markdown으로 정리합니다.',
+      directMarkdownResponse: '''### `$q` 에 대한 ADK Dart 안내
+`adk_dart`는 별도의 Python/Node 백엔드 없이 **Dart / Flutter 앱 안에서 에이전트를 직접 실행**할 수 있는 Code-First 프레임워크입니다.
+
+- **핵심 구성**: `Agent` (LLM 판단) · `FunctionTool` (Dart 함수 실행) · `SessionService` (대화/상태 관리) · `Runner` (`Stream<Event>` 실행 엔진)
+- **ADK 2.0 확장**: `Workflow`, `FunctionNode`, `JoinNode`, `ReplayManager`로 그래프 제어와 중단 복원을 지원합니다.
+
+```dart
+final agent = Agent(
+  name: 'assistant',
+  model: Gemini(model: 'gemini-4-hydrogen'),
+  instruction: '사용자 질문에 정확하고 간결하게 답하세요.',
+);
+```''',
+    );
+  }
+
+  return OfflineStreamPlan(
+    thoughtText: '질문("$q")을 확인했습니다. 오프라인 내장 러너로 컨텍스트에 맞춰 답변합니다.',
+    directMarkdownResponse: '''### "$q" 에 대한 응답
+현재 우측 상단 **설정(⚙️)**에 유효한 `GEMINI_API_KEY`가 없어 **내장 오프라인 러너(`RoleShowcaseLlm`)**가 동작 중입니다.
+
+- **현재 시연 에이전트**: `stream_dash` (`InMemoryRunner` + `Stream<Event>` 파이프라인)
+- **실제 자유 대화 테스트**: 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY`를 입력하면 모든 자유 질문에 실시간 Gemini 모델이 직접 응답합니다.
+- **오프라인에서 바로 실행 가능한 질문**: `"세션 3 요약해줘"`, `"송도 날씨 알려줘"`, `"ADK 2.0 차이점이 뭐야?"`''',
+  );
+}
+
+/// Formats tool outputs into clean, back-of-room readable Markdown.
+String formatToolResultMarkdown(
+  String toolName,
+  Map<String, Object?> data,
+) {
+  return switch (toolName) {
+    'get_incheon_weather' => '''### ${data['location']} 현재 날씨
+- **기온**: `${data['tempC']}°C`
+- **상태**: **${data['sky']}**
+- **안내**: `get_incheon_weather` 도구 조회 결과, DevFest 2026 인천 행사 참여하기 좋은 맑은 날씨입니다.''',
+    'query_openapi_catalog' => '''### OpenAPI 카탈로그 조회 완료
+- **엔드포인트**: `${data['endpoints']}`
+- **스키마 검증**: ${data['refStatus']}''',
+    'call_remote_mcp' => '''### 원격 MCP 도구 연동 완료
+- **전송 규격**: `${data['transport']}`
+- **수신 도구 목록**: `${data['tools']}`''',
+    'get_devfest_session_info' => '''### ${data['event']}
+- **일정 및 장소**: **${data['slot']}**
+- **연사**: ${data['speaker']}
+- **핵심 내용**: Python/Node 에이전트 서버 없이 `adk_dart` · `flutter_adk` 단일 코드베이스로 AI 에이전트 앱을 구축하는 실전 가이드입니다.''',
+    _ => '''### `$toolName` 실행 결과
+- **데이터**: `${data.toString()}`''',
+  };
+}
+
+/// Combines streamed per-agent buffers into clean Markdown without raw
+/// `[agent_id]` bracketed log prefixes.
+String formatFinalAnswerMarkdown(
+  DemoScenarioId scenario,
+  Map<String, StringBuffer> agentBuffers,
+) {
+  final nonEmpty = agentBuffers.entries
+      .map((e) => (e.key, e.value.toString().trim()))
+      .where((pair) => pair.$2.isNotEmpty)
+      .toList();
+  if (nonEmpty.isEmpty) return '';
+
+  // Single-agent flows and sequential/loop chains expose the final stage's answer cleanly.
+  if (scenario == DemoScenarioId.streamSingle ||
+      scenario == DemoScenarioId.toolsFoundry ||
+      scenario == DemoScenarioId.sequential ||
+      scenario == DemoScenarioId.loop ||
+      nonEmpty.length == 1) {
+    return nonEmpty.last.$2;
+  }
+
+  return nonEmpty.map((pair) => pair.$2).join('\n\n---\n\n');
+}

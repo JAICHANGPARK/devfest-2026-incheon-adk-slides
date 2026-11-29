@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/deck_theme.dart';
+import 'adk_markdown_view.dart';
 import 'demo_adk_runtime.dart';
 import 'demo_scenarios.dart';
 
@@ -452,25 +453,44 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  '최종 응답 (Stream<Event>)',
-                                  style: DeckText.mono(
-                                    14,
-                                    color: DeckPalette.emerald,
-                                    weight: FontWeight.w700,
-                                    letterSpacing: 0.2,
-                                  ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      '최종 응답 (Stream<Event>)',
+                                      style: DeckText.mono(
+                                        14,
+                                        color: DeckPalette.emerald,
+                                        weight: FontWeight.w700,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                    if (rt.finalAnswerAuthor != null) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: DeckPalette.emerald
+                                              .withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          rt.finalAnswerAuthor!,
+                                          style: DeckText.mono(
+                                            12.5,
+                                            color: DeckPalette.emerald,
+                                            weight: FontWeight.w700,
+                                            letterSpacing: 0.1,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 const SizedBox(height: 10),
-                                Text(
-                                  rt.streamedAnswer,
-                                  style: DeckText.body(
-                                    17.5,
-                                    color: DeckPalette.ink,
-                                    weight: FontWeight.w600,
-                                    height: 1.48,
-                                  ),
-                                ),
+                                AdkMarkdownView(markdown: rt.streamedAnswer),
                               ],
                             ),
                           ),

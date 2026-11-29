@@ -7,6 +7,7 @@ import 'package:flutter_adk/flutter_adk.dart';
 
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
+import 'offline_prompt_router.dart';
 
 /// Offline-safe streaming [BaseLlm] tailored to each Dash agent role so every
 /// `adk_dart` runner pattern (`Agent`, `SequentialAgent`, `ParallelAgent`,
@@ -77,8 +78,8 @@ class RoleShowcaseLlm extends BaseLlm {
     }
 
     final text = latestToolResult != null
-        ? _formatToolSummary(latestToolResult)
-        : (responseText ?? '[$roleId] 작업을 완료했습니다.');
+        ? formatToolResultMarkdown(latestToolResult.name, latestToolResult.response)
+        : (responseText ?? '### `$roleId` 완료\n작업을 정상적으로 완료했습니다.');
 
     final chunks = _splitChunks(text, 14);
     for (var i = 0; i < chunks.length; i++) {
@@ -100,22 +101,6 @@ class RoleShowcaseLlm extends BaseLlm {
       if (p.functionResponse != null) return p.functionResponse;
     }
     return null;
-  }
-
-  static String _formatToolSummary(FunctionResponse res) {
-    final data = res.response;
-    return switch (res.name) {
-      'get_incheon_weather' =>
-        '[${res.name}] ${data['location']} 현재 기온 ${data['tempC']}°C (${data['sky']}), DevFest 발표하기 좋은 날씨입니다!',
-      'query_openapi_catalog' =>
-        '[${res.name}] OpenAPI 스펙 파싱 완료: ${data['endpoints']} (${data['refStatus']})',
-      'call_remote_mcp' =>
-        '[${res.name}] 원격 MCP(${data['transport']}) 응답 수신: ${data['tools']}',
-      'recommend_architecture' =>
-        '[${res.name}] 시작: ${data['recommended_start']} · 확장: ${data['extension_boundary']}',
-      _ =>
-        '[${res.name}] ${data['event']} · ${data['slot']} · ${data['speaker']}',
-    };
   }
 
   static List<String> _splitChunks(String text, int size) {
@@ -223,6 +208,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   String? _activeAgentId;
   bool _running = false;
   String _streamedAnswer = '';
+  String? _finalAnswerAuthor;
   String _activeUserPrompt = '';
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
 
@@ -238,6 +224,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   String? get activeAgentId => _activeAgentId;
   bool get isRunning => _running;
   String get streamedAnswer => _streamedAnswer;
+  String? get finalAnswerAuthor => _finalAnswerAuthor;
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
@@ -286,6 +273,7 @@ class DemoAdkRuntime extends ChangeNotifier {
     _lastFallbackReason = null;
     _activeUserPrompt = prompt;
     _streamedAnswer = '';
+    _finalAnswerAuthor = null;
     _traces
       ..clear()
       ..add(
@@ -400,11 +388,12 @@ class DemoAdkRuntime extends ChangeNotifier {
 
         _pulseAgent('approval_dash');
         final summary =
-            '[ADK 2.0 Workflow DAG 완료]\n'
-            '• security_dash: ${merged['security_dash']}\n'
-            '• perf_dash: ${merged['perf_dash']}\n'
-            '• approval_dash: HITL 게이트 승인 완료, 배포 준비 끝!';
+            '### ADK 2.0 Workflow DAG 실행 완료\n'
+            '- **security_dash**: ${merged['security_dash']}\n'
+            '- **perf_dash**: ${merged['perf_dash']}\n'
+            '- **approval_dash**: HITL 게이트 승인 완료, 프로덕션 배포 준비 완료';
         _streamedAnswer = summary;
+        _finalAnswerAuthor = 'approval_dash';
         _appendTrace('approval_dash', 'FinalText', 'HITL 승인 및 배포 게이트 통과');
         return summary;
       },
@@ -515,17 +504,23 @@ class DemoAdkRuntime extends ChangeNotifier {
           ]
         : const <Object>[];
 
+    final OfflineStreamPlan singlePlan = buildOfflineStreamSinglePlan(prompt);
+
     return switch (scenario) {
       DemoScenarioId.streamSingle => Agent(
         name: 'stream_dash',
         model: modelFor(
           'stream_dash',
-          toolToCall: 'get_devfest_session_info',
-          toolArgs: const <String, Object?>{'session': '세션 3'},
-          thoughtText: 'stream_dash: 세션 3 정보를 FunctionTool로 조회합니다.',
+          toolToCall: singlePlan.toolToCall,
+          toolArgs: singlePlan.toolArgs,
+          thoughtText: singlePlan.thoughtText,
+          responseText: singlePlan.directMarkdownResponse,
         ),
-        instruction: 'Use tools and answer concisely in Korean.',
-        tools: <Object>[sessionInfoTool, ...optionalLiveMcp],
+        instruction:
+            'You are stream_dash, a helpful AI agent built with adk_dart inside the DevFest 2026 Incheon presentation. '
+            'Answer the user question directly in clean Korean Markdown. '
+            'Only call get_devfest_session_info or get_incheon_weather when the user specifically asks about DevFest sessions or Incheon weather.',
+        tools: <Object>[sessionInfoTool, weatherTool, ...optionalLiveMcp],
       ),
       DemoScenarioId.sequential => SequentialAgent(
         name: 'relay_pipeline',
@@ -535,27 +530,30 @@ class DemoAdkRuntime extends ChangeNotifier {
             model: modelFor(
               'scout_dash',
               thoughtText: '1단계 조사 중: adk_dart 핵심 키워드 수집',
-              responseText: '1단계(scout_dash): 핵심 키워드(Stream<Event>, DAG, MCP, A2A) 수집 완료.',
+              responseText: '### 1단계 조사 결과 (`scout_dash`)\n- 핵심 키워드: `Stream<Event>`, `Workflow 2.0 DAG`, `MCP`, `A2A`',
             ),
-            instruction: 'Gather 3 key technical facts in Korean.',
+            instruction: 'Gather 3 key technical facts in Korean Markdown.',
           ),
           Agent(
             name: 'writer_dash',
             model: modelFor(
               'writer_dash',
               thoughtText: '2단계 작성 중: 수집된 키워드로 요약문 구성',
-              responseText: '2단계(writer_dash): Python 백엔드 없이 Flutter에서 바로 도는 ADK 런타임 초안 작성 완료.',
+              responseText: '### 2단계 초안 (`writer_dash`)\nPython 백엔드 없이 Flutter 앱 안에서 `adk_dart`가 직접 실행됩니다.',
             ),
-            instruction: 'Draft a concise Korean summary from previous output.',
+            instruction: 'Draft a concise Korean Markdown summary from previous output.',
           ),
           Agent(
             name: 'reviewer_dash',
             model: modelFor(
               'reviewer_dash',
               thoughtText: '3단계 검수 중: 기술 용어 및 톤 확인',
-              responseText: '3단계(reviewer_dash): 검수 완료! DevFest 2026 인천 발표 요약문 발행 준비 끝.',
+              responseText: '''### DevFest 2026 인천 · `adk_dart` 핵심 요약
+1. **단일 Dart 런타임**: 별도 에이전트 서버 없이 Flutter 앱 내 직접 실행
+2. **멀티 에이전트**: `SequentialAgent` · `ParallelAgent` · `Workflow DAG` 협업
+3. **표준 연동**: `adk_mcp` · `A2A`로 외부 도구 및 타 언어 에이전트 연결''',
             ),
-            instruction: 'Review and finalize the Korean draft.',
+            instruction: 'Review and finalize the Korean Markdown draft.',
           ),
         ],
       ),
@@ -567,27 +565,27 @@ class DemoAdkRuntime extends ChangeNotifier {
             model: modelFor(
               'web_dash',
               thoughtText: '웹/커뮤니티 동향 병렬 탐색 중...',
-              responseText: '[web_dash] Flutter Web/WASM 및 MCP 생태계 동향 수집 완료.',
+              responseText: '#### `web_dash` · 웹 생태계\n- Flutter Web/WASM 및 MCP 생태계 동향 수집 완료',
             ),
-            instruction: 'Summarize web/ecosystem perspective in Korean.',
+            instruction: 'Summarize web/ecosystem perspective in Korean Markdown.',
           ),
           Agent(
             name: 'repo_dash',
             model: modelFor(
               'repo_dash',
               thoughtText: 'adk_dart 패키지 구조 병렬 분석 중...',
-              responseText: '[repo_dash] adk · adk_dart · flutter_adk · adk_mcp · adk_litertlm 5종 확인.',
+              responseText: '#### `repo_dash` · 패키지 구성\n- `adk` · `adk_dart` · `flutter_adk` · `adk_mcp` · `adk_litertlm` 5종 확인',
             ),
-            instruction: 'Summarize repository packages in Korean.',
+            instruction: 'Summarize repository packages in Korean Markdown.',
           ),
           Agent(
             name: 'docs_dash',
             model: modelFor(
               'docs_dash',
               thoughtText: '플랫폼 지원 매트릭스 병렬 정리 중...',
-              responseText: '[docs_dash] Streamable HTTP는 전 플랫폼, Stdio는 VM/Desktop 전용 확인.',
+              responseText: '#### `docs_dash` · 플랫폼 호환성\n- **Streamable HTTP**: 전 플랫폼 지원 · **Stdio**: VM/Desktop 전용',
             ),
-            instruction: 'Summarize platform support constraints in Korean.',
+            instruction: 'Summarize platform support constraints in Korean Markdown.',
           ),
         ],
       ),
@@ -600,18 +598,21 @@ class DemoAdkRuntime extends ChangeNotifier {
             model: modelFor(
               'drafter_dash',
               thoughtText: '오프닝 멘트 생성·다듬기 중...',
-              responseText: '[drafter_dash] "매번 Python 백엔드부터 띄우셨나요? 오늘은 Flutter 앱 안에서 ADK를 직접 실행합니다."',
+              responseText: '#### 오프닝 초안 (`drafter_dash`)\n> "매번 Python 백엔드부터 띄우셨나요? 오늘은 Flutter 앱 안에서 ADK를 직접 실행합니다."',
             ),
-            instruction: 'Draft and refine a crisp Korean opening line.',
+            instruction: 'Draft and refine a crisp Korean opening line in Markdown.',
           ),
           Agent(
             name: 'critic_dash',
             model: modelFor(
               'critic_dash',
               thoughtText: '청중 관점에서 전달력·간결성 평가 중...',
-              responseText: '[critic_dash] 피드백 반영 완료. 핵심 메시지가 1문장으로 명확해졌습니다.',
+              responseText: '''### 오프닝 멘트 검수 완료 (`critic_dash`)
+> **"매번 Python 백엔드부터 띄우셨나요? 이제 Flutter 앱 안에서 ADK를 직접 실행하세요."**
+
+- 전달력과 간결성 기준을 충족해 최종 확정되었습니다.''',
             ),
-            instruction: 'Critique and polish the opening line in Korean.',
+            instruction: 'Critique and polish the opening line in Korean Markdown.',
           ),
         ],
       ),
@@ -623,7 +624,7 @@ class DemoAdkRuntime extends ChangeNotifier {
           toolArgs: const <String, Object?>{'city': '인천 송도'},
           thoughtText: 'tool_dash: FunctionTool과 OpenAPI 스키마를 확인합니다.',
         ),
-        instruction: 'Use weather and OpenAPI tools and reply in Korean.',
+        instruction: 'Use weather and OpenAPI tools and reply in Korean Markdown.',
         tools: <Object>[weatherTool, openApiTool],
       ),
       DemoScenarioId.mcpA2a => SequentialAgent(
@@ -637,7 +638,7 @@ class DemoAdkRuntime extends ChangeNotifier {
               toolArgs: const <String, Object?>{'server': 'devfest_mcp'},
               thoughtText: 'coordinator_dash: 원격 MCP 서버에서 도구 목록을 가져옵니다.',
             ),
-            instruction: 'Call MCP tool and route to Python/Go A2A agents.',
+            instruction: 'Call MCP tool and route to Python/Go A2A agents in Korean Markdown.',
             tools: <Object>[mcpTool, ...optionalLiveMcp],
           ),
           Agent(
@@ -645,7 +646,7 @@ class DemoAdkRuntime extends ChangeNotifier {
             model: modelFor(
               'python_dash',
               thoughtText: 'A2A AgentCard 수신 → 데이터 분석 태스크 처리 중',
-              responseText: '[python_dash · A2A] 데이터 분석 완료: 세션 3 관심도 상위 키워드 집계.',
+              responseText: '#### `python_dash` (Python A2A)\n- 세션 3 관심도 상위 키워드 데이터 분석 완료',
             ),
             instruction: 'Act as a remote Python A2A analytics agent.',
           ),
@@ -654,7 +655,7 @@ class DemoAdkRuntime extends ChangeNotifier {
             model: modelFor(
               'go_dash',
               thoughtText: 'A2A JSON-RPC 태스크 수신 → 서버 상태 검증 중',
-              responseText: '[go_dash · A2A] 백엔드 헬스체크 OK · 분산 트레이스 병합 완료.',
+              responseText: '#### `go_dash` (Go A2A)\n- 백엔드 헬스체크 **OK** · 분산 트레이스 병합 완료',
             ),
             instruction: 'Act as a remote Go A2A infrastructure agent.',
           ),
@@ -753,9 +754,11 @@ class DemoAdkRuntime extends ChangeNotifier {
               ),
             );
           }
-          _streamedAnswer = agentBuffers.entries
-              .map((e) => '[${e.key}] ${e.value}')
-              .join('\n\n');
+          _finalAnswerAuthor = event.author;
+          _streamedAnswer = formatFinalAnswerMarkdown(
+            _activeScenario,
+            agentBuffers,
+          );
         }
       }
     }

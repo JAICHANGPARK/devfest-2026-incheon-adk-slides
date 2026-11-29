@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
+import 'offline_prompt_router.dart';
 
 /// Web-compatible ADK showcase runtime (no `dart:io` or `dart:ffi` dependencies)
 /// so the interactive 3D slides compile and run smoothly on GitHub Pages while
@@ -41,6 +42,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   String? _activeAgentId;
   bool _running = false;
   String _streamedAnswer = '';
+  String? _finalAnswerAuthor;
   String _activeUserPrompt = '';
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
 
@@ -56,6 +58,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   String? get activeAgentId => _activeAgentId;
   bool get isRunning => _running;
   String get streamedAnswer => _streamedAnswer;
+  String? get finalAnswerAuthor => _finalAnswerAuthor;
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
@@ -102,6 +105,7 @@ class DemoAdkRuntime extends ChangeNotifier {
     _lastFallbackReason = null;
     _activeUserPrompt = prompt;
     _streamedAnswer = '';
+    _finalAnswerAuthor = null;
     _traces
       ..clear()
       ..add(
@@ -149,30 +153,47 @@ class DemoAdkRuntime extends ChangeNotifier {
     String prompt,
     Map<String, StringBuffer> buffers,
   ) async {
+    final plan = buildOfflineStreamSinglePlan(prompt);
     _pulse('stream_dash');
-    _appendTrace('stream_dash', 'Thought', 'stream_dash: 세션 3 정보를 FunctionTool로 조회합니다.');
+    _appendTrace('stream_dash', 'Thought', plan.thoughtText);
     await Future<void>.delayed(const Duration(milliseconds: 110));
+
+    if (plan.toolToCall == null) {
+      await _streamFinalText(
+        'stream_dash',
+        plan.directMarkdownResponse ?? '### `$prompt` 안내\n응답을 준비했습니다.',
+        buffers,
+      );
+      return;
+    }
 
     _appendTrace(
       'stream_dash',
       'FunctionCall',
-      'get_devfest_session_info(${jsonEncode(<String, Object?>{'session': '세션 3'})})',
+      '${plan.toolToCall}(${jsonEncode(plan.toolArgs)})',
     );
     await Future<void>.delayed(const Duration(milliseconds: 120));
 
-    const toolRes = <String, Object?>{
-      'event': 'GDG DevFest 2026 Incheon (세션 3)',
-      'slot': '15:10–15:50 · 104–106호 · AI Agent · Data',
-      'speaker': '박제창 (GDE Dart-Flutter / GDG Golang Korea)',
-    };
+    final Map<String, Object?> toolRes = plan.toolToCall == 'get_incheon_weather'
+        ? const <String, Object?>{
+            'location': '인천 송도',
+            'tempC': 14,
+            'sky': '맑음',
+          }
+        : const <String, Object?>{
+            'event': 'GDG DevFest 2026 Incheon (세션 3)',
+            'slot': '15:10-15:50 · 104-106호 · AI Agent · Data',
+            'speaker': '박제창 (GDE Dart-Flutter / GDG Golang Korea)',
+          };
+
     _appendTrace(
       'stream_dash',
       'FunctionResponse',
-      'get_devfest_session_info → ${jsonEncode(toolRes)}',
+      '${plan.toolToCall} -> ${jsonEncode(toolRes)}',
     );
     await _streamFinalText(
       'stream_dash',
-      '[get_devfest_session_info] ${toolRes['event']} · ${toolRes['slot']} · ${toolRes['speaker']}',
+      formatToolResultMarkdown(plan.toolToCall!, toolRes),
       buffers,
     );
   }
@@ -182,17 +203,20 @@ class DemoAdkRuntime extends ChangeNotifier {
       (
         'scout_dash',
         '1단계 조사 중: adk_dart 핵심 키워드 수집',
-        '1단계(scout_dash): 핵심 키워드(Stream<Event>, DAG, MCP, A2A) 수집 완료.',
+        '### 1단계 조사 결과 (`scout_dash`)\n- 핵심 키워드: `Stream<Event>`, `Workflow 2.0 DAG`, `MCP`, `A2A`',
       ),
       (
         'writer_dash',
         '2단계 작성 중: 수집된 키워드로 요약문 구성',
-        '2단계(writer_dash): Python 백엔드 없이 Flutter에서 바로 도는 ADK 런타임 초안 작성 완료.',
+        '### 2단계 초안 (`writer_dash`)\nPython 백엔드 없이 Flutter 앱 안에서 `adk_dart`가 직접 실행됩니다.',
       ),
       (
         'reviewer_dash',
         '3단계 검수 중: 기술 용어 및 톤 확인',
-        '3단계(reviewer_dash): 검수 완료! DevFest 2026 인천 발표 요약문 발행 준비 끝.',
+        '''### DevFest 2026 인천 · `adk_dart` 핵심 요약
+1. **단일 Dart 런타임**: 별도 에이전트 서버 없이 Flutter 앱 내 직접 실행
+2. **멀티 에이전트**: `SequentialAgent` · `ParallelAgent` · `Workflow DAG` 협업
+3. **표준 연동**: `adk_mcp` · `A2A`로 외부 도구 및 타 언어 에이전트 연결''',
       ),
     ];
     for (final (agent, thought, output) in steps) {
@@ -220,19 +244,19 @@ class DemoAdkRuntime extends ChangeNotifier {
       branch(
         'web_dash',
         '웹/커뮤니티 동향 병렬 탐색 중...',
-        '[web_dash] Flutter Web/WASM 및 MCP 생태계 동향 수집 완료.',
+        '#### `web_dash` · 웹 생태계\n- Flutter Web/WASM 및 MCP 생태계 동향 수집 완료',
         120,
       ),
       branch(
         'repo_dash',
         'adk_dart 패키지 구조 병렬 분석 중...',
-        '[repo_dash] adk · adk_dart · flutter_adk · adk_mcp · adk_litertlm 5종 확인.',
+        '#### `repo_dash` · 패키지 구성\n- `adk` · `adk_dart` · `flutter_adk` · `adk_mcp` · `adk_litertlm` 5종 확인',
         160,
       ),
       branch(
         'docs_dash',
         '플랫폼 지원 매트릭스 병렬 정리 중...',
-        '[docs_dash] Streamable HTTP는 전 플랫폼, Stdio는 VM/Desktop 전용 확인.',
+        '#### `docs_dash` · 플랫폼 호환성\n- **Streamable HTTP**: 전 플랫폼 지원 · **Stdio**: VM/Desktop 전용',
         190,
       ),
     ]);
@@ -245,7 +269,7 @@ class DemoAdkRuntime extends ChangeNotifier {
       await Future<void>.delayed(const Duration(milliseconds: 100));
       await _streamFinalText(
         'drafter_dash',
-        '[drafter_dash #$i] "매번 Python 백엔드부터 띄우셨나요? 오늘은 Flutter 앱 안에서 ADK를 직접 실행합니다."',
+        '#### 오프닝 초안 ($i회차)\n> "매번 Python 백엔드부터 띄우셨나요? 오늘은 Flutter 앱 안에서 ADK를 직접 실행합니다."',
         buffers,
       );
 
@@ -255,8 +279,11 @@ class DemoAdkRuntime extends ChangeNotifier {
       await _streamFinalText(
         'critic_dash',
         i == 1
-            ? '[critic_dash #1] 좋은 시작입니다. 핵심 장점을 한 번 더 압축해 주세요.'
-            : '[critic_dash #2] 피드백 반영 완료. 핵심 메시지가 1문장으로 명확해졌습니다.',
+            ? '#### 1차 피드백 (`critic_dash`)\n- 핵심 장점을 한 문장으로 더 압축해 주세요.'
+            : '''### 오프닝 멘트 검수 완료 (`critic_dash`)
+> **"매번 Python 백엔드부터 띄우셨나요? 이제 Flutter 앱 안에서 ADK를 직접 실행하세요."**
+
+- 전달력과 간결성 기준을 충족해 최종 확정되었습니다.''',
         buffers,
       );
     }
@@ -291,18 +318,19 @@ class DemoAdkRuntime extends ChangeNotifier {
     };
 
     _pulse('join_dash');
-    _appendTrace('join_dash', 'FunctionResponse', '병렬 결과 취합 → ${jsonEncode(merged)}');
+    _appendTrace('join_dash', 'FunctionResponse', '병렬 결과 취합 -> ${jsonEncode(merged)}');
     await Future<void>.delayed(const Duration(milliseconds: 160));
 
     _pulse('approval_dash');
     final summary =
-        '[ADK 2.0 Workflow DAG 완료]\n'
-        '• security_dash: ${merged['security_dash']}\n'
-        '• perf_dash: ${merged['perf_dash']}\n'
-        '• approval_dash: HITL 게이트 승인 완료, 배포 준비 끝!';
+        '### ADK 2.0 Workflow DAG 실행 완료\n'
+        '- **security_dash**: ${merged['security_dash']}\n'
+        '- **perf_dash**: ${merged['perf_dash']}\n'
+        '- **approval_dash**: HITL 게이트 승인 완료, 프로덕션 배포 준비 완료';
     buffers.putIfAbsent('approval_dash', StringBuffer.new)
       ..clear()
       ..write(summary);
+    _finalAnswerAuthor = 'approval_dash';
     _streamedAnswer = summary;
     _appendTrace('approval_dash', 'FinalText', 'HITL 승인 및 배포 게이트 통과');
   }
@@ -325,26 +353,18 @@ class DemoAdkRuntime extends ChangeNotifier {
     );
     await Future<void>.delayed(const Duration(milliseconds: 120));
 
-    if (useWeather) {
-      const res = <String, Object?>{'location': '인천 송도', 'tempC': 14, 'sky': '맑음'};
-      _appendTrace('tool_dash', 'FunctionResponse', '$toolName → ${jsonEncode(res)}');
-      await _streamFinalText(
-        'tool_dash',
-        '[$toolName] 인천 송도 현재 기온 14°C (맑음), DevFest 발표하기 좋은 날씨입니다!',
-        buffers,
-      );
-    } else {
-      const res = <String, Object?>{
-        'endpoints': 'GET /agents, POST /runs',
-        'refStatus': '외부 \$ref 순환 참조 검증 완료',
-      };
-      _appendTrace('tool_dash', 'FunctionResponse', '$toolName → ${jsonEncode(res)}');
-      await _streamFinalText(
-        'tool_dash',
-        '[$toolName] OpenAPI 스펙 파싱 완료: ${res['endpoints']} (${res['refStatus']})',
-        buffers,
-      );
-    }
+    final Map<String, Object?> res = useWeather
+        ? const <String, Object?>{'location': '인천 송도', 'tempC': 14, 'sky': '맑음'}
+        : const <String, Object?>{
+            'endpoints': 'GET /agents, POST /runs',
+            'refStatus': '외부 \$ref 순환 참조 검증 완료',
+          };
+    _appendTrace('tool_dash', 'FunctionResponse', '$toolName -> ${jsonEncode(res)}');
+    await _streamFinalText(
+      'tool_dash',
+      formatToolResultMarkdown(toolName, res),
+      buffers,
+    );
   }
 
   Future<void> _runMcpA2a(Map<String, StringBuffer> buffers) async {
@@ -368,29 +388,29 @@ class DemoAdkRuntime extends ChangeNotifier {
     _appendTrace(
       'coordinator_dash',
       'FunctionResponse',
-      'call_remote_mcp → ${jsonEncode(mcpRes)}',
+      'call_remote_mcp -> ${jsonEncode(mcpRes)}',
     );
     await _streamFinalText(
       'coordinator_dash',
-      '[call_remote_mcp] 원격 MCP(${mcpRes['transport']}) 응답 수신: ${mcpRes['tools']}',
+      formatToolResultMarkdown('call_remote_mcp', mcpRes),
       buffers,
     );
 
     _pulse('python_dash');
-    _appendTrace('python_dash', 'Thought', 'A2A AgentCard 수신 → 데이터 분석 태스크 처리 중');
+    _appendTrace('python_dash', 'Thought', 'A2A AgentCard 수신 -> 데이터 분석 태스크 처리 중');
     await Future<void>.delayed(const Duration(milliseconds: 110));
     await _streamFinalText(
       'python_dash',
-      '[python_dash · A2A] 데이터 분석 완료: 세션 3 관심도 상위 키워드 집계.',
+      '#### `python_dash` (Python A2A)\n- 세션 3 관심도 상위 키워드 데이터 분석 완료',
       buffers,
     );
 
     _pulse('go_dash');
-    _appendTrace('go_dash', 'Thought', 'A2A JSON-RPC 태스크 수신 → 서버 상태 검증 중');
+    _appendTrace('go_dash', 'Thought', 'A2A JSON-RPC 태스크 수신 -> 서버 상태 검증 중');
     await Future<void>.delayed(const Duration(milliseconds: 110));
     await _streamFinalText(
       'go_dash',
-      '[go_dash · A2A] 백엔드 헬스체크 OK · 분산 트레이스 병합 완료.',
+      '#### `go_dash` (Go A2A)\n- 백엔드 헬스체크 **OK** · 분산 트레이스 병합 완료',
       buffers,
     );
   }
@@ -479,9 +499,8 @@ class DemoAdkRuntime extends ChangeNotifier {
     for (var i = 0; i < text.length; i += chunkSize) {
       final end = (i + chunkSize < text.length) ? i + chunkSize : text.length;
       buf.write(text.substring(i, end));
-      _streamedAnswer = buffers.entries
-          .map((e) => '[${e.key}] ${e.value}')
-          .join('\n\n');
+      _finalAnswerAuthor = author;
+      _streamedAnswer = formatFinalAnswerMarkdown(_activeScenario, buffers);
       notifyListeners();
       if (end < text.length) {
         await Future<void>.delayed(const Duration(milliseconds: 22));

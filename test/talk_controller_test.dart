@@ -8,6 +8,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import 'package:adk_dart_3d_slides/demo/adk_markdown_view.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
@@ -1022,8 +1023,87 @@ void main() {
       expect(find.text('flutter_adk 라이브 러너'), findsOneWidget);
       expect(find.text('내장 러너 (InMemoryRunner)'), findsOneWidget);
       expect(find.text('최종 응답 (Stream<Event>)'), findsOneWidget);
+      expect(find.byType(AdkMarkdownView), findsOneWidget);
       expect(find.textContaining('GeminiRestApiException'), findsNothing);
       expect(find.text('자동 폴백'), findsNothing);
+    });
+
+    testWidgets('Offline streamSingle routes custom questions cleanly and AdkMarkdownView renders blocks', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final runtime = DemoAdkRuntime(
+        initialApiKey: '',
+        readProcessEnv: false,
+      );
+      addTearDown(runtime.dispose);
+
+      // 1. Identity prompt -> must not call get_devfest_session_info.
+      await tester.runAsync(
+        () => runtime.runScenario(
+          DemoScenarioId.streamSingle,
+          customPrompt: '너는 누구인가요?',
+        ),
+      );
+      expect(
+        runtime.traces.any((t) => t.kind == 'FunctionCall'),
+        isFalse,
+      );
+      expect(runtime.finalAnswerAuthor, 'stream_dash');
+      expect(runtime.streamedAnswer, contains('stream_dash'));
+      expect(runtime.streamedAnswer, contains('###'));
+
+      // 2. Weather prompt -> must call get_incheon_weather.
+      await tester.runAsync(
+        () => runtime.runScenario(
+          DemoScenarioId.streamSingle,
+          customPrompt: '인천 송도 날씨 어때?',
+        ),
+      );
+      expect(
+        runtime.traces.any(
+          (t) =>
+              t.kind == 'FunctionCall' &&
+              t.summary.contains('get_incheon_weather'),
+        ),
+        isTrue,
+      );
+      expect(runtime.streamedAnswer, contains('인천 송도'));
+      expect(runtime.streamedAnswer, contains('14°C'));
+
+      // 3. Markdown block rendering check at 640px panel width.
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 580,
+              child: SingleChildScrollView(
+                child: AdkMarkdownView(
+                  markdown: '''### 제목 테스트
+**굵은 글씨**와 `inlineCode` 설명입니다.
+
+- 첫 번째 항목
+- 두 번째 항목
+
+```dart
+final agent = Agent(name: 'dash');
+```
+
+| 구분 | 설명 |
+| --- | --- |
+| ADK 1.x | 트리 조합 |
+| ADK 2.0 | DAG 그래프 |''',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(AdkMarkdownView), findsOneWidget);
+      expect(find.byType(Table), findsOneWidget);
+      expect(find.textContaining('제목 테스트', findRichText: true), findsOneWidget);
+      expect(find.textContaining("final agent = Agent(name: 'dash');"), findsOneWidget);
     });
 
     testWidgets('Intro slides Page 2 title and Page 7 language logos render cleanly', (tester) async {
