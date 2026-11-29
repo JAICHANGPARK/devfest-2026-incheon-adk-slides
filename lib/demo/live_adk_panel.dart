@@ -45,8 +45,17 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
   }
 
   Future<void> _openSettings() async {
+    var provider = widget.runtime.provider;
     final keyCtrl = TextEditingController(text: widget.runtime.apiKey);
     final modelCtrl = TextEditingController(text: widget.runtime.model);
+    final localUrlCtrl = TextEditingController(
+      text: widget.runtime.localBaseUrl.isEmpty
+          ? kDefaultLmStudioBaseUrl
+          : widget.runtime.localBaseUrl,
+    );
+    final localModelCtrl = TextEditingController(
+      text: widget.runtime.localModel,
+    );
     final mcpCtrl = TextEditingController(text: widget.runtime.mcpUrl);
     var autoFallback = widget.runtime.autoFallback;
     var timeoutSeconds = widget.runtime.liveTimeout.inSeconds;
@@ -55,150 +64,350 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final currentModel = modelCtrl.text.trim();
+          final currentLocalUrl = localUrlCtrl.text.trim();
+          final currentLocalModel = localModelCtrl.text.trim();
           return AlertDialog(
             backgroundColor: DeckPalette.panel,
             title: Text('ADK Runtime 연결 설정', style: DeckText.display(20)),
             content: SizedBox(
-              width: 470,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'macOS에서는 셸 환경변수(GEMINI_API_KEY / GOOGLE_API_KEY)를 자동 인식합니다. 키가 없으면 로컬 폴백 러너로 동작합니다.',
-                    style: DeckText.body(13),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Gemini 4 모델 프리셋',
-                    style: DeckText.mono(11, color: DeckPalette.cyan),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final preset in kPresetGeminiModels)
+              width: 490,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Gemini API 또는 로컬 LM Studio · Ollama(Gemma 4)를 선택하세요. 미연결 시 오프라인 내장 러너로 자동 전환됩니다.',
+                      style: DeckText.body(13),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'LLM 백엔드 선택',
+                      style: DeckText.mono(11, color: DeckPalette.cyan),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
                         ChoiceChip(
-                          selected: currentModel == preset,
-                          selectedColor: DeckPalette.cyan.withValues(alpha: 0.14),
+                          selected: provider == LiveModelProvider.gemini,
+                          selectedColor:
+                              DeckPalette.cyan.withValues(alpha: 0.14),
                           backgroundColor: DeckPalette.panelElevated,
                           side: BorderSide(
-                            color: currentModel == preset
+                            color: provider == LiveModelProvider.gemini
                                 ? DeckPalette.cyan
                                 : DeckPalette.line,
                           ),
                           label: Text(
-                            preset,
+                            'Gemini API',
                             style: DeckText.mono(
-                              11,
-                              color: currentModel == preset
+                              11.5,
+                              color: provider == LiveModelProvider.gemini
                                   ? DeckPalette.cyan
                                   : DeckPalette.inkDim,
                             ),
                           ),
                           onSelected: (_) {
                             setDialogState(() {
-                              modelCtrl.text = preset;
+                              provider = LiveModelProvider.gemini;
                             });
                           },
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: modelCtrl,
-                    onChanged: (_) => setDialogState(() {}),
-                    style: DeckText.mono(13, color: DeckPalette.ink),
-                    decoration: InputDecoration(
-                      labelText: 'Gemini 모델 ID',
-                      hintText: kDefaultGeminiModel,
-                      labelStyle: DeckText.body(13),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: keyCtrl,
-                    obscureText: true,
-                    style: DeckText.mono(13, color: DeckPalette.ink),
-                    decoration: InputDecoration(
-                      labelText: 'Gemini API Key (선택)',
-                      labelStyle: DeckText.body(13),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: mcpCtrl,
-                    style: DeckText.mono(13, color: DeckPalette.ink),
-                    decoration: InputDecoration(
-                      labelText: 'MCP Streamable HTTP URL (선택)',
-                      hintText: 'https://...',
-                      labelStyle: DeckText.body(13),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SwitchListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    activeThumbColor: DeckPalette.emerald,
-                    title: Text(
-                      '네트워크 지연·오류 시 자동 폴백',
-                      style: DeckText.body(13, color: DeckPalette.ink),
-                    ),
-                    subtitle: Text(
-                      '현장 네트워크 지연이나 API 오류 시 중단 없이 로컬 러너로 전환합니다.',
-                      style: DeckText.body(11.5, color: DeckPalette.inkDim),
-                    ),
-                    value: autoFallback,
-                    onChanged: (val) {
-                      setDialogState(() {
-                        autoFallback = val;
-                      });
-                    },
-                  ),
-                  if (autoFallback) ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          '타임아웃:',
-                          style: DeckText.mono(11, color: DeckPalette.inkDim),
+                        ChoiceChip(
+                          selected: provider == LiveModelProvider.localOpenAi,
+                          selectedColor:
+                              DeckPalette.emerald.withValues(alpha: 0.14),
+                          backgroundColor: DeckPalette.panelElevated,
+                          side: BorderSide(
+                            color: provider == LiveModelProvider.localOpenAi
+                                ? DeckPalette.emerald
+                                : DeckPalette.line,
+                          ),
+                          label: Text(
+                            'LM Studio / Ollama (로컬 Gemma 4)',
+                            style: DeckText.mono(
+                              11.5,
+                              color: provider == LiveModelProvider.localOpenAi
+                                  ? DeckPalette.emerald
+                                  : DeckPalette.inkDim,
+                            ),
+                          ),
+                          onSelected: (_) {
+                            setDialogState(() {
+                              provider = LiveModelProvider.localOpenAi;
+                            });
+                          },
                         ),
-                        for (final sec in kPresetTimeoutSeconds)
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (provider == LiveModelProvider.localOpenAi) ...[
+                      Text(
+                        '로컬 서버 프리셋 (OpenAI 호환)',
+                        style: DeckText.mono(11, color: DeckPalette.emerald),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
                           ChoiceChip(
-                            selected: timeoutSeconds == sec,
+                            selected: currentLocalUrl == kDefaultLmStudioBaseUrl,
                             selectedColor:
-                                DeckPalette.amber.withValues(alpha: 0.14),
+                                DeckPalette.emerald.withValues(alpha: 0.14),
                             backgroundColor: DeckPalette.panelElevated,
                             side: BorderSide(
-                              color: timeoutSeconds == sec
-                                  ? DeckPalette.amber
+                              color: currentLocalUrl == kDefaultLmStudioBaseUrl
+                                  ? DeckPalette.emerald
                                   : DeckPalette.line,
                             ),
                             label: Text(
-                              '$sec초',
+                              'LM Studio (:1234)',
                               style: DeckText.mono(
                                 11,
-                                color: timeoutSeconds == sec
-                                    ? DeckPalette.amber
+                                color: currentLocalUrl == kDefaultLmStudioBaseUrl
+                                    ? DeckPalette.emerald
                                     : DeckPalette.inkDim,
                               ),
                             ),
                             onSelected: (_) {
                               setDialogState(() {
-                                timeoutSeconds = sec;
+                                localUrlCtrl.text = kDefaultLmStudioBaseUrl;
+                                if (localModelCtrl.text.trim().isEmpty ||
+                                    !localModelCtrl.text.contains('google/')) {
+                                  localModelCtrl.text = kDefaultLocalGemmaModel;
+                                }
                               });
                             },
                           ),
-                      ],
+                          ChoiceChip(
+                            selected: currentLocalUrl == kDefaultOllamaBaseUrl,
+                            selectedColor:
+                                DeckPalette.emerald.withValues(alpha: 0.14),
+                            backgroundColor: DeckPalette.panelElevated,
+                            side: BorderSide(
+                              color: currentLocalUrl == kDefaultOllamaBaseUrl
+                                  ? DeckPalette.emerald
+                                  : DeckPalette.line,
+                            ),
+                            label: Text(
+                              'Ollama (:11434)',
+                              style: DeckText.mono(
+                                11,
+                                color: currentLocalUrl == kDefaultOllamaBaseUrl
+                                    ? DeckPalette.emerald
+                                    : DeckPalette.inkDim,
+                              ),
+                            ),
+                            onSelected: (_) {
+                              setDialogState(() {
+                                localUrlCtrl.text = kDefaultOllamaBaseUrl;
+                                if (localModelCtrl.text.contains('google/')) {
+                                  localModelCtrl.text = 'gemma4:e4b';
+                                }
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: localUrlCtrl,
+                        onChanged: (_) => setDialogState(() {}),
+                        style: DeckText.mono(13, color: DeckPalette.ink),
+                        decoration: InputDecoration(
+                          labelText: '로컬 OpenAI Base URL',
+                          hintText: kDefaultLmStudioBaseUrl,
+                          labelStyle: DeckText.body(13),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Gemma 4 로컬 모델 프리셋',
+                        style: DeckText.mono(11, color: DeckPalette.emerald),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final preset in kPresetLocalModels)
+                            ChoiceChip(
+                              selected: currentLocalModel == preset,
+                              selectedColor:
+                                  DeckPalette.emerald.withValues(alpha: 0.14),
+                              backgroundColor: DeckPalette.panelElevated,
+                              side: BorderSide(
+                                color: currentLocalModel == preset
+                                    ? DeckPalette.emerald
+                                    : DeckPalette.line,
+                              ),
+                              label: Text(
+                                preset,
+                                style: DeckText.mono(
+                                  11,
+                                  color: currentLocalModel == preset
+                                      ? DeckPalette.emerald
+                                      : DeckPalette.inkDim,
+                                ),
+                              ),
+                              onSelected: (_) {
+                                setDialogState(() {
+                                  localModelCtrl.text = preset;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: localModelCtrl,
+                        onChanged: (_) => setDialogState(() {}),
+                        style: DeckText.mono(13, color: DeckPalette.ink),
+                        decoration: InputDecoration(
+                          labelText: '로컬 모델 ID (LiteLlm)',
+                          hintText: kDefaultLocalGemmaModel,
+                          labelStyle: DeckText.body(13),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        'Gemini 4 모델 프리셋',
+                        style: DeckText.mono(11, color: DeckPalette.cyan),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final preset in kPresetGeminiModels)
+                            ChoiceChip(
+                              selected: currentModel == preset,
+                              selectedColor:
+                                  DeckPalette.cyan.withValues(alpha: 0.14),
+                              backgroundColor: DeckPalette.panelElevated,
+                              side: BorderSide(
+                                color: currentModel == preset
+                                    ? DeckPalette.cyan
+                                    : DeckPalette.line,
+                              ),
+                              label: Text(
+                                preset,
+                                style: DeckText.mono(
+                                  11,
+                                  color: currentModel == preset
+                                      ? DeckPalette.cyan
+                                      : DeckPalette.inkDim,
+                                ),
+                              ),
+                              onSelected: (_) {
+                                setDialogState(() {
+                                  modelCtrl.text = preset;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: modelCtrl,
+                        onChanged: (_) => setDialogState(() {}),
+                        style: DeckText.mono(13, color: DeckPalette.ink),
+                        decoration: InputDecoration(
+                          labelText: 'Gemini 모델 ID',
+                          hintText: kDefaultGeminiModel,
+                          labelStyle: DeckText.body(13),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: keyCtrl,
+                        obscureText: true,
+                        style: DeckText.mono(13, color: DeckPalette.ink),
+                        decoration: InputDecoration(
+                          labelText: 'Gemini API Key (선택)',
+                          labelStyle: DeckText.body(13),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: mcpCtrl,
+                      style: DeckText.mono(13, color: DeckPalette.ink),
+                      decoration: InputDecoration(
+                        labelText: 'MCP Streamable HTTP URL (선택)',
+                        hintText: 'https://...',
+                        labelStyle: DeckText.body(13),
+                        border: const OutlineInputBorder(),
+                      ),
                     ),
+                    const SizedBox(height: 10),
+                    SwitchListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: DeckPalette.emerald,
+                      title: Text(
+                        '네트워크 지연·오류 시 자동 폴백',
+                        style: DeckText.body(13, color: DeckPalette.ink),
+                      ),
+                      subtitle: Text(
+                        '현장 네트워크 지연이나 API 오류 시 중단 없이 로컬 러너로 전환합니다.',
+                        style: DeckText.body(11.5, color: DeckPalette.inkDim),
+                      ),
+                      value: autoFallback,
+                      onChanged: (val) {
+                        setDialogState(() {
+                          autoFallback = val;
+                        });
+                      },
+                    ),
+                    if (autoFallback) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '타임아웃:',
+                            style: DeckText.mono(11, color: DeckPalette.inkDim),
+                          ),
+                          for (final sec in kPresetTimeoutSeconds)
+                            ChoiceChip(
+                              selected: timeoutSeconds == sec,
+                              selectedColor:
+                                  DeckPalette.amber.withValues(alpha: 0.14),
+                              backgroundColor: DeckPalette.panelElevated,
+                              side: BorderSide(
+                                color: timeoutSeconds == sec
+                                    ? DeckPalette.amber
+                                    : DeckPalette.line,
+                              ),
+                              label: Text(
+                                '$sec초',
+                                style: DeckText.mono(
+                                  11,
+                                  color: timeoutSeconds == sec
+                                      ? DeckPalette.amber
+                                      : DeckPalette.inkDim,
+                                ),
+                              ),
+                              onSelected: (_) {
+                                setDialogState(() {
+                                  timeoutSeconds = sec;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             actions: [
@@ -214,6 +423,9 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                   widget.runtime.configure(
                     apiKey: keyCtrl.text,
                     model: modelCtrl.text,
+                    provider: provider,
+                    localBaseUrl: localUrlCtrl.text,
+                    localModel: localModelCtrl.text,
                     mcpUrl: mcpCtrl.text,
                     autoFallback: autoFallback,
                     timeoutSeconds: timeoutSeconds,
@@ -229,6 +441,8 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
     );
     keyCtrl.dispose();
     modelCtrl.dispose();
+    localUrlCtrl.dispose();
+    localModelCtrl.dispose();
     mcpCtrl.dispose();
   }
 
@@ -247,11 +461,15 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
         }).toList();
         final statusLabel = rt.lastRunUsedFallback
             ? '내장 러너 (자동 폴백)'
+            : rt.isLiveLocal
+            ? 'Local · ${rt.localModel}${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
             : rt.isLiveGemini
             ? 'Live · ${rt.model}${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
             : '내장 러너 (InMemoryRunner)';
         final statusColor = rt.lastRunUsedFallback
             ? DeckPalette.amber
+            : rt.isLiveLocal
+            ? DeckPalette.emerald
             : rt.isLiveGemini
             ? DeckPalette.cyan
             : DeckPalette.emerald;

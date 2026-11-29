@@ -19,21 +19,51 @@ class DemoAdkRuntime extends ChangeNotifier {
       defaultValue: kDefaultGeminiModel,
     ),
     String initialMcpUrl = '',
+    LiveModelProvider? initialProvider,
+    String? initialLocalBaseUrl,
+    String? initialLocalModel,
+    String initialLocalApiKey = 'lm-studio',
     this._autoFallback = true,
     this._liveTimeout = kDefaultLiveTimeout,
-    bool readProcessEnv = true, // Unused on web.
+    bool readProcessEnv = true,
     this.onAgentPulse,
   }) : _apiKey = initialApiKey.trim(),
        _model = initialModel.trim().isEmpty
            ? kDefaultGeminiModel
            : initialModel.trim(),
-       _mcpUrl = initialMcpUrl.trim();
+       _mcpUrl = initialMcpUrl.trim(),
+       _provider =
+           initialProvider ??
+           (const String.fromEnvironment('LOCAL_LLM_URL').isNotEmpty
+               ? LiveModelProvider.localOpenAi
+               : LiveModelProvider.gemini),
+       _localBaseUrl =
+           (initialLocalBaseUrl ??
+                   (const String.fromEnvironment('LOCAL_LLM_URL').isNotEmpty
+                       ? const String.fromEnvironment('LOCAL_LLM_URL')
+                       : kDefaultLmStudioBaseUrl))
+               .trim(),
+       _localModel =
+           (initialLocalModel ??
+                   (const String.fromEnvironment('LOCAL_LLM_MODEL').isNotEmpty
+                       ? const String.fromEnvironment('LOCAL_LLM_MODEL')
+                       : kDefaultLocalGemmaModel))
+               .trim(),
+       _localApiKey = initialLocalApiKey.trim().isEmpty
+           ? 'lm-studio'
+           : initialLocalApiKey.trim(),
+       _allowLocalScenarioAutoConnect = readProcessEnv;
 
   final void Function(String agentId)? onAgentPulse;
+  final bool _allowLocalScenarioAutoConnect;
 
   String _apiKey;
   String _model;
   String _mcpUrl;
+  LiveModelProvider _provider;
+  String _localBaseUrl;
+  String _localModel;
+  String _localApiKey;
   bool _autoFallback;
   Duration _liveTimeout;
   bool _lastRunUsedFallback = false;
@@ -49,11 +79,18 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get apiKey => _apiKey;
   String get model => _model;
   String get mcpUrl => _mcpUrl;
+  LiveModelProvider get provider => _provider;
+  String get localBaseUrl => _localBaseUrl;
+  String get localModel => _localModel;
+  String get localApiKey => _localApiKey;
   bool get autoFallback => _autoFallback;
   Duration get liveTimeout => _liveTimeout;
   bool get lastRunUsedFallback => _lastRunUsedFallback;
   String? get lastFallbackReason => _lastFallbackReason;
-  bool get isLiveGemini => _apiKey.isNotEmpty;
+  bool get isLiveLocal =>
+      _provider == LiveModelProvider.localOpenAi && _localBaseUrl.isNotEmpty;
+  bool get isLiveGemini =>
+      _provider == LiveModelProvider.gemini && _apiKey.isNotEmpty;
   DemoScenarioId get activeScenario => _activeScenario;
   String? get activeAgentId => _activeAgentId;
   bool get isRunning => _running;
@@ -62,11 +99,16 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
-  /// Updates Gemini API key, model ID, MCP endpoint, and fallback settings.
+  /// Updates Gemini API key, model ID, local LLM endpoint/model, MCP URL,
+  /// and fallback settings.
   void configure({
     required String apiKey,
     required String mcpUrl,
     String? model,
+    LiveModelProvider? provider,
+    String? localBaseUrl,
+    String? localModel,
+    String? localApiKey,
     bool? autoFallback,
     int? timeoutSeconds,
   }) {
@@ -74,6 +116,18 @@ class DemoAdkRuntime extends ChangeNotifier {
     _mcpUrl = mcpUrl.trim();
     if (model != null && model.trim().isNotEmpty) {
       _model = model.trim();
+    }
+    if (provider != null) {
+      _provider = provider;
+    }
+    if (localBaseUrl != null) {
+      _localBaseUrl = localBaseUrl.trim();
+    }
+    if (localModel != null && localModel.trim().isNotEmpty) {
+      _localModel = localModel.trim();
+    }
+    if (localApiKey != null && localApiKey.trim().isNotEmpty) {
+      _localApiKey = localApiKey.trim();
     }
     if (autoFallback != null) {
       _autoFallback = autoFallback;
@@ -123,6 +177,8 @@ class DemoAdkRuntime extends ChangeNotifier {
       switch (scenario) {
         case DemoScenarioId.streamSingle:
           await _runStreamSingle(prompt, buffers);
+        case DemoScenarioId.localLlm:
+          await _runStreamSingle(prompt, buffers);
         case DemoScenarioId.sequential:
           await _runSequential(buffers);
         case DemoScenarioId.parallel:
@@ -137,7 +193,12 @@ class DemoAdkRuntime extends ChangeNotifier {
           await _runMcpA2a(buffers);
       }
 
-      if (isLiveGemini) {
+      if (isLiveLocal ||
+          (scenario == DemoScenarioId.localLlm &&
+              _allowLocalScenarioAutoConnect &&
+              _localBaseUrl.isNotEmpty)) {
+        await _appendLocalOpenAiLiveResponse(prompt, buffers);
+      } else if (isLiveGemini) {
         await _appendGeminiLiveResponse(prompt, buffers);
       }
     } catch (error) {
@@ -483,6 +544,79 @@ class DemoAdkRuntime extends ChangeNotifier {
         );
       } else {
         _appendTrace('gemini', 'Error', reason);
+      }
+    }
+  }
+
+  Future<void> _appendLocalOpenAiLiveResponse(
+    String prompt,
+    Map<String, StringBuffer> buffers,
+  ) async {
+    try {
+      final base = _localBaseUrl.endsWith('/')
+          ? _localBaseUrl.substring(0, _localBaseUrl.length - 1)
+          : _localBaseUrl;
+      final uri = Uri.parse('$base/chat/completions');
+      final res = await http
+          .post(
+            uri,
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $_localApiKey',
+            },
+            body: jsonEncode(<String, Object?>{
+              'model': _localModel,
+              'messages': <Object?>[
+                <String, String>{
+                  'role': 'system',
+                  'content': '한국어 개발자 톤으로 간결한 마크다운으로 답변하세요.',
+                },
+                <String, String>{'role': 'user', 'content': prompt},
+              ],
+            }),
+          )
+          .timeout(_liveTimeout);
+
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        final reason = 'Local LLM HTTP ${res.statusCode}';
+        if (_autoFallback) {
+          _lastRunUsedFallback = true;
+          _lastFallbackReason = reason;
+          _appendTrace(
+            'runtime',
+            'Fallback',
+            '로컬 LLM 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+          );
+        } else {
+          _appendTrace('local_llm', 'Error', '$reason: ${res.body}');
+        }
+        return;
+      }
+
+      final decoded = jsonDecode(res.body) as Map<String, Object?>;
+      final choices = decoded['choices'] as List<Object?>?;
+      final first = (choices != null && choices.isNotEmpty)
+          ? choices.first as Map<String, Object?>
+          : null;
+      final message = first?['message'] as Map<String, Object?>?;
+      final text = message?['content'] as String?;
+
+      if (text != null && text.trim().isNotEmpty) {
+        _pulse('stream_dash');
+        await _streamFinalText('local_llm', text.trim(), buffers);
+      }
+    } catch (error) {
+      final reason = summarizeRuntimeError(error, _liveTimeout);
+      if (_autoFallback) {
+        _lastRunUsedFallback = true;
+        _lastFallbackReason = reason;
+        _appendTrace(
+          'runtime',
+          'Fallback',
+          '로컬 LLM 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+        );
+      } else {
+        _appendTrace('local_llm', 'Error', reason);
       }
     }
   }

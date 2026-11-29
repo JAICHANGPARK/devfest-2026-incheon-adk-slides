@@ -157,6 +157,10 @@ class DemoAdkRuntime extends ChangeNotifier {
       defaultValue: kDefaultGeminiModel,
     ),
     String initialMcpUrl = '',
+    LiveModelProvider? initialProvider,
+    String? initialLocalBaseUrl,
+    String? initialLocalModel,
+    String initialLocalApiKey = 'lm-studio',
     this._autoFallback = true,
     this._liveTimeout = kDefaultLiveTimeout,
     bool readProcessEnv = true,
@@ -164,7 +168,20 @@ class DemoAdkRuntime extends ChangeNotifier {
     this.onAgentPulse,
   }) : _apiKey = _resolveInitialApiKey(initialApiKey, readProcessEnv),
        _model = _resolveInitialModel(initialModel, readProcessEnv),
-       _mcpUrl = initialMcpUrl.trim();
+       _mcpUrl = initialMcpUrl.trim(),
+       _provider = _resolveInitialProvider(initialProvider, readProcessEnv),
+       _localBaseUrl = _resolveInitialLocalBaseUrl(
+         initialLocalBaseUrl,
+         readProcessEnv,
+       ),
+       _localModel = _resolveInitialLocalModel(
+         initialLocalModel,
+         readProcessEnv,
+       ),
+       _localApiKey = initialLocalApiKey.trim().isEmpty
+           ? 'lm-studio'
+           : initialLocalApiKey.trim(),
+       _allowLocalScenarioAutoConnect = readProcessEnv;
 
   static String _resolveInitialApiKey(
     String compileTimeKey,
@@ -193,12 +210,74 @@ class DemoAdkRuntime extends ChangeNotifier {
     return trimmed.isEmpty ? kDefaultGeminiModel : trimmed;
   }
 
+  static LiveModelProvider _resolveInitialProvider(
+    LiveModelProvider? explicit,
+    bool readProcessEnv,
+  ) {
+    if (explicit != null) return explicit;
+    if (const String.fromEnvironment('LOCAL_LLM_URL').isNotEmpty) {
+      return LiveModelProvider.localOpenAi;
+    }
+    if (readProcessEnv) {
+      final lmUrl = (Platform.environment['LM_STUDIO_URL'] ?? '').trim();
+      final ollamaUrl = (Platform.environment['OLLAMA_HOST'] ?? '').trim();
+      if (lmUrl.isNotEmpty || ollamaUrl.isNotEmpty) {
+        return LiveModelProvider.localOpenAi;
+      }
+    }
+    return LiveModelProvider.gemini;
+  }
+
+  static String _resolveInitialLocalBaseUrl(
+    String? explicit,
+    bool readProcessEnv,
+  ) {
+    if (explicit != null) return explicit.trim();
+    const compileTime = String.fromEnvironment('LOCAL_LLM_URL');
+    if (compileTime.trim().isNotEmpty) return compileTime.trim();
+    if (readProcessEnv) {
+      final lmUrl = (Platform.environment['LM_STUDIO_URL'] ?? '').trim();
+      if (lmUrl.isNotEmpty) return lmUrl;
+      final ollama = (Platform.environment['OLLAMA_HOST'] ?? '').trim();
+      if (ollama.isNotEmpty) {
+        final normalized = ollama.endsWith('/')
+            ? ollama.substring(0, ollama.length - 1)
+            : ollama;
+        return normalized.endsWith('/v1') ? normalized : '$normalized/v1';
+      }
+    }
+    return kDefaultLmStudioBaseUrl;
+  }
+
+  static String _resolveInitialLocalModel(
+    String? explicit,
+    bool readProcessEnv,
+  ) {
+    if (explicit != null && explicit.trim().isNotEmpty) {
+      return explicit.trim();
+    }
+    const compileTime = String.fromEnvironment('LOCAL_LLM_MODEL');
+    if (compileTime.trim().isNotEmpty) return compileTime.trim();
+    if (readProcessEnv) {
+      final lmModel = (Platform.environment['LM_STUDIO_MODEL'] ?? '').trim();
+      if (lmModel.isNotEmpty) return lmModel;
+      final ollamaModel = (Platform.environment['OLLAMA_MODEL'] ?? '').trim();
+      if (ollamaModel.isNotEmpty) return ollamaModel;
+    }
+    return kDefaultLocalGemmaModel;
+  }
+
   final BaseLlm Function(String model, String apiKey)? _liveLlmBuilder;
   final void Function(String agentId)? onAgentPulse;
+  final bool _allowLocalScenarioAutoConnect;
 
   String _apiKey;
   String _model;
   String _mcpUrl;
+  LiveModelProvider _provider;
+  String _localBaseUrl;
+  String _localModel;
+  String _localApiKey;
   bool _autoFallback;
   Duration _liveTimeout;
   bool _lastRunUsedFallback = false;
@@ -215,11 +294,18 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get apiKey => _apiKey;
   String get model => _model;
   String get mcpUrl => _mcpUrl;
+  LiveModelProvider get provider => _provider;
+  String get localBaseUrl => _localBaseUrl;
+  String get localModel => _localModel;
+  String get localApiKey => _localApiKey;
   bool get autoFallback => _autoFallback;
   Duration get liveTimeout => _liveTimeout;
   bool get lastRunUsedFallback => _lastRunUsedFallback;
   String? get lastFallbackReason => _lastFallbackReason;
-  bool get isLiveGemini => _apiKey.isNotEmpty;
+  bool get isLiveLocal =>
+      _provider == LiveModelProvider.localOpenAi && _localBaseUrl.isNotEmpty;
+  bool get isLiveGemini =>
+      _provider == LiveModelProvider.gemini && _apiKey.isNotEmpty;
   DemoScenarioId get activeScenario => _activeScenario;
   String? get activeAgentId => _activeAgentId;
   bool get isRunning => _running;
@@ -228,11 +314,16 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
 
-  /// Updates Gemini API key, model ID, MCP endpoint, and fallback settings.
+  /// Updates Gemini API key, model ID, local LLM endpoint/model, MCP URL,
+  /// and fallback settings.
   void configure({
     required String apiKey,
     required String mcpUrl,
     String? model,
+    LiveModelProvider? provider,
+    String? localBaseUrl,
+    String? localModel,
+    String? localApiKey,
     bool? autoFallback,
     int? timeoutSeconds,
   }) {
@@ -240,6 +331,18 @@ class DemoAdkRuntime extends ChangeNotifier {
     _mcpUrl = mcpUrl.trim();
     if (model != null && model.trim().isNotEmpty) {
       _model = model.trim();
+    }
+    if (provider != null) {
+      _provider = provider;
+    }
+    if (localBaseUrl != null) {
+      _localBaseUrl = localBaseUrl.trim();
+    }
+    if (localModel != null && localModel.trim().isNotEmpty) {
+      _localModel = localModel.trim();
+    }
+    if (localApiKey != null && localApiKey.trim().isNotEmpty) {
+      _localApiKey = localApiKey.trim();
     }
     if (autoFallback != null) {
       _autoFallback = autoFallback;
@@ -293,7 +396,14 @@ class DemoAdkRuntime extends ChangeNotifier {
         await _runAgentScenario(scenario, prompt);
       }
     } catch (error) {
-      if ((isLiveGemini || _mcpUrl.isNotEmpty) &&
+      final bool allowFallback =
+          isLiveGemini ||
+          isLiveLocal ||
+          (scenario == DemoScenarioId.localLlm &&
+              _allowLocalScenarioAutoConnect &&
+              _localBaseUrl.isNotEmpty) ||
+          _mcpUrl.isNotEmpty;
+      if (allowFallback &&
           _autoFallback &&
           scenario != DemoScenarioId.workflowDag) {
         _recordFallback(summarizeRuntimeError(error, _liveTimeout));
@@ -435,6 +545,30 @@ class DemoAdkRuntime extends ChangeNotifier {
         thoughtText: thoughtText,
         responseText: responseText,
       );
+      final bool useLocalForScenario =
+          !forceOffline &&
+          _localBaseUrl.isNotEmpty &&
+          (_provider == LiveModelProvider.localOpenAi ||
+              (scenario == DemoScenarioId.localLlm &&
+                  _allowLocalScenarioAutoConnect));
+      if (useLocalForScenario) {
+        final primary =
+            _liveLlmBuilder?.call(_localModel, _localApiKey) ??
+            LiteLlm(
+              model: _localModel,
+              baseUrl: _localBaseUrl,
+              apiKey: _localApiKey.isEmpty ? 'lm-studio' : _localApiKey,
+            );
+        if (_autoFallback) {
+          return FallbackLlm(
+            primary: primary,
+            fallback: offline,
+            timeout: _liveTimeout,
+            onFallback: _recordFallback,
+          );
+        }
+        return primary;
+      }
       if (isLiveGemini && !forceOffline) {
         final primary =
             _liveLlmBuilder?.call(_model, _apiKey) ??
@@ -520,6 +654,21 @@ class DemoAdkRuntime extends ChangeNotifier {
             'You are stream_dash, a helpful AI agent built with adk_dart inside the DevFest 2026 Incheon presentation. '
             'Answer the user question directly in clean Korean Markdown. '
             'Only call get_devfest_session_info or get_incheon_weather when the user specifically asks about DevFest sessions or Incheon weather.',
+        tools: <Object>[sessionInfoTool, weatherTool, ...optionalLiveMcp],
+      ),
+      DemoScenarioId.localLlm => Agent(
+        name: 'stream_dash',
+        model: modelFor(
+          'stream_dash',
+          toolToCall: singlePlan.toolToCall,
+          toolArgs: singlePlan.toolArgs,
+          thoughtText:
+              '[Gemma 4 Local · $_localModel] 로컬 OpenAI 호환 엔드포인트로 추론합니다.',
+          responseText: singlePlan.directMarkdownResponse,
+        ),
+        instruction:
+            'You are stream_dash running locally via LM Studio / Ollama with Gemma 4. '
+            'Answer clearly in Korean Markdown.',
         tools: <Object>[sessionInfoTool, weatherTool, ...optionalLiveMcp],
       ),
       DemoScenarioId.sequential => SequentialAgent(

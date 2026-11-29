@@ -1,6 +1,7 @@
 /// Identifiers for every runnable `adk_dart` + 3D Dash live scenario.
 enum DemoScenarioId {
   streamSingle,
+  localLlm,
   sequential,
   parallel,
   loop,
@@ -30,7 +31,7 @@ class DemoScenarioSpec {
   final String runnableCode;
 }
 
-/// Registry of all 7 live runnable scenarios matched to 3D Dash districts.
+/// Registry of all 8 live runnable scenarios matched to 3D Dash districts.
 abstract final class DemoScenarios {
   static const Map<DemoScenarioId, DemoScenarioSpec> all =
       <DemoScenarioId, DemoScenarioSpec>{
@@ -55,6 +56,33 @@ await for (final event in runner.runAsync(
   newMessage: Content.userText('세션 3 요약해줘'),
 )) {
   renderToUi(event); // Thought · Tool Call · 응답 이벤트 스트리밍
+}''',
+        ),
+        DemoScenarioId.localLlm: DemoScenarioSpec(
+          id: DemoScenarioId.localLlm,
+          shortLabel: '로컬 Gemma 4',
+          title: 'stream_dash · LM Studio + Gemma 4 로컬 추론',
+          defaultPrompt: 'DevFest 2026 인천 세션 3 정보를 조회해 오프라인 Gemma 4로 요약해줘',
+          dashIds: <String>['stream_dash'],
+          codeTitle: 'lm_studio_gemma4.dart',
+          runnableCode: '''final localModel = LiteLlm(
+  model: 'google/gemma-4-e4b-it',
+  baseUrl: 'http://localhost:1234/v1', // LM Studio (Ollama: :11434/v1)
+  apiKey: 'lm-studio',
+);
+final agent = Agent(
+  name: 'stream_dash',
+  model: localModel,
+  instruction: '도구 조회 결과를 바탕으로 한국어로 간결하게 답하세요.',
+  tools: [FunctionTool(func: getSessionInfo)],
+);
+final runner = InMemoryRunner(agent: agent);
+await for (final event in runner.runAsync(
+  userId: 'u1',
+  sessionId: session.id,
+  newMessage: Content.userText('세션 3 요약해줘'),
+)) {
+  renderToUi(event); // 외부 API 없이 로컬 Gemma 4로 동일 루프 실행
 }''',
         ),
         DemoScenarioId.sequential: DemoScenarioSpec(

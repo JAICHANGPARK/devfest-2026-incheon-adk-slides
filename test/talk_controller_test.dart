@@ -600,7 +600,7 @@ void main() {
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
       expect(talk.section.stops[adk2Idx].beats.length, 2);
-      expect(talk.totalBeats, 48);
+      expect(talk.totalBeats, 50);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -927,7 +927,7 @@ void main() {
     });
   });
 
-  group('DemoAdkRuntime: All 7 Dash Scenarios', () {
+  group('DemoAdkRuntime: All 8 Dash Scenarios', () {
     test('executes every real adk_dart scenario and pulses matching Dash agents', () async {
       final pulsedAgents = <String>{};
       final runtime = DemoAdkRuntime(
@@ -1210,6 +1210,75 @@ final agent = Agent(name: 'dash');
       await tester.pump();
       expect(find.textContaining('설계도(Agent)'), findsOneWidget);
       expect(find.text('Agent (설계도)'), findsOneWidget);
+    });
+
+    testWidgets('Local LM Studio Gemma 4 stop and provider configuration work cleanly', (tester) async {
+      final talk = TalkController(_FakeFlightHost());
+      final sec2 = talk.sections[2];
+      final localStop = sec2.stops.firstWhere((s) => s.id == 'local_llm_gemma');
+      expect(localStop.beats.length, 2);
+      expect(localStop.card.codeTitle, 'lm_studio_gemma4.dart');
+      expect(localStop.card.codeSnippet, contains('LiteLlm('));
+      expect(localStop.card.codeSnippet, contains('http://localhost:1234/v1'));
+      expect(localStop.card.codeSnippet, contains('google/gemma-4-e4b-it'));
+
+      String? capturedModel;
+      String? capturedKey;
+      final runtime = io_runtime.DemoAdkRuntime(
+        initialApiKey: '',
+        initialProvider: LiveModelProvider.localOpenAi,
+        initialLocalBaseUrl: kDefaultLmStudioBaseUrl,
+        initialLocalModel: kDefaultLocalGemmaModel,
+        readProcessEnv: false,
+        autoFallback: true,
+        liveLlmBuilder: (model, key) {
+          capturedModel = model;
+          capturedKey = key;
+          return _ThrowingLlm();
+        },
+      );
+      addTearDown(runtime.dispose);
+
+      await tester.runAsync(
+        () => runtime.runScenario(DemoScenarioId.localLlm),
+      );
+      expect(capturedModel, kDefaultLocalGemmaModel);
+      expect(capturedKey, 'lm-studio');
+      expect(runtime.lastRunUsedFallback, isTrue);
+      expect(runtime.streamedAnswer.isNotEmpty, isTrue);
+
+      // Reconfigure to non-throwing default and verify Local status badge.
+      final localBadgeRuntime = DemoAdkRuntime(
+        initialApiKey: '',
+        initialProvider: LiveModelProvider.localOpenAi,
+        initialLocalBaseUrl: kDefaultLmStudioBaseUrl,
+        initialLocalModel: kDefaultLocalGemmaModel,
+        readProcessEnv: false,
+      );
+      addTearDown(localBadgeRuntime.dispose);
+
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.centerRight,
+              child: LiveAdkPanel(
+                runtime: localBadgeRuntime,
+                inputFocusNode: focus,
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Local · $kDefaultLocalGemmaModel'), findsOneWidget);
+      expect(find.text('로컬 Gemma 4'), findsOneWidget);
     });
   });
 }

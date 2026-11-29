@@ -1,5 +1,8 @@
 import 'dart:async';
 
+/// Target LLM backend used for live agent execution in the slide HUD.
+enum LiveModelProvider { gemini, localOpenAi }
+
 /// Default latest Gemini 4 model used when no override is configured.
 const String kDefaultGeminiModel = 'gemini-4-hydrogen';
 
@@ -9,6 +12,21 @@ const List<String> kPresetGeminiModels = <String>[
   'gemini-4-argon',
   'gemini-4-neon',
   'gemini-4-carbon',
+];
+
+/// Default OpenAI-compatible local server endpoints for LM Studio and Ollama.
+const String kDefaultLmStudioBaseUrl = 'http://localhost:1234/v1';
+const String kDefaultOllamaBaseUrl = 'http://localhost:11434/v1';
+
+/// Default local Gemma 4 model ID used with LM Studio (`LiteLlm`).
+const String kDefaultLocalGemmaModel = 'google/gemma-4-e4b-it';
+
+/// Preset local Gemma 4 model IDs for LM Studio and Ollama.
+const List<String> kPresetLocalModels = <String>[
+  'google/gemma-4-e4b-it',
+  'google/gemma-4-e2b-it',
+  'gemma4:e4b',
+  'gemma4:26b',
 ];
 
 /// Default request timeout before falling back to the built-in offline runner.
