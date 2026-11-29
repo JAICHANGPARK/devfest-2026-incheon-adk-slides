@@ -70,6 +70,12 @@ class TalkController extends ChangeNotifier {
   int get activeIntroPage => isDeskReveal ? IntroSlides.count - 1 : beat.introPage;
   double get introSlideTime => isDeskReveal ? 999.0 : _beatElapsed;
 
+  /// Immediately settles beat-local 2D animations and reveal transitions for export.
+  void settleForCapture() {
+    _beatElapsed = 4.0;
+    notifyListeners();
+  }
+
   /// Advances beat-local animation clock (2D sketch drawing & reveal fade).
   void tick(double dt) {
     final active = beat.overlayMode;

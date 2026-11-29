@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+EXPORT_DIR="$ROOT_DIR/exports"
+SLIDES_DIR="$EXPORT_DIR/slides"
+PDF_PATH="$EXPORT_DIR/devfest-2026-incheon-adk-slides.pdf"
+LOG_FILE="$(mktemp -t adk_slide_capture.XXXXXX.log)"
+
+trap 'rm -f "$LOG_FILE"' EXIT
+
+cd "$ROOT_DIR"
+
+echo "1/3 Capturing all 2D & 3D slides via macOS renderer..."
+flutter run -d macos --dart-define=CAPTURE_TAG=deck 2>&1 | tee "$LOG_FILE"
+
+CAPTURE_PATH="$(grep -E 'CAPTURE_DONE ' "$LOG_FILE" | tail -n 1 | sed -E 's/.*CAPTURE_DONE[[:space:]]+//' | tr -d '\r')"
+if [[ -z "$CAPTURE_PATH" || ! -d "$CAPTURE_PATH" ]]; then
+  echo "ERROR: CAPTURE_DONE output folder not found."
+  exit 1
+fi
+
+rm -rf "$SLIDES_DIR"
+mkdir -p "$SLIDES_DIR"
+cp "$CAPTURE_PATH"/*.png "$SLIDES_DIR"/
+
+PNG_COUNT="$(ls -1 "$SLIDES_DIR"/*.png | wc -l | tr -d ' ')"
+echo "2/3 Copied $PNG_COUNT slide PNGs to $SLIDES_DIR"
+
+echo "3/3 Building 16:9 widescreen PDF via CoreGraphics..."
+swift - "$SLIDES_DIR" "$PDF_PATH" <<'EOF'
+import CoreGraphics
+import Foundation
+import ImageIO
+
+let args = CommandLine.arguments
+guard args.count == 3 else {
+    fputs("Usage: swift script <slides_dir> <pdf_path>\n", stderr)
+    exit(1)
+}
+
+let slidesDir = URL(fileURLWithPath: args[1], isDirectory: true)
+let pdfURL = URL(fileURLWithPath: args[2])
+
+let fm = FileManager.default
+let files = try fm.contentsOfDirectory(at: slidesDir, includingPropertiesForKeys: nil)
+    .filter { $0.pathExtension.lowercased() == "png" }
+    .sorted { $0.lastPathComponent < $1.lastPathComponent }
+
+guard !files.isEmpty else {
+    fputs("No PNG files found in \(slidesDir.path)\n", stderr)
+    exit(1)
+}
+
+var mediaBox = CGRect(x: 0, y: 0, width: 1600, height: 900)
+guard let pdfContext = CGContext(pdfURL as CFURL, mediaBox: &mediaBox, nil) else {
+    fputs("Failed to create PDF context at \(pdfURL.path)\n", stderr)
+    exit(1)
+}
+
+for url in files {
+    guard
+        let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+        let image = CGImageSourceCreateImageAtIndex(src, 0, nil)
+    else {
+        fputs("Failed to decode \(url.lastPathComponent)\n", stderr)
+        exit(1)
+    }
+
+    var pageBox = CGRect(x: 0, y: 0, width: 1600, height: 900)
+    pdfContext.beginPage(mediaBox: &pageBox)
+    pdfContext.interpolationQuality = .high
+    pdfContext.draw(image, in: pageBox)
+    pdfContext.endPage()
+}
+
+pdfContext.closePDF()
+print("PDF_OK \(files.count) pages -> \(pdfURL.path)")
+EOF
+
+ls -lh "$PDF_PATH"

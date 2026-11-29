@@ -1,7 +1,11 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
 
+import 'capture_stub.dart' if (dart.library.io) 'capture_io.dart';
 import 'demo/demo_adk_runtime.dart';
 import 'demo/demo_scenarios.dart';
 import 'demo/live_adk_panel.dart';
@@ -10,6 +14,8 @@ import 'talk/talk_controller.dart';
 import 'talk/talk_overlay.dart';
 import 'theme/deck_theme.dart';
 import 'world/world_3d.dart';
+
+const String _captureTag = String.fromEnvironment('CAPTURE_TAG');
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +57,7 @@ class _SlidesStageState extends State<_SlidesStage> {
   late final TalkController _talk;
   late final DemoAdkRuntime _adkRuntime;
   final FocusNode _liveInputFocus = FocusNode();
+  final GlobalKey _captureKey = GlobalKey();
 
   @override
   void initState() {
@@ -60,10 +67,80 @@ class _SlidesStageState extends State<_SlidesStage> {
     _adkRuntime = DemoAdkRuntime(onAgentPulse: _world.triggerAgentPulse);
     _talk.addListener(_onTalkChanged);
     HardwareKeyboard.instance.addHandler(_onKey);
-    Scene.initializeStaticResources().then((_) => _world.initTextures());
-    IntroSlides.loadAssets().then((_) {
+    final texReady = Scene.initializeStaticResources().then(
+      (_) => _world.initTextures(),
+    );
+    final introReady = IntroSlides.loadAssets().then((_) {
       if (mounted) setState(() {});
     });
+    if (_captureTag.isNotEmpty) {
+      Future.wait<void>(<Future<void>>[texReady, introReady]).then((_) {
+        _runSlideCapture(_captureTag);
+      });
+    }
+  }
+
+  Future<void> _pumpFrames(int count) async {
+    for (var f = 0; f < count; f++) {
+      if (!mounted) return;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  Future<void> _runSlideCapture(String tag) async {
+    final sink = SlideCaptureSink(tag);
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    await _pumpFrames(4);
+
+    Future<void> captureFrame(String filename) async {
+      if (mounted) setState(() {});
+      await _pumpFrames(3);
+      final ctx = _captureKey.currentContext;
+      if (ctx == null || !ctx.mounted) return;
+      final boundary = ctx.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 1.0);
+      final ByteData? png = await image.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      image.dispose();
+      if (png != null) {
+        sink.save(filename, png.buffer.asUint8List());
+        sink.log('captured $filename');
+      }
+    }
+
+    final total = _talk.totalBeats;
+    for (var i = 0; i < total; i++) {
+      if (!mounted) return;
+      if (i > 0) _talk.next();
+      _talk.settleForCapture();
+      for (var step = 0; step < 75; step++) {
+        _world.update(0.05);
+      }
+      if (_talk.showLivePanel) {
+        var waitedMs = 0;
+        while (_adkRuntime.isRunning && waitedMs < 2500) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          waitedMs += 100;
+        }
+      }
+      final numStr = (i + 1).toString().padLeft(2, '0');
+      final filename =
+          '${numStr}_${_talk.section.number}_${_talk.stop.id}_b${_talk.beatIndex}.png';
+      await captureFrame(filename);
+    }
+
+    if (mounted) {
+      _talk.toggleOverview();
+      _talk.settleForCapture();
+      for (var step = 0; step < 40; step++) {
+        _world.update(0.05);
+      }
+      final numStr = (total + 1).toString().padLeft(2, '0');
+      await captureFrame('${numStr}_overview_songdo_map.png');
+    }
+
+    sink.finish();
   }
 
   @override
@@ -188,8 +265,10 @@ class _SlidesStageState extends State<_SlidesStage> {
       body: Center(
         child: FittedBox(
           fit: BoxFit.contain,
-          child: SizedBox.fromSize(
-            size: DeckLayout.canvasSize,
+          child: RepaintBoundary(
+            key: _captureKey,
+            child: SizedBox.fromSize(
+              size: DeckLayout.canvasSize,
             child: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: RadialGradient(
@@ -280,6 +359,7 @@ class _SlidesStageState extends State<_SlidesStage> {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ),
