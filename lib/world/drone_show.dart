@@ -19,9 +19,23 @@ class DroneShowSystem {
   static const double _morphSeconds = 1.8;
   static const double _phaseSeconds = _holdSeconds + _morphSeconds;
 
-  /// World-space center hovering over Songdo Central Park aligned with the
-  /// rooftop presenter laptop along `-Z`.
-  static final vm.Vector3 showCenter = vm.Vector3(-1.8, 16.2, -26.0);
+  /// World-space center hovering high in open sky above Songdo Central Park,
+  /// clear of downtown skyscrapers and separate from coastal fireworks.
+  static final vm.Vector3 showCenter = vm.Vector3(-4.0, 26.5, -34.0);
+
+  /// Converts a local formation [offset] into Songdo world coordinates.
+  ///
+  /// When the camera faces North (`-Z`), screen-left is `+X` and screen-right
+  /// is `-X`, so local `offset.x` (authored left-to-right) is negated here to
+  /// prevent horizontal mirroring of `ADK` and `GDG` formations.
+  static vm.Vector3 worldPositionForOffset(
+    vm.Vector3 offset, {
+    double riseOffset = 0.0,
+  }) => vm.Vector3(
+    showCenter.x - offset.x * 0.85,
+    showCenter.y + offset.y * 0.85 - riseOffset,
+    showCenter.z + offset.z * 0.85,
+  );
 
   static final vm.Matrix4 _parkedTransform = trs(
     vm.Vector3(0, -30, 0),
@@ -121,7 +135,7 @@ class DroneShowSystem {
       for (var i = 0; i < droneCount; i++) {
         final a = fromPts[i];
         final b = toPts[i];
-        final ox = _lerp(a.offset.x, b.offset.x, morph);
+        var ox = _lerp(a.offset.x, b.offset.x, morph);
         var oy = _lerp(a.offset.y, b.offset.y, morph);
         var oz = _lerp(a.offset.z, b.offset.z, morph);
 
@@ -148,38 +162,27 @@ class DroneShowSystem {
             : toIdx == DroneFormation.gdg.index
             ? morph
             : 0.0;
-        if (gdgWeight > 0.05 && i >= 104) {
+        final isRingDrone = gdgWeight > 0.05 && i >= 104;
+        if (isRingDrone) {
           final idxInRing = i - 104;
           final angle = (idxInRing / 40.0) * math.pi * 2.0 + _elapsed * 0.45 * gdgWeight;
           final ringX = math.cos(angle) * 11.2;
           final ringY = math.sin(angle) * 5.2;
-          final xBlend = _lerp(ox, ringX, gdgWeight);
-          final yBlend = _lerp(oy, ringY, gdgWeight);
-          oy = yBlend;
-          if (transforms != null && mesh != null) {
-            final hoverY = math.sin(_elapsed * 2.1 + i * 0.35) * 0.14;
-            final pos = vm.Vector3(
-              showCenter.x + xBlend,
-              showCenter.y + oy + hoverY - riseOffset,
-              showCenter.z + oz,
-            );
-            final pulse = 0.85 + 0.25 * math.sin(_elapsed * 4.0 + i * 0.9);
-            transforms[i].setFrom(
-              trs(pos, scale: vm.Vector3.all(pulse * _lastIntensity)),
-            );
-            _applyBlendedColor(mesh, i, a.color, b.color, morph, pulse);
-          }
-          continue;
+          ox = _lerp(ox, ringX, gdgWeight);
+          oy = _lerp(oy, ringY, gdgWeight);
         }
 
         if (transforms != null && mesh != null) {
-          final hoverY = math.sin(_elapsed * 1.9 + i * 0.28) * 0.12;
-          final pos = vm.Vector3(
-            showCenter.x + ox,
-            showCenter.y + oy + hoverY - riseOffset,
-            showCenter.z + oz,
-          );
-          final pulse = 0.88 + 0.16 * math.sin(_elapsed * 3.5 + i * 0.7);
+          final hoverY = isRingDrone
+              ? math.sin(_elapsed * 2.1 + i * 0.35) * 0.14
+              : math.sin(_elapsed * 1.9 + i * 0.28) * 0.12;
+          final pos = worldPositionForOffset(
+            vm.Vector3(ox, oy, oz),
+            riseOffset: riseOffset,
+          )..y += hoverY;
+          final pulse = isRingDrone
+              ? 0.85 + 0.25 * math.sin(_elapsed * 4.0 + i * 0.9)
+              : 0.88 + 0.16 * math.sin(_elapsed * 3.5 + i * 0.7);
           transforms[i].setFrom(
             trs(pos, scale: vm.Vector3.all(pulse * _lastIntensity)),
           );

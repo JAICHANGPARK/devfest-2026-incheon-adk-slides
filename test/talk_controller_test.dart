@@ -494,6 +494,8 @@ void main() {
       expect(sunset.horizon.x, greaterThan(sunset.horizon.z)); // Warm sunset sky
       expect(night.nightFactor, 1.0);
       expect(night.fireworkIntensity, 1.0);
+      expect(night.lightIntensity, greaterThanOrEqualTo(1.4));
+      expect(night.environmentIntensity, greaterThanOrEqualTo(0.55));
       expect(night.zenith.y, lessThan(morning.zenith.y));
     });
 
@@ -541,6 +543,25 @@ void main() {
       final show = DroneShowSystem();
       show.update(0.2, intensity: 0.0);
       expect(show.activeDroneCount, 0);
+
+      // Verify horizontal left-to-right readability when camera faces North (-Z):
+      // screen-left is +X, screen-right is -X.
+      final leftLetterPos = DroneShowSystem.worldPositionForOffset(
+        vm.Vector3(-6.8, 0.0, 0.0),
+      );
+      final rightLetterPos = DroneShowSystem.worldPositionForOffset(
+        vm.Vector3(6.8, 0.0, 0.0),
+      );
+      expect(leftLetterPos.x, greaterThan(rightLetterPos.x));
+
+      // Verify fireworks launch zones stay well separated horizontally from drones.
+      final fireworks = FireworksSystem();
+      for (final launch in fireworks.launchPositions) {
+        final dx = launch.x - DroneShowSystem.showCenter.x;
+        final dz = launch.z - DroneShowSystem.showCenter.z;
+        final xzDist = math.sqrt(dx * dx + dz * dz);
+        expect(xzDist, greaterThanOrEqualTo(22.0));
+      }
 
       final seenFormations = <DroneFormation>{};
       for (var i = 0; i < 75; i++) {

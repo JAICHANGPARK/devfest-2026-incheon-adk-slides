@@ -69,16 +69,16 @@ class CityPbrAssets {
     final warmWall = linColor(const Color(0xFFFFD4A0), 1.0);
     facadeGlass
       ..emissiveFactor = warmGlass
-      ..emissiveStrength = 0.22 * n;
+      ..emissiveStrength = 0.30 * n;
     facadeGlassGreen
       ..emissiveFactor = warmGlass
-      ..emissiveStrength = 0.22 * n;
+      ..emissiveStrength = 0.30 * n;
     facadeClad
       ..emissiveFactor = warmWall
-      ..emissiveStrength = 0.07 * n;
+      ..emissiveStrength = 0.12 * n;
     facadePanel
       ..emissiveFactor = warmWall
-      ..emissiveStrength = 0.07 * n;
+      ..emissiveStrength = 0.12 * n;
   }
 
   bool _loaded = false;

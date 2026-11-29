@@ -1098,10 +1098,10 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         beats: [
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(-12.0, 18.0, 46.0),
-              subject: vm.Vector3(-1.5, 14.0, -20.0),
+              eye: vm.Vector3(-10.0, 18.0, 50.0),
+              subject: vm.Vector3(-18.0, 21.0, -34.0),
               fov: 48.0,
-              rightBias: 0.34,
+              rightBias: 0.36,
               drift: 0.25,
             ),
             fly: 2.2,
@@ -1175,7 +1175,13 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-28, 24, 52, -2, 3, 2, fov: 46, drift: 0.35),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-18.0, 18.5, 54.0),
+              subject: vm.Vector3(-22.0, 21.5, -36.0),
+              fov: 48.0,
+              rightBias: 0.34,
+              drift: 0.25,
+            ),
             fly: 2.2,
             district: DistrictId.overview,
             pins: _cityOverviewPins,

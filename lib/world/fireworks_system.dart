@@ -105,43 +105,43 @@ class FireworksSystem {
 
   final List<_FireworkShell> _shells = <_FireworkShell>[
     _FireworkShell(
-      launchPos: vm.Vector3(-16.5, 1.5, -24.0),
-      burstHeight: 22.5,
+      launchPos: vm.Vector3(-36.0, 1.5, -48.0),
+      burstHeight: 28.0,
       cycleDuration: 3.5,
       elapsed: 0.4,
       paletteSeed: 0,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(15.5, 1.5, -25.0),
-      burstHeight: 23.5,
+      launchPos: vm.Vector3(-48.0, 1.5, -52.0),
+      burstHeight: 32.0,
       cycleDuration: 3.9,
       elapsed: 1.5,
       paletteSeed: 1,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(0.0, 1.5, -40.0),
-      burstHeight: 29.0,
+      launchPos: vm.Vector3(-28.0, 1.5, -56.0),
+      burstHeight: 34.0,
       cycleDuration: 4.2,
       elapsed: 2.3,
       paletteSeed: 2,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(-26.0, 1.5, -34.0),
-      burstHeight: 24.0,
+      launchPos: vm.Vector3(-54.0, 1.5, -42.0),
+      burstHeight: 26.0,
       cycleDuration: 3.7,
       elapsed: 0.9,
       paletteSeed: 3,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(25.0, 1.5, -33.0),
-      burstHeight: 23.5,
+      launchPos: vm.Vector3(34.0, 1.5, -50.0),
+      burstHeight: 30.0,
       cycleDuration: 4.0,
       elapsed: 2.9,
       paletteSeed: 4,
     ),
     _FireworkShell(
-      launchPos: vm.Vector3(-10.5, 1.5, -18.0),
-      burstHeight: 19.5,
+      launchPos: vm.Vector3(44.0, 1.5, -44.0),
+      burstHeight: 27.0,
       cycleDuration: 3.4,
       elapsed: 1.9,
       paletteSeed: 1,
@@ -151,6 +151,10 @@ class FireworksSystem {
   double _lastIntensity = 0.0;
   int _visibleSparkCount = 0;
   bool _parkedClean = true;
+
+  /// World-space launch positions of all firework shells (kept clear of drones).
+  List<vm.Vector3> get launchPositions =>
+      _shells.map((s) => s.launchPos).toList(growable: false);
 
   /// Current normalized fireworks intensity (`0..1`).
   double get activeIntensity => _lastIntensity;

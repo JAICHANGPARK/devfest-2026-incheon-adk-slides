@@ -81,9 +81,9 @@ class DeskScene {
   /// Finale framing back on the rooftop presenter table facing north over Songdo
   /// skyline & fireworks as the laptop lid closes to conclude the talk.
   static Shot get closingLaptopShot => Shot(
-    deckOrigin + vm.Vector3(0.42, 1.50, 2.05),
-    deckOrigin + vm.Vector3(-0.04, 1.48, -0.45),
-    fovDegrees: 42.0,
+    deckOrigin + vm.Vector3(0.42, 1.48, 2.05),
+    deckOrigin + vm.Vector3(-0.12, 1.66, -0.45),
+    fovDegrees: 44.0,
     drift: 0.04,
   );
 
@@ -877,7 +877,7 @@ class DeskScene {
     final n = nightFactor.clamp(0.0, 1.0);
     _pergolaBulbMat.emissiveStrength = 0.7 + 3.5 * n;
     _warmWindowGlowMat.emissiveStrength = 0.25 + 2.15 * n;
-    _cafeLampLight.intensity = 14.0 * n;
+    _cafeLampLight.intensity = 16.0 * n;
   }
 
   /// Renders the final 2D intro slide onto a 1600x900 GPU texture and binds it
