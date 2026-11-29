@@ -711,6 +711,14 @@ class DataCenterRoomScene {
         scaleVec: vm.Vector3(1.35, 8.2, 1.35),
         castShadow: false,
       );
+      mount(
+        'assets/models/dc_pipe_bend.glb',
+        name: 'dc_pipe_bend_$sx',
+        position: vm.Vector3(sx, _roomH - 0.56, -4.45),
+        rotY: math.pi * 0.5,
+        scale: 1.35,
+        castShadow: false,
+      );
     }
 
     // 8. Potted Entrance Plants flanking the South glass doorway.

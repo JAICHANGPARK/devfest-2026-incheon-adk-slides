@@ -738,23 +738,22 @@ class DeskScene {
     // 3. West side (-X): Outdoor bistro lounge + striped patio umbrella.
     final bistroX = -2.75;
     final bistroZ = -0.85;
-    root.add(
-      WorldShapes.meshNode(
-        name: 'bistro_table_top',
-        geometry: CylinderGeometry(bottomRadius: 0.54, topRadius: 0.54, height: 0.06, radialSegments: 20),
-        material: stoneTopMat,
-        position: vm.Vector3(bistroX, 0.74, bistroZ),
-      ),
+    final bistroTop = WorldShapes.meshNode(
+      name: 'bistro_table_top',
+      geometry: CylinderGeometry(bottomRadius: 0.54, topRadius: 0.54, height: 0.06, radialSegments: 20),
+      material: stoneTopMat,
+      position: vm.Vector3(bistroX, 0.74, bistroZ),
     );
-    root.add(
-      WorldShapes.meshNode(
-        name: 'bistro_table_leg',
-        geometry: CylinderGeometry(bottomRadius: 0.22, topRadius: 0.04, height: 0.71, radialSegments: 14),
-        material: counterMat,
-        position: vm.Vector3(bistroX, 0.355, bistroZ),
-        shadowMode: ShadowCastingMode.off,
-      ),
+    final bistroLeg = WorldShapes.meshNode(
+      name: 'bistro_table_leg',
+      geometry: CylinderGeometry(bottomRadius: 0.22, topRadius: 0.04, height: 0.71, radialSegments: 14),
+      material: counterMat,
+      position: vm.Vector3(bistroX, 0.355, bistroZ),
+      shadowMode: ShadowCastingMode.off,
     );
+    _glbSwapNodes.addAll(<Node>[bistroTop, bistroLeg]);
+    root.add(bistroTop);
+    root.add(bistroLeg);
     // Patio parasol umbrella rising above the bistro table.
     final pPole = WorldShapes.meshNode(
       name: 'parasol_pole',
@@ -980,7 +979,28 @@ class DeskScene {
       scale: 2.2,
     );
 
-    // 4. West bistro patio parasol + two lounge chairs around bistro table.
+    // 4. West bistro round table, patio parasol & two lounge chairs.
+    tasks.add(
+      catalog
+          .instantiate(
+            'assets/models/furn_table_round.glb',
+            name: 'cafe_bistro_table_mesh',
+            position: vm.Vector3(-0.35, 0.27, 0.40),
+            castShadow: true,
+          )
+          .then((inner) {
+            if (inner == null) return;
+            container.add(
+              Node(
+                name: 'cafe_bistro_table_glb',
+                localTransform: trs(
+                  vm.Vector3(-2.75, 0.0, -0.85),
+                  scale: vm.Vector3.all(1.95),
+                ),
+              )..add(inner),
+            );
+          }),
+    );
     mount(
       'assets/models/prop_parasol.glb',
       name: 'cafe_parasol_glb',
