@@ -107,7 +107,7 @@ class TalkController extends ChangeNotifier {
       return 0.0;
     }
     if (_animateDeepDiveZoom) {
-      return smoothstep(2.15, 2.60, _beatElapsed);
+      return smoothstep(3.15, 3.60, _beatElapsed);
     }
     return 1.0;
   }

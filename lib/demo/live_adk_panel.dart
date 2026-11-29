@@ -237,22 +237,40 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
       listenable: widget.runtime,
       builder: (context, _) {
         final rt = widget.runtime;
+        final visibleTraces = rt.traces.where((t) {
+          if (t.kind == 'Fallback') return false;
+          if (t.kind == 'FinalText' && rt.streamedAnswer.isNotEmpty) {
+            return false;
+          }
+          return true;
+        }).toList();
+        final statusLabel = rt.lastRunUsedFallback
+            ? '내장 러너 (자동 폴백)'
+            : rt.isLiveGemini
+            ? 'Live · ${rt.model}${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
+            : '내장 러너 (InMemoryRunner)';
+        final statusColor = rt.lastRunUsedFallback
+            ? DeckPalette.amber
+            : rt.isLiveGemini
+            ? DeckPalette.cyan
+            : DeckPalette.emerald;
+
         return ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
-              width: 550,
+              width: 640,
               decoration: BoxDecoration(
-                color: DeckPalette.panel.withValues(alpha: 0.95),
+                color: DeckPalette.panel.withValues(alpha: 0.98),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: DeckPalette.line,
-                  width: 1.2,
+                  width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.12),
+                    color: Colors.black.withValues(alpha: 0.14),
                     blurRadius: 28,
                     offset: const Offset(0, 12),
                   ),
@@ -263,42 +281,56 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                 children: [
                   // Header bar.
                   Container(
-                    padding: const EdgeInsets.fromLTRB(18, 14, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 14, 14),
                     decoration: const BoxDecoration(
                       border: Border(bottom: BorderSide(color: DeckPalette.line)),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 10,
-                          height: 10,
+                          width: 11,
+                          height: 11,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: rt.isLiveGemini
-                                ? DeckPalette.cyan
-                                : DeckPalette.emerald,
+                            color: statusColor,
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                'flutter_adk 라이브 러너',
-                                style: DeckText.mono(11.5, color: DeckPalette.emerald),
+                              Flexible(
+                                child: Text(
+                                  'flutter_adk 라이브 러너',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DeckText.display(
+                                    18,
+                                    color: DeckPalette.ink,
+                                    weight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
-                              Text(
-                                rt.lastRunUsedFallback
-                                    ? '자동 폴백 적용됨 (${rt.lastFallbackReason ?? '로컬 전환'})'
-                                    : rt.isLiveGemini
-                                    ? '실시간 ${rt.model}${rt.mcpUrl.isNotEmpty ? ' + MCP' : ''}'
-                                    : '로컬 폴백 러너 (InMemoryRunner · FunctionTool)',
-                                style: DeckText.body(
-                                  12.5,
-                                  color: rt.lastRunUsedFallback
-                                      ? DeckPalette.amber
-                                      : DeckPalette.inkDim,
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusColor.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: statusColor.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Text(
+                                  statusLabel,
+                                  style: DeckText.mono(
+                                    12.5,
+                                    color: statusColor,
+                                    weight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                  ),
                                 ),
                               ),
                             ],
@@ -307,68 +339,82 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                         IconButton(
                           tooltip: 'Gemini Key / MCP 설정',
                           onPressed: _openSettings,
-                          icon: const Icon(Icons.tune, size: 18, color: DeckPalette.inkDim),
+                          icon: const Icon(Icons.tune, size: 20, color: DeckPalette.inkDim),
                         ),
                         IconButton(
                           tooltip: '닫기 (L)',
                           onPressed: widget.onClose,
-                          icon: const Icon(Icons.close, size: 18, color: DeckPalette.inkDim),
+                          icon: const Icon(Icons.close, size: 20, color: DeckPalette.inkDim),
                         ),
                       ],
                     ),
                   ),
 
-                  // Scenario selector chips (runs real adk_dart + pulses 3D Dashes).
+                  // Single-row scenario bar (runs real adk_dart + pulses 3D Dashes).
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final spec in DemoScenarios.all.values)
-                              ChoiceChip(
-                                selected: rt.activeScenario == spec.id,
+                        SizedBox(
+                          height: 44,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: DemoScenarios.all.values.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final spec = DemoScenarios.all.values.elementAt(index);
+                              final selected = rt.activeScenario == spec.id;
+                              return ChoiceChip(
+                                selected: selected,
                                 selectedColor: DeckPalette.cyan.withValues(alpha: 0.14),
                                 backgroundColor: DeckPalette.panelElevated,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
                                 side: BorderSide(
-                                  color: rt.activeScenario == spec.id
-                                      ? DeckPalette.cyan
-                                      : DeckPalette.line,
+                                  color: selected ? DeckPalette.cyan : DeckPalette.line,
+                                  width: selected ? 1.5 : 1.0,
                                 ),
                                 label: Text(
                                   spec.shortLabel,
                                   style: DeckText.mono(
-                                    10.5,
-                                    color: rt.activeScenario == spec.id
+                                    13.5,
+                                    color: selected
                                         ? DeckPalette.cyan
                                         : DeckPalette.inkDim,
+                                    weight: FontWeight.w700,
+                                    letterSpacing: 0.2,
                                   ),
                                 ),
                                 onSelected: rt.isRunning
                                     ? null
                                     : (_) => rt.runScenario(spec.id),
-                              ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
                         if (rt.activeAgentId != null) ...[
                           const SizedBox(height: 8),
                           Row(
                             children: [
                               const SizedBox(
-                                width: 10,
-                                height: 10,
+                                width: 12,
+                                height: 12,
                                 child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                                  strokeWidth: 2.2,
                                   color: DeckPalette.amber,
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 '실행 중: ${rt.activeAgentId}',
-                                style: DeckText.mono(11, color: DeckPalette.amber),
+                                style: DeckText.mono(
+                                  14,
+                                  color: DeckPalette.amber,
+                                  weight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
@@ -380,11 +426,11 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                   // Streamed Event timeline + response output.
                   Expanded(
                     child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
                       children: [
-                        if (rt.traces.isEmpty)
+                        if (visibleTraces.isEmpty && rt.streamedAnswer.isEmpty)
                           Container(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
                               color: DeckPalette.panelElevated,
                               borderRadius: BorderRadius.circular(12),
@@ -392,35 +438,46 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             ),
                             child: Text(
                               '시나리오를 선택하거나 프롬프트를 입력하면\nInMemoryRunner.runAsync() 이벤트 스트림이 실시간 실행됩니다.',
-                              style: DeckText.body(13.5, color: DeckPalette.inkDim),
+                              style: DeckText.body(15.5, color: DeckPalette.inkDim),
                             ),
                           ),
-                        for (final trace in rt.traces) ...[
+                        for (final trace in visibleTraces) ...[
                           _TraceTile(entry: trace),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                         ],
                         if (rt.streamedAnswer.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Container(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
-                              color: DeckPalette.emerald.withValues(alpha: 0.08),
+                              color: const Color(0xFFECFDF5),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: DeckPalette.emerald.withValues(alpha: 0.4),
+                                color: DeckPalette.emerald.withValues(alpha: 0.55),
+                                width: 2.0,
                               ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '스트리밍 응답 (Event.content)',
-                                  style: DeckText.mono(10.5, color: DeckPalette.emerald),
+                                  '최종 응답 (Stream<Event>)',
+                                  style: DeckText.mono(
+                                    14,
+                                    color: DeckPalette.emerald,
+                                    weight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                  ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 10),
                                 Text(
                                   rt.streamedAnswer,
-                                  style: DeckText.body(13.5, color: DeckPalette.ink),
+                                  style: DeckText.body(
+                                    17.5,
+                                    color: DeckPalette.ink,
+                                    weight: FontWeight.w600,
+                                    height: 1.48,
+                                  ),
                                 ),
                               ],
                             ),
@@ -432,7 +489,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
 
                   // Interactive prompt input.
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                     decoration: const BoxDecoration(
                       border: Border(top: BorderSide(color: DeckPalette.line)),
                     ),
@@ -443,13 +500,24 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             controller: _promptController,
                             focusNode: widget.inputFocusNode,
                             onSubmitted: (_) => _send(),
-                            style: DeckText.body(13.5, color: DeckPalette.ink),
+                            style: DeckText.body(
+                              15.5,
+                              color: DeckPalette.ink,
+                              weight: FontWeight.w500,
+                            ),
                             decoration: InputDecoration(
                               isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
+                              ),
                               filled: true,
                               fillColor: DeckPalette.panelElevated,
                               hintText: '프롬프트 입력 (Esc: 포커스 해제)',
-                              hintStyle: DeckText.body(12.5, color: DeckPalette.inkMuted),
+                              hintStyle: DeckText.body(
+                                14.5,
+                                color: DeckPalette.inkMuted,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: const BorderSide(color: DeckPalette.line),
@@ -461,28 +529,35 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         FilledButton.icon(
                           onPressed: rt.isRunning ? null : () => _send(),
                           style: FilledButton.styleFrom(
                             backgroundColor: DeckPalette.cyan,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
+                              horizontal: 18,
                               vertical: 14,
                             ),
                           ),
                           icon: rt.isRunning
                               ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
+                                  width: 16,
+                                  height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Icon(Icons.play_arrow, size: 18),
-                          label: const Text('실행'),
+                              : const Icon(Icons.play_arrow, size: 20),
+                          label: Text(
+                            '실행',
+                            style: DeckText.body(
+                              15,
+                              color: Colors.white,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -522,54 +597,99 @@ class _TraceTile extends StatelessWidget {
     _ => '오류',
   };
 
+  bool get _isProse => entry.kind == 'UserContent' || entry.kind == 'Thought';
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: DeckPalette.panelElevated,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _color.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Stack(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
             decoration: BoxDecoration(
-              color: _color.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(6),
+              color: DeckPalette.panelElevated,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _color.withValues(alpha: 0.34)),
             ),
-            child: Text(_kindLabel, style: DeckText.mono(10, color: _color)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _color.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _kindLabel,
+                        style: DeckText.mono(
+                          13.5,
+                          color: _color,
+                          weight: FontWeight.w700,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                    if (entry.author.contains('dash')) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: DeckPalette.cyan.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          entry.author,
+                          style: DeckText.mono(
+                            13.5,
+                            color: DeckPalette.cyan,
+                            weight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  entry.summary,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: _isProse
+                      ? DeckText.body(
+                          15.5,
+                          color: DeckPalette.ink,
+                          weight: FontWeight.w500,
+                          height: 1.42,
+                        )
+                      : DeckText.mono(
+                          14.5,
+                          color: DeckPalette.ink,
+                          weight: FontWeight.w500,
+                          height: 1.42,
+                          letterSpacing: 0.1,
+                        ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: 6),
-          if (entry.author.contains('dash')) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: DeckPalette.cyan.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                entry.author,
-                style: DeckText.mono(9.5, color: DeckPalette.cyan),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ] else
-            const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              entry.summary,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: DeckText.mono(
-                11.5,
-                color: DeckPalette.ink,
-                weight: FontWeight.w400,
-                letterSpacing: 0.1,
-              ),
-            ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 4.5,
+            child: Container(color: _color),
           ),
         ],
       ),

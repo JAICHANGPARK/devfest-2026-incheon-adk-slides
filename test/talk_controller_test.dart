@@ -11,6 +11,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
+import 'package:adk_dart_3d_slides/demo/live_adk_panel.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
@@ -136,11 +137,14 @@ void main() {
       expect(host.curveCount, 2);
       expect(talk.deepDiveFadeOpacity, 0.0);
 
-      talk.tick(2.7);
+      talk.tick(2.0);
+      expect(talk.deepDiveFadeOpacity, 0.0);
+
+      talk.tick(1.7);
       expect(talk.deepDiveFadeOpacity, 1.0);
     });
 
-    test('ConferenceRoomScene paints monitor preview and flies cleanly into north monitor', () {
+    test('ConferenceRoomScene paints monitor preview and flies smoothly from city overview into north monitor', () {
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, 1600, 900));
       ConferenceRoomScene.paintMonitorPreview(canvas, const Size(1600, 900));
@@ -148,11 +152,12 @@ void main() {
       picture.dispose();
 
       final start = ConferenceRoomScene.computeEntryShot(0.0);
-      final mid = ConferenceRoomScene.computeEntryShot(0.5);
+      final mid = ConferenceRoomScene.computeEntryShot(0.58);
       final lock = ConferenceRoomScene.computeEntryShot(1.0);
 
-      expect(start.eye.z, greaterThan(ConferenceRoomScene.origin.z + 10.0));
-      expect(mid.eye.z, lessThan(start.eye.z));
+      expect(start.eye.distanceTo(DeskScene.revealEndShot.eye), lessThan(1e-4));
+      expect((mid.eye.x - ConferenceRoomScene.origin.x).abs(), lessThan(1.0));
+      expect(mid.eye.z, greaterThan(ConferenceRoomScene.origin.z));
       expect(lock.fovDegrees, closeTo(34.0, 1e-4));
       expect(lock.target.distanceTo(ConferenceRoomScene.screenMid), lessThan(1e-5));
     });
@@ -921,6 +926,45 @@ void main() {
         ]),
         isTrue,
       );
+    });
+
+    testWidgets('LiveAdkPanel renders clean back-of-room readable layout without noise', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final runtime = DemoAdkRuntime(
+        initialApiKey: '',
+        readProcessEnv: false,
+      );
+      addTearDown(runtime.dispose);
+
+      await tester.runAsync(
+        () => runtime.runScenario(DemoScenarioId.streamSingle),
+      );
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.centerRight,
+              child: LiveAdkPanel(
+                runtime: runtime,
+                inputFocusNode: focus,
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('flutter_adk 라이브 러너'), findsOneWidget);
+      expect(find.text('내장 러너 (InMemoryRunner)'), findsOneWidget);
+      expect(find.text('최종 응답 (Stream<Event>)'), findsOneWidget);
+      expect(find.textContaining('GeminiRestApiException'), findsNothing);
+      expect(find.text('자동 폴백'), findsNothing);
     });
   });
 }

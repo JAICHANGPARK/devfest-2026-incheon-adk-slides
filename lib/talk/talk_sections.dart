@@ -123,7 +123,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           for (var page = 0; page < 4; page++)
             TalkBeat(
               shot: ConferenceRoomScene.monitorLockShot,
-              fly: page == 0 ? 2.6 : 0.4,
+              fly: page == 0 ? 3.6 : 0.4,
               showCard: false,
               district: DistrictId.conferenceHall,
               overlayMode: SlideOverlayMode.deepDive2d,

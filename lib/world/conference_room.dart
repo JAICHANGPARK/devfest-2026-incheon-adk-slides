@@ -8,6 +8,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../theme/deck_theme.dart';
 import 'dash_mascot.dart';
+import 'desk_scene.dart';
 import 'flutter_phone_app.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
@@ -34,7 +35,7 @@ class ConferenceRoomScene {
   static final vm.Vector3 screenMid = origin + _screenLocalPos;
 
   static const double fov0 = 34.0;
-  static const double fov1 = 46.0;
+  static const double _doorwayFov = 42.0;
 
   final UnlitMaterial _monitorMaterial = UnlitMaterial()
     ..displayReferred = true
@@ -47,27 +48,36 @@ class ConferenceRoomScene {
   /// Framing locked squarely on the 16:9 conference room monitor (`progress = 1.0`).
   static Shot get monitorLockShot => computeEntryShot(1.0);
 
-  /// Evaluates the smooth quadratic Bezier flight from outside the glass
-  /// entrance (`progress = 0.0`), through the meeting room center, straight
-  /// into the glowing north-wall monitor (`progress = 1.0`).
+  /// Evaluates a continuous 2-phase curved flight starting seamlessly from Page 9's
+  /// aerial city overview (`DeskScene.revealEndShot`), descending to the open
+  /// glass south entrance (`doorwayEye`), and gliding straight through the
+  /// meeting aisle into the glowing north monitor (`endEye`).
   static Shot computeEntryShot(double progress) {
-    final e = smoothstep(0.0, 1.0, progress.clamp(0.0, 1.0));
+    final p = progress.clamp(0.0, 1.0);
     final d0 = (screenH * 0.5) / math.tan(fov0 * math.pi / 360.0);
 
-    final startEye = origin + vm.Vector3(2.4, 5.2, 13.5);
-    final midEye = origin + vm.Vector3(0.6, 3.35, 5.2);
+    final startShot = DeskScene.revealEndShot;
+    final doorwayEye = origin + vm.Vector3(0.5, 3.35, 8.2);
     final endEye = screenMid + vm.Vector3(0.0, 0.0, d0);
 
-    final inv = 1.0 - e;
-    final eye =
-        startEye * (inv * inv) + midEye * (2.0 * inv * e) + endEye * (e * e);
+    if (p <= 0.58) {
+      final u = smoothstep(0.0, 1.0, p / 0.58);
+      final inv = 1.0 - u;
+      final controlEye = vm.Vector3(-18.0, 16.5, 51.0);
+      final eye =
+          startShot.eye * (inv * inv) +
+          controlEye * (2.0 * inv * u) +
+          doorwayEye * (u * u);
+      final target = startShot.target * (1.0 - u) + screenMid * u;
+      final fov =
+          startShot.fovDegrees + (_doorwayFov - startShot.fovDegrees) * u;
+      return Shot(eye, target, fovDegrees: fov, drift: 0.0);
+    }
 
-    final targetBlend = smoothstep(0.0, 0.55, e);
-    final startTarget = origin + vm.Vector3(0.0, 2.5, -1.5);
-    final target = startTarget * (1.0 - targetBlend) + screenMid * targetBlend;
-    final fov = fov1 + (fov0 - fov1) * smoothstep(0.45, 1.0, e);
-
-    return Shot(eye, target, fovDegrees: fov, drift: 0.0);
+    final v = smoothstep(0.0, 1.0, (p - 0.58) / 0.42);
+    final eye = doorwayEye * (1.0 - v) + endEye * v;
+    final fov = _doorwayFov + (fov0 - _doorwayFov) * v;
+    return Shot(eye, screenMid, fovDegrees: fov, drift: 0.0);
   }
 
   void _build(Scene scene, CityPbrAssets pbr) {

@@ -344,9 +344,9 @@ class _SlidesStageState extends State<_SlidesStage> {
                     builder: (context, _) => AnimatedPositioned(
                       duration: const Duration(milliseconds: 340),
                       curve: Curves.easeOutCubic,
-                      right: _talk.showLivePanel ? DeckLayout.margin : -600,
-                      top: 62,
-                      bottom: 92,
+                      right: _talk.showLivePanel ? DeckLayout.margin : -700,
+                      top: 38,
+                      bottom: 86,
                       child: IgnorePointer(
                         ignoring: !_talk.showLivePanel,
                         child: LiveAdkPanel(
