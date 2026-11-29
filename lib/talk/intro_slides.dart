@@ -242,9 +242,9 @@ abstract final class IntroSlides {
       );
       _drawText(
         canvas,
-        linkedInUrl,
+        'QR 코드로 연결하기',
         const Offset(724, 560),
-        _style(24, _black.withValues(alpha: qrA), weight: FontWeight.w600),
+        _style(22, _gray.withValues(alpha: qrA), weight: FontWeight.w500),
       );
     }
   }
@@ -917,49 +917,48 @@ abstract final class IntroSlides {
 
   // Page 7: Bridge into the 3D Interactive World
   static void _paintTwistInto3DSlide(Canvas canvas, double t) {
-    _drawHeader(canvas, '동작 원리를 직접 보여드리고 싶어서');
+    _drawHeader(canvas, '이제 3D ADK City로 들어가 보겠습니다');
 
-    const loopSteps = <(String, double, Color)>[
-      ('User Input', 140, _black),
-      ('Runner', 450, _inkBlue),
-      ('Agent (LLM)', 760, _inkBlue),
-      ('Tool Call', 1070, _teal),
-      ('Stream<Event>', 1350, _teal),
+    const cityStages = <(String, String, Color)>[
+      ('01 실행 흐름', 'Agent · Tool · Runner가\n이벤트를 주고받는 구조', _inkBlue),
+      ('02 멀티 에이전트', 'Sequential · Parallel · Loop ·\nWorkflow 협업 패턴', _teal),
+      ('03 라이브 데모', '발표 앱 안에서 adk_dart와\nflutter_adk를 직접 실행', _black),
     ];
 
-    for (var i = 0; i < loopSteps.length; i++) {
-      final (label, cx, col) = loopSteps[i];
-      final p = smoothstep(0.1 + i * 0.16, 0.42 + i * 0.16, t);
-      if (p <= 0) continue;
-      _drawSketchBox(
-        canvas,
-        Rect.fromCenter(center: Offset(cx + 35, 380), width: 225, height: 100),
-        label,
-        col,
-        progress: p,
-        fontSize: 25,
-      );
-      if (i < loopSteps.length - 1) {
-        final arrowP = smoothstep(0.25 + i * 0.16, 0.55 + i * 0.16, t);
-        if (arrowP > 0) {
-          _drawArrow(
-            canvas,
-            Offset(cx + 154, 380),
-            Offset(cx + 190, 380),
-            _gray,
-            progress: arrowP,
-          );
-        }
+    final cardsAlpha = smoothstep(0.15, 0.65, t);
+    if (cardsAlpha > 0) {
+      for (var i = 0; i < cityStages.length; i++) {
+        final left = 110.0 + i * 470.0;
+        final rect = Rect.fromLTWH(left, 290, 442, 220);
+        _drawCardFrame(
+          canvas,
+          rect,
+          borderColor: i == 0 ? _black : _lightGray,
+          alpha: cardsAlpha,
+        );
+        _drawText(
+          canvas,
+          cityStages[i].$1,
+          Offset(left + 28, rect.top + 38),
+          _style(28, cityStages[i].$3.withValues(alpha: cardsAlpha), weight: FontWeight.w700),
+        );
+        _drawWrappedText(
+          canvas,
+          cityStages[i].$2,
+          Offset(left + 28, rect.top + 96),
+          rect.width - 56,
+          _style(22, _gray.withValues(alpha: cardsAlpha), weight: FontWeight.w500, height: 1.45),
+        );
       }
     }
 
-    final punchAlpha = smoothstep(1.05, 1.6, t);
+    final punchAlpha = smoothstep(0.95, 1.50, t);
     if (punchAlpha > 0) {
       _drawCentered(
         canvas,
-        '코드와 이벤트 스트림이 동작하는 과정을 현장에서 바로 보여드리려고,\n이 발표 자료 자체를 Flutter 3D와 adk_dart로 만들었습니다.',
-        const Offset(800, 575),
-        _style(33, _inkBlue.withValues(alpha: punchAlpha), weight: FontWeight.w700, height: 1.45),
+        '이 발표 앱 자체가 Flutter 3D와 adk_dart로 동작합니다.\n지금 바로 3D 도시 안으로 들어가 하나씩 살펴보겠습니다.',
+        const Offset(800, 625),
+        _style(32, _inkBlue.withValues(alpha: punchAlpha), weight: FontWeight.w700, height: 1.45),
         maxWidth: 1380,
       );
     }

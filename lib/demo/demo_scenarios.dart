@@ -86,7 +86,10 @@ await for (final event in runner.runAsync(
     Agent(name: 'repo_dash', instruction: 'GitHub 예제'),
     Agent(name: 'docs_dash', instruction: '문서 정리'),
   ],
-); // 3개 분기를 병렬 실행한 뒤 Event 스트림 병합''',
+);
+await for (final e in InMemoryRunner(agent: squad).runAsync(...)) {
+  mergedEvents.add(e); // 3개 분기 Event를 하나의 스트림으로 병합
+}''',
         ),
         DemoScenarioId.loop: DemoScenarioSpec(
           id: DemoScenarioId.loop,
@@ -119,9 +122,12 @@ await for (final event in runner.runAsync(
           runnableCode: '''final workflow = Workflow(
   name: 'release_audit_dag',
   nodes: [securityDash, perfDash, joinDash, approvalDash],
-  edges: [Edge(fromNode: joinDash, toNode: approvalDash)],
+  edges: [
+    Edge(fromNode: securityDash, toNode: joinDash),
+    Edge(fromNode: perfDash, toNode: joinDash),
+    Edge(fromNode: joinDash, toNode: approvalDash), // HITL 승인 게이트
+  ],
 );
-
 final result = await workflow.runWorkflow(input: 'v1.0');''',
         ),
         DemoScenarioId.toolsFoundry: DemoScenarioSpec(
@@ -131,13 +137,16 @@ final result = await workflow.runWorkflow(input: 'v1.0');''',
           defaultPrompt: '인천 송도 날씨와 OpenAPI 카탈로그를 툴로 조회해줘',
           dashIds: <String>['tool_dash'],
           codeTitle: 'function_and_openapi.dart',
-          runnableCode: '''final toolDash = Agent(
+          runnableCode: '''final weatherTool = FunctionTool(name: 'get_weather', func: fetchWeather);
+final apiTools = OpenApiToolset(specYaml: catalogOpenApiYaml);
+final toolDash = Agent(
   name: 'tool_dash',
-  tools: [
-    FunctionTool(name: 'get_weather', func: fetchWeather),
-    OpenApiToolset(specYaml: catalogOpenApiYaml),
-  ],
-); // Dart 함수 시그니처에서 JSON Schema 자동 생성''',
+  tools: [weatherTool, apiTools, SkillToolset(skillsDir: './skills')],
+);
+// 모델이 FunctionCall을 요청하면 Runner가 실제 함수·API를 실행
+await for (final event in InMemoryRunner(agent: toolDash).runAsync(...)) {
+  if (event.hasFunctionResponse) logToolResult(event);
+}''',
         ),
         DemoScenarioId.mcpA2a: DemoScenarioSpec(
           id: DemoScenarioId.mcpA2a,
@@ -151,14 +160,18 @@ final result = await workflow.runWorkflow(input: 'v1.0');''',
             'go_dash',
           ],
           codeTitle: 'mcp_and_a2a.dart',
-          runnableCode: '''final coordinator = SequentialAgent(
+          runnableCode: '''final pyAgent = RemoteA2aAgent(
+  name: 'python_dash',
+  agentCardUrl: 'https://py-agent.example/.well-known/agent.json',
+);
+final goAgent = RemoteA2aAgent(name: 'go_dash', agentCardUrl: goUrl);
+final coordinator = SequentialAgent(
   name: 'bridge_coordinator',
-  subAgents: [
-    Agent(name: 'coordinator_dash', tools: [mcpToolset]),
-    RemoteA2aAgent(name: 'python_dash', agentCardUrl: pyUrl),
-    RemoteA2aAgent(name: 'go_dash', agentCardUrl: goUrl),
-  ],
-);''',
+  subAgents: [coordinatorDash, pyAgent, goAgent],
+);
+await for (final event in InMemoryRunner(agent: coordinator).runAsync(...)) {
+  renderToUi(event); // Python · Go 원격 결과를 ADK Event로 통합 수신
+}''',
         ),
       };
 

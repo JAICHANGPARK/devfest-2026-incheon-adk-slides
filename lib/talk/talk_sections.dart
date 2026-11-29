@@ -142,20 +142,25 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
     stops: [
       TalkStop(
         id: 'why_adk_dart',
-        label: '단일 스택',
+        label: 'Before · After',
         card: const TalkCard(
-          '이중 스택 제거 · Dart 단일 런타임',
-          '앱(Flutter)과 에이전트 백엔드를 별도 언어로 나눌 필요 없이, Dart 코드베이스 하나로 UI와 에이전트를 함께 개발합니다.',
+          'Flutter 앱에 AI 에이전트 붙이기: Before & After',
+          '기존에는 Flutter 앱 뒤에 Python/Node 에이전트 서버를 따로 띄워야 했지만, adk_dart를 쓰면 Dart 코드 하나로 앱 안에서 바로 시작할 수 있습니다.',
           [
-            FactRow('기존 구조의 한계', 'Flutter 앱 외에 Python/TS 서버 별도 구축 · API/타입 스키마 이중 관리', accent: true, accentColor: DeckPalette.coral),
-            FactRow('adk_dart', 'ADK 스펙을 Dart 네이티브로 구현해 앱 내부에서 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('기대 효과', '정적 타입 · 컴파일 타임 검증 · Flutter/서버/CLI 단일 코드베이스 공유'),
+            FactRow('기존 방식 (Before)', 'Flutter(UI) + Python/Node(에이전트) 서버 이중 구성 · API 직렬화 반복', accent: true, accentColor: DeckPalette.coral),
+            FactRow('adk_dart (After)', 'Dart 네이티브 구현으로 Flutter 앱 내 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('5개 패키지 구성', 'adk(CLI) · adk_dart · flutter_adk(UI/WASM) · adk_mcp · adk_litertlm'),
           ],
-          eyebrow: 'ADK DART 단일 스택',
+          eyebrow: 'ADK DART 개발 배경',
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-24.0, 7.0, 11.5, -29.3, 3.6, 1.0, fov: 36),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-34.0, 9.5, 17.5),
+              subject: vm.Vector3(-32.5, 3.6, 1.0),
+              fov: 42,
+              rightBias: 0.44,
+            ),
             fly: 1.4,
             chapter: true,
             district: DistrictId.entryGate,
@@ -209,9 +214,9 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
                 ),
                 FlowStep(
                   '3. Agent',
-                  'LLM 추론',
+                  'LLM 판단',
                   DeckPalette.indigo,
-                  headline: '시스템 지시문 + 히스토리 + Tool 스키마로 추론 요청',
+                  headline: '시스템 지시문 + 히스토리 + Tool 스키마로 요청 생성',
                   details: [
                     'instruction, 누적된 events, 등록된 Tool의 JSON Schema를 묶어 LlmRequest 조립',
                     'BaseLlm.generateContent(stream: true)로 모델 응답(Thought / FunctionCall) 수신',
@@ -249,7 +254,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-44.0, 10.5, -18.0, -38.0, 3.4, -29.5, fov: 40),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-34.5, 11.2, -11.5),
+              subject: vm.Vector3(-37.0, 3.6, -29.5),
+              fov: 42,
+              rightBias: 0.46,
+            ),
             chapter: true,
             district: DistrictId.eventHighway,
             pins: [
@@ -258,7 +268,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-41.5, 10.2, -17.3, -36.0, 3.4, -29.5, fov: 40),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-33.0, 11.2, -11.0),
+              subject: vm.Vector3(-35.5, 3.6, -29.5),
+              fov: 42,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.eventHighway,
             pins: [
@@ -267,25 +282,40 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-38.5, 9.6, -16.7, -33.5, 3.4, -29.5, fov: 39),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-31.5, 11.0, -10.5),
+              subject: vm.Vector3(-33.5, 3.6, -29.5),
+              fov: 42,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.eventHighway,
             pins: [
-              TalkPin(vm.Vector3(-40.7, 6.2, -29.5), '3. Agent (LLM 추론)', order: 3, color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(-40.7, 6.2, -29.5), '3. Agent (LLM 판단)', order: 3, color: DeckPalette.indigo),
               TalkPin(vm.Vector3(-32.5, 4.8, -29.5), 'LlmRequest + Tools', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-35.0, 9.2, -16.7, -31.0, 3.4, -29.5, fov: 39),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-29.5, 10.8, -10.5),
+              subject: vm.Vector3(-31.5, 3.6, -29.5),
+              fov: 42,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.eventHighway,
             pins: [
               TalkPin(vm.Vector3(-36.5, 5.2, -29.5), '4. FunctionTool 실행', order: 4, color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(-29.0, 5.0, -29.5), 'FunctionResponse 재주입', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(-29.0, 5.0, -29.5), 'FunctionResponse 전달', color: DeckPalette.cyan),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-29.0, 8.8, -17.0, -27.5, 3.4, -29.5, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-27.5, 10.5, -10.5),
+              subject: vm.Vector3(-29.0, 3.8, -29.5),
+              fov: 42,
+              rightBias: 0.46,
+            ),
             fly: 1.1,
             district: DistrictId.eventHighway,
             pins: [
@@ -318,7 +348,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-39.5, 8.8, -18.0, -35.0, 3.4, -29.5, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-34.0, 10.2, -12.5),
+              subject: vm.Vector3(-36.0, 3.8, -29.5),
+              fov: 40,
+              rightBias: 0.48,
+            ),
             fly: 1.2,
             district: DistrictId.eventHighway,
             pins: [
@@ -326,7 +361,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-30.5, 8.4, -17.0, -31.0, 3.4, -29.5, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-30.0, 10.0, -12.0),
+              subject: vm.Vector3(-32.0, 3.6, -29.5),
+              fov: 40,
+              rightBias: 0.48,
+            ),
             fly: 1.1,
             district: DistrictId.eventHighway,
             pins: [
@@ -334,7 +374,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(-24.5, 8.2, -17.0, -32.5, 3.3, -29.5, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-26.5, 9.8, -12.0),
+              subject: vm.Vector3(-31.5, 3.6, -29.5),
+              fov: 40,
+              rightBias: 0.12,
+            ),
             fly: 1.3,
             district: DistrictId.eventHighway,
             showLivePanel: true,
@@ -412,7 +457,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(22.5, 7.6, -21.0, 25.0, 2.2, -34.1, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 8.2, -20.5),
+              subject: vm.Vector3(25.5, 2.2, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
             chapter: true,
             district: DistrictId.orchestration,
             pins: [
@@ -420,7 +470,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(25.0, 7.6, -21.0, 27.3, 2.2, -34.1, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 8.2, -20.5),
+              subject: vm.Vector3(27.3, 2.3, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -428,7 +483,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(27.5, 7.8, -21.0, 29.5, 2.2, -34.1, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 8.2, -20.5),
+              subject: vm.Vector3(29.0, 2.4, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -489,7 +549,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           codeHighlights: const <int, List<int>>{
             0: <int>[1, 2, 3],
             1: <int>[4, 5, 6],
-            2: <int>[7, 8],
+            2: <int>[9, 10, 11],
           },
           beatNotes: const <int, String>{
             0: 'Step 1: ParallelAgent가 3개 subAgent에 독립 실행 브랜치 할당',
@@ -499,7 +559,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(32.0, 8.2, -20.5, 37.3, 2.2, -34.1, fov: 39),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.5, 9.0, -20.0),
+              subject: vm.Vector3(35.5, 2.2, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
             fly: 1.2,
             district: DistrictId.orchestration,
             pins: [
@@ -507,7 +572,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(33.0, 8.0, -20.0, 37.3, 2.2, -34.1, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.5, 9.0, -20.0),
+              subject: vm.Vector3(37.3, 2.3, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -517,7 +587,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(35.5, 8.0, -20.0, 38.7, 2.2, -34.1, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.5, 9.0, -20.0),
+              subject: vm.Vector3(38.8, 2.2, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -586,7 +661,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(21.7, 6.8, -17.0, 26.0, 1.8, -26.3, fov: 36),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 7.6, -15.0),
+              subject: vm.Vector3(26.2, 1.6, -26.3),
+              fov: 38,
+              rightBias: 0.46,
+            ),
             fly: 1.2,
             district: DistrictId.orchestration,
             pins: [
@@ -594,7 +674,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(23.0, 6.8, -17.0, 28.5, 1.8, -26.3, fov: 36),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 7.6, -15.0),
+              subject: vm.Vector3(28.2, 1.6, -26.3),
+              fov: 38,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -602,7 +687,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(22.0, 7.2, -17.5, 27.3, 1.8, -26.3, fov: 37),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 7.6, -15.0),
+              subject: vm.Vector3(27.3, 1.7, -26.3),
+              fov: 38,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -616,8 +706,8 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         id: 'workflow_dag',
         label: 'Workflow 2.0 DAG',
         card: TalkCard(
-          '4) 그래프 기반 실행: Workflow 2.0 DAG',
-          '단순 순차·병렬을 넘어 JoinNode 합류와 승인 게이트(HITL)까지 정해진 DAG 규칙대로 실행합니다.',
+          '4) ADK 2.0 그래프 워크플로우: Workflow (DAG)',
+          'ADK 2.0에서 도입된 Workflow(DAG: 방향성 비순환 그래프)로, 분기·합류(JoinNode)·사람 승인(HITL)이 섞인 작업 흐름을 화살표 그래프로 선언합니다.',
           const [
             FactFlow(
               [
@@ -660,9 +750,9 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           codeSnippet: DemoScenarios.of(DemoScenarioId.workflowDag).runnableCode,
           runnableScenario: DemoScenarioId.workflowDag,
           codeHighlights: const <int, List<int>>{
-            0: <int>[1, 3],
-            1: <int>[3, 4],
-            2: <int>[4, 7],
+            0: <int>[3, 5, 6],
+            1: <int>[5, 6, 7],
+            2: <int>[7, 10],
           },
           beatNotes: const <int, String>{
             0: 'Step 1: securityDash와 perfDash가 병렬 DAG 노드로 동시 실행',
@@ -672,7 +762,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(41.5, 8.8, -16.5, 35.5, 3.0, -26.3, fov: 37),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(38.0, 9.6, -13.5),
+              subject: vm.Vector3(35.5, 2.2, -26.3),
+              fov: 41,
+              rightBias: 0.46,
+            ),
             fly: 1.2,
             district: DistrictId.orchestration,
             pins: [
@@ -681,7 +776,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(43.0, 8.8, -16.0, 38.0, 3.0, -26.3, fov: 36),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(38.0, 9.6, -13.5),
+              subject: vm.Vector3(38.0, 2.8, -26.3),
+              fov: 41,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -689,7 +789,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(44.3, 8.8, -16.0, 40.0, 3.2, -26.3, fov: 36),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(38.0, 9.6, -13.5),
+              subject: vm.Vector3(39.8, 3.4, -26.3),
+              fov: 41,
+              rightBias: 0.46,
+            ),
             fly: 1.0,
             district: DistrictId.orchestration,
             pins: [
@@ -714,38 +819,38 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: 'FunctionTool & OpenAPI',
         card: TalkCard(
           '에이전트에 Tool 연동하기',
-          'LLM이 직접 함수를 실행하지 않습니다. LLM이 호출 스펙(FunctionCall)을 반환하면 Runner가 실행 후 결과(FunctionResponse)를 다시 주입합니다.',
+          'LLM이 직접 함수를 실행하지 않습니다. LLM이 호출 요청(FunctionCall)을 보내면 Runner가 실제 함수·API를 실행한 뒤 결과를 돌려줍니다.',
           const [
             FactFlow(
               [
                 FlowStep(
-                  '1. LLM 판단',
-                  'FunctionCall 반환',
+                  '1. Tool 등록',
+                  'FunctionTool · OpenAPI',
                   DeckPalette.amber,
-                  headline: '1단계 · 모델이 호출할 툴 이름과 JSON 인자를 결정',
+                  headline: '1단계 · Agent에 로컬 함수 · OpenAPI · Skill 등록',
                   details: [
-                    'Agent는 등록된 FunctionTool / OpenApiToolset 스키마를 모델에 전달',
-                    '모델이 직접 실행하지 않고 {"name": "get_weather", "args": {"city": "송도"}}를 생성',
+                    'FunctionTool, OpenApiToolset, SkillToolset 스키마를 Agent에 선언',
+                    '모델이 호출할 수 있는 함수 이름과 파라미터 규격을 JSON Schema로 자동 전달',
                   ],
                 ),
                 FlowStep(
                   '2. Runner 실행',
-                  'Dart 함수 · REST',
+                  'FunctionCall 처리',
                   DeckPalette.cyan,
-                  headline: '2단계 · Runner가 실제 Dart 코드 · OpenAPI 엔드포인트 호출',
+                  headline: '2단계 · Runner가 실제 Dart 함수 · OpenAPI 엔드포인트 호출',
                   details: [
-                    '로컬 Dart 비동기 함수를 호출하거나 OpenApiToolset이 인증 헤더 포함 REST 요청 전송',
-                    'OpenAPI YAML의 \$ref 순환 참조 해석과 SkillToolset 파일 로드까지 자동 처리',
+                    '모델이 FunctionCall을 요청하면 InMemoryRunner가 등록된 Dart 함수나 REST API를 실행',
+                    'OpenAPI YAML의 \$ref 참조 해석과 SkillToolset 파일 로드까지 자동 처리',
                   ],
                 ),
                 FlowStep(
-                  '3. 결과 주입',
-                  'FunctionResponse',
+                  '3. 결과 반영',
+                  '최종 답변 생성',
                   DeckPalette.emerald,
-                  headline: '3단계 · 실행 결과를 세션에 넣어 자연어 최종 답변 생성',
+                  headline: '3단계 · Tool 실행 결과(FunctionResponse)를 세션에 반영',
                   details: [
-                    'HTTP 응답 JSON이나 함수 리턴값을 FunctionResponse로 감싸 모델에 다시 전달',
-                    '모델은 실제 조회된 데이터만을 근거로 환각(Hallucination) 없이 답변 완성',
+                    '실제 조회된 함수 결과와 HTTP 응답을 FunctionResponse 이벤트로 세션에 기록',
+                    '모델이 실제 반환값을 근거로 최신 데이터 기반 최종 답변을 생성',
                   ],
                 ),
               ],
@@ -757,28 +862,38 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           codeSnippet: DemoScenarios.of(DemoScenarioId.toolsFoundry).runnableCode,
           runnableScenario: DemoScenarioId.toolsFoundry,
           codeHighlights: const <int, List<int>>{
-            0: <int>[1, 3],
-            1: <int>[4, 5],
-            2: <int>[4, 5, 7],
+            0: <int>[1, 2, 3, 5],
+            1: <int>[7, 8],
+            2: <int>[8, 9, 10],
           },
           beatNotes: const <int, String>{
-            0: 'Step 1: 모델이 Agent에 등록된 Tool 스키마를 보고 호출 의도(FunctionCall) 생성',
-            1: 'Step 2: Dart 함수나 OpenAPI YAML(\$ref 포함) 기반으로 Runner가 실제 호출 실행',
-            2: 'Step 3: FunctionResponse를 모델에 재주입해 정확한 최신 데이터 응답 생성',
+            0: 'Step 1: weatherTool(FunctionTool), apiTools(OpenAPI), SkillToolset을 Agent에 등록',
+            1: 'Step 2: 모델의 FunctionCall 요청을 받아 Runner가 실제 Dart 함수·API 실행',
+            2: 'Step 3: FunctionResponse 실행 결과를 세션과 UI 이벤트로 반영',
           },
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(23.5, 10.5, 12.0, 33.5, 2.8, -2.5, fov: 40),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(34.5, 9.8, 12.5),
+              subject: vm.Vector3(32.5, 2.2, -2.2),
+              fov: 42,
+              rightBias: 0.45,
+            ),
             chapter: true,
             district: DistrictId.toolsFoundry,
             pins: [
-              TalkPin(vm.Vector3(30.8, 3.2, 0.1), '1. tool_dash (LLM 판단)', order: 1, color: DeckPalette.amber),
+              TalkPin(vm.Vector3(30.8, 3.2, 0.1), '1. tool_dash (Tool 등록)', order: 1, color: DeckPalette.amber),
               TalkPin(vm.Vector3(32.4, 5.6, -4.5), 'FunctionTool 스키마', color: DeckPalette.amber),
             ],
           ),
           TalkBeat(
-            shot: Shot.at(25.0, 10.2, 11.0, 35.5, 3.0, -3.0, fov: 39),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(34.5, 9.8, 12.5),
+              subject: vm.Vector3(35.2, 2.4, -3.2),
+              fov: 42,
+              rightBias: 0.45,
+            ),
             fly: 1.0,
             district: DistrictId.toolsFoundry,
             pins: [
@@ -787,7 +902,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(24.0, 9.8, 10.3, 34.5, 2.8, -1.5, fov: 39),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(34.5, 9.8, 12.5),
+              subject: vm.Vector3(34.0, 2.0, -0.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
             fly: 1.0,
             district: DistrictId.toolsFoundry,
             pins: [
@@ -834,7 +954,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(24.5, 10.5, 43.5, 33.5, 2.6, 27.5, fov: 40),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(34.0, 10.2, 43.5),
+              subject: vm.Vector3(33.5, 2.6, 26.0),
+              fov: 42,
+              rightBias: 0.44,
+            ),
             chapter: true,
             district: DistrictId.protocolBridges,
             pins: [
@@ -894,19 +1019,24 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           codeSnippet: DemoScenarios.of(DemoScenarioId.mcpA2a).runnableCode,
           runnableScenario: DemoScenarioId.mcpA2a,
           codeHighlights: const <int, List<int>>{
-            0: <int>[1, 4],
-            1: <int>[5],
-            2: <int>[5, 6],
+            0: <int>[6, 7, 8],
+            1: <int>[1, 2, 3, 4],
+            2: <int>[5, 10, 11, 12],
           },
           beatNotes: const <int, String>{
-            0: 'Step 1: Dart 앱의 coordinator_dash가 원격 A2A 에이전트에게 태스크 위임',
-            1: 'Step 2: RemoteA2aAgent가 AgentCard 조회 후 JSON-RPC · SSE로 통신',
-            2: 'Step 3: Python · Go 백엔드 결과를 로컬 Event 스트림으로 통합 수신',
+            0: 'Step 1: Dart 앱의 coordinator_dash가 RemoteA2aAgent(pyAgent · goAgent)로 위임',
+            1: 'Step 2: RemoteA2aAgent가 /.well-known/agent.json(AgentCard)을 조회해 연결',
+            2: 'Step 3: Python · Go 백엔드 응답을 로컬 Stream<Event>로 통합해 UI 렌더링',
           },
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(23.0, 8.6, 44.0, 30.5, 2.5, 29.5, fov: 39),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(32.5, 10.2, 47.0),
+              subject: vm.Vector3(30.5, 2.4, 28.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
             fly: 1.1,
             district: DistrictId.protocolBridges,
             pins: [
@@ -914,7 +1044,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(22.0, 8.4, 45.0, 32.3, 2.5, 32.0, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(32.5, 10.2, 47.0),
+              subject: vm.Vector3(32.0, 2.5, 31.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
             fly: 1.0,
             district: DistrictId.protocolBridges,
             pins: [
@@ -922,7 +1057,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             ],
           ),
           TalkBeat(
-            shot: Shot.at(21.5, 8.2, 45.0, 32.5, 2.5, 32.5, fov: 38),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(32.5, 10.2, 47.0),
+              subject: vm.Vector3(32.5, 2.6, 33.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
             fly: 1.0,
             district: DistrictId.protocolBridges,
             pins: [
@@ -935,12 +1075,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
     ],
   ),
 
-  // ── 06: Flutter 멀티플랫폼 & 라이브 데모 ─────────────────────────────────
+  // ── 06: Flutter 멀티플랫폼 & 저녁 피날레 전경 ────────────────────────────
   TalkSection(
     number: '06',
     title: 'Flutter 멀티플랫폼',
     subtitle: '단일 에이전트 코드베이스로 모바일 · 데스크톱 · Web(WASM) 대응',
-    badges: const ['flutter_adk', 'WASM', '라이브 데모'],
+    badges: const ['flutter_adk', 'WASM'],
     stops: [
       TalkStop(
         id: 'flutter_adk_ui',
@@ -953,40 +1093,23 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             FactRow('Web · WASM', 'flutter build web --wasm 지원 (dart:io/FFI 의존성 분리)', accent: true, accentColor: DeckPalette.emerald),
             FactRow('온디바이스 AI', 'adk_litertlm 연동으로 오프라인 온디바이스 추론까지 확장', accent: true, accentColor: DeckPalette.indigo),
           ],
-          eyebrow: 'FLUTTER 연동',
+          eyebrow: 'FLUTTER 연동 · EVENING ZOOM-OUT',
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-11, 10.5, 16.5, 0, 3.0, 0, fov: 40),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-12.0, 18.0, 46.0),
+              subject: vm.Vector3(-1.5, 14.0, -20.0),
+              fov: 48.0,
+              rightBias: 0.34,
+              drift: 0.25,
+            ),
+            fly: 2.2,
             chapter: true,
-            district: DistrictId.flutterPlaza,
+            district: DistrictId.overview,
             pins: [
               TalkPin(vm.Vector3(0, 6.2, 0), 'adk_core + flutter_adk', color: DeckPalette.cyan),
             ],
-          ),
-        ],
-      ),
-      TalkStop(
-        id: 'live_stage',
-        label: '라이브 데모',
-        card: const TalkCard(
-          '라이브 데모: 7가지 ADK 시나리오',
-          '우측 패널에서 7가지 ADK 시나리오를 바로 실행해 볼 수 있습니다. 실제 Runner와 Workflow가 동작하며 3D 도시의 Dash가 반응합니다.',
-          [
-            FactRow('런타임', 'package:flutter_adk/flutter_adk.dart 실제 실행', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('시나리오 7종', '기본 Stream · Sequential · Parallel · Loop · DAG · Tool · MCP/A2A'),
-            FactRow('안정성', '네트워크 지연 · 오류 시 로컬 폴백 러너로 자동 전환(Fallback)', accent: true, accentColor: DeckPalette.amber),
-          ],
-          eyebrow: '라이브 데모',
-          runnableScenario: DemoScenarioId.streamSingle,
-        ),
-        beats: [
-          TalkBeat(
-            shot: Shot.at(-12.5, 8.0, 11.5, 2.0, 2.8, -1.0, fov: 38),
-            fly: 1.3,
-            district: DistrictId.flutterPlaza,
-            showLivePanel: true,
-            livePresetPrompt: 'DevFest 2026 인천 세션 3 핵심 정보를 조회해서 정리해줘',
           ),
         ],
       ),
@@ -1021,7 +1144,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         ),
         beats: [
           TalkBeat(
-            shot: Shot.at(-23.0, 9.0, 43.0, -32.5, 3.2, 29.5, fov: 40),
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(-31.0, 9.6, 44.5),
+              subject: vm.Vector3(-32.5, 3.2, 29.5),
+              fov: 42,
+              rightBias: 0.44,
+            ),
             chapter: true,
             district: DistrictId.tradeOffSeesaw,
             pins: [

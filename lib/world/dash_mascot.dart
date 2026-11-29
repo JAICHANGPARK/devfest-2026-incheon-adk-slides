@@ -68,12 +68,14 @@ class DashInstance {
     if (hasOfficialModel) return;
 
     final clone = template.clone(recursive: true);
-    // `dash.glb` raw bounds: Y [-0.029, +2.924], facing +Z.
-    // Scaling by 0.36 normalizes Dash to ~1.06m tall with feet planted at y = 0.
+    // `flutter_scene` flips glTF +Z to -Z during import; rotating 180 deg around Y
+    // aligns `dash.glb` back to +Z so all movement yaw, parcels, and camera-facing
+    // poses walk/face forward cleanly.
     final normalizedRoot = Node(
       name: '${root.name}_glb_norm',
       localTransform: trs(
         vm.Vector3(0, 0.01, 0),
+        rotY: math.pi,
         scale: vm.Vector3.all(0.36),
       ),
     )..add(clone);

@@ -247,11 +247,11 @@ class IntroSlideView extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 10),
                                     Text(
-                                      IntroSlides.linkedInUrl,
+                                      'QR 코드로 연결하기',
                                       style: _style(
-                                        24,
-                                        _black,
-                                        weight: FontWeight.w600,
+                                        22,
+                                        _gray,
+                                        weight: FontWeight.w500,
                                       ),
                                     ),
                                   ],
@@ -870,64 +870,71 @@ class IntroSlideView extends StatelessWidget {
 
   // Page 7: Bridge into 3D City
   Widget _buildTwistInto3DSlide() {
-    const loopSteps = <(String, Color)>[
-      ('User Input', _black),
-      ('Runner', _inkBlue),
-      ('Agent (LLM)', _inkBlue),
-      ('Tool Call', _teal),
-      ('Stream<Event>', _teal),
+    const cityStages = <(String, String, Color)>[
+      ('01 실행 흐름', 'Agent · Tool · Runner가\n이벤트를 주고받는 구조', _inkBlue),
+      ('02 멀티 에이전트', 'Sequential · Parallel · Loop ·\nWorkflow 협업 패턴', _teal),
+      ('03 라이브 데모', '발표 앱 안에서 adk_dart와\nflutter_adk를 직접 실행', _black),
     ];
-    final punchAlpha = smoothstep(1.05, 1.6, time);
+    final cardsAlpha = smoothstep(0.15, 0.65, time);
+    final punchAlpha = smoothstep(0.95, 1.50, time);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(110, 72, 110, 96),
+      padding: const EdgeInsets.fromLTRB(110, 72, 110, 86),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _header('동작 원리를 직접 보여드리고 싶어서'),
+          _header('이제 3D ADK City로 들어가 보겠습니다'),
           const Spacer(flex: 2),
-          Row(
-            children: [
-              for (var i = 0; i < loopSteps.length; i++) ...[
-                if (i > 0)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 28,
-                      color: _gray.withValues(
-                        alpha: smoothstep(0.25 + i * 0.16, 0.55 + i * 0.16, time),
+          Opacity(
+            opacity: cardsAlpha,
+            child: SizedBox(
+              height: 220,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cityStages.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 28),
+                    Expanded(
+                      child: _outlineCard(
+                        borderColor: i == 0 ? _black : _lightGray,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              cityStages[i].$1,
+                              style: _style(
+                                28,
+                                cityStages[i].$3,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              cityStages[i].$2,
+                              style: _style(
+                                22,
+                                _gray,
+                                weight: FontWeight.w500,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                Expanded(
-                  child: Opacity(
-                    opacity: smoothstep(0.1 + i * 0.16, 0.42 + i * 0.16, time),
-                    child: Container(
-                      height: 100,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: loopSteps[i].$2, width: 3.0),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        loopSteps[i].$1,
-                        textAlign: TextAlign.center,
-                        style: _style(25, loopSteps[i].$2, weight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
+                  ],
+                ],
+              ),
+            ),
           ),
           const Spacer(),
           Opacity(
             opacity: punchAlpha,
             child: Text(
-              '코드와 이벤트 스트림이 동작하는 과정을 현장에서 바로 보여드리려고,\n이 발표 자료 자체를 Flutter 3D와 adk_dart로 만들었습니다.',
+              '이 발표 앱 자체가 Flutter 3D와 adk_dart로 동작합니다.\n지금 바로 3D 도시 안으로 들어가 하나씩 살펴보겠습니다.',
               textAlign: TextAlign.center,
-              style: _style(33, _inkBlue, weight: FontWeight.w700, height: 1.45),
+              style: _style(32, _inkBlue, weight: FontWeight.w700, height: 1.45),
             ),
           ),
           const Spacer(flex: 2),

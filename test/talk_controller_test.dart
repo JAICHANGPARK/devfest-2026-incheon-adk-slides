@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_adk/flutter_adk.dart';
+import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -25,6 +26,7 @@ import 'package:adk_dart_3d_slides/world/districts.dart';
 import 'package:adk_dart_3d_slides/world/drone_show.dart';
 import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
+import 'package:adk_dart_3d_slides/world/math_helpers.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
 
@@ -151,13 +153,17 @@ void main() {
         );
         expect(find.byType(SelectionArea), findsOneWidget);
         if (p == 1) {
-          expect(find.text(IntroSlides.linkedInUrl), findsOneWidget);
+          expect(find.text('LinkedIn'), findsOneWidget);
+          expect(find.text('QR 코드로 연결하기'), findsOneWidget);
+          expect(find.text(IntroSlides.linkedInUrl), findsNothing);
           expect(find.textContaining('오픈소스'), findsNothing);
           expect(find.textContaining('Flutter 앱은 Dart로 만들고 있는데'), findsNothing);
         } else if (p == 3) {
           expect(find.text('OpenAI Agents SDK'), findsOneWidget);
           expect(find.text('Anthropic · Claude Agent SDK'), findsOneWidget);
           expect(find.text('ADK (Agent Development Kit)'), findsOneWidget);
+        } else if (p == 7) {
+          expect(find.text('이제 3D ADK City로 들어가 보겠습니다'), findsOneWidget);
         }
       }
     });
@@ -557,8 +563,15 @@ void main() {
       expect(talk.laptopLidCloseProgress, 0.0);
 
       talk.jumpToSection(3);
-      expect(talk.dayProgress, inInclusiveRange(0.45, 0.62));
+      expect(talk.dayProgress, inInclusiveRange(0.45, 0.65));
       expect(host.lastDayProgress, talk.dayProgress);
+
+      // Section 06 (around slide 42) removes duplicate live_stage and starts evening finale.
+      talk.jumpToSection(6);
+      expect(talk.section.stops.length, 1);
+      expect(talk.stop.id, 'flutter_adk_ui');
+      expect(talk.dayProgress, greaterThanOrEqualTo(0.94));
+      expect(host.lastDayProgress, greaterThanOrEqualTo(0.94));
 
       talk.jumpToSection(7);
       talk.lastInSection();
@@ -597,6 +610,58 @@ void main() {
         lessThan(3.2),
       );
       expect(shot.eye.y, greaterThan(DeskScene.deckOrigin.y + 1.0));
+    });
+
+    test('Shot.rightFramed places key 3D Dash clusters in visible right half clear of left HUD card', () {
+      final talk = TalkController(_FakeFlightHost());
+      const viewport = Size(1600, 900);
+
+      void expectOnRightHalf(Shot shot, vm.Vector3 worldPoint, String label) {
+        final cam = PerspectiveCamera(
+          position: shot.eye,
+          target: shot.target,
+          fovRadiansY: shot.fovRadians,
+          fovNear: 0.2,
+          fovFar: 400.0,
+        );
+        final projected = projectToScreen(worldPoint, cam, viewport);
+        expect(projected, isNotNull, reason: '$label should project inside view');
+        expect(
+          projected!.dx,
+          inInclusiveRange(840.0, 1560.0),
+          reason: '$label projected x=${projected.dx.toStringAsFixed(1)} must clear 810px HUD card',
+        );
+      }
+
+      // Section 01: Entry Gate Dash
+      talk.jumpToSection(1);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(-32.5, 3.6, 1.0), '01_entry_gate');
+
+      // Section 02: Event Highway center
+      talk.jumpToSection(2);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(-37.0, 3.6, -29.5), '02_event_highway');
+
+      // Section 03: Sequential, Parallel, Loop, Workflow DAG
+      talk.jumpToSection(3);
+      talk.jumpToStop(0);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(25.5, 2.2, -34.1), '03_sequential');
+      talk.jumpToStop(1);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(35.5, 2.2, -34.1), '03_parallel');
+      talk.jumpToStop(2);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(26.2, 1.6, -26.3), '03_loop');
+      talk.jumpToStop(3);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(35.5, 2.2, -26.3), '03_workflow_dag');
+
+      // Section 04: Tools Foundry
+      talk.jumpToSection(4);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(32.5, 2.2, -2.2), '04_tools_foundry');
+
+      // Section 05: MCP & A2A Bridges
+      talk.jumpToSection(5);
+      talk.jumpToStop(0);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(33.5, 2.6, 26.0), '05_mcp_bridge');
+      talk.jumpToStop(1);
+      expectOnRightHalf(talk.beat.shot, vm.Vector3(30.5, 2.4, 28.5), '05_a2a_bridge');
     });
   });
 
