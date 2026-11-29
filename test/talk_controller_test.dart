@@ -580,6 +580,21 @@ void main() {
       expect(talk.beatIndex, 3);
       talk.jumpToBeat(1);
       expect(talk.beatIndex, 1);
+
+      // Section 03 -> sequential_relay, parallel_squad, loop_arena include '언제 쓰나요?'.
+      talk.jumpToSection(3);
+      for (final stopId in const <String>[
+        'sequential_relay',
+        'parallel_squad',
+        'loop_arena',
+      ]) {
+        final stop = talk.section.stops.firstWhere((s) => s.id == stopId);
+        expect(
+          stop.card.facts.whereType<FactRow>().any((r) => r.label == '언제 쓰나요?'),
+          isTrue,
+        );
+      }
+      expect(talk.totalBeats, 46);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
