@@ -12,6 +12,7 @@ import 'package:adk_dart_3d_slides/demo/adk_markdown_view.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
+import 'package:adk_dart_3d_slides/demo/in_app_adk_phone_widget.dart';
 import 'package:adk_dart_3d_slides/demo/live_adk_panel.dart';
 import 'package:adk_dart_3d_slides/demo/local_llm_studio_view.dart';
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
@@ -1424,6 +1425,66 @@ final agent = Agent(name: 'dash');
       final a2aCode = DemoScenarios.of(DemoScenarioId.mcpA2a).runnableCode;
       expect(a2aCode, contains('agentCard:'));
       expect(a2aCode, isNot(contains('agentCardUrl:')));
+    });
+
+    testWidgets('InAppAdkPhoneWidget supports real counter taps and ADK chatbot messaging', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final runtime = DemoAdkRuntime(
+        initialApiKey: '',
+        readProcessEnv: false,
+      );
+      addTearDown(runtime.dispose);
+
+      final syncedCounts = <int>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.centerRight,
+              child: InAppAdkPhoneWidget(
+                runtime: runtime,
+                onCounterChanged: syncedCounts.add,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('0'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('in_app_counter_fab')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('in_app_counter_fab')));
+      await tester.pump();
+
+      expect(find.text('2'), findsOneWidget);
+      expect(syncedCounts, <int>[1, 2]);
+
+      // Verify 3D phone display sync helpers work directly.
+      final phoneDisplay = FlutterPhoneAppDisplay();
+      phoneDisplay.setCount(2);
+      expect(phoneDisplay.count, 2);
+      phoneDisplay.tapIncrement();
+      expect(phoneDisplay.count, 3);
+
+      // Switch to ADK Chatbot tab and verify live counter query + real adk_dart chat.
+      await tester.tap(find.text('ADK 챗봇'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('현재 카운터 몇 번 눌렀어?'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 220)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2회'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '세션 3 요약해줘');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+      await tester.pumpAndSettle();
+      expect(find.byType(AdkMarkdownView), findsWidgets);
+      expect(find.textContaining('GDG DevFest 2026 Incheon'), findsOneWidget);
     });
   });
 }

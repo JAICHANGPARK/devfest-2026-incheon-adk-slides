@@ -8,6 +8,7 @@ import 'package:flutter_scene/scene.dart';
 import 'capture_stub.dart' if (dart.library.io) 'capture_io.dart';
 import 'demo/demo_adk_runtime.dart';
 import 'demo/demo_scenarios.dart';
+import 'demo/in_app_adk_phone_widget.dart';
 import 'demo/live_adk_panel.dart';
 import 'talk/intro_slides.dart';
 import 'talk/talk_controller.dart';
@@ -67,12 +68,13 @@ class _SlidesStageState extends State<_SlidesStage> {
     _adkRuntime = DemoAdkRuntime(onAgentPulse: _world.triggerAgentPulse);
     _talk.addListener(_onTalkChanged);
     HardwareKeyboard.instance.addHandler(_onKey);
-    final texReady = Scene.initializeStaticResources().then(
-      (_) => _world.initTextures(),
-    );
     final introReady = IntroSlides.loadAssets().then((_) {
       if (mounted) setState(() {});
     });
+    final texReady = Future.wait<void>(<Future<void>>[
+      Scene.initializeStaticResources(),
+      introReady,
+    ]).then((_) => _world.initTextures());
     if (_captureTag.isNotEmpty) {
       Future.wait<void>(<Future<void>>[texReady, introReady]).then((_) {
         _runSlideCapture(_captureTag);
@@ -342,6 +344,32 @@ class _SlidesStageState extends State<_SlidesStage> {
                     onRunScenario: _runScenario,
                     runtime: _adkRuntime,
                     liveInputFocus: _liveInputFocus,
+                  ),
+
+                  // Interactive Flutter Counter + In-App Chatbot Phone on Page 14 (`why_adk_dart`).
+                  ListenableBuilder(
+                    listenable: _talk,
+                    builder: (context, _) {
+                      final showPhoneWidget =
+                          !_talk.isOverview &&
+                          !_talk.isBlank &&
+                          !_talk.showLivePanel &&
+                          _talk.stop.id == 'why_adk_dart';
+                      return AnimatedPositioned(
+                        duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeOutCubic,
+                        right: showPhoneWidget ? 44 : -480,
+                        top: 38,
+                        bottom: 86,
+                        child: IgnorePointer(
+                          ignoring: !showPhoneWidget,
+                          child: InAppAdkPhoneWidget(
+                            runtime: _adkRuntime,
+                            onCounterChanged: _world.syncEntryPhoneCounter,
+                          ),
+                        ),
+                      );
+                    },
                   ),
 
                   // Embedded Live flutter_adk Stage Drawer (right side).

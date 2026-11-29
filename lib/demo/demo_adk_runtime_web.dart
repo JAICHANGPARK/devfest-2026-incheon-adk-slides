@@ -640,6 +640,9 @@ class DemoAdkRuntime extends ChangeNotifier {
       final base = _localBaseUrl.endsWith('/')
           ? _localBaseUrl.substring(0, _localBaseUrl.length - 1)
           : _localBaseUrl;
+      final localTimeout = _liveTimeout < const Duration(seconds: 30)
+          ? const Duration(seconds: 30)
+          : _liveTimeout;
       final uri = Uri.parse('$base/chat/completions');
       final res = await http
           .post(
@@ -659,7 +662,7 @@ class DemoAdkRuntime extends ChangeNotifier {
               ],
             }),
           )
-          .timeout(_liveTimeout);
+          .timeout(localTimeout);
 
       if (res.statusCode < 200 || res.statusCode >= 300) {
         final reason = 'Local LLM HTTP ${res.statusCode}';

@@ -39,6 +39,18 @@ class FlutterPhoneAppDisplay {
   /// Whether the virtual/physical `+` FAB is currently pressed.
   bool get isPressed => _pressed;
 
+  /// Explicitly updates the counter value from external UI clicks and marks
+  /// the 3D screen texture dirty for immediate re-bake.
+  void setCount(int newCount) {
+    final clamped = newCount < 0 ? 0 : newCount;
+    _count = clamped;
+    _pressed = true;
+    _dirty = true;
+  }
+
+  /// Increments the counter from a direct user interaction.
+  void tapIncrement() => setCount((_count % 999) + 1);
+
   /// Advances the Dash tap cycle by [dt] seconds and returns per-frame
   /// kinematics for the 3D `+` button and `entry_dash`.
   ({

@@ -1125,13 +1125,15 @@ class _BottomRouteBar extends StatelessWidget {
             ),
           ],
           const Spacer(),
-          _QuietLink(
-            label: talk.showLivePanel ? '데모 닫기 (L)' : '라이브 데모 (L)',
-            active: talk.showLivePanel,
-            color: DeckPalette.emerald,
-            onTap: talk.toggleLivePanel,
-          ),
-          const SizedBox(width: 10),
+          if (!talk.isLocalLlmStudio2d) ...[
+            _QuietLink(
+              label: talk.showLivePanel ? '데모 닫기 (L)' : '라이브 데모 (L)',
+              active: talk.showLivePanel,
+              color: DeckPalette.emerald,
+              onTap: talk.toggleLivePanel,
+            ),
+            const SizedBox(width: 10),
+          ],
           _QuietLink(
             label: talk.isOverview ? '돌아가기 (O)' : '전체 맵 (O)',
             active: talk.isOverview,

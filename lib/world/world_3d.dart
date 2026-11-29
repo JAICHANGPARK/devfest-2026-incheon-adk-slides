@@ -253,6 +253,14 @@ class World3D implements CameraFlightHost {
     }
   }
 
+  /// Syncs external interactive counter taps onto the 3D Flutter phone screen
+  /// in Section 01 and triggers `entry_dash` to react visibly.
+  void syncEntryPhoneCounter(int newCount) {
+    _handles.entryPhoneApp?.setCount(newCount);
+    unawaited(_handles.entryPhoneApp?.syncTextureIfNeeded(force: true));
+    _handles.agentDashes['entry_dash']?.excite(1.0);
+  }
+
   /// Advances all 3D world animations and camera flight by [dt] seconds.
   void update(double dt) {
     final clampedDt = dt.clamp(0.0, 0.05);

@@ -73,6 +73,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
   }
 
   void _applyConfig(LiveModelProvider provider) {
+    FocusManager.instance.primaryFocus?.unfocus();
     widget.runtime.configure(
       apiKey: widget.runtime.apiKey,
       mcpUrl: widget.runtime.mcpUrl,
@@ -112,6 +113,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
   void _runPrompt([String? overridePrompt]) {
     final text = (overridePrompt ?? _promptCtrl.text).trim();
     if (text.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     if (overridePrompt == null) {
       _promptCtrl.clear();
     }

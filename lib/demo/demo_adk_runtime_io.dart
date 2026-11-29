@@ -611,10 +611,15 @@ class DemoAdkRuntime extends ChangeNotifier {
               apiKey: _localApiKey.isEmpty ? 'lm-studio' : _localApiKey,
             );
         if (_autoFallback) {
+          final Duration localTimeout = _liveLlmBuilder != null
+              ? _liveTimeout
+              : (_liveTimeout < const Duration(seconds: 30)
+                    ? const Duration(seconds: 30)
+                    : _liveTimeout);
           return FallbackLlm(
             primary: primary,
             fallback: offline,
-            timeout: _liveTimeout,
+            timeout: localTimeout,
             onFallback: _recordFallback,
           );
         }
@@ -942,6 +947,8 @@ class DemoAdkRuntime extends ChangeNotifier {
         if (fr.name == 'call_remote_mcp') {
           onAgentPulse?.call('mcp_dash');
         }
+        // Clear any pre-tool narration so post-tool final Markdown renders cleanly.
+        agentBuffers[event.author]?.clear();
         _traces.add(
           AdkTraceEntry(
             author: event.author,

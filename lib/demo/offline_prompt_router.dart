@@ -156,6 +156,7 @@ String formatFinalAnswerMarkdown(
 
   // Single-agent flows and sequential/loop chains expose the final stage's answer cleanly.
   if (scenario == DemoScenarioId.streamSingle ||
+      scenario == DemoScenarioId.localLlm ||
       scenario == DemoScenarioId.toolsFoundry ||
       scenario == DemoScenarioId.sequential ||
       scenario == DemoScenarioId.loop ||
