@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -35,6 +36,7 @@ import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
 import 'package:adk_dart_3d_slides/world/flutter_phone_app.dart';
 import 'package:adk_dart_3d_slides/world/math_helpers.dart';
+import 'package:adk_dart_3d_slides/world/plaza_device_screens.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
 import 'package:adk_dart_3d_slides/world/tool_pipeline_display.dart';
@@ -1533,6 +1535,22 @@ final agent = Agent(name: 'dash');
       );
       expect(phoneCenter, isNotNull);
       expect(phoneCenter!.dx, inInclusiveRange(840.0, 1560.0));
+    });
+
+    test('PlazaDeviceScreens paints ADK logo mobile, desktop, and web WASM screens cleanly', () {
+      expect(File(PlazaDeviceScreens.logoAssetPath).existsSync(), isTrue);
+
+      for (final (size, painter) in <(Size, void Function(Canvas, Size))>[
+        (const Size(360, 640), (c, s) => PlazaDeviceScreens.paintMobileScreen(c, s)),
+        (const Size(640, 400), (c, s) => PlazaDeviceScreens.paintDesktopScreen(c, s)),
+        (const Size(512, 512), (c, s) => PlazaDeviceScreens.paintWebWasmScreen(c, s)),
+      ]) {
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder, Offset.zero & size);
+        painter(canvas, size);
+        final picture = recorder.endRecording();
+        picture.dispose();
+      }
     });
   });
 }

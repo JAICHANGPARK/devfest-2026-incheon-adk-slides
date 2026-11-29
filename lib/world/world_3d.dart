@@ -134,6 +134,7 @@ class World3D implements CameraFlightHost {
           : Future<void>.value(),
       _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
           Future<void>.value(),
+      _handles.plazaDeviceScreens?.bakeAll() ?? Future<void>.value(),
       pbrAssets.loadTextures(),
       cityModels.populate(scene, _handles),
       cityTraffic.init(cityModels),

@@ -11,6 +11,7 @@ import 'dash_mascot.dart';
 import 'flutter_phone_app.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
+import 'plaza_device_screens.dart';
 import 'shapes.dart';
 import 'songdo_plan.dart';
 import 'tool_pipeline_display.dart';
@@ -56,6 +57,7 @@ class CityAnimationHandles {
   FlutterPhoneAppDisplay? entryPhoneApp;
   Node? entryPhoneScreenNode;
   WidgetComponent? entryPhoneWidgetComponent;
+  PlazaDeviceScreens? plazaDeviceScreens;
   Node? entryFabButton;
   final List<Node> entryHttpPackets = <Node>[];
   DashInstance? guideDash;
@@ -265,13 +267,15 @@ void _buildFlutterPlaza(
   root.add(haloInner);
   handles.pulseRings.add(haloInner);
 
-  final deviceConfigs = <(String, vm.Vector3, Color)>[
-    ('device_mobile', vm.Vector3(0.95, 1.85, 0.10), DeckPalette.cyan),
-    ('device_desktop', vm.Vector3(2.45, 1.50, 0.10), DeckPalette.emerald),
-    ('device_web_wasm', vm.Vector3(1.85, 1.85, 0.10), DeckPalette.indigo),
+  final plazaScreens = PlazaDeviceScreens();
+  handles.plazaDeviceScreens = plazaScreens;
+  final deviceConfigs = <(String, vm.Vector3, Color, UnlitMaterial)>[
+    ('device_mobile', vm.Vector3(0.95, 1.85, 0.10), DeckPalette.cyan, plazaScreens.mobileMaterial),
+    ('device_desktop', vm.Vector3(2.45, 1.50, 0.10), DeckPalette.emerald, plazaScreens.desktopMaterial),
+    ('device_web_wasm', vm.Vector3(1.85, 1.85, 0.10), DeckPalette.indigo, plazaScreens.webWasmMaterial),
   ];
   for (var i = 0; i < deviceConfigs.length; i++) {
-    final (name, dims, color) = deviceConfigs[i];
+    final (name, dims, color, screenMat) = deviceConfigs[i];
     final angle = i * (2 * math.pi / 3);
     final pivot = Node(name: name)
       ..position = vm.Vector3(math.cos(angle) * 5.2, 3.4, math.sin(angle) * 5.2);
@@ -282,15 +286,34 @@ void _buildFlutterPlaza(
         material: WorldShapes.pbr(_deepSlate, metallic: 0.65, roughness: 0.28),
       ),
     );
+    // Subtle colored perimeter trim along top/bottom bezel edges.
     pivot.add(
       WorldShapes.meshNode(
-        name: '${name}_screen',
-        geometry: CuboidGeometry(
-          vm.Vector3(dims.x * 0.86, dims.y * 0.82, dims.z + 0.03),
-        ),
-        material: WorldShapes.pbr(color, metallic: 0.12, roughness: 0.25),
+        name: '${name}_accent_trim',
+        geometry: CuboidGeometry(vm.Vector3(dims.x + 0.04, 0.06, dims.z + 0.02)),
+        material: WorldShapes.glow(color, strength: 1.8),
+        position: vm.Vector3(0, dims.y * 0.5 + 0.02, 0),
         shadowMode: ShadowCastingMode.off,
       ),
+    );
+    final screenQuad = FlutterPhoneAppDisplay.buildScreenQuad(
+      dims.x * 0.88,
+      dims.y * 0.84,
+    );
+    final screenOffsetZ = dims.z * 0.5 + 0.015;
+    pivot.add(
+      Node(
+        name: '${name}_screen_front',
+        localTransform: trs(vm.Vector3(0, 0, screenOffsetZ)),
+        mesh: Mesh(screenQuad, screenMat),
+      )..shadowCastingMode = ShadowCastingMode.off,
+    );
+    pivot.add(
+      Node(
+        name: '${name}_screen_back',
+        localTransform: trs(vm.Vector3(0, 0, -screenOffsetZ), rotY: math.pi),
+        mesh: Mesh(screenQuad, screenMat),
+      )..shadowCastingMode = ShadowCastingMode.off,
     );
     root.add(pivot);
     handles.orbitDevices.add(pivot);
