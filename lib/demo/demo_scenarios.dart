@@ -46,13 +46,13 @@ abstract final class DemoScenarios {
   name: 'stream_dash',
   model: Gemini(model: 'gemini-4-hydrogen'),
   instruction: '당신은 DevFest 행사 안내 도우미입니다. 조회 결과를 한국어로 요약하세요.',
-  tools: [FunctionTool(func: getSessionInfo)],
+  tools: [FunctionTool(name: 'get_session_info', func: getSessionInfo)],
 );
-final runner = InMemoryRunner(agent: agent);
+final runner = InMemoryRunner(agent: agent, autoCreateSession: true);
 
 await for (final event in runner.runAsync(
   userId: 'u1',
-  sessionId: session.id,
+  sessionId: 's1',
   newMessage: Content.userText('세션 3 요약해줘'),
 )) {
   renderToUi(event); // Thought · Tool Call · 응답 이벤트 스트리밍
@@ -78,13 +78,13 @@ final webSearchTool = FunctionTool(
 final agent = Agent(
   name: 'gemma_dash',
   model: localModel,
-  instruction: '최신 질문은 web_search 툴을 호출해 한국어 Markdown으로 요약하세요.',
+  instruction: '일반 질문은 바로 답하고, 최신 검색이 필요할 때만 web_search 툴을 호출하세요.',
   tools: [webSearchTool],
 );
-final runner = InMemoryRunner(agent: agent);
+final runner = InMemoryRunner(agent: agent, autoCreateSession: true);
 await for (final event in runner.runAsync(
   userId: 'u1',
-  sessionId: session.id,
+  sessionId: 's1',
   newMessage: Content.userText('adk_dart 최신 버전 검색해줘'),
 )) {
   renderToUi(event); // 로컬 Gemma 4 + 실시간 웹 검색 스트리밍
@@ -121,7 +121,7 @@ await for (final event in runner.runAsync(
     Agent(name: 'docs_dash', instruction: '문서 정리'),
   ],
 );
-await for (final e in InMemoryRunner(agent: squad).runAsync(...)) {
+await for (final e in InMemoryRunner(agent: squad, autoCreateSession: true).runAsync(...)) {
   mergedEvents.add(e); // 3개 분기 Event를 하나의 스트림으로 병합
 }''',
         ),
@@ -175,10 +175,10 @@ final result = await workflow.runWorkflow(input: 'v1.0');''',
 final apiTools = OpenAPIToolset(specStr: yaml, specStrType: 'yaml');
 final toolDash = Agent(
   name: 'tool_dash',
-  tools: [weatherTool, apiTools, SkillToolset(skillsFolder: './skills')],
+  tools: [weatherTool, apiTools, SkillToolset(skills: [devfestSkill])],
 );
 // 모델이 FunctionCall을 요청하면 Runner가 실제 함수·API를 실행
-await for (final event in InMemoryRunner(agent: toolDash).runAsync(...)) {
+await for (final event in InMemoryRunner(agent: toolDash, autoCreateSession: true).runAsync(...)) {
   if (event.getFunctionResponses().isNotEmpty) logToolResult(event);
 }''',
         ),
@@ -203,7 +203,7 @@ final coordinator = SequentialAgent(
   name: 'bridge_coordinator',
   subAgents: [coordinatorDash, pyAgent, goAgent],
 );
-await for (final event in InMemoryRunner(agent: coordinator).runAsync(...)) {
+await for (final event in InMemoryRunner(agent: coordinator, autoCreateSession: true).runAsync(...)) {
   renderToUi(event); // Python · Go 원격 결과를 ADK Event로 통합 수신
 }''',
         ),

@@ -1432,7 +1432,15 @@ final agent = Agent(name: 'dash');
 
     test('Slide code snippets match real adk_dart APIs', () {
       // Direct compile-checked instantiations against exported flutter_adk APIs.
-      final skillToolset = SkillToolset(skillsFolder: './skills');
+      final skillToolset = SkillToolset(
+        skills: <Skill>[
+          Skill(
+            name: 'devfest-guide',
+            description: 'DevFest 2026 Incheon guide',
+            instructions: 'Summarize sessions cleanly.',
+          ),
+        ],
+      );
       final liteLlm = LiteLlm(
         model: 'google/gemma-4-e4b-it',
         baseUrl: kDefaultLmStudioBaseUrl,
@@ -1452,17 +1460,56 @@ final agent = Agent(name: 'dash');
           url: 'https://mcp.devfest.example/mcp',
         ),
       );
-      expect(skillToolset.skillsFolder, './skills');
+      final declaredTool = FunctionTool(
+        name: 'get_session_info',
+        description: '세션 정보 조회',
+        declaration: FunctionDeclaration(
+          name: 'get_session_info',
+          description: '세션 정보 조회',
+          parameters: <String, dynamic>{
+            'type': 'object',
+            'properties': <String, dynamic>{
+              'query': <String, dynamic>{'type': 'string'},
+            },
+          },
+        ),
+        func: ({String query = ''}) => <String, Object?>{'query': query},
+      );
+      final autoCreateRunner = InMemoryRunner(
+        agent: Agent(name: 'check', model: Gemini(model: kDefaultGeminiModel)),
+        autoCreateSession: true,
+      );
+      expect(skillToolset.discoveryMode, SkillDiscoveryMode.lazy);
       expect(liteLlm.model, 'google/gemma-4-e4b-it');
       expect(event.getFunctionResponses().isEmpty, isTrue);
       expect(validateNode.name, 'validate');
       expect(reviewNode.name, 'review');
       expect(mcp, isNotNull);
+      expect(declaredTool.name, 'get_session_info');
+      expect(autoCreateRunner.autoCreateSession, isTrue);
+
+      for (final id in <DemoScenarioId>[
+        DemoScenarioId.streamSingle,
+        DemoScenarioId.localLlm,
+        DemoScenarioId.parallel,
+        DemoScenarioId.toolsFoundry,
+        DemoScenarioId.mcpA2a,
+      ]) {
+        expect(
+          DemoScenarios.of(id).runnableCode,
+          contains('autoCreateSession: true'),
+          reason: '${id.name} snippet must specify autoCreateSession: true for 2026.11.29',
+        );
+      }
+      expect(
+        DemoScenarios.of(DemoScenarioId.streamSingle).runnableCode,
+        contains("FunctionTool(name: 'get_session_info'"),
+      );
 
       final toolsCode = DemoScenarios.of(DemoScenarioId.toolsFoundry).runnableCode;
       expect(toolsCode, contains('OpenAPIToolset(specStr:'));
       expect(toolsCode, contains("specStrType: 'yaml'"));
-      expect(toolsCode, contains('SkillToolset(skillsFolder:'));
+      expect(toolsCode, contains('SkillToolset(skills:'));
       expect(toolsCode, contains('event.getFunctionResponses().isNotEmpty'));
 
       final a2aCode = DemoScenarios.of(DemoScenarioId.mcpA2a).runnableCode;

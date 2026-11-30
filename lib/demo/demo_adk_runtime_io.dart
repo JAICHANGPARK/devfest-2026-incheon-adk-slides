@@ -651,6 +651,19 @@ class DemoAdkRuntime extends ChangeNotifier {
     final FunctionTool sessionInfoTool = FunctionTool(
       name: 'get_devfest_session_info',
       description: 'DevFest 2026 인천 세션 3 발표 정보를 조회합니다.',
+      declaration: FunctionDeclaration(
+        name: 'get_devfest_session_info',
+        description: 'DevFest 2026 인천 세션 3 발표 정보를 조회합니다.',
+        parameters: <String, dynamic>{
+          'type': 'object',
+          'properties': <String, dynamic>{
+            'session': <String, dynamic>{
+              'type': 'string',
+              'description': '조회할 세션 이름 (예: 세션 3)',
+            },
+          },
+        },
+      ),
       func: ({String session = '세션 3'}) => <String, Object?>{
         'event': 'GDG DevFest 2026 Incheon ($session)',
         'slot': '15:10–15:50 · 104–106호 · AI Agent · Data',
@@ -661,6 +674,19 @@ class DemoAdkRuntime extends ChangeNotifier {
     final FunctionTool weatherTool = FunctionTool(
       name: 'get_incheon_weather',
       description: '인천 송도 현재 날씨를 조회합니다.',
+      declaration: FunctionDeclaration(
+        name: 'get_incheon_weather',
+        description: '인천 송도 현재 날씨를 조회합니다.',
+        parameters: <String, dynamic>{
+          'type': 'object',
+          'properties': <String, dynamic>{
+            'city': <String, dynamic>{
+              'type': 'string',
+              'description': '날씨를 조회할 도시명',
+            },
+          },
+        },
+      ),
       func: ({String city = '인천 송도'}) => <String, Object?>{
         'location': city,
         'tempC': 14,
@@ -699,6 +725,21 @@ class DemoAdkRuntime extends ChangeNotifier {
       name: 'web_search',
       description:
           '실시간 웹 검색, 맛집·장소 추천, 최신 릴리즈·pub.dev 패키지 조회가 필요할 때만 호출합니다. 이름·인사·일반 개념 질문에는 호출하지 마세요.',
+      declaration: FunctionDeclaration(
+        name: 'web_search',
+        description:
+            '실시간 웹 검색, 맛집·장소 추천, 최신 릴리즈·pub.dev 패키지 조회가 필요할 때만 호출합니다. 이름·인사·일반 개념 질문에는 호출하지 마세요.',
+        parameters: <String, dynamic>{
+          'type': 'object',
+          'properties': <String, dynamic>{
+            'query': <String, dynamic>{
+              'type': 'string',
+              'description': '검색 질의어',
+            },
+          },
+          'required': <String>['query'],
+        },
+      ),
       func: ({String query = 'adk_dart'}) => executeWebSearch(
         query,
         allowNetwork: _allowLocalScenarioAutoConnect,

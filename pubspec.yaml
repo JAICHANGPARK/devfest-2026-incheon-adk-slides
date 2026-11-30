@@ -37,11 +37,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_scene: ^0.24.6
   vector_math: ^2.1.4
-  flutter_adk: ^2026.11.27
+  flutter_adk: ^2026.11.29
   http: ^1.2.2
 
 dependency_overrides:
-  # Workaround: adk_dart 2026.11.27 on pub.dev omitted lib/src/examples/ due to `examples/` in .pubignore.
+  # Tracks latest adk_dart main (2026.11.29+ parity fixes) while .pubignore excludes examples/.
   adk_dart:
     git:
       url: https://github.com/adk-labs/adk_dart.git

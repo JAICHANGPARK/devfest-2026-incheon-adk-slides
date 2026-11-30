@@ -193,14 +193,14 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           [
             FactRow('adk', 'CLI(create·run·web·eval·deploy) 및 Dart VM 통합 진입점', accent: true, accentColor: DeckPalette.amber),
             FactRow('adk_dart', '핵심 런타임 SDK (Agent·Runner·Workflow·A2A·adk_core)', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('flutter_adk', 'Flutter 멀티플랫폼(WASM 포함) · 40+ UI 위젯 · 6개 컨트롤러', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('flutter_adk', 'Flutter 멀티플랫폼(WASM 포함) · 43개 UI 위젯 · 7개 컨트롤러', accent: true, accentColor: DeckPalette.emerald),
             FactRow('adk_mcp', '독립 MCP Streamable HTTP · SSE 클라이언트 코어 (Stdio는 adk_dart VM 지원)', accent: true, accentColor: DeckPalette.magenta),
             FactRow('adk_litertlm', '온디바이스 LiteRT-LM · Gemini Nano 엣지 모델 연동', accent: true, accentColor: DeckPalette.indigo),
           ],
           eyebrow: 'ADK DART ECOSYSTEM · 5개 패키지',
           codeTitle: 'packages_ecosystem.sh',
           codeSnippet: '''# 의존성: adk · flutter_adk · adk_litertlm -> adk_dart -> adk_mcp
-dart pub global activate adk   # CLI (create / run / web / eval)
+dart pub global activate adk   # CLI (create / run / web / api_server / eval / deploy)
 dart pub add adk_dart          # Dart 서버 · VM 코어 SDK 직접 사용
 flutter pub add flutter_adk    # Flutter 앱 (Mobile · Desktop · WASM)
 dart pub add adk_mcp           # MCP 프로토콜만 독립 연동 시
@@ -293,7 +293,7 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
                   headline: '2단계 · BaseSessionService에서 세션 복원 및 InvocationContext 생성',
                   dataFlow: '세션 로드: session.events (이전 대화) + session.state["user:lang"] 복원',
                   details: [
-                    'runner.sessionService.getSession(appName, userId, sessionId)로 기존 events와 state 복원',
+                    'runner.sessionService.getSession(appName:, userId:, sessionId:)로 기존 events와 state 복원',
                     '새 사용자 메시지를 appendEvent()로 세션에 기록한 뒤 InvocationContext에 묶어 전달',
                     '에이전트 트리 · 서비스(Session/Memory/Artifact) · 플러그인을 하나의 실행 컨텍스트로 통합',
                   ],
@@ -322,7 +322,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   headline: '4단계 · LlmAgent 플로우가 Tool 직접 실행 후 다시 LLM(Step 3)으로 루프',
                   dataFlow: '함수 결과: {"room": "104호", "time": "15:10"} -> FunctionResponse 기록 후 Step 3 재진입',
                   details: [
-                    'beforeToolCallback 검증 후 ADK 실행 플로우가 FunctionTool.run(args, toolContext) 직접 호출',
+                    'beforeToolCallback 검증 후 ADK 실행 플로우가 FunctionTool.run(args:, toolContext:) 직접 호출',
                     '반환 맵을 Part.fromFunctionResponse(...)로 감싸 이벤트에 기록하고 afterToolCallback 실행',
                     'FunctionCall이 남아 있으면 Step 3(LLM)으로 다시 돌아가 최신 결과 근거로 최종 답변 생성',
                   ],
@@ -894,7 +894,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   '핵심 빌딩 블록',
                   DeckPalette.emerald,
                   headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
-                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.11.28) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
+                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.11.29) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
                   details: [
                     '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
                     '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
@@ -1371,7 +1371,7 @@ final workflow = Workflow(
         label: 'flutter_adk UI',
         card: const TalkCard(
           '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
-          'flutter_adk는 웹 호환 코어(adk_core)와 채팅·워크플로우 그래프 등 40여 종의 Flutter 위젯을 함께 제공합니다.',
+          'flutter_adk는 웹 호환 코어(adk_core)와 채팅·워크플로우 그래프 등 43종의 Flutter 위젯 · 7개 컨트롤러를 함께 제공합니다.',
           [
             FactRow('UI 위젯', 'AdkChatView · AdkDevStudioView · AdkWorkflowGraphView 내장 제공'),
             FactRow('Web · WASM', 'flutter build web --wasm 지원 (dart:io/FFI 의존성 분리)', accent: true, accentColor: DeckPalette.emerald),

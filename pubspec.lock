@@ -6,18 +6,18 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: b10e9482d82fee882d76d3e3b98fd9cf257377bb
+      resolved-ref: "24cbfb349c7724ca83941beca3800b4846a60206"
       url: "https://github.com/adk-labs/adk_dart.git"
     source: git
-    version: "2026.11.27"
+    version: "2026.11.29"
   adk_mcp:
     dependency: transitive
     description:
       name: adk_mcp
-      sha256: "1d1b9591e3dcfa19a0a27c4fafe87fd08300f72b843038afb76419edd9847882"
+      sha256: d139f106fd5ec782f62627fe780993a72c56ec47d7e3cc57c5b7c983c92ec1b5
       url: "https://pub.dev"
     source: hosted
-    version: "2026.11.27"
+    version: "2026.11.29"
   archive:
     dependency: transitive
     description:
@@ -179,10 +179,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_adk
-      sha256: "586b40c6f7654cf339ce21262b4ca6c95513a50c820be10b814eba49a6076a6b"
+      sha256: "5259a8054839dc4aa8557b0a4b39bc580f3d8e921b19f69521d4e1193be9c003"
       url: "https://pub.dev"
     source: hosted
-    version: "2026.11.27"
+    version: "2026.11.29"
   flutter_gpu:
     dependency: transitive
     description: flutter
