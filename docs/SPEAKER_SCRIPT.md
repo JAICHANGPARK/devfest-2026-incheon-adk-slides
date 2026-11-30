@@ -31,6 +31,7 @@
 | `←` | 이전 페이지(비트) 이동 | 앞 장표 다시 짚을 때 |
 | `R` | 현재 코드 시나리오 즉시 실행 (우측 라이브 패널 열기) | 페이지 24·26·29·32·35·40·43·44·47 |
 | `L` | 우측 `flutter_adk 라이브 러너` 패널 열기/닫기 | 자유 질문 입력 테스트 |
+| `N` | **발표자 노트 패널 토글 (듀얼 모니터 브라우저 뷰 지원)** | 발표 중 스크립트·타이머·다음 슬라이드 확인 |
 | `O` | ADK City 전체 미니맵 오버뷰 토글 | 전체 그림을 잠깐 보여줄 때 |
 | `B` | 화면 블랭크(검정) 토글 | Q&A 중 시선 집중이 필요할 때 |
 | `H` | 단축키 도움말 팝업 | 조작 확인 |
@@ -107,7 +108,7 @@
 - **화면/동작**: 모니터 전환 `02 Tool`.
 - **멘트**:
   > 두 번째는 `Tool`입니다. 핵심 원칙은 **LLM이 함수를 직접 실행하지 않는다**는 점입니다.
-  > 우리가 `FunctionTool`, `OpenAPIToolset`, `McpToolset`을 등록하면 ADK가 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 `"이 인자로 함수 불러줘"` 하고 요청(`FunctionCall`)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.
+  > 우리가 `FunctionDeclaration` 스키마를 명시한 `FunctionTool`, OpenAPI YAML의 `$ref`까지 자동 파싱하는 `OpenAPIToolset`, 또는 `McpToolset`을 등록하면 ADK가 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 `"이 인자로 함수 불러줘"` 하고 요청(`FunctionCall`)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.
 
 #### [12/50] 03 Session · State · Memory · 기억의 3단계 구조 (1분 15초)
 - **화면/동작**: 모니터 전환 `03 Session · Memory`. 왼쪽 3계층 다이어그램 + 오른쪽 예시 코드(`adk_session_memory.dart`) 짚어주기.
@@ -122,7 +123,7 @@
 - **멘트**:
   > 그렇다면 **Runner는 도대체 왜 따로 있고 어떻게 쓸까요?**
   > 아주 간단합니다. **`Agent`가 음식 레시피(설계도)라면, `Runner`는 그 레시피에 재료(`Session`·`Memory`·`Tool`)를 넣고 실제로 조리해 주는 실행 엔진(주방)**입니다.
-  > 왜 `agent.run()`으로 바로 실행하지 않고 `Runner`를 둘까요? 에이전트 로직과 저장소를 분리하기 위해서입니다. 개발 중에는 `InMemoryRunner(agent: myAgent)`로 가볍게 테스트하다가, 운영 서버에 올릴 때는 `Runner(agent: myAgent, sessionService: dbSession, memoryService: vertexMemory)`처럼 **에이전트 코드는 한 줄도 안 고치고 저장소만 갈아끼울 수 있습니다.**
+  > 왜 `agent.run()`으로 바로 실행하지 않고 `Runner`를 둘까요? 에이전트 로직과 저장소를 분리하기 위해서입니다. 개발 중에는 `InMemoryRunner(agent: myAgent, autoCreateSession: true)`로 가볍게 테스트하다가, 운영 서버에 올릴 때는 `Runner(agent: myAgent, sessionService: dbSession, memoryService: vertexMemory)`처럼 **에이전트 코드는 한 줄도 안 고치고 저장소만 갈아끼울 수 있습니다.**
   > 우리가 `runner.runAsync()`를 호출하면 Runner가 세션을 불러오고, 생각 -> Tool 실행 -> `stateDelta` 세션 커밋 -> 다음 에이전트 전달까지 루프를 자동으로 돌리면서 결과를 `Stream<Event>`로 UI에 쏴줍니다.
 
 ---
@@ -130,11 +131,11 @@
 ### 섹션 01 · 왜 Dart인가 (`14/50 ~ 16/50`, 약 3분 00초)
 
 #### [14/50] Flutter 앱에 AI 에이전트 붙이기: Before & After (1분 10초)
-- **화면/동작**: 회의실 밖으로 나와 `why_adk_dart` 3D 게이트 앞 이동. 우측 실제 클릭 가능한 **Flutter 스마트폰 위젯(`카운터 앱` · `ADK 챗봇`)**에서 `+` 버튼 클릭(3D 폰·Dash와 실시간 동기화) 및 `ADK 챗봇` 탭 질문 시연.
+- **화면/동작**: 회의실 밖으로 나와 `why_adk_dart` 3D 게이트 앞 이동. 우측 3D 공간에 직접 배치된 **3D 스마트폰 위젯(`WidgetComponent` · `카운터 앱` / `ADK 챗봇`)** 시연. 필요 시 우측 하단 **`3D 폰 가까이 보기`** 버튼을 눌러 클로즈업한 뒤 `+` 버튼 클릭(3D 폰·Dash 실시간 동기화), `ADK 챗봇` 탭 질문, 텍스트 드래그 복사 시연.
 - **멘트**:
   > 이제 회의실 밖으로 나와 왜 Dart에서 ADK를 쓰는지 Before & After로 보겠습니다.
   > 왼쪽 Before처럼 기존에는 Flutter UI 뒤에 Python이나 Node 서버를 따로 띄워야 했고, 그 사이 HTTP 직렬화와 스트리밍 프록시를 매번 맞춰야 했습니다.
-  > 반면 오른쪽 After를 보시면, 실제 동작하는 **Flutter 위젯**이 떠 있습니다. 제가 직접 `+` 버튼을 누르면 3D 씬 안의 스마트폰과 Dash도 같이 반응하고, 하단 **ADK 챗봇** 탭을 눌러 `"현재 카운터 몇 번 눌렀어?"`나 `"세션 3 요약해줘"`라고 물으면 별도 서버 없이 앱 내부 `adk_dart`가 바로 응답합니다.
+  > 반면 오른쪽 After를 보시면, 3D 공간 안에 실제 클릭 가능한 **Flutter 스마트폰 위젯**이 들어가 있습니다. 우측 하단 **3D 폰 가까이 보기**로 당겨서 제가 직접 `+` 버튼을 누르면 3D 씬 안의 스마트폰과 Dash가 같이 반응하고, 하단 **ADK 챗봇** 탭에서 `"현재 카운터 몇 번 눌렀어?"`나 `"세션 3 요약해줘"`라고 물으면 별도 서버 없이 앱 내부 `adk_dart`가 바로 응답하며 3D 화면 안의 텍스트도 그대로 드래그해 복사할 수 있습니다.
 
 #### [15/50] ADK Dart 패키지 구성 · 의존성 구조 (45초)
 - **화면/동작**: 5개 패키지 파빌리온 광장 (`Beat 1`).
@@ -144,7 +145,7 @@
 #### [16/50] 패키지별 선택 기준 & 설치 명령 (35초)
 - **화면/동작**: 5개 패키지 클로즈업 (`Beat 2`).
 - **멘트**:
-  > 터미널 CLI(`adk create`, `adk web`, `adk eval`)나 서버 백엔드면 `adk`·`adk_dart`, Flutter 앱이면 `flutter_adk`, MCP 클라이언트/서버만 따로 쓰실 땐 `adk_mcp`만 선택해 바로 `pub add` 하시면 됩니다.
+  > 터미널 CLI(`adk create`, `adk run`, `adk web`, `adk api_server`, `adk eval`, `adk deploy`)나 서버 백엔드면 `adk`·`adk_dart`, Flutter 앱이면 `flutter_adk`, MCP 클라이언트/서버만 따로 쓰실 땐 `adk_mcp`만 선택해 바로 `pub add` 하시면 됩니다.
 
 ---
 
@@ -169,7 +170,7 @@
 #### [20/50] ADK 실행 루프 · 4단계 Tool 직접 실행 & 재루프 (45초)
 - **화면/동작**: Beat 4 (`4. Tool · 실행 · 재루프`).
 - **멘트**:
-  > 4단계에서 `beforeToolCallback` 검증 후 실제 Dart 함수 `tool.run(args, toolContext)`이 실행됩니다. 반환된 `{"room": "104호", "time": "15:10"}` 데이터를 `Part.fromFunctionResponse`로 기록한 뒤, 다시 **3단계 LLM으로 루프**를 돌아 최신 데이터 기반의 최종 답변을 생성합니다.
+  > 4단계에서 `beforeToolCallback` 검증 후 실제 Dart 함수 `tool.run(args: call.args, toolContext: toolCtx)`가 실행됩니다. 반환된 `{"room": "104호", "time": "15:10"}` 데이터를 `Part.fromFunctionResponse`로 기록한 뒤, 다시 **3단계 LLM으로 루프**를 돌아 최신 데이터 기반의 최종 답변을 생성합니다.
 
 #### [21/50] ADK 실행 루프 · 5단계 Event 커밋 & UI 스트림 (35초)
 - **화면/동작**: Beat 5 (`5. Event · 커밋 · 스트림`).
@@ -182,9 +183,9 @@
   > 이 전체 흐름을 코드로 보면 15줄 남짓입니다. 위쪽 1~6줄에서 `Agent`에 모델과 우리 도메인에 맞는 `instruction` 프롬프트를 적고, 호출할 Dart 함수 `getSessionInfo`를 `FunctionTool`로 등록하면 끝입니다.
 
 #### [23/50] 가장 기본적인 에이전트 코드 · Runner 구독 (30초)
-- **화면/동작**: `first_agent.dart` 7~15줄 강조 (`InMemoryRunner`, `await for`).
+- **화면/동작**: `first_agent.dart` 7~15줄 강조 (`InMemoryRunner(..., autoCreateSession: true)`, `await for`).
 - **멘트**:
-  > 그 아래에서 `InMemoryRunner(agent: agent)`를 만들고 `await for (final event in runner.runAsync(...))`로 스트림을 구독하기만 하면 됩니다.
+  > 그 아래에서 `InMemoryRunner(agent: agent, autoCreateSession: true)`를 만들고 `await for (final event in runner.runAsync(...))`로 스트림을 구독하기만 하면 됩니다. (`adk_dart 2026.11.29`부터 `autoCreateSession` 기본값이 `false`이므로 간단 데모에서는 `true`를 명시합니다.)
 
 #### [24/50] 라이브 데모 1 · `stream_dash` 실시간 실행 (`R` / `L`) (1분 00초)
 - **화면/동작**: 우측 `flutter_adk 라이브 러너` 패널 열림. `▶ 실행` 클릭해 `Thought -> FunctionCall -> FunctionResponse -> Markdown 최종 응답` 스트리밍 및 3D `stream_dash` 반응 확인.
@@ -199,10 +200,10 @@
   > 코드 변화는 단 1줄입니다. `Gemini(...)` 대신 `LiteLlm(model: 'google/gemma-4-e4b-it', baseUrl: 'http://localhost:1234/v1')`로 교체하고, ADK의 내장 `GoogleSearchTool`은 Gemini 전용이므로 Dart `FunctionTool(name: 'web_search')`를 그대로 붙여 주면 됩니다.
 
 #### [26/50] 로컬 LLM · 전체화면 LM Studio + Gemma 4 + 웹 검색 라이브 데모 (55초)
-- **화면/동작**: 열려 있는 데이터 센터 노트북 화면 전체로 줌인되며 **전체 화면 Local ADK Studio (`LocalLlmStudioView`)** 전환. `서버 확인`으로 LM Studio 상태 점검, 프리셋 클릭 또는 직접 질문으로 `web_search` 툴 호출 -> 한국어 Markdown 요약 실시간 시연.
+- **화면/동작**: 열려 있는 데이터 센터 노트북 화면 전체로 줌인되며 **전체 화면 Local ADK Studio (`LocalLlmStudioView`)** 전환. `서버 확인`으로 LM Studio 상태 점검 후, 상단 2개 프리셋(`"이름이 무엇인가요?"` vs `"인천 송도 근처 맛있는 젤라또 집 찾아줘"`)을 순서대로 실행해 도구 미호출 직답 vs `web_search` 자율 호출 비교 시연.
 - **멘트**:
   > 방금 열린 데이터 센터 노트북 화면 전체로 들어가 실제 앱을 실행해 보겠습니다. 왼쪽에서 LM Studio(`:1234`)와 `google/gemma-4-e4b-it`를 선택하고 **서버 확인**을 누르면 현재 로드된 로컬 모델을 바로 인식합니다.
-  > `"최신 Flutter 릴리즈와 adk_dart 패키지 정보를 웹 검색해서 3줄로 요약해줘"`를 실행하면, 로컬 Gemma 4가 단독으로 모르는 최신 정보를 `web_search` 툴 호출(`FunctionCall`)로 조회해 가운데 화면에 깔끔한 한국어 Markdown으로 요약해 줍니다. 다음 슬라이드로 넘기면 다시 데이터 센터 밖으로 부드럽게 빠져나옵니다.
+  > 먼저 `"이름이 무엇인가요?"` 프리셋을 누르면 불필요한 검색 툴 없이 모델이 바로 답하고, 이어서 `"인천 송도 근처 맛있는 젤라또 집 찾아줘"`를 누르면 로컬 Gemma 4가 스스로 `web_search` 툴(`FunctionCall`)을 호출해 최신 맛집 정보를 찾아 깔끔한 한국어 Markdown으로 요약해 줍니다. 다음 슬라이드로 넘기면 다시 데이터 센터 밖으로 부드럽게 빠져나옵니다.
 
 ---
 
@@ -294,7 +295,7 @@
 #### [41/50] 에이전트에 Tool 연동하기 · 1단계 등록 (`FunctionTool · OpenAPI · Skill`) (50초)
 - **화면/동작**: Tools Foundry 구역, 코드 1~5줄 강조, 오른쪽 3D 스테이션 + 전광판.
 - **멘트**:
-  > 툴 연동을 코드로 보겠습니다. `Agent`의 `tools` 배열에는 일반 Dart 함수를 감싼 `FunctionTool`, OpenAPI YAML을 바로 툴로 바꾸는 `OpenAPIToolset`, 사내 매뉴얼·스킬 디렉터리를 로드하는 `SkillToolset`을 동일하게 넣습니다. `OpenAPIToolset`은 외부 `$ref` 스키마 참조와 순환 참조 방지까지 자동 처리합니다.
+  > 툴 연동을 코드로 보겠습니다. `Agent`의 `tools` 배열에는 일반 Dart 함수를 감싼 `FunctionTool`, OpenAPI YAML을 바로 툴로 바꾸는 `OpenAPIToolset`, `Skill` 객체를 주입하는 `SkillToolset(skills: [devfestSkill])`을 동일하게 넣습니다. `OpenAPIToolset`은 외부 `$ref` 스키마 참조와 순환 참조 방지까지 자동 처리합니다. (디렉터리 기반 로드 시에는 `environment`와 절대 경로를 함께 지정합니다.)
 
 #### [42/50] Tool 연동 · 2단계 Runner 실행 (`FunctionCall`) (50초)
 - **화면/동작**: Beat 2, 공중 호출 오브 애니메이션, 코드 7~8줄 강조.
@@ -338,7 +339,7 @@
 - **화면/동작**: 저녁 하늘로 줌아웃. **144대 LED 드론쇼(`ADK` -> `Dash` -> `GDG`)** 및 **공식 Dash 불꽃놀이** 전개.
 - **멘트**:
   > 이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. `flutter_adk`는 `dart:io`·FFI 의존성을 분리한 `adk_core` 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 `flutter build web --wasm`으로 웹까지 단일 코드베이스로 대응합니다.
-  > `AdkChatView`, `AdkDevStudioView`, `AdkWorkflowGraphView` 등 40여 종의 UI 위젯이 기본 포함되어 있고, 오프라인 환경에서는 `adk_litertlm`으로 온디바이스 추론까지 연결할 수 있습니다.
+  > `AdkChatView`, `AdkDevStudioView`, `AdkWorkflowGraphView` 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 `adk_litertlm`으로 온디바이스 추론까지 연결할 수 있습니다.
 
 ---
 
@@ -360,8 +361,9 @@
 ## 발표 전 1분 사전 체크리스트
 
 1. **네트워크 / API Key / 로컬 Gemma 4**: 라이브 Gemini 응답을 직접 보여줄 경우 `L` -> 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY` 입력(또는 `--dart-define=GEMINI_API_KEY=...`). **LM Studio + Gemma 4 로컬 시연**을 할 경우 LM Studio 로컬 서버(`http://localhost:1234/v1`)를 실행해 `google/gemma-4-e4b-it` 모델을 로드해 두고, `26/50` 전체 화면 스튜디오 상단 **`서버 확인`** 버튼으로 연결 상태를 점검한 뒤 프리셋을 눌러 실행. 미연결 시에도 **오프라인 내장 러너(`InMemoryRunner`)**로 자동 폴백됨.
-2. **초기 슬라이드 위치**: 앱 실행 직후 `1 / 50` 타이틀 화면이 뜨는지 확인하고, 단축키 `→` / `Space`가 포커스 충돌 없이 동작하는지 1회 테스트.
-3. **해상도 / 폰트**: 16:9 프로젝터(1920×1080 또는 전체화면)로 맞춰 두면 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보입니다.
+2. **초기 슬라이드 위치 · 입력 포커스 해제**: 앱 실행 직후 `1 / 50` 타이틀 화면이 뜨는지 확인하고, 단축키 `→` / `Space`가 정상 동작하는지 1회 테스트. 라이브 채팅창이나 3D 스마트폰 입력창에 커서가 들어가 있을 때는 `Esc`를 누르거나 빈 배경을 클릭해 포커스를 해제해야 슬라이드 단축키가 동작함.
+3. **발표자 노트 / 듀얼 모니터**: `N` 키로 인앱 발표자 노트 패널을 열 수 있으며, macOS에서는 패널 상단의 **듀얼 모니터 창 서버 켜기**를 눌러 노트북 브라우저(`http://127.0.0.1:4848`)에 발표자 전용 뷰(노트·타이머·다음 슬라이드·Q&A)를 따로 띄워 둘 수 있음.
+4. **해상도 / 폰트**: 16:9 프로젝터(1920×1080 또는 전체화면)로 맞춰 두면 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보입니다.
 
 ---
 
@@ -370,7 +372,7 @@
 1. **Q. `Session`, `State`, `Memory`, `Runner` 한 번만 더 짧게 요약해 주실 수 있나요?**
    - **A.** `Agent`는 설계도, `Runner`는 그 설계도를 실제로 돌리는 실행 엔진입니다. 실행되는 동안 대화방 이력은 `Session.events`에, 에이전트 간 공유 변수는 `Session.state`에 쌓이고, 끝난 세션을 `memoryService.addSessionToMemory()`로 저장해 다음 대화에서 `searchMemory()`로 회상합니다.
 2. **Q. `adk_dart`와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?**
-   - **A.** `adk-python 2.15.1` 기준으로 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(pass@k, pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
+   - **A.** `adk_dart 2026.11.29` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(pass@k, pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
 3. **Q. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 넣지 않고 프록시 백엔드/Firebase AI Logic을 통하거나, 서버에는 `adk`(Dart VM)를 띄우고 앱은 `flutter_adk` UI나 `RemoteA2aAgent`·MCP로 연결하며, 민감한 작업은 `adk_litertlm` 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**

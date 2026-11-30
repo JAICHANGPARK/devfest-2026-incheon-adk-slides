@@ -11,6 +11,8 @@ import 'demo/demo_scenarios.dart';
 import 'demo/in_app_adk_phone_widget.dart';
 import 'demo/live_adk_panel.dart';
 import 'talk/intro_slides.dart';
+import 'talk/presenter_companion_server.dart';
+import 'talk/presenter_notes_panel.dart';
 import 'talk/talk_controller.dart';
 import 'talk/talk_overlay.dart';
 import 'theme/deck_theme.dart';
@@ -77,17 +79,20 @@ class _SlidesStageState extends State<_SlidesStage> {
   late final World3D _world;
   late final TalkController _talk;
   late final DemoAdkRuntime _adkRuntime;
+  late final PresenterCompanionServer _presenterServer;
   final FocusNode _liveInputFocus = FocusNode();
   final FocusNode _phoneInputFocus = FocusNode();
   final GlobalKey _captureKey = GlobalKey();
   bool _pointerOnWidgetSurface = false;
   bool _entryPhoneZoomed = false;
+  bool _notesDockLeft = false;
 
   @override
   void initState() {
     super.initState();
     _world = World3D();
     _talk = TalkController(_world);
+    _presenterServer = PresenterCompanionServer(_talk);
     _adkRuntime = DemoAdkRuntime(onAgentPulse: _world.triggerAgentPulse);
     _world.attachEntryPhoneWidget(
       InAppAdkPhoneWidget(
@@ -235,6 +240,7 @@ class _SlidesStageState extends State<_SlidesStage> {
     _talk.removeListener(_onTalkChanged);
     _liveInputFocus.dispose();
     _phoneInputFocus.dispose();
+    _presenterServer.dispose();
     _adkRuntime.dispose();
     _talk.dispose();
     super.dispose();
@@ -327,9 +333,18 @@ class _SlidesStageState extends State<_SlidesStage> {
       return true;
     }
 
+    if (key == LogicalKeyboardKey.keyN) {
+      _talk.toggleNotes();
+      return true;
+    }
+
     if (key == LogicalKeyboardKey.escape) {
       if (_talk.helpVisible) {
         _talk.toggleHelp();
+        return true;
+      }
+      if (_talk.notesVisible) {
+        _talk.toggleNotes();
         return true;
       }
       if (_talk.isBlank) {
@@ -545,6 +560,36 @@ class _SlidesStageState extends State<_SlidesStage> {
                         ),
                       ),
                     ),
+                  ),
+
+                  // In-app Presenter Notes teleprompter drawer (`N`).
+                  ListenableBuilder(
+                    listenable: _talk,
+                    builder: (context, _) {
+                      if (!_talk.notesVisible) {
+                        return const SizedBox.shrink();
+                      }
+                      final dockLeft =
+                          _notesDockLeft ||
+                          (_talk.showLivePanel && !_talk.isLocalLlmStudio2d);
+                      return Positioned(
+                        left: dockLeft ? DeckLayout.margin : null,
+                        right: dockLeft ? null : DeckLayout.margin,
+                        top: 24,
+                        bottom: 86,
+                        child: PresenterNotesPanel(
+                          talk: _talk,
+                          companionServer: _presenterServer,
+                          dockLeft: dockLeft,
+                          onToggleDock: () {
+                            setState(() {
+                              _notesDockLeft = !_notesDockLeft;
+                            });
+                          },
+                          onClose: _talk.toggleNotes,
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -20,6 +21,9 @@ import 'package:adk_dart_3d_slides/main.dart' show isTextInputFocused;
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
+import 'package:adk_dart_3d_slides/talk/presenter_companion_server.dart';
+import 'package:adk_dart_3d_slides/talk/presenter_notes_panel.dart';
+import 'package:adk_dart_3d_slides/talk/speaker_notes.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
 import 'package:adk_dart_3d_slides/talk/talk_overlay.dart';
@@ -1793,5 +1797,138 @@ final agent = Agent(name: 'dash');
         );
       }
     });
+
+    test('kSpeakerNotes aligns 1:1 with all 50 beats and TalkController supports notes & global jump', () {
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+
+      expect(kSpeakerNotes.length, talk.totalBeats);
+      expect(kSpeakerNotes.length, 50);
+      expect(kPreTalkChecklist, isNotEmpty);
+      expect(kExpectedQa.length, 5);
+
+      for (var i = 0; i < kSpeakerNotes.length; i++) {
+        final note = kSpeakerNotes[i];
+        expect(note.page, i + 1);
+        expect(note.sectionLabel, isNotEmpty);
+        expect(note.title, isNotEmpty);
+        expect(note.durationLabel, isNotEmpty);
+        expect(note.cue, isNotEmpty);
+        expect(note.script, isNotEmpty);
+      }
+
+      expect(talk.notesVisible, isFalse);
+      talk.toggleNotes();
+      expect(talk.notesVisible, isTrue);
+
+      for (final idx in const <int>[0, 13, 25, 49]) {
+        talk.jumpToGlobalBeat(idx);
+        expect(talk.globalBeatIndex, idx);
+        expect(speakerNoteForIndex(idx).page, idx + 1);
+      }
+    });
+
+    testWidgets('PresenterNotesPanel renders live synced notes, timer, font controls, and Q&A tab', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+      final server = PresenterCompanionServer(talk, preferredPort: 0);
+      addTearDown(server.dispose);
+
+      var closed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                Positioned(
+                  right: 24,
+                  top: 24,
+                  bottom: 86,
+                  child: PresenterNotesPanel(
+                    talk: talk,
+                    companionServer: server,
+                    onClose: () => closed = true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('발표자 노트'), findsOneWidget);
+      expect(find.text('1 / 50'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 50)'), findsOneWidget);
+
+      talk.next();
+      await tester.pump();
+      expect(find.text('2 / 50'), findsOneWidget);
+      expect(find.text('연사자 소개'), findsOneWidget);
+
+      await tester.tap(find.text('A+'));
+      await tester.pump();
+      await tester.tap(find.text('시작'));
+      await tester.pump();
+      expect(find.text('일시정지'), findsOneWidget);
+
+      await tester.tap(find.text('Q&A · 체크'));
+      await tester.pumpAndSettle();
+      expect(find.text('발표 전 1분 사전 체크리스트'), findsOneWidget);
+      expect(find.text('예상 Q&A Top 5'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      expect(closed, isTrue);
+    });
+
+    test('PresenterCompanionServer serves HTML, JSON state, and handles remote slide actions', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final host = _FakeFlightHost();
+        final talk = TalkController(host);
+        final server = PresenterCompanionServer(talk, preferredPort: 0);
+        expect(server.isSupported, isTrue);
+
+        await server.start();
+        expect(server.isRunning, isTrue);
+        final baseUrl = Uri.parse(server.url!);
+
+        final client = HttpClient();
+        try {
+          final htmlReq = await client.getUrl(baseUrl);
+          final htmlRes = await htmlReq.close();
+          expect(htmlRes.statusCode, HttpStatus.ok);
+          final htmlBody = await utf8.decoder.bind(htmlRes).join();
+          expect(htmlBody, contains('발표자 노트'));
+
+          final stateReq = await client.getUrl(baseUrl.resolve('/api/state'));
+          final stateRes = await stateReq.close();
+          expect(stateRes.statusCode, HttpStatus.ok);
+          final stateJson =
+              jsonDecode(await utf8.decoder.bind(stateRes).join())
+                  as Map<String, dynamic>;
+          expect(stateJson['page'], 1);
+          expect(stateJson['total'], 50);
+
+          final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
+          actionReq.headers.contentType = ContentType.json;
+          actionReq.write(jsonEncode(<String, dynamic>{'action': 'next'}));
+          final actionRes = await actionReq.close();
+          expect(actionRes.statusCode, HttpStatus.ok);
+          final afterJson =
+              jsonDecode(await utf8.decoder.bind(actionRes).join())
+                  as Map<String, dynamic>;
+          expect(afterJson['page'], 2);
+          expect(talk.globalBeatIndex, 1);
+        } finally {
+          client.close(force: true);
+          await server.stop();
+          server.dispose();
+        }
+      }, _RealHttpOverrides());
+    });
   });
 }
+
+class _RealHttpOverrides extends HttpOverrides {}

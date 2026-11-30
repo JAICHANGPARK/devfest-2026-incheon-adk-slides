@@ -53,6 +53,7 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 | `Home` / `End` | 현재 섹션 처음 / 끝 |
 | `O` | 전체 3D 맵 토글 |
 | `L` | 우측 `flutter_adk` 라이브 데모 패널 토글 |
+| `N` | 발표자 노트 패널 토글 (듀얼 모니터 브라우저 뷰 지원) |
 | `R` | 현재 슬라이드 코드 실행 (해당 Dash 반응) |
 | `B` / `.` | 화면 가리기 / 복귀 (블랙아웃) |
 | `H` | 단축키 도움말 |
@@ -76,7 +77,7 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 3. **`03` 멀티 에이전트 · DAG**: `SequentialAgent`, `ParallelAgent`, `LoopAgent`, ADK 2.0 `Workflow` DAG (`JoinNode`, HITL)
 4. **`04` Tool · OpenAPI**: LLM-Runner 간 Tool Calling 파이프라인 + `FunctionTool`, `OpenAPI $ref`, `SkillToolset`
 5. **`05` MCP · A2A**: `adk_mcp` (`Streamable HTTP` vs `Stdio`) & `A2A` (`RemoteA2aAgent`로 다른 언어(Python/Go) 에이전트 연동)
-6. **`06` Flutter 통합 & 데모**: `flutter_adk` (`adk_core` + 위젯 40여 종) + 슬라이드 내 라이브 데모
-7. **`07` 아키텍처 선택 · Q&A**: `인앱 실행 (flutter_adk)` vs `전용 서버 (adk api_server)` 기준 + Q&A (밤하늘 Dash 불꽃놀이 · 144대 LED 드론쇼 · 루프탑 노트북 덮기 피날레)
+6. **`06` Flutter 통합 & 데모**: `flutter_adk` (`adk_core` + 위젯 43종 · 컨트롤러 7개) + 슬라이드 내 라이브 데모
+7. **`07` 마무리 · Q&A**: 패키지·CLI 빠른 시작 정리 + 현장 Q&A (밤하늘 Dash 불꽃놀이 · 144대 LED 드론쇼 · 루프탑 노트북 덮기 피날레)
 
 > 발표 진행 흐름(`00`~`07`)에 따라 3D 도시의 시간대가 **아침 -> 낮 -> 노을 -> 밤하늘(Dash 불꽃놀이 + 144대 `ADK`·`Dash`·`GDG` LED 드론쇼)**로 자연스럽게 전환되며, 마지막 `마무리` 비트에서 루프탑 카페 노트북으로 돌아가 덮개를 닫으며 발표를 마칩니다.

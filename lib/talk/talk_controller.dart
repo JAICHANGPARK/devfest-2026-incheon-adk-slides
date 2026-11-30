@@ -27,6 +27,7 @@ class TalkController extends ChangeNotifier {
   bool _blank = false;
   bool _overview = false;
   bool _helpVisible = false;
+  bool _notesVisible = false;
   bool? _livePanelOverride;
   String? _pendingLivePrompt;
   double _beatElapsed = 0.0;
@@ -45,6 +46,7 @@ class TalkController extends ChangeNotifier {
   bool get isBlank => _blank;
   bool get isOverview => _overview;
   bool get helpVisible => _helpVisible;
+  bool get notesVisible => _notesVisible;
   String? get pendingLivePrompt => _pendingLivePrompt;
   double get beatElapsed => _beatElapsed;
 
@@ -330,6 +332,30 @@ class TalkController extends ChangeNotifier {
   /// Jumps to the last stop of the current section.
   void lastInSection() => jumpToStop(section.stops.length - 1);
 
+  /// Jumps directly to a 0-based global beat index across the deck.
+  void jumpToGlobalBeat(int globalIndex) {
+    final target = globalIndex.clamp(0, totalBeats - 1);
+    final movingBack = target < globalBeatIndex;
+    var remaining = target;
+    for (var s = 0; s < sections.length; s++) {
+      final stops = sections[s].stops;
+      for (var st = 0; st < stops.length; st++) {
+        final count = stops[st].beats.length;
+        if (remaining < count) {
+          _blank = false;
+          _overview = false;
+          _livePanelOverride = null;
+          _sectionIndex = s;
+          _stopIndex = st;
+          _beatIndex = remaining;
+          _applyCurrentBeat(back: movingBack);
+          return;
+        }
+        remaining -= count;
+      }
+    }
+  }
+
   /// Toggles projector blackout mode (`B` or `.`).
   void toggleBlank() {
     _blank = !_blank;
@@ -365,6 +391,12 @@ class TalkController extends ChangeNotifier {
   /// Toggles keyboard shortcut reference (`H`).
   void toggleHelp() {
     _helpVisible = !_helpVisible;
+    notifyListeners();
+  }
+
+  /// Toggles the in-app presenter notes teleprompter drawer (`N`).
+  void toggleNotes() {
+    _notesVisible = !_notesVisible;
     notifyListeners();
   }
 
