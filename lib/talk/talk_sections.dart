@@ -45,9 +45,9 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   ),
   TalkPin(
     vm.Vector3(32.5, 7.2, 29.5),
-    '05 MCP · A2A',
+    '05 MCP · A2A · 평가',
     order: 5,
-    sub: '원격 툴 · 에이전트 연동',
+    sub: '원격 툴 · A2A · adk eval',
     color: DeckPalette.magenta,
   ),
   TalkPin(
@@ -531,7 +531,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
             district: DistrictId.dataCenter,
             overlayMode: SlideOverlayMode.localLlmStudio2d,
             useDataCenterZoomFlight: true,
-            livePresetPrompt: '최신 Flutter 릴리즈와 adk_dart 패키지 정보를 웹 검색해서 3줄로 요약해줘',
+            livePresetPrompt: '인천 송도 근처 맛있는 젤라또 집 찾아줘',
           ),
         ],
       ),
@@ -894,7 +894,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   '핵심 빌딩 블록',
                   DeckPalette.emerald,
                   headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
-                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.11.29) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
+                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.12.1) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
                   details: [
                     '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
                     '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
@@ -1097,7 +1097,7 @@ final workflow = Workflow(
                   headline: '2단계 · Runner가 실제 Dart 함수 · OpenAPI 엔드포인트 호출',
                   details: [
                     '모델이 FunctionCall을 요청하면 InMemoryRunner가 등록된 Dart 함수나 REST API를 실행',
-                    'OpenAPI YAML의 \$ref 참조 해석과 SkillToolset 파일 로드까지 자동 처리',
+                    'OpenAPI YAML의 \$ref 참조 해석과 SkillToolset 스킬·리소스 로드까지 자동 처리',
                   ],
                 ),
                 FlowStep(
@@ -1204,12 +1204,12 @@ final workflow = Workflow(
     ],
   ),
 
-  // ── 05: MCP & A2A 프로토콜 연동 ──────────────────────────────────────────
+  // ── 05: MCP · A2A · 평가 ────────────────────────────────────────────────
   TalkSection(
     number: '05',
-    title: 'MCP · A2A 연동',
-    subtitle: 'MCP로 외부 도구를, A2A로 타 언어 에이전트를 표준 프로토콜로 연동',
-    badges: const ['adk_mcp', 'Streamable HTTP', 'A2A'],
+    title: 'MCP · A2A · 평가',
+    subtitle: 'MCP·A2A 표준 프로토콜 연동과 adk eval 정량 평가 · CI 자동화',
+    badges: const ['adk_mcp', 'A2A', 'adk eval'],
     stops: [
       TalkStop(
         id: 'mcp_bridge',
@@ -1352,6 +1352,100 @@ final workflow = Workflow(
             pins: [
               TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
               TalkPin(vm.Vector3(36.3, 5.2, 34.3), 'go_dash (A2A)', color: DeckPalette.emerald),
+            ],
+          ),
+        ],
+      ),
+      TalkStop(
+        id: 'adk_eval',
+        label: '에이전트 평가',
+        card: const TalkCard(
+          '에이전트 정량 평가: adk eval & pass@k / pass^k',
+          '프롬프트·모델을 바꿀 때마다 감으로 확인하지 않고, 18종 내장 메트릭과 다중 실행 신뢰도 지표로 품질 회귀를 CI에서 자동 검증합니다.',
+          [
+            FactFlow(
+              [
+                FlowStep(
+                  '1. 18종 평가 메트릭',
+                  '궤적 · 품질 · 효율',
+                  DeckPalette.cyan,
+                  headline: '1단계 · 도구 호출 궤적부터 응답 품질 · 환각 · 효율까지 정량 측정',
+                  dataFlow:
+                      'EvalSet(.evalset.json) + EvalConfig -> LocalEvalService -> 18종 PrebuiltMetricNames 채점',
+                  details: [
+                    '도구 궤적 & 인자: tool_trajectory_avg_score · tool_parameter_match',
+                    '응답 품질 · 환각 · 안전성: final_response_match_v2 · hallucinations_v1 · safety_v1 · rubric_based_*',
+                    '효율 지표: tool_call_count_v1 · invocation_duration_v1 · token_usage_v1',
+                  ],
+                ),
+                FlowStep(
+                  '2. pass@k · pass^k & CI',
+                  '신뢰도 · 자동화',
+                  DeckPalette.emerald,
+                  headline: '2단계 · 확률적 LLM 응답을 다중 실행(Multi-Run)과 CI 테스트로 검증',
+                  dataFlow:
+                      'pass@k (k번 중 1회 이상 성공) vs pass^k (k번 모두 통과하는 프로덕션 일관성)',
+                  details: [
+                    'CLI 실행: adk eval my_agent evals/devfest.evalset.json (adk eval_set으로 케이스 관리)',
+                    'Dart CI 통합: AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 회귀 차단',
+                    'MultiRunConfig로 num_runs 반복 실행 후 pass@k · pass^k 임계값 자동 판정',
+                  ],
+                ),
+              ],
+              highlightActiveBeat: true,
+            ),
+            FactRow(
+              '실무 적용 팁',
+              '탐색형 작업은 pass@k, 결제·CS 등 일관성이 중요한 프로덕션 에이전트는 pass^k 기준 권장',
+              accent: true,
+              accentColor: DeckPalette.emerald,
+            ),
+          ],
+          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.1)',
+          codeTitle: 'agent_eval_test.dart',
+          codeSnippet: '''// 1) Dart CI 테스트(dart test)에서 에이전트 품질·궤적 자동 평가
+final summaries = await AgentEvaluator.evaluate(
+  rootAgent: devfestAgent,
+  evalDatasetFilePathOrDir: 'test/evals/devfest.evalset.json',
+  numRuns: 5, // MultiRunConfig 기반 pass@k · pass^k 신뢰도 집계
+);
+// 2) CLI 실행: adk eval my_agent test/evals/devfest.evalset.json
+// 3) 케이스 생성: adk eval_set create / add_eval_case / generate_eval_cases''',
+          codeHighlights: <int, List<int>>{
+            0: <int>[1, 2, 3, 4],
+            1: <int>[5, 7, 8],
+          },
+          beatNotes: <int, String>{
+            0: 'Step 1: 도구 호출 궤적·인자, 응답 품질·환각, 토큰·지연 등 18종 내장 메트릭으로 정량 평가',
+            1: 'Step 2: pass@k(가능성) vs pass^k(일관성) 다중 실행 집계와 dart test · adk eval CI 자동화',
+          },
+        ),
+        beats: [
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(24.0, 11.2, 45.0),
+              subject: vm.Vector3(32.5, 3.0, 29.5),
+              fov: 42,
+              rightBias: 0.44,
+            ),
+            fly: 1.3,
+            district: DistrictId.protocolBridges,
+            pins: [
+              TalkPin(vm.Vector3(29.0, 4.2, 26.5), '1. 18종 메트릭 · 궤적 검증', order: 1, color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(36.3, 5.4, 34.0), 'EvalSet + EvalConfig', color: DeckPalette.amber),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(28.5, 11.8, 48.0),
+              subject: vm.Vector3(32.5, 3.2, 31.0),
+              fov: 41,
+              rightBias: 0.45,
+            ),
+            fly: 1.0,
+            district: DistrictId.protocolBridges,
+            pins: [
+              TalkPin(vm.Vector3(32.5, 5.2, 30.5), '2. pass@k vs pass^k · CI', order: 2, color: DeckPalette.emerald),
             ],
           ),
         ],

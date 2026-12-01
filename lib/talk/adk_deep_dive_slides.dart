@@ -125,7 +125,7 @@ final mem = await memoryService.searchMemory(
       ),
     ],
     codeTitle: 'adk_runner_engine.dart',
-    code: '''final runner = Runner( // 개발 시 InMemoryRunner(agent: planner)
+    code: '''final runner = Runner( // 개발 시 InMemoryRunner(agent: planner, autoCreateSession: true)
   appName: 'devfest_app', agent: planner,
   sessionService: sessionService, memoryService: memoryService,
 );

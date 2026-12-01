@@ -75,8 +75,8 @@ SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
 
 /// Pre-talk 1-minute stage checklist.
 const List<String> kPreTalkChecklist = <String>[
-  '네트워크 / API Key / 로컬 Gemma 4: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e4b-it 로드 후 26/50 스튜디오 "서버 확인" 점검 (미연결 시 로컬 InMemoryRunner 자동 폴백).',
-  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 50 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
+  '네트워크 / API Key / 로컬 Gemma 4: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e4b-it 로드 후 26/52 스튜디오 "서버 확인" 점검 (미연결 시 로컬 InMemoryRunner 자동 폴백).',
+  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 52 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
   '발표자 노트 / 듀얼 모니터: N 키로 인앱 노트 토글, macOS 듀얼 모니터 서버(http://127.0.0.1:4848)를 노트북 브라우저에 띄워 두면 프로젝터 3D 화면이 깔끔하게 유지됨.',
   '해상도 / 폰트: 16:9 프로젝터(1920x1080 또는 전체화면) 권장. 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보임.',
 ];
@@ -91,7 +91,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q2. adk_dart와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?',
     answer:
-        'adk_dart 2026.11.29 기준으로 공식 adk-python 2.15.1 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), McpToolset, A2A, Session/Memory/Artifact, Callbacks/Plugins, adk eval(pass@k, pass^k), adk web까지 동일 스펙으로 동작합니다.',
+        'adk_dart 2026.12.1 기준으로 공식 adk-python 2.15.1 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), McpToolset, A2A, Session/Memory/Artifact, Callbacks/Plugins, adk eval(18종 메트릭 · pass@k · pass^k), adk web까지 동일 스펙으로 동작합니다.',
   ),
   QaItem(
     question: 'Q3. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?',
@@ -180,9 +180,9 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     sectionLabel: '00 시작하며',
     title: '오늘 살펴볼 내용',
     durationLabel: '20초',
-    cue: '3개 요약 카드 (01 핵심 아키텍처, 02 멀티 에이전트, 03 도구 연동 & Flutter).',
+    cue: '3개 요약 카드 (01 핵심 아키텍처, 02 멀티 에이전트, 03 연동 · 평가 · Flutter).',
     script:
-        '오늘 순서는 크게 세 파트입니다. 먼저 핵심 아키텍처와 5개 패키지 구성, 두 번째로 순차·병렬·루프와 ADK 2.0 워크플로우, 마지막으로 Tool·MCP·A2A 연동과 Flutter 멀티플랫폼 전략을 살펴보겠습니다.',
+        '오늘 순서는 크게 세 파트입니다. 먼저 핵심 아키텍처와 5개 패키지 구성, 두 번째로 순차·병렬·루프와 ADK 2.0 워크플로우, 마지막으로 Tool·MCP·A2A 연동, adk eval 정량 평가, 그리고 Flutter 멀티플랫폼 전략을 살펴보겠습니다.',
   ),
   SpeakerNote(
     page: 9,
@@ -541,25 +541,44 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   ),
   SpeakerNote(
     page: 48,
+    sectionLabel: '05 MCP · A2A · 평가',
+    title: '에이전트 정량 평가 · 18종 메트릭 & 궤적 검증',
+    durationLabel: '45초',
+    cue: 'Protocol Bridges 구역 평가 스톱 Beat 1 (1. 18종 메트릭 · 궤적 검증).',
+    script:
+        '연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.\n\nadk_dart 2026.12.1에는 18종 내장 평가 메트릭이 들어가 있습니다. tool_trajectory_avg_score와 tool_parameter_match로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, final_response_match_v2·hallucinations_v1·safety_v1·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.',
+  ),
+  SpeakerNote(
+    page: 49,
+    sectionLabel: '05 MCP · A2A · 평가',
+    title: '신뢰도 집계 (pass@k vs pass^k) & CI 자동화',
+    durationLabel: '45초',
+    cue: 'Beat 2 (2. pass@k vs pass^k · CI) 및 agent_eval_test.dart 코드 강조.',
+    script:
+        'LLM 응답은 확률적이기 때문에 한 번 통과했다고 안심할 수 없습니다. 그래서 adk eval과 MultiRunConfig는 여러 번 반복 실행해 두 가지 지표를 계산합니다.\n\npass@k는 k번 중 1회 이상 성공하는지(탐색형 작업), pass^k는 k번 모두 일관되게 통과하는지(결제·CS 같은 프로덕션 에이전트)를 봅니다. 터미널에서는 adk eval 명령으로, 코드에서는 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 회귀를 자동으로 막을 수 있습니다.',
+    demoTip: '오른쪽 코드에서 AgentEvaluator.evaluate(..., numRuns: 5)와 adk eval_set 명령을 함께 짚어주세요.',
+  ),
+  SpeakerNote(
+    page: 50,
     sectionLabel: '06 Flutter · 피날레',
     title: '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
-    durationLabel: '1분 30초',
+    durationLabel: '1분 20초',
     cue: '저녁 하늘로 줌아웃. 144대 LED 드론쇼(ADK -> Dash -> GDG) 및 공식 Dash 불꽃놀이 전개.',
     script:
         '이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. flutter_adk는 dart:io·FFI 의존성을 분리한 adk_core 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 adk_litertlm으로 온디바이스 추론까지 연결할 수 있습니다.',
   ),
   SpeakerNote(
-    page: 49,
+    page: 51,
     sectionLabel: '07 마무리 · Q&A',
     title: '감사합니다 · Q&A',
-    durationLabel: '1분 00초 + Q&A 7분',
+    durationLabel: '1분 00초 + Q&A 6분',
     cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
     script:
-        '정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.\n\n관심 있으신 분은 dart pub add adk_dart 또는 flutter pub add flutter_adk로 프로젝트에 추가하고, CLI는 dart pub global activate adk로 설치해 adk create -> adk run -> adk web으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!',
+        '정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.\n\n관심 있으신 분은 dart pub add adk_dart 또는 flutter pub add flutter_adk로 프로젝트에 추가하고, CLI는 dart pub global activate adk로 설치해 adk create -> adk run -> adk web으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!',
     demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 5를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
   ),
   SpeakerNote(
-    page: 50,
+    page: 52,
     sectionLabel: '07 마무리 · Q&A',
     title: '발표를 마칩니다 (노트북 클로징)',
     durationLabel: '15초',

@@ -62,7 +62,7 @@ await for (final event in runner.runAsync(
           id: DemoScenarioId.localLlm,
           shortLabel: '로컬 Gemma 4',
           title: 'gemma_dash · 데이터 센터 로컬 Gemma 4 + 웹 검색',
-          defaultPrompt: '최신 Flutter 릴리즈와 adk_dart 패키지 정보를 웹 검색해서 3줄로 요약해줘',
+          defaultPrompt: '인천 송도 근처 맛있는 젤라또 집 찾아줘',
           dashIds: <String>['gemma_dash'],
           codeTitle: 'lm_studio_gemma4.dart',
           runnableCode: '''final localModel = LiteLlm(

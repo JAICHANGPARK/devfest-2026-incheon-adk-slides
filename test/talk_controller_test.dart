@@ -625,7 +625,7 @@ void main() {
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
       expect(talk.section.stops[adk2Idx].beats.length, 2);
-      expect(talk.totalBeats, 50);
+      expect(talk.totalBeats, 52);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -1798,12 +1798,12 @@ final agent = Agent(name: 'dash');
       }
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 50 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 52 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 50);
+      expect(kSpeakerNotes.length, 52);
       expect(kPreTalkChecklist, isNotEmpty);
       expect(kExpectedQa.length, 5);
 
@@ -1821,11 +1821,28 @@ final agent = Agent(name: 'dash');
       talk.toggleNotes();
       expect(talk.notesVisible, isTrue);
 
-      for (final idx in const <int>[0, 13, 25, 49]) {
+      for (final idx in const <int>[0, 13, 25, 47, 48, 51]) {
         talk.jumpToGlobalBeat(idx);
         expect(talk.globalBeatIndex, idx);
         expect(speakerNoteForIndex(idx).page, idx + 1);
       }
+    });
+
+    test('Section 05 includes adk_eval stop with 2 beats and 2026.12.1 parity metadata', () {
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+
+      talk.jumpToSection(5);
+      expect(talk.section.stops.map((s) => s.id), contains('adk_eval'));
+      final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
+      expect(evalStop.beats.length, 2);
+      expect(evalStop.card.codeSnippet, contains('AgentEvaluator.evaluate'));
+      expect(evalStop.card.codeSnippet, contains('adk eval'));
+
+      talk.jumpToSection(3);
+      final adk2Stop = talk.section.stops.firstWhere((s) => s.id == 'adk_2_overview');
+      final flow = adk2Stop.card.facts.whereType<FactFlow>().first;
+      expect(flow.steps[1].dataFlow, contains('2026.12.1'));
     });
 
     testWidgets('PresenterNotesPanel renders live synced notes, timer, font controls, and Q&A tab', (tester) async {
@@ -1860,12 +1877,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 50'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 50)'), findsOneWidget);
+      expect(find.text('1 / 52'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 52)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 50'), findsOneWidget);
+      expect(find.text('2 / 52'), findsOneWidget);
       expect(find.text('연사자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -1909,7 +1926,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 50);
+          expect(stateJson['total'], 52);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;

@@ -76,7 +76,7 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 2. **`02` 기본 동작 원리**: ADK 실행 파이프라인 도식 + 라인 하이라이트 기반 첫 번째 에이전트 코드 분석 및 실행
 3. **`03` 멀티 에이전트 · DAG**: `SequentialAgent`, `ParallelAgent`, `LoopAgent`, ADK 2.0 `Workflow` DAG (`JoinNode`, HITL)
 4. **`04` Tool · OpenAPI**: LLM-Runner 간 Tool Calling 파이프라인 + `FunctionTool`, `OpenAPI $ref`, `SkillToolset`
-5. **`05` MCP · A2A**: `adk_mcp` (`Streamable HTTP` vs `Stdio`) & `A2A` (`RemoteA2aAgent`로 다른 언어(Python/Go) 에이전트 연동)
+5. **`05` MCP · A2A · 평가**: `adk_mcp` (`Streamable HTTP` vs `Stdio`), `A2A` (`RemoteA2aAgent`로 다른 언어(Python/Go) 에이전트 연동), **`adk eval` (18종 내장 메트릭 · `pass@k` / `pass^k` · `AgentEvaluator` CI 자동화)**
 6. **`06` Flutter 통합 & 데모**: `flutter_adk` (`adk_core` + 위젯 43종 · 컨트롤러 7개) + 슬라이드 내 라이브 데모
 7. **`07` 마무리 · Q&A**: 패키지·CLI 빠른 시작 정리 + 현장 Q&A (밤하늘 Dash 불꽃놀이 · 144대 LED 드론쇼 · 루프탑 노트북 덮기 피날레)
 

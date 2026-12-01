@@ -1123,7 +1123,7 @@ abstract final class IntroSlides {
     const cityStages = <(String, String, Color)>[
       ('01 핵심 아키텍처', 'Agent · Tool · Session · Runner\n기본 구조와 5개 패키지 구성', _inkBlue),
       ('02 멀티 에이전트', 'Sequential · Parallel · Loop ·\nWorkflow 2.0 협업 패턴', _teal),
-      ('03 도구 연동 & Flutter', 'FunctionTool · OpenAPI · MCP ·\nA2A · Flutter 통합 가이드', _black),
+      ('03 연동 · 평가 · Flutter', 'FunctionTool · OpenAPI · MCP ·\nA2A · adk eval · Flutter 통합', _black),
     ];
 
     final cardsAlpha = smoothstep(0.15, 0.65, t);

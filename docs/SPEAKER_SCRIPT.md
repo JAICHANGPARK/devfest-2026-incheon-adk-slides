@@ -1,9 +1,9 @@
-# GDG DevFest 2026 인천 발표 스크립트 (전 50페이지)
+# GDG DevFest 2026 인천 발표 스크립트 (전 52페이지)
 
 - **발표 제목**: Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기
 - **연사**: 박제창 (GDE Dart & Flutter / GDG Golang Korea · Flutter Seoul 운영진)
 - **세션 정보**: 2026년 GDG DevFest 인천 · 트랙 AI Agent · Data (세션 3 · 15:10-15:50, 40분 · 104-106호)
-- **목표 호흡**: 본 발표 + 라이브 데모 **33분** / 현장 Q&A **7분**
+- **목표 호흡**: 본 발표 + 라이브 데모 **34분** / 현장 Q&A **6분**
 
 ---
 
@@ -17,9 +17,9 @@
 | **02 기본 동작 원리** | `17–26` | 5단계 실행 루프 + 기본 코드 + 첫 데모 (`R`) + **로컬 LLM (LM Studio · Gemma 4)** | 6분 00초 | `18:00` |
 | **03 멀티 에이전트 · DAG** | `27–40` | Sequential · Parallel · Loop (**언제 쓰나요?**) · **ADK 1.x vs 2.0** · Workflow DAG | 7분 00초 | `25:00` |
 | **04 Tool · OpenAPI** | `41–43` | FunctionTool · OpenAPIToolset(`$ref`) · SkillToolset | 2분 30초 | `27:30` |
-| **05 MCP · A2A 연동** | `44–47` | `adk_mcp` (HTTP/Stdio) · `RemoteA2aAgent` (Python/Go 협업) | 3분 00초 | `30:30` |
-| **06 Flutter · 피날레** | `48` | `flutter_adk` 멀티플랫폼 · WASM · `adk_litertlm` · 저녁 드론쇼/폭죽 | 1분 30초 | `32:00` |
-| **07 마무리 · Q&A** | `49–50` | 패키지/CLI 정리 · 현장 Q&A · 노트북 클로징 | 8분 00초 | `40:00` |
+| **05 MCP · A2A · 평가** | `44–49` | `adk_mcp` (HTTP/Stdio) · `RemoteA2aAgent` · **`adk eval` (18종 메트릭 · `pass@k`/`pass^k`)** | 4분 30초 | `32:00` |
+| **06 Flutter · 피날레** | `50` | `flutter_adk` 멀티플랫폼 · WASM · `adk_litertlm` · 저녁 드론쇼/폭죽 | 1분 20초 | `33:20` |
+| **07 마무리 · Q&A** | `51–52` | 패키지/CLI 정리 · 현장 Q&A · 노트북 클로징 | 6분 40초 | `40:00` |
 
 ---
 
@@ -38,7 +38,7 @@
 
 ---
 
-## 페이지별 상세 발표 스크립트 (1/50 ~ 50/50)
+## 페이지별 상세 발표 스크립트 (1/52 ~ 52/52)
 
 ---
 
@@ -84,10 +84,10 @@
   > 그런데 ADK 공식 사이트에 가보면 Python, JS/TS, Java, Kotlin, Go SDK는 공식 지원하는데, Dart와 Flutter용 패키지만 빠져 있었습니다.
   > 그래서 ADK 스펙과 아키텍처를 그대로 따르는 Dart 버전을 직접 구현한 것이 바로 `adk_dart`입니다.
 
-#### [8/50] 오늘 살펴볼 내용 (20초)
-- **화면/동작**: 3개 요약 카드 (`01 핵심 아키텍처`, `02 멀티 에이전트`, `03 도구 연동 & Flutter`).
+#### [8/52] 오늘 살펴볼 내용 (20초)
+- **화면/동작**: 3개 요약 카드 (`01 핵심 아키텍처`, `02 멀티 에이전트`, `03 연동 · 평가 · Flutter`).
 - **멘트**:
-  > 오늘 순서는 크게 세 파트입니다. 먼저 핵심 아키텍처와 5개 패키지 구성, 두 번째로 순차·병렬·루프와 ADK 2.0 워크플로우, 마지막으로 Tool·MCP·A2A 연동과 Flutter 멀티플랫폼 전략을 살펴보겠습니다.
+  > 오늘 순서는 크게 세 파트입니다. 먼저 핵심 아키텍처와 5개 패키지 구성, 두 번째로 순차·병렬·루프와 ADK 2.0 워크플로우, 마지막으로 Tool·MCP·A2A 연동, `adk eval` 정량 평가, 그리고 Flutter 멀티플랫폼 전략을 살펴보겠습니다.
 
 #### [9/50] 3D 노트북 줌아웃 & 송도 ADK 시티 전경 공개 (20초)
 - **화면/동작**: 카메라가 노트북 화면에서 빠져나와 루프탑 카페와 도시 전경이 펼쳐짐 (`3.2초` 비행).
@@ -309,33 +309,45 @@
 
 ---
 
-### 섹션 05 · MCP · A2A 연동 (`44/50 ~ 47/50`, 약 3분 00초)
+### 섹션 05 · MCP · A2A · 평가 (`44/52 ~ 49/52`, 약 4분 30초)
 
-#### [44/50] MCP 외부 도구 연동 (`adk_mcp`) (55초)
+#### [44/52] MCP 외부 도구 연동 (`adk_mcp`) (55초)
 - **화면/동작**: Protocol Bridges 구역 `coordinator_dash <-> mcp_dash`.
 - **멘트**:
   > 표준 프로토콜 두 가지를 보겠습니다. 먼저 MCP는 `adk_mcp` 기반의 `McpToolset`에 서버 URL만 넣으면 원격 도구를 로컬 툴처럼 씁니다. 모바일·데스크톱·Flutter Web 전 플랫폼은 `StreamableHTTP`, 로컬 CLI 프로세스를 띄우는 `Stdio`는 데스크톱·VM에서 지원합니다.
 
-#### [45/50] A2A (Agent-to-Agent) · 1단계 Dart 코디네이터 위임 (40초)
+#### [45/52] A2A (Agent-to-Agent) · 1단계 Dart 코디네이터 위임 (40초)
 - **화면/동작**: A2A 브리지 (`1. coordinator_dash`).
 - **멘트**:
   > 두 번째는 A2A입니다. 이미 Python이나 Go로 운영 중인 사내 에이전트가 있다면 Dart로 다시 짤 필요 없이 `RemoteA2aAgent`로 감싸 `subAgents` 목록에 그대로 넣어 위임할 수 있습니다.
 
-#### [46/50] A2A · 2단계 `AgentCard` 조회 & JSON-RPC / SSE (40초)
+#### [46/52] A2A · 2단계 `AgentCard` 조회 & JSON-RPC / SSE (40초)
 - **화면/동작**: Beat 2 (`AgentCard / SSE`).
 - **멘트**:
   > `RemoteA2aAgent`는 표준 경로 `/.well-known/agent.json`에서 상대 에이전트의 능력 명세(`AgentCard`)를 자동 탐색하고 JSON-RPC와 SSE로 진행 상태를 실시간 수신합니다.
 
-#### [47/50] A2A · 3단계 Python · Go 결과 통합 (`R` 데모) (45초)
+#### [47/52] A2A · 3단계 Python · Go 결과 통합 (`R` 데모) (45초)
 - **화면/동작**: Beat 3 (`python_dash`, `go_dash`). 필요 시 `R` 키로 협업 데모 실행.
 - **멘트**:
   > Python의 데이터 분석과 Go의 백엔드 검증 결과가 Dart 앱의 단일 `Stream<Event>`로 매끄럽게 합쳐집니다. 기존 백엔드 자산을 유지하면서 Flutter 클라이언트 UX를 빠르게 통합할 수 있습니다.
 
+#### [48/52] 에이전트 정량 평가 · 18종 메트릭 & 궤적 검증 (45초)
+- **화면/동작**: Protocol Bridges 구역 평가 스톱 Beat 1 (`1. 18종 메트릭 · 궤적 검증`).
+- **멘트**:
+  > 연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.
+  > `adk_dart 2026.12.1`에는 18종 내장 평가 메트릭이 들어가 있습니다. `tool_trajectory_avg_score`와 `tool_parameter_match`로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, `final_response_match_v2`·`hallucinations_v1`·`safety_v1`·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.
+
+#### [49/52] 신뢰도 집계 (`pass@k` vs `pass^k`) & CI 자동화 (45초)
+- **화면/동작**: Beat 2 (`2. pass@k vs pass^k · CI`) 및 `agent_eval_test.dart` 코드 강조.
+- **멘트**:
+  > LLM 응답은 확률적이기 때문에 한 번 통과했다고 안심할 수 없습니다. 그래서 `adk eval`과 `MultiRunConfig`는 여러 번 반복 실행해 두 가지 지표를 계산합니다.
+  > `pass@k`는 k번 중 1회 이상 성공하는지(탐색형 작업), `pass^k`는 k번 모두 일관되게 통과하는지(결제·CS 같은 프로덕션 에이전트)를 봅니다. 터미널에서는 `adk eval` 명령으로, 코드에서는 `AgentEvaluator.evaluate(...)`를 `dart test`에 넣어 PR마다 품질 회귀를 자동으로 막을 수 있습니다.
+
 ---
 
-### 섹션 06 · Flutter 멀티플랫폼 & 저녁 피날레 (`48/50`, 약 1분 30초)
+### 섹션 06 · Flutter 멀티플랫폼 & 저녁 피날레 (`50/52`, 약 1분 20초)
 
-#### [48/50] 단일 코드베이스로 모바일 · 데스크톱 · 웹 대응 (1분 30초)
+#### [50/52] 단일 코드베이스로 모바일 · 데스크톱 · 웹 대응 (1분 20초)
 - **화면/동작**: 저녁 하늘로 줌아웃. **144대 LED 드론쇼(`ADK` -> `Dash` -> `GDG`)** 및 **공식 Dash 불꽃놀이** 전개.
 - **멘트**:
   > 이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. `flutter_adk`는 `dart:io`·FFI 의존성을 분리한 `adk_core` 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 `flutter build web --wasm`으로 웹까지 단일 코드베이스로 대응합니다.
@@ -343,15 +355,15 @@
 
 ---
 
-### 섹션 07 · 마무리 · Q&A (`49/50 ~ 50/50`, 약 8분 00초)
+### 섹션 07 · 마무리 · Q&A (`51/52 ~ 52/52`, 약 6분 40초)
 
-#### [49/50] 감사합니다 · Q&A (1분 00초 정리 + 7분 Q&A)
+#### [51/52] 감사합니다 · Q&A (1분 00초 정리 + 5분 40초 Q&A)
 - **화면/동작**: 야경 도시 + `dart pub add adk_dart` / `flutter pub add flutter_adk`, `adk create -> adk run -> adk web`, `github.com/adk-labs/adk_dart`.
 - **멘트**:
-  > 정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.
+  > 정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, `adk eval` 정량 평가, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.
   > 관심 있으신 분은 `dart pub add adk_dart` 또는 `flutter pub add flutter_adk`로 프로젝트에 추가하고, CLI는 `dart pub global activate adk`로 설치해 `adk create -> adk run -> adk web`으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!
 
-#### [50/50] 발표를 마칩니다 (노트북 클로징) (15초)
+#### [52/52] 발표를 마칩니다 (노트북 클로징) (15초)
 - **화면/동작**: Q&A 종료 후 마지막 키(`→`)로 루프탑 카페 노트북 덮개가 닫히며 마무리.
 - **멘트**:
   > 끝까지 함께해 주셔서 진심으로 감사합니다. 발표 후에도 LinkedIn이나 행사장 주변에서 편하게 이야기 나누면 좋겠습니다. 감사합니다!
@@ -360,8 +372,8 @@
 
 ## 발표 전 1분 사전 체크리스트
 
-1. **네트워크 / API Key / 로컬 Gemma 4**: 라이브 Gemini 응답을 직접 보여줄 경우 `L` -> 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY` 입력(또는 `--dart-define=GEMINI_API_KEY=...`). **LM Studio + Gemma 4 로컬 시연**을 할 경우 LM Studio 로컬 서버(`http://localhost:1234/v1`)를 실행해 `google/gemma-4-e4b-it` 모델을 로드해 두고, `26/50` 전체 화면 스튜디오 상단 **`서버 확인`** 버튼으로 연결 상태를 점검한 뒤 프리셋을 눌러 실행. 미연결 시에도 **오프라인 내장 러너(`InMemoryRunner`)**로 자동 폴백됨.
-2. **초기 슬라이드 위치 · 입력 포커스 해제**: 앱 실행 직후 `1 / 50` 타이틀 화면이 뜨는지 확인하고, 단축키 `→` / `Space`가 정상 동작하는지 1회 테스트. 라이브 채팅창이나 3D 스마트폰 입력창에 커서가 들어가 있을 때는 `Esc`를 누르거나 빈 배경을 클릭해 포커스를 해제해야 슬라이드 단축키가 동작함.
+1. **네트워크 / API Key / 로컬 Gemma 4**: 라이브 Gemini 응답을 직접 보여줄 경우 `L` -> 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY` 입력(또는 `--dart-define=GEMINI_API_KEY=...`). **LM Studio + Gemma 4 로컬 시연**을 할 경우 LM Studio 로컬 서버(`http://localhost:1234/v1`)를 실행해 `google/gemma-4-e4b-it` 모델을 로드해 두고, `26/52` 전체 화면 스튜디오 상단 **`서버 확인`** 버튼으로 연결 상태를 점검한 뒤 프리셋을 눌러 실행. 미연결 시에도 **오프라인 내장 러너(`InMemoryRunner`)**로 자동 폴백됨.
+2. **초기 슬라이드 위치 · 입력 포커스 해제**: 앱 실행 직후 `1 / 52` 타이틀 화면이 뜨는지 확인하고, 단축키 `→` / `Space`가 정상 동작하는지 1회 테스트. 라이브 채팅창이나 3D 스마트폰 입력창에 커서가 들어가 있을 때는 `Esc`를 누르거나 빈 배경을 클릭해 포커스를 해제해야 슬라이드 단축키가 동작함.
 3. **발표자 노트 / 듀얼 모니터**: `N` 키로 인앱 발표자 노트 패널을 열 수 있으며, macOS에서는 패널 상단의 **듀얼 모니터 창 서버 켜기**를 눌러 노트북 브라우저(`http://127.0.0.1:4848`)에 발표자 전용 뷰(노트·타이머·다음 슬라이드·Q&A)를 따로 띄워 둘 수 있음.
 4. **해상도 / 폰트**: 16:9 프로젝터(1920×1080 또는 전체화면)로 맞춰 두면 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보입니다.
 
@@ -372,7 +384,7 @@
 1. **Q. `Session`, `State`, `Memory`, `Runner` 한 번만 더 짧게 요약해 주실 수 있나요?**
    - **A.** `Agent`는 설계도, `Runner`는 그 설계도를 실제로 돌리는 실행 엔진입니다. 실행되는 동안 대화방 이력은 `Session.events`에, 에이전트 간 공유 변수는 `Session.state`에 쌓이고, 끝난 세션을 `memoryService.addSessionToMemory()`로 저장해 다음 대화에서 `searchMemory()`로 회상합니다.
 2. **Q. `adk_dart`와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?**
-   - **A.** `adk_dart 2026.11.29` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(pass@k, pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
+   - **A.** `adk_dart 2026.12.1` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(18종 메트릭 · pass@k · pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
 3. **Q. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 넣지 않고 프록시 백엔드/Firebase AI Logic을 통하거나, 서버에는 `adk`(Dart VM)를 띄우고 앱은 `flutter_adk` UI나 `RemoteA2aAgent`·MCP로 연결하며, 민감한 작업은 `adk_litertlm` 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**
