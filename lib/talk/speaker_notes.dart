@@ -1,5 +1,5 @@
 /// Typed speaker notes, action cues, pre-talk checklist, and Q&A bank
-/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 50 slide beats.
+/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 52 slide beats.
 library;
 
 /// A single slide's presenter note entry.
@@ -15,7 +15,7 @@ class SpeakerNote {
     this.demoTip,
   });
 
-  /// 1-based global slide page (`1..50`).
+  /// 1-based global slide page (`1..52`).
   final int page;
 
   /// Section label shown in the presenter header.
@@ -66,7 +66,7 @@ class QaItem {
   };
 }
 
-/// Returns the [SpeakerNote] for a 0-based global beat index (`0..49`),
+/// Returns the [SpeakerNote] for a 0-based global beat index (`0..51`),
 /// clamped safely within range.
 SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
   final clamped = globalBeatIndex.clamp(0, kSpeakerNotes.length - 1);
@@ -110,7 +110,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   ),
 ];
 
-/// Complete 50-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
+/// Complete 52-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
 const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 1,
