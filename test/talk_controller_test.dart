@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'package:adk_dart_3d_slides/demo/adk_markdown_view.dart';
+import 'package:adk_dart_3d_slides/demo/before_server_phone_widget.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
@@ -1944,6 +1945,38 @@ final agent = Agent(name: 'dash');
           server.dispose();
         }
       }, _RealHttpOverrides());
+    });
+
+    testWidgets('BeforeServerPhoneWidget renders HTTP REST chat and handles quick prompt taps', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 560));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 300,
+                height: 470,
+                child: BeforeServerPhoneWidget(),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('기존 앱 (REST 클라이언트)'), findsOneWidget);
+      expect(find.text('세션 3 어디서 해?'), findsOneWidget);
+      expect(find.text('200 OK · JSON · 420ms'), findsOneWidget);
+
+      await tester.tap(find.text('카운터 동기화'));
+      await tester.pump();
+      expect(find.text('현재 카운터 몇 번 눌렀어?'), findsOneWidget);
+      expect(find.textContaining('JSON 직렬화 대기 중'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('상태 동기화 필요 · 490ms'), findsOneWidget);
+      expect(find.textContaining('/api/state 동기화가 필요합니다'), findsOneWidget);
     });
   });
 }

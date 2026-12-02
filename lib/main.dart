@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
 
 import 'capture_stub.dart' if (dart.library.io) 'capture_io.dart';
+import 'demo/before_server_phone_widget.dart';
 import 'demo/demo_adk_runtime.dart';
 import 'demo/demo_scenarios.dart';
 import 'demo/in_app_adk_phone_widget.dart';
@@ -94,6 +95,7 @@ class _SlidesStageState extends State<_SlidesStage> {
     _talk = TalkController(_world);
     _presenterServer = PresenterCompanionServer(_talk);
     _adkRuntime = DemoAdkRuntime(onAgentPulse: _world.triggerAgentPulse);
+    _world.attachBeforePhoneWidget(const BeforeServerPhoneWidget());
     _world.attachEntryPhoneWidget(
       InAppAdkPhoneWidget(
         runtime: _adkRuntime,

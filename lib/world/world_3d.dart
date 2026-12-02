@@ -83,6 +83,10 @@ class World3D implements CameraFlightHost {
   /// Whether a live interactive [WidgetComponent] is mounted on the 3D phone.
   bool get hasInteractiveEntryPhone => _handles.entryPhoneWidgetComponent != null;
 
+  /// Whether a live interactive [WidgetComponent] is mounted on the Before 3D phone.
+  bool get hasInteractiveBeforePhone =>
+      _handles.beforePhoneWidgetComponent != null;
+
   /// Replaces the fallback static phone texture on `after_app_screen` with a
   /// live interactive [WidgetComponent] using `WidgetInput.automatic`.
   void attachEntryPhoneWidget(
@@ -92,6 +96,37 @@ class World3D implements CameraFlightHost {
   }) {
     final screenNode = _handles.entryPhoneScreenNode;
     if (screenNode == null) return;
+    _handles.entryPhoneWidgetComponent = _attachPhoneWidget(
+      screenNode,
+      child,
+      logicalSize: logicalSize,
+      worldHeight: worldHeight,
+    );
+  }
+
+  /// Mounts a live interactive [WidgetComponent] on `before_phone_screen` so
+  /// the Before handset displays real HTTP/JSON chatbot exchanges.
+  void attachBeforePhoneWidget(
+    Widget child, {
+    Size logicalSize = const Size(300, 470),
+    double worldHeight = 3.05,
+  }) {
+    final screenNode = _handles.beforePhoneScreenNode;
+    if (screenNode == null) return;
+    _handles.beforePhoneWidgetComponent = _attachPhoneWidget(
+      screenNode,
+      child,
+      logicalSize: logicalSize,
+      worldHeight: worldHeight,
+    );
+  }
+
+  WidgetComponent _attachPhoneWidget(
+    Node screenNode,
+    Widget child, {
+    required Size logicalSize,
+    required double worldHeight,
+  }) {
     for (final existing in screenNode.getComponents<MeshComponent>().toList()) {
       screenNode.removeComponent(existing);
     }
@@ -117,7 +152,7 @@ class World3D implements CameraFlightHost {
           : WidgetUpdatePolicy.everyFrame,
     );
     screenNode.addComponent(component);
-    _handles.entryPhoneWidgetComponent = component;
+    return component;
   }
 
   /// Loads HDRI sky environment IBL, PBR textures, laptop texture, instanced

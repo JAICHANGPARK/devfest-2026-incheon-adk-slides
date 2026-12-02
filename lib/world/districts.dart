@@ -57,6 +57,8 @@ class CityAnimationHandles {
   FlutterPhoneAppDisplay? entryPhoneApp;
   Node? entryPhoneScreenNode;
   WidgetComponent? entryPhoneWidgetComponent;
+  Node? beforePhoneScreenNode;
+  WidgetComponent? beforePhoneWidgetComponent;
   PlazaDeviceScreens? plazaDeviceScreens;
   Node? entryFabButton;
   final List<Node> entryHttpPackets = <Node>[];
@@ -443,7 +445,7 @@ void _buildEntryGate(
     ),
   );
 
-  // Front-left Flutter Phone client (`x = +4.55, z = +1.95`).
+  // Front-left Flutter Phone client (`x = +4.55, z = +1.95`) with live WidgetComponent screen.
   final phoneGroup = Node(
     name: 'before_flutter_phone',
     localTransform: trs(vm.Vector3(4.55, 0.44, 1.95), rotY: -0.22),
@@ -451,31 +453,17 @@ void _buildEntryGate(
   phoneGroup.add(
     WorldShapes.meshNode(
       name: 'phone_bezel',
-      geometry: CuboidGeometry(vm.Vector3(1.45, 2.65, 0.18)),
+      geometry: CuboidGeometry(vm.Vector3(2.15, 3.35, 0.22)),
       material: WorldShapes.darkSlab(_deepSlate, metallic: 0.55, roughness: 0.30),
-      position: vm.Vector3(0, 1.325, 0),
+      position: vm.Vector3(0, 1.675, 0),
     ),
   );
-  phoneGroup.add(
-    WorldShapes.meshNode(
-      name: 'phone_screen',
-      geometry: CuboidGeometry(vm.Vector3(1.22, 2.25, 0.20)),
-      material: WorldShapes.pbr(const Color(0xFFBAE6FD), metallic: 0.05, roughness: 0.22),
-      position: vm.Vector3(0, 1.325, 0.01),
-      shadowMode: ShadowCastingMode.off,
-    ),
-  );
-  for (var b = 0; b < 2; b++) {
-    phoneGroup.add(
-      WorldShapes.meshNode(
-        name: 'phone_chat_bar_$b',
-        geometry: CuboidGeometry(vm.Vector3(b == 0 ? 0.86 : 0.72, 0.24, 0.04)),
-        material: WorldShapes.pbr(_plasterBase, metallic: 0.02, roughness: 0.4),
-        position: vm.Vector3(b == 0 ? -0.10 : 0.12, 1.65 - b * 0.48, 0.115),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-  }
+  final beforeScreenNode = Node(
+    name: 'before_phone_screen',
+    localTransform: trs(vm.Vector3(0, 1.675, 0.125)),
+  )..shadowCastingMode = ShadowCastingMode.off;
+  handles.beforePhoneScreenNode = beforeScreenNode;
+  phoneGroup.add(beforeScreenNode);
   root.add(phoneGroup);
 
   // Back-left External Server Rack (`x = +2.05, z = -1.75`).
