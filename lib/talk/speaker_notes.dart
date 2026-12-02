@@ -563,7 +563,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     sectionLabel: '06 Flutter · 피날레',
     title: '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
     durationLabel: '1분 20초',
-    cue: '저녁 하늘로 줌아웃. 144대 LED 드론쇼(ADK -> Dash -> GDG) 및 공식 Dash 불꽃놀이 전개.',
+    cue: '저녁 하늘로 줌아웃. 144대 LED 드론쇼(ADK -> Dash -> GDG -> DEVFEST) 및 공식 Dash 불꽃놀이 전개.',
     script:
         '이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. flutter_adk는 dart:io·FFI 의존성을 분리한 adk_core 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 adk_litertlm으로 온디바이스 추론까지 연결할 수 있습니다.',
   ),

@@ -695,7 +695,7 @@ void main() {
       expect(fireworks.visibleSparkCount, 0);
     });
 
-    test('DroneShowSystem forms 144-drone ADK, Dash, and GDG night formations', () {
+    test('DroneShowSystem forms 144-drone ADK, Dash, GDG, and DEVFEST night formations', () {
       for (final formation in DroneFormation.values) {
         final pts = DroneShowSystem.buildFormation(formation);
         expect(pts.length, DroneShowSystem.droneCount);
@@ -711,6 +711,10 @@ void main() {
           // Plump Dash wings stay tucked neatly around body width.
           expect(maxX, lessThanOrEqualTo(6.0));
           expect(minX, greaterThanOrEqualTo(-6.0));
+        }
+        if (formation == DroneFormation.devfest) {
+          expect(maxX - minX, greaterThan(18.0));
+          expect((minX + maxX).abs(), lessThan(1.0));
         }
       }
 
@@ -738,7 +742,7 @@ void main() {
       }
 
       final seenFormations = <DroneFormation>{};
-      for (var i = 0; i < 75; i++) {
+      for (var i = 0; i < 130; i++) {
         show.update(0.2, intensity: 1.0);
         expect(show.activeDroneCount, DroneShowSystem.droneCount);
         seenFormations.add(show.currentFormation);

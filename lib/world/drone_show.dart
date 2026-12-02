@@ -7,10 +7,10 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'math_helpers.dart';
 
 /// Named sky formations performed sequentially by [DroneShowSystem].
-enum DroneFormation { adk, dash, gdg }
+enum DroneFormation { adk, dash, gdg, devfest }
 
 /// GPU-instanced 144-drone 3D LED festival show hovering over Songdo Central
-/// Park during the evening and closing finale (`ADK` -> `Dash` -> `GDG`).
+/// Park during the evening and closing finale (`ADK` -> `Dash` -> `GDG` -> `DEVFEST`).
 class DroneShowSystem {
   DroneShowSystem();
 
@@ -27,7 +27,7 @@ class DroneShowSystem {
   ///
   /// When the camera faces North (`-Z`), screen-left is `+X` and screen-right
   /// is `-X`, so local `offset.x` (authored left-to-right) is negated here to
-  /// prevent horizontal mirroring of `ADK` and `GDG` formations.
+  /// prevent horizontal mirroring of `ADK`, `GDG`, and `DEVFEST` formations.
   static vm.Vector3 worldPositionForOffset(
     vm.Vector3 offset, {
     double riseOffset = 0.0,
@@ -48,6 +48,7 @@ class DroneShowSystem {
         buildFormation(DroneFormation.adk),
         buildFormation(DroneFormation.dash),
         buildFormation(DroneFormation.gdg),
+        buildFormation(DroneFormation.devfest),
       ];
 
   final Node root = Node(name: 'festival_drone_show');
@@ -172,6 +173,16 @@ class DroneShowSystem {
           oy = _lerp(oy, ringY, gdgWeight);
         }
 
+        // Gentle celebratory shimmer wave for DEVFEST border drones (indices 94..143).
+        final devfestWeight = fromIdx == DroneFormation.devfest.index
+            ? (1.0 - morph)
+            : toIdx == DroneFormation.devfest.index
+            ? morph
+            : 0.0;
+        if (devfestWeight > 0.05 && i >= 94) {
+          oy += math.sin(_elapsed * 3.2 + i * 0.45) * 0.16 * devfestWeight;
+        }
+
         if (transforms != null && mesh != null) {
           final hoverY = isRingDrone
               ? math.sin(_elapsed * 2.1 + i * 0.35) * 0.14
@@ -228,6 +239,7 @@ class DroneShowSystem {
       DroneFormation.adk => _buildAdkFormation(),
       DroneFormation.dash => _buildDashFormation(),
       DroneFormation.gdg => _buildGdgFormation(),
+      DroneFormation.devfest => _buildDevfestFormation(),
     };
     assert(
       pts.length == droneCount,
@@ -484,6 +496,86 @@ class DroneShowSystem {
       out.add((
         offset: vm.Vector3(math.cos(a) * 11.2, math.sin(a) * 5.2, -0.35),
         color: ringPalette[i % ringPalette.length],
+      ));
+    }
+    return out;
+  }
+
+  static List<({vm.Vector3 offset, vm.Vector3 color})> _buildDevfestFormation() {
+    final out = <({vm.Vector3 offset, vm.Vector3 color})>[];
+    final blue = linRgb(const Color(0xFF4285F4), 1.50);
+    final red = linRgb(const Color(0xFFEA4335), 1.50);
+    final yellow = linRgb(const Color(0xFFFBBC05), 1.50);
+    final green = linRgb(const Color(0xFF34A853), 1.50);
+
+    // 94 glyph pixels (1 drone each) spelling "DEVFEST":
+    // D(16) + E(15) + V(13) + F(12) + E(15) + S(12) + T(11) = 94 drones.
+    const letterGlyphs = <List<String>>[
+      ['###.', '#..#', '#..#', '#..#', '#..#', '#..#', '###.'], // D (16)
+      ['####', '#...', '#...', '###.', '#...', '#...', '####'], // E (15)
+      ['#...#', '#...#', '#...#', '#...#', '.#.#.', '.#.#.', '..#..'], // V (13)
+      ['####', '#...', '#...', '###.', '#...', '#...', '#...'], // F (12)
+      ['####', '#...', '#...', '###.', '#...', '#...', '####'], // E (15)
+      ['.###', '#...', '#...', '.##.', '...#', '...#', '###.'], // S (12)
+      ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'], // T (11)
+    ];
+    final letterColors = <vm.Vector3>[
+      blue,
+      red,
+      yellow,
+      blue,
+      green,
+      red,
+      yellow,
+    ];
+    const letterOffsetsX = <double>[
+      -11.12,
+      -7.62,
+      -3.82,
+      -0.02,
+      3.48,
+      6.98,
+      10.78,
+    ];
+
+    for (var l = 0; l < letterGlyphs.length; l++) {
+      final rows = letterGlyphs[l];
+      final col = letterColors[l];
+      final baseX = letterOffsetsX[l];
+      final cols = rows[0].length;
+      final colHalf = (cols - 1) * 0.5;
+      for (var r = 0; r < rows.length; r++) {
+        for (var c = 0; c < cols; c++) {
+          if (rows[r][c] != '#') continue;
+          final x = baseX + (c - colHalf) * 0.68;
+          final y = (3.0 - r) * 0.86 + 0.25;
+          final z = l.isEven ? 0.0 : 0.14;
+          out.add((offset: vm.Vector3(x, y, z), color: col));
+        }
+      }
+    }
+
+    // 25 drones in an upper celebratory Google-color arc above "DEVFEST".
+    final palette = <vm.Vector3>[blue, red, yellow, green];
+    for (var i = 0; i < 25; i++) {
+      final u = i / 24.0;
+      final angle = math.pi * (0.12 + 0.76 * u);
+      out.add((
+        offset: vm.Vector3(
+          -math.cos(angle) * 12.8,
+          3.9 + math.sin(angle) * 1.9,
+          -0.35,
+        ),
+        color: palette[i % palette.length],
+      ));
+    }
+
+    // 25 drones forming a glowing marquee light bar beneath "DEVFEST".
+    for (var i = 0; i < 25; i++) {
+      final u = i / 24.0;
+      out.add((
+        offset: vm.Vector3(-12.2 + u * 24.4, -3.7, 0.15),
+        color: palette[(i + 2) % palette.length],
       ));
     }
     return out;
