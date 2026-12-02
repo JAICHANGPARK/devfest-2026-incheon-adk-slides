@@ -1978,6 +1978,29 @@ final agent = Agent(name: 'dash');
       expect(find.text('상태 동기화 필요 · 490ms'), findsOneWidget);
       expect(find.textContaining('/api/state 동기화가 필요합니다'), findsOneWidget);
     });
+
+    test('CityTrafficSystem glbHeadingOffset aligns post-import -Z vehicle front with travel direction', () {
+      // Post-import glTF vehicles have their authored +Z front flipped to -Z.
+      final importedFront = vm.Vector3(0, 0, -1);
+      final sim = TrafficSimulation();
+      for (final track in sim.tracks) {
+        for (final d in <double>[4.0, 18.0, 36.0, 62.0]) {
+          final (x0, z0, yaw) = track.sampleAt(d);
+          final (x1, z1, _) = track.sampleAt(d + 0.25);
+          final travelDir = vm.Vector3(x1 - x0, 0, z1 - z0).normalized();
+          final rot = trs(
+            vm.Vector3.zero(),
+            rotY: yaw + CityTrafficSystem.glbHeadingOffset,
+          );
+          final worldFront = rot.transformed3(importedFront).normalized();
+          expect(
+            worldFront.dot(travelDir),
+            greaterThan(0.95),
+            reason: 'Vehicle on ${track.id} at d=$d should face forward along travelDir',
+          );
+        }
+      }
+    });
   });
 }
 

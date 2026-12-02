@@ -529,6 +529,10 @@ class CityTrafficSystem {
   static TrafficSignalState signalStateAt(double time) =>
       TrafficSimulation.signalStateAt(time);
 
+  /// Yaw offset (`math.pi`) compensating for `Node.fromGlbAsset`'s Z-mirror
+  /// import transform (`+Z` authored vehicle fronts face `-Z` after import).
+  static const double glbHeadingOffset = math.pi;
+
   /// Samples position `(x, z)` and tangent heading `yaw` along a closed
   /// orthogonal [loop] at arc distance [dist], applying normal [laneOffset].
   static (double x, double z, double yaw) sampleRoadLoop(
@@ -794,7 +798,7 @@ class CityTrafficSystem {
     for (final b in _bindings) {
       b.node.localTransform = trs(
         vm.Vector3(b.sim.x, SongdoPlan.vehicleY, b.sim.z),
-        rotY: b.sim.yaw,
+        rotY: b.sim.yaw + glbHeadingOffset,
         scale: vm.Vector3.all(b.sim.scale),
       );
     }
