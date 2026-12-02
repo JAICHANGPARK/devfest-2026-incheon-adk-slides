@@ -894,7 +894,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   '핵심 빌딩 블록',
                   DeckPalette.emerald,
                   headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
-                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.12.1) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
+                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.12.2) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
                   details: [
                     '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
                     '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
@@ -1401,7 +1401,7 @@ final workflow = Workflow(
               accentColor: DeckPalette.emerald,
             ),
           ],
-          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.1)',
+          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.2)',
           codeTitle: 'agent_eval_test.dart',
           codeSnippet: '''// 1) Dart CI 테스트(dart test)에서 에이전트 품질·궤적 자동 평가
 final summaries = await AgentEvaluator.evaluate(

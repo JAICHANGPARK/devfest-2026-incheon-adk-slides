@@ -40,9 +40,9 @@ class AdkMarkdownView extends StatelessWidget {
             text,
             DeckText.display(
               switch (level) {
-                1 => 20.5,
-                2 => 18.5,
-                _ => 17.0,
+                1 => 23.0,
+                2 => 21.0,
+                _ => 19.0,
               },
               color: DeckPalette.ink,
               weight: FontWeight.w800,
@@ -68,7 +68,7 @@ class AdkMarkdownView extends StatelessWidget {
             Text(
               language,
               style: DeckText.mono(
-                11.5,
+                13.5,
                 color: const Color(0xFF94A3B8),
                 weight: FontWeight.w600,
                 letterSpacing: 0.4,
@@ -81,7 +81,7 @@ class AdkMarkdownView extends StatelessWidget {
             child: Text(
               code,
               style: DeckText.mono(
-                13.5,
+                16.0,
                 color: const Color(0xFFE2E8F0),
                 weight: FontWeight.w500,
                 letterSpacing: 0.0,
@@ -199,7 +199,7 @@ class AdkMarkdownView extends StatelessWidget {
                       children: _parseInlineSpans(
                         cell,
                         _baseBodyStyle.copyWith(
-                          fontSize: 14.5,
+                          fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -222,7 +222,7 @@ class AdkMarkdownView extends StatelessWidget {
                       TextSpan(
                         children: _parseInlineSpans(
                           c < row.length ? row[c] : '',
-                          _baseBodyStyle.copyWith(fontSize: 14.5),
+                          _baseBodyStyle.copyWith(fontSize: 16.5),
                         ),
                       ),
                     ),
@@ -243,7 +243,7 @@ class AdkMarkdownView extends StatelessWidget {
   };
 
   static final TextStyle _baseBodyStyle = DeckText.body(
-    16.0,
+    18.0,
     color: DeckPalette.ink,
     weight: FontWeight.w500,
     height: 1.48,

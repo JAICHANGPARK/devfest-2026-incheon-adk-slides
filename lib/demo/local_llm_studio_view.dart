@@ -203,7 +203,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                         'ADK Local Studio · LM Studio + Gemma 4 + Web Search',
                         overflow: TextOverflow.ellipsis,
                         style: DeckText.display(
-                          16,
+                          19.0,
                           color: const Color(0xFFF1F5F9),
                           weight: FontWeight.w700,
                         ),
@@ -236,7 +236,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                           Text(
                             statusText,
                             style: DeckText.mono(
-                              12,
+                              14.5,
                               color: statusColor,
                               weight: FontWeight.w700,
                             ),
@@ -261,7 +261,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                       ),
                       label: Text(
                         _probing ? '확인 중' : '서버 확인',
-                        style: DeckText.mono(12, color: const Color(0xFF6EE7B7)),
+                        style: DeckText.mono(14.5, color: const Color(0xFF6EE7B7)),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -282,7 +282,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                       icon: const Icon(Icons.code_rounded, size: 16),
                       label: Text(
                         _showCode ? '코드 숨기기' : '코드 보기',
-                        style: DeckText.mono(12, color: const Color(0xFFCBD5E1)),
+                        style: DeckText.mono(14.5, color: const Color(0xFFCBD5E1)),
                       ),
                     ),
                     if (widget.onBackTo3d != null) ...[
@@ -301,7 +301,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                         label: Text(
                           '3D 데이터 센터',
                           style: DeckText.mono(
-                            12,
+                            14.5,
                             color: const Color(0xFF93C5FD),
                           ),
                         ),
@@ -315,9 +315,9 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
               Expanded(
                 child: Row(
                   children: [
-                    // 1. Left Control & Code Sidebar (330px)
+                    // 1. Left Control & Code Sidebar (360px)
                     SizedBox(
-                      width: 336,
+                      width: 360,
                       child: Container(
                         color: const Color(0xFF111827),
                         child: ListView(
@@ -326,7 +326,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                             Text(
                               '로컬 LLM 서버 설정',
                               style: DeckText.mono(
-                                12,
+                                14.5,
                                 color: const Color(0xFF6EE7B7),
                                 weight: FontWeight.w700,
                               ),
@@ -489,7 +489,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                         child: Text(
                                           label,
                                           style: DeckText.body(
-                                            13,
+                                            15.5,
                                             color: const Color(0xFFE2E8F0),
                                             weight: FontWeight.w600,
                                           ),
@@ -518,7 +518,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     Text(
                                       spec.codeTitle,
                                       style: DeckText.mono(
-                                        11.5,
+                                        14.0,
                                         color: const Color(0xFF6EE7B7),
                                         weight: FontWeight.w700,
                                       ),
@@ -527,7 +527,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     SelectableText(
                                       spec.runnableCode,
                                       style: DeckText.mono(
-                                        11.5,
+                                        14.0,
                                         color: const Color(0xFFE2E8F0),
                                         weight: FontWeight.w500,
                                         letterSpacing: 0.1,
@@ -585,7 +585,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                         child: Text(
                                           rt.activeUserPrompt,
                                           style: DeckText.body(
-                                            17,
+                                            19.5,
                                             color: Colors.white,
                                             weight: FontWeight.w600,
                                           ),
@@ -615,7 +615,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                           child: Text(
                                             _runningStatusText(rt.traces),
                                             style: DeckText.body(
-                                              16,
+                                              18.0,
                                               color: DeckPalette.inkDim,
                                               weight: FontWeight.w600,
                                             ),
@@ -655,7 +655,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                                 child: Text(
                                                   'gemma_dash · Markdown 응답',
                                                   style: DeckText.mono(
-                                                    13,
+                                                    15.0,
                                                     color: DeckPalette.emerald,
                                                     weight: FontWeight.w700,
                                                   ),
@@ -667,7 +667,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                                     ? '스트리밍 중...'
                                                     : '완료',
                                                 style: DeckText.mono(
-                                                  12,
+                                                  14.0,
                                                   color: DeckPalette.inkMuted,
                                                 ),
                                               ),
@@ -707,14 +707,14 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                       controller: _promptCtrl,
                                       focusNode: widget.inputFocusNode,
                                       style: DeckText.body(
-                                        16,
+                                        18.0,
                                         color: DeckPalette.ink,
                                       ),
                                       decoration: InputDecoration(
                                         hintText:
                                             '질문을 입력해 보세요 (일반 질문 -> 바로 응답 · 맛집/최신 정보 -> web_search 자동 호출)',
                                         hintStyle: DeckText.body(
-                                          15,
+                                          16.5,
                                           color: DeckPalette.inkMuted,
                                         ),
                                         filled: true,
@@ -753,7 +753,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     label: Text(
                                       '실행',
                                       style: DeckText.display(
-                                        15,
+                                        17.0,
                                         color: Colors.white,
                                         weight: FontWeight.w700,
                                       ),
@@ -767,9 +767,9 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                       ),
                     ),
 
-                    // 3. Right Runner Event Stream Inspector (370px)
+                    // 3. Right Runner Event Stream Inspector (395px)
                     SizedBox(
-                      width: 370,
+                      width: 395,
                       child: Container(
                         color: const Color(0xFF0F172A),
                         child: Column(
@@ -799,7 +799,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     child: Text(
                                       'Runner Event Stream',
                                       style: DeckText.mono(
-                                        13,
+                                        15.5,
                                         color: const Color(0xFFF1F5F9),
                                         weight: FontWeight.w700,
                                       ),
@@ -809,7 +809,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     rt.activeAgentId ??
                                         (rt.isRunning ? 'gemma_dash' : 'idle'),
                                     style: DeckText.mono(
-                                      11.5,
+                                      14.0,
                                       color: rt.isRunning
                                           ? const Color(0xFFFBBF24)
                                           : const Color(0xFF94A3B8),
@@ -826,7 +826,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     Text(
                                       '프롬프트나 프리셋을 실행하면 Thought · FunctionCall · FunctionResponse · FinalText 이벤트가 실시간 기록됩니다.',
                                       style: DeckText.body(
-                                        14,
+                                        16.0,
                                         color: const Color(0xFF94A3B8),
                                       ),
                                     ),
@@ -871,7 +871,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
     label: Text(
       label,
       style: DeckText.mono(
-        11.5,
+        14.0,
         color: selected ? const Color(0xFFECFDF5) : const Color(0xFFCBD5E1),
       ),
     ),
@@ -884,13 +884,13 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
     required String hint,
   }) => TextField(
     controller: controller,
-    style: DeckText.mono(12.5, color: const Color(0xFFF8FAFC)),
+    style: DeckText.mono(15.0, color: const Color(0xFFF8FAFC)),
     decoration: InputDecoration(
       isDense: true,
       labelText: label,
       hintText: hint,
-      labelStyle: DeckText.body(12, color: const Color(0xFF94A3B8)),
-      hintStyle: DeckText.mono(11.5, color: const Color(0xFF64748B)),
+      labelStyle: DeckText.body(14.0, color: const Color(0xFF94A3B8)),
+      hintStyle: DeckText.mono(13.5, color: const Color(0xFF64748B)),
       filled: true,
       fillColor: const Color(0xFF1E293B),
       border: OutlineInputBorder(
@@ -928,12 +928,12 @@ class _EmptyStudioHero extends StatelessWidget {
         children: [
           Text(
             '온프레미스 LM Studio + Gemma 4 로컬 웹 검색 에이전트',
-            style: DeckText.display(24, color: DeckPalette.ink),
+            style: DeckText.display(28, color: DeckPalette.ink),
           ),
           const SizedBox(height: 10),
           Text(
             '로컬 모델(google/gemma-4-e4b-it)이 최신 정보를 직접 알 수 없을 때 web_search FunctionTool을 호출해 pub.dev · 웹 결과를 받아 한국어 Markdown으로 요약합니다.',
-            style: DeckText.body(16, color: DeckPalette.inkDim),
+            style: DeckText.body(18.5, color: DeckPalette.inkDim),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -946,7 +946,7 @@ class _EmptyStudioHero extends StatelessWidget {
             label: Text(
               '로컬 Gemma 4 + 웹 검색 데모 실행',
               style: DeckText.display(
-                15.5,
+                17.5,
                 color: Colors.white,
                 weight: FontWeight.w700,
               ),
@@ -992,7 +992,7 @@ class _WebSearchResultCard extends StatelessWidget {
                   'web_search Tool 응답 · "$query"',
                   overflow: TextOverflow.ellipsis,
                   style: DeckText.mono(
-                    13,
+                    15.5,
                     color: DeckPalette.cyan,
                     weight: FontWeight.w700,
                   ),
@@ -1006,7 +1006,7 @@ class _WebSearchResultCard extends StatelessWidget {
                 ),
                 child: Text(
                   source,
-                  style: DeckText.mono(11.5, color: DeckPalette.inkDim),
+                  style: DeckText.mono(13.5, color: DeckPalette.inkDim),
                 ),
               ),
             ],
@@ -1028,7 +1028,7 @@ class _WebSearchResultCard extends StatelessWidget {
                       Text(
                         (item['title'] ?? '').toString(),
                         style: DeckText.body(
-                          14.5,
+                          17.0,
                           color: DeckPalette.ink,
                           weight: FontWeight.w700,
                         ),
@@ -1037,14 +1037,14 @@ class _WebSearchResultCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           (item['snippet'] ?? '').toString(),
-                          style: DeckText.body(13.5, color: DeckPalette.inkDim),
+                          style: DeckText.body(15.5, color: DeckPalette.inkDim),
                         ),
                       ],
                       if ((item['url'] ?? '').toString().isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
                           (item['url'] ?? '').toString(),
-                          style: DeckText.mono(11.5, color: DeckPalette.cyan),
+                          style: DeckText.mono(13.5, color: DeckPalette.cyan),
                         ),
                       ],
                     ],
@@ -1093,7 +1093,7 @@ class _StudioTraceTile extends StatelessWidget {
                 ),
                 child: Text(
                   entry.kind,
-                  style: DeckText.mono(11, color: color, weight: FontWeight.w700),
+                  style: DeckText.mono(13.5, color: color, weight: FontWeight.w700),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1101,7 +1101,7 @@ class _StudioTraceTile extends StatelessWidget {
                 child: Text(
                   entry.author,
                   overflow: TextOverflow.ellipsis,
-                  style: DeckText.mono(11.5, color: const Color(0xFFCBD5E1)),
+                  style: DeckText.mono(14.0, color: const Color(0xFFCBD5E1)),
                 ),
               ),
             ],
@@ -1112,7 +1112,7 @@ class _StudioTraceTile extends StatelessWidget {
             maxLines: 5,
             overflow: TextOverflow.ellipsis,
             style: DeckText.mono(
-              11.5,
+              14.5,
               color: const Color(0xFFE2E8F0),
               weight: FontWeight.w400,
               letterSpacing: 0.1,

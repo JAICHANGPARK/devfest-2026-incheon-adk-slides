@@ -596,7 +596,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                                 label: Text(
                                   spec.shortLabel,
                                   style: DeckText.mono(
-                                    13.5,
+                                    15.5,
                                     color: selected
                                         ? DeckPalette.cyan
                                         : DeckPalette.inkDim,
@@ -627,7 +627,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               Text(
                                 '실행 중: ${rt.activeAgentId}',
                                 style: DeckText.mono(
-                                  14,
+                                  16.0,
                                   color: DeckPalette.amber,
                                   weight: FontWeight.w700,
                                 ),
@@ -653,7 +653,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             ),
                             child: Text(
                               '시나리오를 선택하거나 프롬프트를 입력하면\nInMemoryRunner.runAsync() 이벤트 스트림이 실시간 실행됩니다.',
-                              style: DeckText.body(15.5, color: DeckPalette.inkDim),
+                              style: DeckText.body(17.5, color: DeckPalette.inkDim),
                             ),
                           ),
                         for (final trace in visibleTraces) ...[
@@ -676,7 +676,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                                     Text(
                                       '최종 응답 (Stream<Event>)',
                                       style: DeckText.mono(
-                                        14,
+                                        16.0,
                                         color: DeckPalette.emerald,
                                         weight: FontWeight.w700,
                                         letterSpacing: 0.2,
@@ -697,7 +697,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                                         child: Text(
                                           rt.finalAnswerAuthor!,
                                           style: DeckText.mono(
-                                            12.5,
+                                            14.5,
                                             color: DeckPalette.emerald,
                                             weight: FontWeight.w700,
                                             letterSpacing: 0.1,
@@ -731,7 +731,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                             focusNode: widget.inputFocusNode,
                             onSubmitted: (_) => _send(),
                             style: DeckText.body(
-                              15.5,
+                              17.5,
                               color: DeckPalette.ink,
                               weight: FontWeight.w500,
                             ),
@@ -745,7 +745,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                               fillColor: DeckPalette.panelElevated,
                               hintText: '프롬프트 입력 (Esc: 포커스 해제)',
                               hintStyle: DeckText.body(
-                                14.5,
+                                16.0,
                                 color: DeckPalette.inkMuted,
                               ),
                               border: OutlineInputBorder(
@@ -783,7 +783,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                           label: Text(
                             '실행',
                             style: DeckText.body(
-                              15,
+                              16.5,
                               color: Colors.white,
                               weight: FontWeight.w700,
                             ),
@@ -855,7 +855,7 @@ class _TraceTile extends StatelessWidget {
                 child: Text(
                   _kindLabel,
                   style: DeckText.mono(
-                    13.5,
+                    15.0,
                     color: _color,
                     weight: FontWeight.w700,
                     letterSpacing: 0.2,
@@ -876,7 +876,7 @@ class _TraceTile extends StatelessWidget {
                   child: Text(
                     entry.author,
                     style: DeckText.mono(
-                      13.5,
+                      15.0,
                       color: DeckPalette.cyan,
                       weight: FontWeight.w700,
                       letterSpacing: 0.2,
@@ -893,13 +893,13 @@ class _TraceTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: _isProse
                 ? DeckText.body(
-                    15.5,
+                    17.5,
                     color: DeckPalette.ink,
                     weight: FontWeight.w500,
                     height: 1.42,
                   )
                 : DeckText.mono(
-                    14.5,
+                    16.5,
                     color: DeckPalette.ink,
                     weight: FontWeight.w500,
                     height: 1.42,

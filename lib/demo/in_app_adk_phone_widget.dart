@@ -588,7 +588,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
 
             // Quick prompt suggestions
             Container(
-              height: 44,
+              height: 48,
               color: const Color(0xFFF1F5F9),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
@@ -602,7 +602,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
                   label: Text(
                     _quickPrompts[i],
                     style: DeckText.body(
-                      11.5,
+                      13.5,
                       color: DeckPalette.ink,
                       weight: FontWeight.w600,
                     ),
@@ -642,12 +642,12 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
                     child: TextField(
                       controller: _chatCtrl,
                       focusNode: widget.inputFocusNode,
-                      style: DeckText.body(13.5, color: DeckPalette.ink),
+                      style: DeckText.body(15.5, color: DeckPalette.ink),
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: '인앱 챗봇에 메시지 입력...',
                         hintStyle: DeckText.body(
-                          13,
+                          14.5,
                           color: DeckPalette.inkMuted,
                         ),
                         filled: true,
@@ -725,7 +725,7 @@ class _PhoneNavButton extends StatelessWidget {
             Text(
               label,
               style: DeckText.body(
-                13,
+                14.5,
                 color: active ? activeColor : DeckPalette.inkDim,
                 weight: active ? FontWeight.w700 : FontWeight.w500,
               ),
@@ -756,7 +756,7 @@ class _ChatBubble extends StatelessWidget {
           ),
           child: Text(
             msg.text,
-            style: DeckText.body(13.5, color: Colors.white, weight: FontWeight.w600),
+            style: DeckText.body(15.5, color: Colors.white, weight: FontWeight.w600),
           ),
         ),
       );
@@ -788,7 +788,7 @@ class _ChatBubble extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: DeckText.mono(
-                    10.5,
+                    12.5,
                     color: const Color(0xFFB45309),
                     weight: FontWeight.w700,
                   ),

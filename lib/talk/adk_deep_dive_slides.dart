@@ -203,7 +203,7 @@ await for (final event in runner.runAsync(
                         child: Text(
                           '3D 도시 보기',
                           style: DeckText.mono(
-                            12.0,
+                            14.0,
                             color: DeckPalette.inkDim,
                             weight: FontWeight.w600,
                           ),
@@ -235,9 +235,9 @@ await for (final event in runner.runAsync(
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Container(height: 1.0, color: DeckPalette.line),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
 
           Expanded(
             child: Row(
@@ -264,7 +264,7 @@ await for (final event in runner.runAsync(
                         if (i > 0)
                           Container(
                             height: 1,
-                            margin: const EdgeInsets.symmetric(vertical: 10),
+                            margin: const EdgeInsets.symmetric(vertical: 6),
                             color: const Color(0xFFE5E7EB),
                           ),
                         _DetailRow(
@@ -277,7 +277,7 @@ await for (final event in runner.runAsync(
                       AdkCodeBlock(
                         title: spec.codeTitle,
                         code: spec.code,
-                        fontSize: 15.0,
+                        fontSize: 16.5,
                       ),
                     ],
                   ),
@@ -370,7 +370,7 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             '0$number',
             style: DeckText.mono(
-              14.0,
+              15.5,
               color: DeckPalette.inkMuted,
               weight: FontWeight.w600,
             ),
@@ -383,18 +383,18 @@ class _DetailRow extends StatelessWidget {
               Text(
                 title,
                 style: DeckText.display(
-                  19.0,
+                  20.0,
                   color: DeckPalette.ink,
                   weight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 3),
               Text(
                 body,
                 style: DeckText.body(
-                  16.5,
+                  17.2,
                   color: const Color(0xFF374151),
-                  height: 1.42,
+                  height: 1.32,
                 ),
               ),
             ],
@@ -454,7 +454,7 @@ class _DiagramBox extends StatelessWidget {
           Text(
             title,
             style: DeckText.mono(
-              15.5,
+              17.0,
               color: filled ? Colors.white : DeckPalette.ink,
               weight: FontWeight.w700,
               letterSpacing: 0.1,
@@ -464,7 +464,7 @@ class _DiagramBox extends StatelessWidget {
           Text(
             subtitle,
             style: DeckText.body(
-              13.5,
+              15.0,
               color: filled ? const Color(0xFFE2E8F0) : DeckPalette.inkDim,
               weight: FontWeight.w500,
               height: 1.3,
@@ -829,7 +829,7 @@ class AdkCodeBlock extends StatelessWidget {
                   child: Text(
                     title,
                     style: DeckText.mono(
-                      12.5,
+                      14.5,
                       color: const Color(0xFFCBD5E1),
                       letterSpacing: 0.2,
                     ),
@@ -853,7 +853,7 @@ class AdkCodeBlock extends StatelessWidget {
                           Text(
                             '코드 실행 (R)',
                             style: DeckText.mono(
-                              12.0,
+                              14.0,
                               color: Colors.white,
                               letterSpacing: 0.2,
                             ),
@@ -892,7 +892,7 @@ class AdkCodeBlock extends StatelessWidget {
               child: Text(
                 beatNote!,
                 style: DeckText.body(
-                  15.5,
+                  16.5,
                   color: const Color(0xFF93C5FD),
                   weight: FontWeight.w500,
                   height: 1.35,

@@ -391,7 +391,7 @@ class _HudCard extends StatelessWidget {
                   Text(
                     card.eyebrow ?? section.title,
                     style: DeckText.mono(
-                      13.5,
+                      15.0,
                       color: DeckPalette.inkMuted,
                       letterSpacing: 0.8,
                     ),
@@ -409,7 +409,7 @@ class _HudCard extends StatelessWidget {
                   Text(
                     card.summary,
                     style: DeckText.body(
-                      hasCode ? 17.5 : 19.5,
+                      hasCode ? 18.5 : 20.5,
                       color: DeckPalette.inkDim,
                       height: 1.45,
                     ),
@@ -428,7 +428,7 @@ class _HudCard extends StatelessWidget {
                     AdkCodeBlock(
                       title: card.codeTitle ?? 'example.dart',
                       code: card.codeSnippet!,
-                      fontSize: compactWidth ? 14.5 : 18.0,
+                      fontSize: compactWidth ? 16.5 : 19.0,
                       highlightLines: highlighted,
                       beatNote: beatNote,
                       onRun: card.runnableScenario != null && onRunScenario != null
@@ -447,7 +447,7 @@ class _HudCard extends StatelessWidget {
                       icon: const Icon(Icons.play_arrow, size: 18),
                       label: Text(
                         '코드 실행 (R)',
-                        style: DeckText.mono(13.5, color: Colors.white),
+                        style: DeckText.mono(15.5, color: Colors.white),
                       ),
                     ),
                   ],
@@ -472,11 +472,11 @@ class _HudCard extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             SizedBox(
-              width: 124,
+              width: 136,
               child: Text(
                 item.label,
                 style: DeckText.mono(
-                  14.5,
+                  16.0,
                   color: (item.accent || isCurrentBeatHighlight)
                       ? DeckPalette.ink
                       : DeckPalette.inkMuted,
@@ -490,7 +490,7 @@ class _HudCard extends StatelessWidget {
               child: Text(
                 item.value,
                 style: DeckText.body(
-                  18.0,
+                  19.5,
                   color: (item.accent || isCurrentBeatHighlight)
                       ? DeckPalette.ink
                       : DeckPalette.inkDim,
@@ -668,7 +668,7 @@ class _FactFlowDiagram extends StatelessWidget {
                           maxLines: 2,
                           softWrap: true,
                           style: DeckText.mono(
-                            13.5,
+                            15.5,
                             color: isActive ? Colors.white : DeckPalette.ink,
                             weight: FontWeight.w700,
                             letterSpacing: 0.0,
@@ -690,7 +690,7 @@ class _FactFlowDiagram extends StatelessWidget {
                     maxLines: 2,
                     softWrap: true,
                     style: DeckText.body(
-                      12.0,
+                      14.0,
                       color: isActive
                           ? const Color(0xFFCBD5E1)
                           : DeckPalette.inkDim,
@@ -746,7 +746,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               Text(
                 '$stepNum / $totalStr',
                 style: DeckText.mono(
-                  12.5,
+                  14.5,
                   color: DeckPalette.inkMuted,
                   weight: FontWeight.w600,
                   letterSpacing: 0.4,
@@ -757,7 +757,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                 child: Text(
                   step.headline ?? '${step.title} · ${step.sub}',
                   style: DeckText.display(
-                    18.5,
+                    20.5,
                     color: DeckPalette.ink,
                     weight: FontWeight.w700,
                     height: 1.25,
@@ -779,7 +779,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               child: Text(
                 step.dataFlow!,
                 style: DeckText.body(
-                  14.5,
+                  16.5,
                   color: const Color(0xFF1E3A8A),
                   weight: FontWeight.w600,
                   height: 1.35,
@@ -799,7 +799,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                     child: Text(
                       '-',
                       style: DeckText.mono(
-                        15.0,
+                        16.0,
                         color: DeckPalette.inkMuted,
                         weight: FontWeight.w500,
                       ),
@@ -809,7 +809,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                     child: Text(
                       step.details[i],
                       style: DeckText.body(
-                        16.5,
+                        18.0,
                         color: const Color(0xFF1E293B),
                         weight: FontWeight.w500,
                         height: 1.4,
@@ -836,7 +836,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                   Text(
                     'adk_dart 실제 호출 흐름',
                     style: DeckText.mono(
-                      11.5,
+                      13.5,
                       color: const Color(0xFF94A3B8),
                       weight: FontWeight.w600,
                       letterSpacing: 0.3,
@@ -846,7 +846,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                   Text(
                     step.apiSignature!,
                     style: DeckText.mono(
-                      13.8,
+                      16.0,
                       color: const Color(0xFFE2E8F0),
                       weight: FontWeight.w500,
                       letterSpacing: 0.0,
@@ -1011,7 +1011,7 @@ class _WorldPinsLayer extends StatelessWidget {
                           child: Text(
                             '${pin.order}',
                             style: DeckText.mono(
-                              spacious ? 15.5 : 13.5,
+                              spacious ? 16.5 : 15.0,
                               color: Colors.white,
                               weight: FontWeight.w800,
                             ),
@@ -1026,7 +1026,7 @@ class _WorldPinsLayer extends StatelessWidget {
                           Text(
                             pin.label,
                             style: DeckText.display(
-                              spacious ? 18.5 : 15.5,
+                              spacious ? 20.0 : 17.5,
                               color: DeckPalette.ink,
                               weight: FontWeight.w800,
                               height: 1.15,
@@ -1036,7 +1036,7 @@ class _WorldPinsLayer extends StatelessWidget {
                             Text(
                               pin.sub!,
                               style: DeckText.body(
-                                spacious ? 14.5 : 12.5,
+                                spacious ? 16.0 : 14.5,
                                 color: pin.color,
                                 weight: FontWeight.w700,
                                 height: 1.2,

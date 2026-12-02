@@ -1828,7 +1828,7 @@ final agent = Agent(name: 'dash');
       }
     });
 
-    test('Section 05 includes adk_eval stop with 2 beats and 2026.12.1 parity metadata', () {
+    test('Section 05 includes adk_eval stop with 2 beats and 2026.12.2 parity metadata', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
@@ -1842,7 +1842,7 @@ final agent = Agent(name: 'dash');
       talk.jumpToSection(3);
       final adk2Stop = talk.section.stops.firstWhere((s) => s.id == 'adk_2_overview');
       final flow = adk2Stop.card.facts.whereType<FactFlow>().first;
-      expect(flow.steps[1].dataFlow, contains('2026.12.1'));
+      expect(flow.steps[1].dataFlow, contains('2026.12.2'));
     });
 
     testWidgets('PresenterNotesPanel renders live synced notes, timer, font controls, and Q&A tab', (tester) async {

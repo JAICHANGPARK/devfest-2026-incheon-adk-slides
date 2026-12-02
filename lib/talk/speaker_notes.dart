@@ -91,7 +91,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q2. adk_dart와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?',
     answer:
-        'adk_dart 2026.12.1 기준으로 공식 adk-python 2.15.1 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), McpToolset, A2A, Session/Memory/Artifact, Callbacks/Plugins, adk eval(18종 메트릭 · pass@k · pass^k), adk web까지 동일 스펙으로 동작합니다.',
+        'adk_dart 2026.12.2 기준으로 공식 adk-python 2.15.1 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), McpToolset, A2A, Session/Memory/Artifact, Callbacks/Plugins, adk eval(18종 메트릭 · pass@k · pass^k), adk web까지 동일 스펙으로 동작합니다.',
   ),
   QaItem(
     question: 'Q3. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?',
@@ -318,7 +318,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '30초',
     cue: 'first_agent.dart 7~15줄 강조 (InMemoryRunner(..., autoCreateSession: true), await for).',
     script:
-        '그 아래에서 InMemoryRunner(agent: agent, autoCreateSession: true)를 만들고 await for (final event in runner.runAsync(...))로 스트림을 구독하기만 하면 됩니다. adk_dart 2026.11.29부터 autoCreateSession 기본값이 false이므로 간단 데모에서는 true를 명시합니다.',
+        '그 아래에서 InMemoryRunner(agent: agent, autoCreateSession: true)를 만들고 await for (final event in runner.runAsync(...))로 스트림을 구독하기만 하면 됩니다. 최신 adk_dart에서는 autoCreateSession 기본값이 false이므로 간단 데모에서는 true를 명시합니다.',
   ),
   SpeakerNote(
     page: 24,
@@ -546,7 +546,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '45초',
     cue: 'Protocol Bridges 구역 평가 스톱 Beat 1 (1. 18종 메트릭 · 궤적 검증).',
     script:
-        '연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.\n\nadk_dart 2026.12.1에는 18종 내장 평가 메트릭이 들어가 있습니다. tool_trajectory_avg_score와 tool_parameter_match로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, final_response_match_v2·hallucinations_v1·safety_v1·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.',
+        '연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.\n\nadk_dart 2026.12.2에는 18종 내장 평가 메트릭이 들어가 있습니다. tool_trajectory_avg_score와 tool_parameter_match로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, final_response_match_v2·hallucinations_v1·safety_v1·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.',
   ),
   SpeakerNote(
     page: 49,

@@ -41,7 +41,7 @@ dependencies:
   http: ^1.2.2
 
 dependency_overrides:
-  # Tracks latest adk_dart main (2026.12.1) while pub.dev .pubignore excludes lib/src/examples/.
+  # Tracks latest adk_dart main while pub.dev .pubignore excludes lib/src/examples/.
   adk_dart:
     git:
       url: https://github.com/adk-labs/adk_dart.git

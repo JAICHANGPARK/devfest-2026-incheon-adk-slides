@@ -185,7 +185,7 @@
 #### [23/52] 가장 기본적인 에이전트 코드 · Runner 구독 (30초)
 - **화면/동작**: `first_agent.dart` 7~15줄 강조 (`InMemoryRunner(..., autoCreateSession: true)`, `await for`).
 - **멘트**:
-  > 그 아래에서 `InMemoryRunner(agent: agent, autoCreateSession: true)`를 만들고 `await for (final event in runner.runAsync(...))`로 스트림을 구독하기만 하면 됩니다. (`adk_dart 2026.11.29`부터 `autoCreateSession` 기본값이 `false`이므로 간단 데모에서는 `true`를 명시합니다.)
+  > 그 아래에서 `InMemoryRunner(agent: agent, autoCreateSession: true)`를 만들고 `await for (final event in runner.runAsync(...))`로 스트림을 구독하기만 하면 됩니다. (최신 `adk_dart`에서는 `autoCreateSession` 기본값이 `false`이므로 간단 데모에서는 `true`를 명시합니다.)
 
 #### [24/52] 라이브 데모 1 · `stream_dash` 실시간 실행 (`R` / `L`) (1분 00초)
 - **화면/동작**: 우측 `flutter_adk 라이브 러너` 패널 열림. `▶ 실행` 클릭해 `Thought -> FunctionCall -> FunctionResponse -> Markdown 최종 응답` 스트리밍 및 3D `stream_dash` 반응 확인.
@@ -335,7 +335,7 @@
 - **화면/동작**: Protocol Bridges 구역 평가 스톱 Beat 1 (`1. 18종 메트릭 · 궤적 검증`).
 - **멘트**:
   > 연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.
-  > `adk_dart 2026.12.1`에는 18종 내장 평가 메트릭이 들어가 있습니다. `tool_trajectory_avg_score`와 `tool_parameter_match`로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, `final_response_match_v2`·`hallucinations_v1`·`safety_v1`·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.
+  > `adk_dart 2026.12.2`에는 18종 내장 평가 메트릭이 들어가 있습니다. `tool_trajectory_avg_score`와 `tool_parameter_match`로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, `final_response_match_v2`·`hallucinations_v1`·`safety_v1`·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.
 
 #### [49/52] 신뢰도 집계 (`pass@k` vs `pass^k`) & CI 자동화 (45초)
 - **화면/동작**: Beat 2 (`2. pass@k vs pass^k · CI`) 및 `agent_eval_test.dart` 코드 강조.
@@ -384,7 +384,7 @@
 1. **Q. `Session`, `State`, `Memory`, `Runner` 한 번만 더 짧게 요약해 주실 수 있나요?**
    - **A.** `Agent`는 설계도, `Runner`는 그 설계도를 실제로 돌리는 실행 엔진입니다. 실행되는 동안 대화방 이력은 `Session.events`에, 에이전트 간 공유 변수는 `Session.state`에 쌓이고, 끝난 세션을 `memoryService.addSessionToMemory()`로 저장해 다음 대화에서 `searchMemory()`로 회상합니다.
 2. **Q. `adk_dart`와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?**
-   - **A.** `adk_dart 2026.12.1` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(18종 메트릭 · pass@k · pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
+   - **A.** `adk_dart 2026.12.2` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(18종 메트릭 · pass@k · pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
 3. **Q. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 넣지 않고 프록시 백엔드/Firebase AI Logic을 통하거나, 서버에는 `adk`(Dart VM)를 띄우고 앱은 `flutter_adk` UI나 `RemoteA2aAgent`·MCP로 연결하며, 민감한 작업은 `adk_litertlm` 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**
