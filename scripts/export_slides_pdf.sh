@@ -12,7 +12,12 @@ trap 'rm -f "$LOG_FILE"' EXIT
 cd "$ROOT_DIR"
 
 echo "1/3 Capturing all 2D & 3D slides via macOS renderer..."
-flutter run -d macos --dart-define=CAPTURE_TAG=deck 2>&1 | tee "$LOG_FILE"
+NO_PUB_FLAG=""
+if [[ -f "$ROOT_DIR/.dart_tool/package_config.json" ]]; then
+  NO_PUB_FLAG="--no-pub"
+fi
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NO_PROXY=127.0.0.1,localhost \
+  flutter run -d macos $NO_PUB_FLAG --dart-define=CAPTURE_TAG=deck 2>&1 | tee "$LOG_FILE"
 
 CAPTURE_PATH="$(grep -E 'CAPTURE_DONE ' "$LOG_FILE" | tail -n 1 | sed -E 's/.*CAPTURE_DONE[[:space:]]+//' | tr -d '\r')"
 if [[ -z "$CAPTURE_PATH" || ! -d "$CAPTURE_PATH" ]]; then
@@ -32,6 +37,7 @@ swift - "$SLIDES_DIR" "$PDF_PATH" <<'EOF'
 import CoreGraphics
 import Foundation
 import ImageIO
+import UniformTypeIdentifiers
 
 let args = CommandLine.arguments
 guard args.count == 3 else {
@@ -44,12 +50,46 @@ let pdfURL = URL(fileURLWithPath: args[2])
 
 let fm = FileManager.default
 let files = try fm.contentsOfDirectory(at: slidesDir, includingPropertiesForKeys: nil)
-    .filter { $0.pathExtension.lowercased() == "png" }
+    .filter {
+        $0.pathExtension.lowercased() == "png" &&
+            !$0.lastPathComponent.contains("_overview_songdo_map.png")
+    }
     .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
 guard !files.isEmpty else {
     fputs("No PNG files found in \(slidesDir.path)\n", stderr)
     exit(1)
+}
+
+func makePdfImage(from sourceImage: CGImage) -> CGImage {
+    let jpegData = NSMutableData()
+    guard
+        let dest = CGImageDestinationCreateWithData(
+            jpegData,
+            UTType.jpeg.identifier as CFString,
+            1,
+            nil
+        )
+    else {
+        return sourceImage
+    }
+    let options: [CFString: Any] = [
+        kCGImageDestinationLossyCompressionQuality: 0.90,
+    ]
+    CGImageDestinationAddImage(dest, sourceImage, options as CFDictionary)
+    guard
+        CGImageDestinationFinalize(dest),
+        let provider = CGDataProvider(data: jpegData),
+        let compressed = CGImage(
+            jpegDataProviderSource: provider,
+            decode: nil,
+            shouldInterpolate: true,
+            intent: .defaultIntent
+        )
+    else {
+        return sourceImage
+    }
+    return compressed
 }
 
 var mediaBox = CGRect(x: 0, y: 0, width: 1600, height: 900)
@@ -70,7 +110,7 @@ for url in files {
     var pageBox = CGRect(x: 0, y: 0, width: 1600, height: 900)
     pdfContext.beginPage(mediaBox: &pageBox)
     pdfContext.interpolationQuality = .high
-    pdfContext.draw(image, in: pageBox)
+    pdfContext.draw(makePdfImage(from: image), in: pageBox)
     pdfContext.endPage()
 }
 
