@@ -51,6 +51,12 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
     color: DeckPalette.magenta,
   ),
   TalkPin(
+    vm.Vector3(61.0, 7.6, 29.5),
+    '05-2 Eval Lab',
+    sub: 'adk eval · pass@k / pass^k',
+    color: DeckPalette.emerald,
+  ),
+  TalkPin(
     vm.Vector3(0, 7.6, 0),
     '06 Flutter 통합',
     order: 6,
@@ -1423,29 +1429,30 @@ final summaries = await AgentEvaluator.evaluate(
         beats: [
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(24.0, 11.2, 45.0),
-              subject: vm.Vector3(32.5, 3.0, 29.5),
+              eye: vm.Vector3(56.5, 9.4, 45.0),
+              subject: vm.Vector3(61.0, 2.9, 28.5),
               fov: 42,
               rightBias: 0.44,
             ),
-            fly: 1.3,
-            district: DistrictId.protocolBridges,
+            fly: 1.6,
+            district: DistrictId.evalLab,
             pins: [
-              TalkPin(vm.Vector3(29.0, 4.2, 26.5), '1. 18종 메트릭 · 궤적 검증', order: 1, color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(36.3, 5.4, 34.0), 'EvalSet + EvalConfig', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(58.2, 4.4, 30.5), '1. 18종 메트릭 타워', order: 1, sub: '궤적 · 품질 · 환각 · 토큰', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(61.0, 6.7, 25.1), 'adk eval 실시간 채점판', color: DeckPalette.emerald),
             ],
           ),
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(28.5, 11.8, 48.0),
-              subject: vm.Vector3(32.5, 3.2, 31.0),
-              fov: 41,
+              eye: vm.Vector3(62.5, 8.8, 43.2),
+              subject: vm.Vector3(62.4, 2.5, 29.8),
+              fov: 40,
               rightBias: 0.45,
             ),
-            fly: 1.0,
-            district: DistrictId.protocolBridges,
+            fly: 1.1,
+            district: DistrictId.evalLab,
             pins: [
-              TalkPin(vm.Vector3(32.5, 5.2, 30.5), '2. pass@k vs pass^k · CI', order: 2, color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 실행 포드', order: 2, sub: 'pass@k vs pass^k', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(60.7, 3.2, 31.7), 'eval_dash (CI 판정)', color: DeckPalette.amber),
             ],
           ),
         ],

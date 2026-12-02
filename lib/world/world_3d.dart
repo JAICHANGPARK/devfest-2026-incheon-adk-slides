@@ -171,6 +171,8 @@ class World3D implements CameraFlightHost {
           : Future<void>.value(),
       _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
           Future<void>.value(),
+      _handles.evalBoardDisplay?.syncTextureIfNeeded(force: true) ??
+          Future<void>.value(),
       _handles.plazaDeviceScreens?.bakeAll() ?? Future<void>.value(),
       pbrAssets.loadTextures(),
       cityModels.populate(scene, _handles, glbCatalog),
@@ -511,6 +513,25 @@ class World3D implements CameraFlightHost {
         respOrb?.visible = false;
       }
       unawaited(pipeline.syncTextureIfNeeded());
+    }
+
+    // 6b. ADK Eval Lab live scoreboard & 5-run floating evaluation orbs.
+    if (_handles.evalBoardDisplay case final evalBoard?) {
+      final isViewingEval =
+          activeDistrict == DistrictId.evalLab ||
+          activeDistrict == DistrictId.overview;
+      evalBoard.step(clampedDt, active: isViewingEval);
+      unawaited(evalBoard.syncTextureIfNeeded());
+    }
+    for (var i = 0; i < _handles.evalRunOrbs.length; i++) {
+      final orb = _handles.evalRunOrbs[i];
+      final cur = orb.position;
+      orb.position = vm.Vector3(
+        cur.x,
+        1.65 + math.sin(_time * 2.3 + i * 0.85) * 0.22,
+        cur.z,
+      );
+      orb.rotation = vm.Quaternion.euler(_time * 1.1 + i * 0.5, 0, 0);
     }
 
     // 7. MCP beacon pulse.

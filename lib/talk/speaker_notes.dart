@@ -544,7 +544,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     sectionLabel: '05 MCP · A2A · 평가',
     title: '에이전트 정량 평가 · 18종 메트릭 & 궤적 검증',
     durationLabel: '45초',
-    cue: 'Protocol Bridges 구역 평가 스톱 Beat 1 (1. 18종 메트릭 · 궤적 검증).',
+    cue: 'ADK Eval Lab 전용 구역 (동쪽 평가 랩) Beat 1 (1. 18종 메트릭 타워 · adk eval 실시간 채점판).',
     script:
         '연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.\n\nadk_dart 2026.12.2에는 18종 내장 평가 메트릭이 들어가 있습니다. tool_trajectory_avg_score와 tool_parameter_match로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, final_response_match_v2·hallucinations_v1·safety_v1·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.',
   ),
@@ -553,7 +553,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     sectionLabel: '05 MCP · A2A · 평가',
     title: '신뢰도 집계 (pass@k vs pass^k) & CI 자동화',
     durationLabel: '45초',
-    cue: 'Beat 2 (2. pass@k vs pass^k · CI) 및 agent_eval_test.dart 코드 강조.',
+    cue: 'ADK Eval Lab 전용 구역 Beat 2 (2. 5회 반복 실행 포드 · pass@k vs pass^k) 및 agent_eval_test.dart 코드 강조.',
     script:
         'LLM 응답은 확률적이기 때문에 한 번 통과했다고 안심할 수 없습니다. 그래서 adk eval과 MultiRunConfig는 여러 번 반복 실행해 두 가지 지표를 계산합니다.\n\npass@k는 k번 중 1회 이상 성공하는지(탐색형 작업), pass^k는 k번 모두 일관되게 통과하는지(결제·CS 같은 프로덕션 에이전트)를 봅니다. 터미널에서는 adk eval 명령으로, 코드에서는 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 회귀를 자동으로 막을 수 있습니다.',
     demoTip: '오른쪽 코드에서 AgentEvaluator.evaluate(..., numRuns: 5)와 adk eval_set 명령을 함께 짚어주세요.',

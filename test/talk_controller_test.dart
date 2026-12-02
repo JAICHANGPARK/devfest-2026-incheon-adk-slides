@@ -39,6 +39,7 @@ import 'package:adk_dart_3d_slides/world/day_cycle.dart';
 import 'package:adk_dart_3d_slides/world/desk_scene.dart';
 import 'package:adk_dart_3d_slides/world/districts.dart';
 import 'package:adk_dart_3d_slides/world/drone_show.dart';
+import 'package:adk_dart_3d_slides/world/eval_board_display.dart';
 import 'package:adk_dart_3d_slides/world/fireworks_system.dart';
 import 'package:adk_dart_3d_slides/world/flight.dart';
 import 'package:adk_dart_3d_slides/world/flutter_phone_app.dart';
@@ -472,6 +473,7 @@ void main() {
         ('toolsFoundry', SongdoPlan.toolsFoundryCenter),
         ('eastGym', SongdoPlan.eastGymCenter),
         ('protocolBridges', SongdoPlan.protocolBridgesCenter),
+        ('evalLab', SongdoPlan.evalLabCenter),
         ('seesaw', SongdoPlan.seesawCenter),
         ('rooftopCafe', SongdoPlan.cafeDeckOrigin),
         ('hanok', SongdoPlan.hanokCenter),
@@ -2000,6 +2002,40 @@ final agent = Agent(name: 'dash');
           );
         }
       }
+    });
+
+    test('EvalBoardDisplay paints all 4 stages and adk_eval stop targets DistrictId.evalLab', () {
+      for (var stage = 0; stage < 4; stage++) {
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(
+          recorder,
+          ui.Rect.fromLTWH(
+            0,
+            0,
+            EvalBoardDisplay.texWidth.toDouble(),
+            EvalBoardDisplay.texHeight.toDouble(),
+          ),
+        );
+        EvalBoardDisplay.paintEvalBoard(
+          canvas,
+          Size(
+            EvalBoardDisplay.texWidth.toDouble(),
+            EvalBoardDisplay.texHeight.toDouble(),
+          ),
+          activeStage: stage,
+        );
+        final picture = recorder.endRecording();
+        picture.dispose();
+      }
+
+      final talk = TalkController(_FakeFlightHost());
+      talk.jumpToSection(5);
+      final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
+      expect(evalStop.beats.length, 2);
+      for (final beat in evalStop.beats) {
+        expect(beat.district, DistrictId.evalLab);
+      }
+      expect(dashPerchFor(DistrictId.evalLab).y, greaterThan(5.0));
     });
   });
 }

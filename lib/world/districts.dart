@@ -8,6 +8,7 @@ import '../theme/deck_theme.dart';
 import 'city_models.dart';
 import 'city_scenery.dart';
 import 'dash_mascot.dart';
+import 'eval_board_display.dart';
 import 'flutter_phone_app.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
@@ -33,6 +34,7 @@ enum DistrictId {
   orchestration,
   toolsFoundry,
   protocolBridges,
+  evalLab,
   flutterPlaza,
   conferenceHall,
   tradeOffSeesaw,
@@ -52,6 +54,9 @@ class CityAnimationHandles {
   Node? toolCallOrb;
   Node? toolResponseOrb;
   Node? mcpBeacon;
+  EvalBoardDisplay? evalBoardDisplay;
+  final List<Node> evalRunOrbs = <Node>[];
+  final List<Node> evalMetricBars = <Node>[];
   Node? seesawBeam;
   Node? ferrisWheelRotor;
   FlutterPhoneAppDisplay? entryPhoneApp;
@@ -111,6 +116,7 @@ CityAnimationHandles buildAdkRuntimeCity(Scene scene, CityPbrAssets pbr) {
   _buildOrchestrationJunction(scene, handles, pbr);
   _buildToolsFoundry(scene, handles, pbr);
   _buildProtocolBridges(scene, handles, pbr);
+  _buildEvalLab(scene, handles, pbr);
   buildAgentsCityScenery(scene, handles, pbr);
 
   // Flying Guide Dash hovering across ADK Runtime City districts.
@@ -1655,4 +1661,195 @@ void _buildProtocolBridges(
     root.add(a2aCourier.root);
     handles.a2aCouriers.add(a2aCourier);
   }
+}
+
+void _buildEvalLab(
+  Scene scene,
+  CityAnimationHandles handles,
+  CityPbrAssets pbr,
+) {
+  final root = Node(name: 'district_eval_lab')
+    ..position = SongdoPlan.evalLabCenter;
+  scene.add(root);
+
+  // Raised architectural laboratory platform (11.2 x 14.6m inside East Avenue lot).
+  root.add(
+    WorldShapes.meshNode(
+      name: 'eval_lab_base',
+      geometry: CuboidGeometry(vm.Vector3(11.2, 0.42, 14.6)),
+      material: WorldShapes.darkSlab(_stonePad),
+      position: vm.Vector3(0, 0.21, 0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'eval_lab_tiles_top',
+      geometry: tiledFlatRect(10.8, 14.2, tileW: 3.6, tileD: 3.6),
+      material: pbr.plazaTiles,
+      position: vm.Vector3(0, 0.425, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'eval_lab_border_front',
+      geometry: CuboidGeometry(vm.Vector3(11.35, 0.08, 0.16)),
+      material: WorldShapes.glow(DeckPalette.emerald, strength: 1.8),
+      position: vm.Vector3(0, 0.44, 7.25),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // Hero Live Evaluation Scoreboard Gantry (north end of the lab).
+  final boardGroup = Node(
+    name: 'eval_scoreboard_gantry',
+    localTransform: trs(vm.Vector3(0.0, 0.42, -4.4), rotY: -0.06),
+  );
+  final steelMat = WorldShapes.pbr(
+    const Color(0xFF94A3B8),
+    metallic: 0.65,
+    roughness: 0.28,
+  );
+  for (final px in <double>[-3.25, 3.25]) {
+    boardGroup.add(
+      WorldShapes.meshNode(
+        name: 'eval_board_pillar_$px',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.16,
+          topRadius: 0.14,
+          height: 3.9,
+          radialSegments: 14,
+        ),
+        material: steelMat,
+        position: vm.Vector3(px, 1.95, 0),
+      ),
+    );
+  }
+  boardGroup.add(
+    WorldShapes.meshNode(
+      name: 'eval_board_frame',
+      geometry: CuboidGeometry(vm.Vector3(7.2, 4.05, 0.24)),
+      material: WorldShapes.darkSlab(const Color(0xFF0F172A), metallic: 0.4, roughness: 0.35),
+      position: vm.Vector3(0, 3.85, 0),
+    ),
+  );
+  final evalBoard = EvalBoardDisplay();
+  handles.evalBoardDisplay = evalBoard;
+  boardGroup.add(
+    Node(
+      name: 'eval_board_screen',
+      localTransform: trs(vm.Vector3(0, 3.85, 0.14)),
+      mesh: Mesh(
+        EvalBoardDisplay.buildBoardQuad(6.8, 3.82),
+        evalBoard.screenMaterial,
+      ),
+    )..shadowCastingMode = ShadowCastingMode.off,
+  );
+  root.add(boardGroup);
+
+  // Left Zone: 4 Physical 3D Metric Bar Pillars on a dark glass plinth.
+  root.add(
+    WorldShapes.meshNode(
+      name: 'eval_metric_plinth',
+      geometry: CuboidGeometry(vm.Vector3(4.2, 0.22, 3.4)),
+      material: WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.35, roughness: 0.35),
+      position: vm.Vector3(-2.8, 0.53, 1.0),
+    ),
+  );
+  const metricSpecs = <(double height, Color color, double dx, double dz)>[
+    (3.1, DeckPalette.cyan, -3.9, 0.6),
+    (2.65, DeckPalette.emerald, -3.15, 1.15),
+    (2.25, DeckPalette.indigo, -2.4, 0.75),
+    (2.85, DeckPalette.amber, -1.65, 1.25),
+  ];
+  for (var i = 0; i < metricSpecs.length; i++) {
+    final (h, color, mx, mz) = metricSpecs[i];
+    final bar = WorldShapes.meshNode(
+      name: 'eval_metric_bar_$i',
+      geometry: CuboidGeometry(vm.Vector3(0.56, h, 0.56)),
+      material: WorldShapes.pbr(color, metallic: 0.2, roughness: 0.32),
+      position: vm.Vector3(mx, 0.64 + h * 0.5, mz),
+    );
+    root.add(bar);
+    handles.evalMetricBars.add(bar);
+    root.add(
+      WorldShapes.meshNode(
+        name: 'eval_metric_cap_$i',
+        geometry: CuboidGeometry(vm.Vector3(0.62, 0.12, 0.62)),
+        material: WorldShapes.glow(color, strength: 2.2),
+        position: vm.Vector3(mx, 0.64 + h + 0.06, mz),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
+  // Right Zone: 5 Multi-Run Test Pods (`Run #1 .. #5` for pass@k / pass^k).
+  root.add(
+    WorldShapes.meshNode(
+      name: 'eval_pods_base',
+      geometry: CuboidGeometry(vm.Vector3(4.8, 0.18, 4.4)),
+      material: WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.35, roughness: 0.4),
+      position: vm.Vector3(2.3, 0.51, 1.4),
+    ),
+  );
+  for (var r = 0; r < 5; r++) {
+    final angle = -0.85 + r * 0.425;
+    final px = 2.3 + math.sin(angle) * 1.65;
+    final pz = 1.65 - math.cos(angle) * 1.05 + (r.isEven ? 0.55 : -0.15);
+    final podColor = r == 3 ? DeckPalette.amber : DeckPalette.emerald;
+    root.add(
+      WorldShapes.meshNode(
+        name: 'eval_run_pad_$r',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.52,
+          topRadius: 0.46,
+          height: 0.22,
+          radialSegments: 16,
+        ),
+        material: WorldShapes.darkSlab(_plasterBase),
+        position: vm.Vector3(px, 0.71, pz),
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'eval_run_ring_$r',
+        geometry: TorusGeometry(radius: 0.48, tubeRadius: 0.045, radialSegments: 16),
+        material: WorldShapes.glow(podColor, strength: 2.3),
+        position: vm.Vector3(px, 0.83, pz),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    final orb = WorldShapes.meshNode(
+      name: 'eval_run_orb_$r',
+      geometry: IcosphereGeometry(radius: 0.24, subdivisions: 2),
+      material: WorldShapes.glow(podColor, strength: 2.8),
+      position: vm.Vector3(px, 1.65, pz),
+      shadowMode: ShadowCastingMode.off,
+    );
+    root.add(orb);
+    handles.evalRunOrbs.add(orb);
+  }
+
+  // Named Eval & Judge Dash Mascots inspecting the test pods and scoreboard.
+  final evalDash = DashMascot.create(
+    name: 'eval_dash',
+    position: vm.Vector3(-0.3, 0.44, 2.2),
+    rotY: 0.18,
+    scale: 1.32,
+    scarfColor: DeckPalette.emerald,
+    haloColor: DeckPalette.emerald,
+  );
+  root.add(evalDash.root);
+  handles.agentDashes['eval_dash'] = evalDash;
+
+  final judgeDash = DashMascot.create(
+    name: 'judge_dash',
+    position: vm.Vector3(3.7, 0.44, -1.6),
+    rotY: -0.35,
+    scale: 1.18,
+    scarfColor: DeckPalette.indigo,
+    haloColor: DeckPalette.cyan,
+  );
+  root.add(judgeDash.root);
+  handles.agentDashes['judge_dash'] = judgeDash;
 }
