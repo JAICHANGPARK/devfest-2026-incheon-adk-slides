@@ -185,7 +185,7 @@ class _SlidesStageState extends State<_SlidesStage> {
         _world.update(0.05);
       }
       await _pumpFrames(6);
-      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
       _world.update(0.05);
       await _pumpFrames(4);
       await captureFrame('${_captureStop}_wide.png');
@@ -210,13 +210,20 @@ class _SlidesStageState extends State<_SlidesStage> {
       for (var step = 0; step < 75; step++) {
         _world.update(0.05);
       }
+      if (mounted) setState(() {});
+      await _pumpFrames(2);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await _pumpFrames(4);
       if (_talk.showLivePanel || _talk.isLocalLlmStudio2d) {
         var waitedMs = 0;
         while (_adkRuntime.isRunning && waitedMs < 2500) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
           waitedMs += 100;
         }
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        await _pumpFrames(4);
       }
+      _talk.settleForCapture();
       final numStr = (i + 1).toString().padLeft(2, '0');
       final filename =
           '${numStr}_${_talk.section.number}_${_talk.stop.id}_b${_talk.beatIndex}.png';
