@@ -1510,17 +1510,17 @@ final summaries = await AgentEvaluator.evaluate(
     stops: [
       TalkStop(
         id: 'thanks',
-        label: '감사합니다',
+        label: '요약 · Q&A',
         card: const TalkCard(
-          '감사합니다 · Q&A',
-          'Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기',
+          '지금 바로 시작하기 · Q&A',
+          '단일 Dart·Flutter 코드베이스로 AI 에이전트부터 워크플로우·평가·UI까지 바로 시작해 보세요.',
           [
             FactRow('패키지 설치', 'dart pub add adk_dart   /   flutter pub add flutter_adk', accent: true, accentColor: DeckPalette.cyan),
             FactRow('CLI 빠른 시작', 'adk create my_agent  ->  adk run .  ->  adk web .'),
             FactRow('오픈소스', 'github.com/adk-labs/adk_dart   |   adk.dev', accent: true, accentColor: DeckPalette.emerald),
             FactRow('발표자', '박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul'),
           ],
-          eyebrow: 'GDG DEVFEST 2026 인천',
+          eyebrow: 'QUICK START · Q&A',
         ),
         beats: [
           TalkBeat(

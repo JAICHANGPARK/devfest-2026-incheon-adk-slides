@@ -775,6 +775,8 @@ void main() {
       talk.jumpToSection(7);
       expect(talk.section.stops.length, 2);
       expect(talk.section.stops.map((s) => s.id), ['thanks', 'closing']);
+      expect(talk.section.stops.first.label, isNot(contains('감사합니다')));
+      expect(talk.section.stops.first.card.title, isNot(contains('감사합니다')));
       talk.lastInSection();
       expect(talk.stop.id, 'closing');
       expect(talk.isDeskClosing, isTrue);

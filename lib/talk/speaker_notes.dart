@@ -570,7 +570,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 51,
     sectionLabel: '07 마무리 · Q&A',
-    title: '감사합니다 · Q&A',
+    title: '지금 바로 시작하기 · Q&A',
     durationLabel: '1분 00초 + Q&A 6분',
     cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
     script:
@@ -580,7 +580,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 52,
     sectionLabel: '07 마무리 · Q&A',
-    title: '발표를 마칩니다 (노트북 클로징)',
+    title: '감사합니다 (노트북 클로징)',
     durationLabel: '15초',
     cue: 'Q&A 종료 후 마지막 키(→)로 루프탑 카페 노트북 덮개가 닫히며 마무리.',
     script:

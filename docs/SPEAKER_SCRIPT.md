@@ -357,13 +357,13 @@
 
 ### 섹션 07 · 마무리 · Q&A (`51/52 ~ 52/52`, 약 6분 40초)
 
-#### [51/52] 감사합니다 · Q&A (1분 00초 정리 + 5분 40초 Q&A)
+#### [51/52] 지금 바로 시작하기 · Q&A (1분 00초 정리 + 5분 40초 Q&A)
 - **화면/동작**: 야경 도시 + `dart pub add adk_dart` / `flutter pub add flutter_adk`, `adk create -> adk run -> adk web`, `github.com/adk-labs/adk_dart`.
 - **멘트**:
   > 정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, `adk eval` 정량 평가, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.
   > 관심 있으신 분은 `dart pub add adk_dart` 또는 `flutter pub add flutter_adk`로 프로젝트에 추가하고, CLI는 `dart pub global activate adk`로 설치해 `adk create -> adk run -> adk web`으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!
 
-#### [52/52] 발표를 마칩니다 (노트북 클로징) (15초)
+#### [52/52] 감사합니다 (노트북 클로징) (15초)
 - **화면/동작**: Q&A 종료 후 마지막 키(`→`)로 루프탑 카페 노트북 덮개가 닫히며 마무리.
 - **멘트**:
   > 끝까지 함께해 주셔서 진심으로 감사합니다. 발표 후에도 LinkedIn이나 행사장 주변에서 편하게 이야기 나누면 좋겠습니다. 감사합니다!
