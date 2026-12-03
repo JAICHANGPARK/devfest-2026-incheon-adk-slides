@@ -420,7 +420,7 @@ const String _presenterHtml = r'''<!DOCTYPE html>
 </head>
 <body>
   <header>
-    <span class="badge" id="pageBadge">1 / 52</span>
+    <span class="badge" id="pageBadge">1 / 54</span>
     <span class="dur" id="durBadge">20초</span>
     <button onclick="sendAction('back')">← 이전</button>
     <button class="primary" onclick="sendAction('next')">다음 →</button>

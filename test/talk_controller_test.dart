@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'package:adk_dart_3d_slides/demo/adk_markdown_view.dart';
+import 'package:adk_dart_3d_slides/demo/adk_web_studio_view.dart';
 import 'package:adk_dart_3d_slides/demo/before_server_phone_widget.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
@@ -49,6 +50,7 @@ import 'package:adk_dart_3d_slides/world/pbr_materials.dart';
 import 'package:adk_dart_3d_slides/world/plaza_device_screens.dart';
 import 'package:adk_dart_3d_slides/world/shot.dart';
 import 'package:adk_dart_3d_slides/world/songdo_plan.dart';
+import 'package:adk_dart_3d_slides/world/space_station_scene.dart';
 import 'package:adk_dart_3d_slides/world/tool_pipeline_display.dart';
 import 'package:adk_dart_3d_slides/world/world_3d.dart';
 
@@ -628,7 +630,7 @@ void main() {
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
       expect(talk.section.stops[adk2Idx].beats.length, 2);
-      expect(talk.totalBeats, 52);
+      expect(talk.totalBeats, 54);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -765,12 +767,18 @@ void main() {
       expect(talk.dayProgress, inInclusiveRange(0.45, 0.65));
       expect(host.lastDayProgress, talk.dayProgress);
 
-      // Section 06 (around slide 42) removes duplicate live_stage and starts evening finale.
+      // Section 06 enters Orbital Spaceship (`adk_web_station`) then returns for Flutter finale (`flutter_adk_ui`).
       talk.jumpToSection(6);
-      expect(talk.section.stops.length, 1);
+      expect(talk.section.stops.map((s) => s.id), ['adk_web_station', 'flutter_adk_ui']);
+      expect(talk.stop.id, 'adk_web_station');
+      expect(talk.dayProgress, greaterThanOrEqualTo(0.90));
+      expect(host.lastDayProgress, greaterThanOrEqualTo(0.90));
+
+      talk.next();
+      expect(talk.isAdkWebStudio2d, isTrue);
+      talk.next();
       expect(talk.stop.id, 'flutter_adk_ui');
       expect(talk.dayProgress, greaterThanOrEqualTo(0.94));
-      expect(host.lastDayProgress, greaterThanOrEqualTo(0.94));
 
       talk.jumpToSection(7);
       expect(talk.section.stops.length, 2);
@@ -1807,12 +1815,12 @@ final agent = Agent(name: 'dash');
       }
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 52 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 54 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 52);
+      expect(kSpeakerNotes.length, 54);
       expect(kPreTalkChecklist, isNotEmpty);
       expect(kExpectedQa.length, 5);
 
@@ -1900,12 +1908,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 52'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 52)'), findsOneWidget);
+      expect(find.text('1 / 54'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 54)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 52'), findsOneWidget);
+      expect(find.text('2 / 54'), findsOneWidget);
       expect(find.text('연사자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -1949,7 +1957,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 52);
+          expect(stateJson['total'], 54);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;
@@ -2056,6 +2064,79 @@ final agent = Agent(name: 'dash');
         expect(beat.district, DistrictId.evalLab);
       }
       expect(dashPerchFor(DistrictId.evalLab).y, greaterThan(5.0));
+    });
+
+    test('SpaceStationScene orbital curves and DayCycleController spaceFactor stay clean', () {
+      expect(SpaceStationScene.origin.y, greaterThanOrEqualTo(200.0));
+      expect(dashPerchFor(DistrictId.spaceStation).y, greaterThan(200.0));
+
+      final fromSongdo = Shot.at(56.5, 9.4, 45.0, 61.0, 2.9, 28.5, fov: 42.0);
+      final climb = SpaceStationScene.computeEntryShot(0.45, fromSongdo);
+      final arrived = SpaceStationScene.computeEntryShot(1.0, fromSongdo);
+      expect(climb.eye.y, greaterThan(80.0));
+      expect(arrived.eye.y, closeTo(SpaceStationScene.bridgeOverviewShot.eye.y, 0.01));
+
+      final zoomed = SpaceStationScene.computeMonitorZoomShot(1.0);
+      expect(zoomed.eye.z, closeTo(SpaceStationScene.monitorLockShot.eye.z, 0.01));
+
+      final returned = SpaceStationScene.computeExitShot(1.0, fromSongdo);
+      expect(returned.eye.y, closeTo(fromSongdo.eye.y, 0.01));
+
+      final sample = DayCycleController.sample(0.90);
+      expect(sample.nightFactor, greaterThan(0.5));
+    });
+
+    testWidgets('AdkWebStudioView renders built-in adk_dart console, tabs, and presets without overflow', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final runtime = DemoAdkRuntime(
+        initialApiKey: '',
+        readProcessEnv: false,
+      );
+      addTearDown(runtime.dispose);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+
+      var backPressed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdkWebStudioView(
+              runtime: runtime,
+              inputFocusNode: focus,
+              disableNativeWebView: true,
+              onBackTo3d: () => backPressed = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('ADK WEB · ORBITAL DEV UI'), findsOneWidget);
+      expect(find.text('내장 adk_dart 모드'), findsOneWidget);
+      expect(find.text('Events'), findsOneWidget);
+      expect(find.text('Trace'), findsOneWidget);
+      expect(find.text('State'), findsOneWidget);
+      expect(find.text('사용법'), findsOneWidget);
+
+      await tester.tap(find.text('Trace'));
+      await tester.pump();
+      expect(find.text('invocation (adk web /run_sse)'), findsOneWidget);
+
+      await tester.tap(find.text('State'));
+      await tester.pump();
+      expect(find.textContaining('"sessionId": "orbital_s1"'), findsOneWidget);
+
+      await tester.tap(find.text('사용법'));
+      await tester.pump();
+      expect(find.textContaining('final rootAgent = Agent('), findsOneWidget);
+
+      await tester.tap(find.text('세션 3 정보 조회'));
+      await tester.pump(const Duration(milliseconds: 900));
+
+      await tester.tap(find.text('3D 함교로 복귀'));
+      expect(backPressed, isTrue);
+      expect(tester.takeException(), isNull);
     });
   });
 }

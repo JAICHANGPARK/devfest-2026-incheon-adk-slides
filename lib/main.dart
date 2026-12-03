@@ -214,7 +214,9 @@ class _SlidesStageState extends State<_SlidesStage> {
       await _pumpFrames(2);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       await _pumpFrames(4);
-      if (_talk.showLivePanel || _talk.isLocalLlmStudio2d) {
+      if (_talk.showLivePanel ||
+          _talk.isLocalLlmStudio2d ||
+          _talk.isAdkWebStudio2d) {
         var waitedMs = 0;
         while (_adkRuntime.isRunning && waitedMs < 2500) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -261,7 +263,9 @@ class _SlidesStageState extends State<_SlidesStage> {
     }
     final preset = _talk.takePendingLivePrompt();
     if (preset != null &&
-        (_talk.showLivePanel || _talk.isLocalLlmStudio2d) &&
+        (_talk.showLivePanel ||
+            _talk.isLocalLlmStudio2d ||
+            _talk.isAdkWebStudio2d) &&
         _adkRuntime.activeUserPrompt != preset &&
         !_adkRuntime.isRunning) {
       final scenario = _talk.card.runnableScenario ?? DemoScenarioId.streamSingle;
@@ -498,6 +502,7 @@ class _SlidesStageState extends State<_SlidesStage> {
                     onRunScenario: _runScenario,
                     runtime: _adkRuntime,
                     liveInputFocus: _liveInputFocus,
+                    disableNativeWebView: _captureTag.isNotEmpty,
                   ),
 
                   // Close-up toggle pill for the interactive 3D smartphone on Page 14 (`why_adk_dart`).
@@ -555,13 +560,17 @@ class _SlidesStageState extends State<_SlidesStage> {
                     builder: (context, _) => AnimatedPositioned(
                       duration: const Duration(milliseconds: 340),
                       curve: Curves.easeOutCubic,
-                      right: (_talk.showLivePanel && !_talk.isLocalLlmStudio2d)
+                      right: (_talk.showLivePanel &&
+                              !_talk.isLocalLlmStudio2d &&
+                              !_talk.isAdkWebStudio2d)
                           ? DeckLayout.margin
                           : -700,
                       top: 38,
                       bottom: 86,
                       child: IgnorePointer(
-                        ignoring: !_talk.showLivePanel || _talk.isLocalLlmStudio2d,
+                        ignoring: !_talk.showLivePanel ||
+                            _talk.isLocalLlmStudio2d ||
+                            _talk.isAdkWebStudio2d,
                         child: LiveAdkPanel(
                           runtime: _adkRuntime,
                           inputFocusNode: _liveInputFocus,

@@ -1,5 +1,5 @@
 /// Typed speaker notes, action cues, pre-talk checklist, and Q&A bank
-/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 52 slide beats.
+/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 54 slide beats.
 library;
 
 /// A single slide's presenter note entry.
@@ -75,8 +75,8 @@ SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
 
 /// Pre-talk 1-minute stage checklist.
 const List<String> kPreTalkChecklist = <String>[
-  '네트워크 / API Key / 로컬 Gemma 4: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e4b-it 로드 후 26/52 스튜디오 "서버 확인" 점검 (미연결 시 로컬 InMemoryRunner 자동 폴백).',
-  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 52 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
+  '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e4b-it 로드 후 26/54 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 51/54 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
+  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 54 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
   '발표자 노트 / 듀얼 모니터: N 키로 인앱 노트 토글, macOS 듀얼 모니터 서버(http://127.0.0.1:4848)를 노트북 브라우저에 띄워 두면 프로젝터 3D 화면이 깔끔하게 유지됨.',
   '해상도 / 폰트: 16:9 프로젝터(1920x1080 또는 전체화면) 권장. 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보임.',
 ];
@@ -110,7 +110,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   ),
 ];
 
-/// Complete 52-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
+/// Complete 54-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
 const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 1,
@@ -560,25 +560,44 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   ),
   SpeakerNote(
     page: 50,
-    sectionLabel: '06 Flutter · 피날레',
-    title: '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
-    durationLabel: '1분 20초',
-    cue: '저녁 하늘로 줌아웃. 144대 LED 드론쇼(ADK -> Dash -> GDG -> DEVFEST) 및 공식 Dash 불꽃놀이 전개.',
+    sectionLabel: '06 adk web · Flutter',
+    title: '우주선 관제실 · adk web CLI & Dev UI',
+    durationLabel: '45초',
+    cue: '송도 도시에서 대기권을 뚫고 지구 상공 우주선 함교로 이륙. Beat 1 (함교 전경 + adk web 실행법).',
     script:
-        '이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. flutter_adk(material_ui)는 dart:io·FFI 의존성을 조건부로 분리해 dart compile wasm까지 통과하는 Web/WASM 호환 adk_core 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 순수 Dart litertlm_dart 기반의 adk_litertlm으로 온디바이스 Gemma 4 추론까지 연결할 수 있습니다.',
+        '평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.\n\nADK의 공식 개발 웹 서버인 adk web을 실행하는 방법은 아주 간단합니다. dart pub global activate adk로 CLI를 설치하고, adk create my_agent로 프로젝트를 만든 뒤 adk web --port 8000 . 만 입력하면 됩니다. 2026.12.3부터는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 작성한 agent.dart도 실행 브리지로 바로 띄울 수 있습니다.',
   ),
   SpeakerNote(
     page: 51,
-    sectionLabel: '07 마무리 · Q&A',
-    title: '지금 바로 시작하기 · Q&A',
-    durationLabel: '1분 00초 + Q&A 6분',
-    cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
+    sectionLabel: '06 adk web · Flutter',
+    title: '우주선 메인 모니터 · adk web 라이브 시연',
+    durationLabel: '55초',
+    cue: '우주선 함교 메인 모니터로 줌인. 실제 adk web(:8000/dev-ui) 또는 내장 adk_dart 콘솔 시연.',
     script:
-        '정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.\n\n관심 있으신 분은 dart pub add adk_dart 또는 flutter pub add flutter_adk로 프로젝트에 추가하고, CLI는 dart pub global activate adk로 설치해 adk create -> adk run -> adk web으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!',
-    demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 5를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
+        '함교 메인 모니터 안으로 들어가 보겠습니다. 실제로 로컬에서 adk web을 띄워 두었다면 이 모니터 안에서 공식 adk-web 화면이 그대로 열리고, 오프라인일 때도 내장 adk_dart 콘솔로 동일한 Events · Trace · State와 스트리밍 응답을 바로 시연할 수 있습니다.\n\n왼쪽에서 에이전트 이벤트와 트레이스를 추적하면서 오른쪽 채팅창으로 프롬프트를 바로 검증할 수 있다는 것이 adk web의 큰 장점입니다.',
+    demoTip: '터미널에 adk web --port 8000 . 이 떠 있으면 상단 [연결 확인] 시 WKWebView로 실제 /dev-ui가 열립니다.',
   ),
   SpeakerNote(
     page: 52,
+    sectionLabel: '06 adk web · Flutter',
+    title: '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
+    durationLabel: '1분 00초',
+    cue: '우주선에서 송도 저녁 하늘로 복귀. 144대 LED 드론쇼(ADK -> Dash -> GDG -> DEVFEST) 및 공식 Dash 불꽃놀이 전개.',
+    script:
+        '이제 다시 송도 밤하늘로 내려와 전체 저녁 풍경을 보겠습니다. flutter_adk(material_ui)는 dart:io·FFI 의존성을 조건부로 분리해 dart compile wasm까지 통과하는 Web/WASM 호환 adk_core 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 순수 Dart litertlm_dart 기반의 adk_litertlm으로 온디바이스 Gemma 4 추론까지 연결할 수 있습니다.',
+  ),
+  SpeakerNote(
+    page: 53,
+    sectionLabel: '07 마무리 · Q&A',
+    title: '지금 바로 시작하기 · Q&A',
+    durationLabel: '1분 00초 + Q&A 5분',
+    cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
+    script:
+        '정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.\n\n관심 있으신 분은 dart pub add adk_dart 또는 flutter pub add flutter_adk로 프로젝트에 추가하고, CLI는 dart pub global activate adk로 설치해 adk create -> adk run -> adk web으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!',
+    demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 5를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
+  ),
+  SpeakerNote(
+    page: 54,
     sectionLabel: '07 마무리 · Q&A',
     title: '감사합니다 (노트북 클로징)',
     durationLabel: '15초',

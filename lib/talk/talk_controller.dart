@@ -7,6 +7,7 @@ import '../world/districts.dart';
 import '../world/flight.dart';
 import '../world/math_helpers.dart';
 import '../world/shot.dart';
+import '../world/space_station_scene.dart';
 import 'intro_slides.dart';
 import 'talk_models.dart';
 import 'talk_sections.dart';
@@ -35,6 +36,8 @@ class TalkController extends ChangeNotifier {
   bool _animateConferenceExit = false;
   bool _animateDataCenterZoom = false;
   bool _animateDataCenterExit = false;
+  bool _animateSpaceZoom = false;
+  bool _animateSpaceExit = false;
   int _exitDeepDivePage = 3;
   SlideOverlayMode? _lastAppliedMode;
   Shot? _lastAppliedShot;
@@ -64,6 +67,8 @@ class TalkController extends ChangeNotifier {
       !_overview && beat.overlayMode == SlideOverlayMode.deepDive2d;
   bool get isLocalLlmStudio2d =>
       !_overview && beat.overlayMode == SlideOverlayMode.localLlmStudio2d;
+  bool get isAdkWebStudio2d =>
+      !_overview && beat.overlayMode == SlideOverlayMode.adkWebStudio2d;
   bool get isDeskClosing =>
       !_overview && beat.overlayMode == SlideOverlayMode.deskClosing;
 
@@ -99,7 +104,7 @@ class TalkController extends ChangeNotifier {
       [0.50, 0.54, 0.58, 0.62, 0.66],
       [0.72],
       [0.80, 0.86],
-      [0.95],
+      [0.92, 0.96],
       [0.98, 1.00],
     ];
     if (_sectionIndex < 0 || _sectionIndex >= sectionStops.length) {
@@ -120,6 +125,7 @@ class TalkController extends ChangeNotifier {
       SlideOverlayMode.none ||
       SlideOverlayMode.deepDive2d ||
       SlideOverlayMode.localLlmStudio2d ||
+      SlideOverlayMode.adkWebStudio2d ||
       SlideOverlayMode.deskClosing => 0.0,
     };
   }
@@ -163,13 +169,32 @@ class TalkController extends ChangeNotifier {
     return 1.0;
   }
 
+  /// Opacity (`0..1`) of the full-screen Orbital `adk web` Monitor studio
+  /// after zooming into the main bridge console screen.
+  double get adkWebStudioFadeOpacity {
+    if (_overview) return 0.0;
+    if (_animateSpaceExit) {
+      return 1.0 - smoothstep(0.0, 0.36, _beatElapsed);
+    }
+    if (beat.overlayMode != SlideOverlayMode.adkWebStudio2d) {
+      return 0.0;
+    }
+    if (_animateSpaceZoom) {
+      return smoothstep(1.35, 1.75, _beatElapsed);
+    }
+    return 1.0;
+  }
+
   /// Opacity (`0..1`) of the left-side HUD card and world pins, delayed while
-  /// flying out from the 3D conference room or Data Center room so exit stays clear.
+  /// flying out from the 3D conference room, Data Center, or Orbital Station.
   double get hudCardOpacity {
     if (_animateConferenceExit) {
       return smoothstep(2.65, 3.25, _beatElapsed);
     }
     if (_animateDataCenterExit) {
+      return smoothstep(2.4, 3.0, _beatElapsed);
+    }
+    if (_animateSpaceExit) {
       return smoothstep(2.4, 3.0, _beatElapsed);
     }
     return 1.0;
@@ -203,9 +228,11 @@ class TalkController extends ChangeNotifier {
     if ((active == SlideOverlayMode.none &&
             !_animateConferenceExit &&
             !_animateDataCenterExit &&
+            !_animateSpaceExit &&
             !inDataCenter) ||
         (active == SlideOverlayMode.deepDive2d && !_animateDeepDiveZoom) ||
         (active == SlideOverlayMode.localLlmStudio2d && !_animateDataCenterZoom) ||
+        (active == SlideOverlayMode.adkWebStudio2d && !_animateSpaceZoom) ||
         _overview) {
       return;
     }
@@ -421,10 +448,17 @@ class TalkController extends ChangeNotifier {
         !back &&
         _lastAppliedMode == SlideOverlayMode.localLlmStudio2d &&
         active.overlayMode == SlideOverlayMode.none;
+    final leavingSpaceStation =
+        !cut &&
+        !back &&
+        _lastAppliedMode == SlideOverlayMode.adkWebStudio2d &&
+        active.overlayMode == SlideOverlayMode.none;
     _animateConferenceExit = leavingConference;
     _animateDeepDiveZoom = active.useConferenceZoomFlight && !cut && !back;
     _animateDataCenterExit = leavingDataCenter;
     _animateDataCenterZoom = active.useDataCenterZoomFlight && !cut && !back;
+    _animateSpaceExit = leavingSpaceStation;
+    _animateSpaceZoom = active.useSpaceZoomFlight && !cut && !back;
     if (leavingConference) {
       _exitDeepDivePage = _lastDeepDivePage;
       host.setConferenceMonitorPage(_exitDeepDivePage);
@@ -458,6 +492,22 @@ class TalkController extends ChangeNotifier {
     } else if (leavingDataCenter) {
       host.flyCurve(
         (p) => DataCenterRoomScene.computeExitShot(p, active.shot),
+        duration: 3.1,
+      );
+    } else if (active.useSpaceEntryFlight && !cut && !back) {
+      final fromShot = _lastAppliedShot ?? active.shot;
+      host.flyCurve(
+        (p) => SpaceStationScene.computeEntryShot(p, fromShot),
+        duration: active.fly,
+      );
+    } else if (_animateSpaceZoom) {
+      host.flyCurve(
+        SpaceStationScene.computeMonitorZoomShot,
+        duration: active.fly,
+      );
+    } else if (leavingSpaceStation) {
+      host.flyCurve(
+        (p) => SpaceStationScene.computeExitShot(p, active.shot),
         duration: 3.1,
       );
     } else {

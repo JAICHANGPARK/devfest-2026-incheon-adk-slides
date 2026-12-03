@@ -275,22 +275,29 @@ class DayCycleController {
   }
 
   /// Applies the sampled time-of-day atmosphere onto [scene], optional procedural
-  /// [skySource]/[skyEnvironment], and the evening star dome.
+  /// [skySource]/[skyEnvironment], and the evening star dome. When
+  /// [spaceFactor] rises above `0.0` (high-altitude orbital flight), the sky
+  /// blends into deep cosmic space, atmospheric fog clears, and stars brighten.
   void applyToScene(
     Scene scene,
     double progress, {
     GradientSkySource? skySource,
     SkyEnvironment? skyEnvironment,
     double time = 0.0,
+    double spaceFactor = 0.0,
   }) {
     final s = sample(progress);
-    scene.exposure = s.exposure;
-    scene.environmentIntensity = s.environmentIntensity;
+    final sp = spaceFactor.clamp(0.0, 1.0);
+    final spaceZenith = linRgb(const Color(0xFF020512), 0.75);
+    final spaceHorizon = linRgb(const Color(0xFF04091B), 0.80);
+
+    scene.exposure = _lerp(s.exposure, 1.02, sp);
+    scene.environmentIntensity = _lerp(s.environmentIntensity, 0.52, sp);
 
     scene.fog
-      ..color = s.fogColor
-      ..density = s.fogDensity
-      ..sunInScatter = s.fogSunInScatter;
+      ..color = _lerpVec3(s.fogColor, spaceHorizon, sp)
+      ..density = s.fogDensity * (1.0 - sp)
+      ..sunInScatter = s.fogSunInScatter * (1.0 - sp);
 
     final dirLight = scene.directionalLight;
     if (dirLight != null) {
@@ -306,9 +313,9 @@ class DayCycleController {
 
     if (skySource != null) {
       skySource
-        ..zenithColor = s.zenith
-        ..horizonColor = s.horizon
-        ..groundColor = s.ground
+        ..zenithColor = _lerpVec3(s.zenith, spaceZenith, sp)
+        ..horizonColor = _lerpVec3(s.horizon, spaceHorizon, sp)
+        ..groundColor = _lerpVec3(s.ground, spaceZenith, sp)
         ..sunDirection = s.sunDirection
         ..sunColor = s.sunDiskColor
         ..sunSharpness = s.sunSharpness;
@@ -320,7 +327,7 @@ class DayCycleController {
       skyEnvironment.invalidate();
     }
 
-    _updateStars(s.nightFactor, time);
+    _updateStars(math.max(s.nightFactor, sp), time);
   }
 
   Node _buildStarsNode() {

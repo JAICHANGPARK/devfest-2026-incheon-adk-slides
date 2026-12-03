@@ -161,6 +161,9 @@ enum SlideOverlayMode {
   /// Full-bleed interactive LM Studio + Gemma 4 + Web Search studio (`LocalLlmStudioView`).
   localLlmStudio2d,
 
+  /// Full-bleed orbital `adk web` monitor studio (`AdkWebStudioView`).
+  adkWebStudio2d,
+
   /// Finale flight back to the rooftop laptop as its lid closes to end the talk.
   deskClosing,
 }
@@ -183,6 +186,8 @@ class TalkBeat {
     this.useConferenceZoomFlight = false,
     this.useDataCenterEntryFlight = false,
     this.useDataCenterZoomFlight = false,
+    this.useSpaceEntryFlight = false,
+    this.useSpaceZoomFlight = false,
   });
 
   final Shot shot;
@@ -200,6 +205,8 @@ class TalkBeat {
   final bool useConferenceZoomFlight;
   final bool useDataCenterEntryFlight;
   final bool useDataCenterZoomFlight;
+  final bool useSpaceEntryFlight;
+  final bool useSpaceZoomFlight;
 }
 
 /// One stop along a section's route, pairing a [TalkCard] with 1+ camera beats.

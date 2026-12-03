@@ -35,6 +35,7 @@ enum DistrictId {
   toolsFoundry,
   protocolBridges,
   evalLab,
+  spaceStation,
   flutterPlaza,
   conferenceHall,
   tradeOffSeesaw,

@@ -209,6 +209,7 @@ vm.Vector3 dashPerchFor(DistrictId district) => switch (district) {
   DistrictId.toolsFoundry => vm.Vector3(35.2, 7.6, -1.0),
   DistrictId.protocolBridges => vm.Vector3(32.0, 7.2, 27.0),
   DistrictId.evalLab => SongdoPlan.evalLabCenter + vm.Vector3(-1.5, 7.2, 2.0),
+  DistrictId.spaceStation => vm.Vector3(-2.6, 210.9, -38.8),
   DistrictId.flutterPlaza => vm.Vector3(3.6, 6.4, 3.6),
   DistrictId.conferenceHall => vm.Vector3(-32.5, 8.2, 31.0),
   DistrictId.tradeOffSeesaw => vm.Vector3(-30.0, 7.2, 28.0),

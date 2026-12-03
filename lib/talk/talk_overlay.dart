@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
 
+import '../demo/adk_web_studio_view.dart';
 import '../demo/demo_adk_runtime.dart';
 import '../demo/demo_scenarios.dart';
 import '../demo/local_llm_studio_view.dart';
@@ -24,6 +25,7 @@ class TalkOverlay extends StatelessWidget {
     this.onRunScenario,
     this.runtime,
     this.liveInputFocus,
+    this.disableNativeWebView = false,
   });
 
   final TalkController talk;
@@ -31,6 +33,7 @@ class TalkOverlay extends StatelessWidget {
   final void Function(DemoScenarioId scenario)? onRunScenario;
   final DemoAdkRuntime? runtime;
   final FocusNode? liveInputFocus;
+  final bool disableNativeWebView;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +46,7 @@ class TalkOverlay extends StatelessWidget {
         final introAlpha = talk.introFadeOpacity;
         final deepDiveAlpha = talk.deepDiveFadeOpacity;
         final localStudioAlpha = talk.localStudioFadeOpacity;
+        final adkWebStudioAlpha = talk.adkWebStudioFadeOpacity;
         final cardAlpha = talk.hudCardOpacity;
         final chromeAlpha = talk.chromeOpacity;
         final nightFactor = smoothstep(0.75, 0.96, talk.dayProgress);
@@ -72,6 +76,7 @@ class TalkOverlay extends StatelessWidget {
                 !talk.isIntro2d &&
                 !talk.isDeepDive2d &&
                 !talk.isLocalLlmStudio2d &&
+                !talk.isAdkWebStudio2d &&
                 beat.showCard &&
                 cardAlpha > 0.01)
               Positioned(
@@ -102,7 +107,8 @@ class TalkOverlay extends StatelessWidget {
             if (pins.isNotEmpty &&
                 chromeAlpha * cardAlpha > 0.01 &&
                 !talk.isDeepDive2d &&
-                !talk.isLocalLlmStudio2d)
+                !talk.isLocalLlmStudio2d &&
+                !talk.isAdkWebStudio2d)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Opacity(
@@ -169,6 +175,30 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
+            // Full-bleed orbital `adk web` monitor studio, cross-fading in
+            // after zooming into the spaceship command bridge console.
+            if (adkWebStudioAlpha > 0.001 &&
+                runtime != null &&
+                liveInputFocus != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 74,
+                child: IgnorePointer(
+                  ignoring: adkWebStudioAlpha < 0.9,
+                  child: Opacity(
+                    opacity: adkWebStudioAlpha,
+                    child: AdkWebStudioView(
+                      runtime: runtime!,
+                      inputFocusNode: liveInputFocus!,
+                      disableNativeWebView: disableNativeWebView,
+                      onBackTo3d: () => talk.jumpToBeat(0),
+                    ),
+                  ),
+                ),
+              ),
+
             // Full-bleed plain 2D opening deck fading into the 3D laptop reveal.
             if (introAlpha > 0.001)
               Positioned.fill(
@@ -201,6 +231,7 @@ class TalkOverlay extends StatelessWidget {
                 !talk.isIntro2d &&
                 !talk.isDeepDive2d &&
                 !talk.isLocalLlmStudio2d &&
+                !talk.isAdkWebStudio2d &&
                 beat.showCard &&
                 cardAlpha > 0.01)
               Positioned(

@@ -7,6 +7,7 @@ import '../world/data_center_room.dart';
 import '../world/desk_scene.dart';
 import '../world/districts.dart';
 import '../world/shot.dart';
+import '../world/space_station_scene.dart';
 import 'intro_slides.dart';
 import 'talk_models.dart';
 
@@ -1460,13 +1461,73 @@ final summaries = await AgentEvaluator.evaluate(
     ],
   ),
 
-  // ── 06: Flutter 멀티플랫폼 & 저녁 피날레 전경 ────────────────────────────
+  // ── 06: 우주선 adk web 라이브 시연 & Flutter 멀티플랫폼 피날레 ─────────────
   TalkSection(
     number: '06',
-    title: 'Flutter 멀티플랫폼',
-    subtitle: '단일 에이전트 코드베이스로 모바일 · 데스크톱 · Web(WASM) 대응',
-    badges: const ['flutter_adk', 'WASM'],
+    title: 'adk web · Flutter',
+    subtitle: '우주선 관제실 adk web 라이브 시연 & Flutter 멀티플랫폼 통합',
+    badges: const ['adk web', 'flutter_adk', 'WASM'],
     stops: [
+      TalkStop(
+        id: 'adk_web_station',
+        label: 'adk web (우주선)',
+        card: const TalkCard(
+          '우주선 관제실: adk web 공식 Dev UI 실행하기',
+          '지구 상공 우주선 관제실로 올라가 adk CLI의 내장 개발 웹 서버(adk web)를 확인합니다. YAML(root_agent.yaml)은 물론 agent.dart 코드도 바로 띄울 수 있습니다.',
+          [
+            FactRow('1) 설치 & 생성', 'dart pub global activate adk -> adk create my_agent', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('2) 실행 & 접속', 'adk web --port 8000 .  ->  http://127.0.0.1:8000/dev-ui', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('3) 2026.12.3 브리지', 'agent.dart(rootAgent / app export) 자동 탐색 · Events/Trace/Eval 통합 UI'),
+          ],
+          eyebrow: 'ORBITAL DEV UI · ADK WEB (2026.12.3)',
+          codeTitle: 'adk_web_quickstart.sh',
+          codeSnippet: '''# 1) CLI 전역 설치 및 에이전트 프로젝트 생성 (Gemini 4 기본 템플릿)
+dart pub global activate adk
+adk create my_agent && cd my_agent && dart pub get
+
+# 2) 공식 adk-web 프론트엔드 + /run_sse + /debug/trace/* 서버 실행
+adk web --port 8000 .
+# -> 다음 장에서 우주선 메인 모니터로 줌인해 실제 adk web을 실행합니다.''',
+          codeHighlights: <int, List<int>>{
+            0: <int>[1, 2, 3, 5, 6],
+            1: <int>[5, 6, 7],
+          },
+          beatNotes: <int, String>{
+            0: '1단계: 송도 도시에서 대기권을 뚫고 우주선 함교로 진입하며 adk web 실행 방법을 확인합니다.',
+            1: '2단계: 함교 메인 모니터로 줌인해 실제 adk web(/dev-ui) 또는 내장 adk_dart 콘솔을 시연합니다.',
+          },
+        ),
+        beats: [
+          TalkBeat(
+            shot: SpaceStationScene.bridgeOverviewShot,
+            fly: 2.5,
+            chapter: true,
+            district: DistrictId.spaceStation,
+            useSpaceEntryFlight: true,
+            pins: [
+              TalkPin(
+                SpaceStationScene.screenMid + vm.Vector3(0, 1.15, 0),
+                'adk web --port 8000 /dev-ui',
+                color: DeckPalette.cyan,
+              ),
+              TalkPin(
+                SpaceStationScene.origin + vm.Vector3(-2.15, 1.65, -1.35),
+                'captain_dash',
+                color: DeckPalette.emerald,
+              ),
+            ],
+          ),
+          TalkBeat(
+            shot: SpaceStationScene.monitorLockShot,
+            fly: 1.8,
+            showCard: false,
+            district: DistrictId.spaceStation,
+            overlayMode: SlideOverlayMode.adkWebStudio2d,
+            useSpaceZoomFlight: true,
+            livePresetPrompt: 'DevFest 2026 인천 세션 3 핵심 정보를 조회해서 정리해줘',
+          ),
+        ],
+      ),
       TalkStop(
         id: 'flutter_adk_ui',
         label: 'flutter_adk UI',
@@ -1490,7 +1551,6 @@ final summaries = await AgentEvaluator.evaluate(
               drift: 0.25,
             ),
             fly: 2.2,
-            chapter: true,
             district: DistrictId.overview,
             pins: [
               TalkPin(vm.Vector3(0, 6.2, 0), 'adk_core + flutter_adk', color: DeckPalette.cyan),

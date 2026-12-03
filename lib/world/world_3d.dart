@@ -23,6 +23,7 @@ import 'glb_catalog.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shot.dart';
+import 'space_station_scene.dart';
 
 /// Top-level 3D world state for ADK Runtime City, coordinating [Scene],
 /// [CameraDirector], PBR textures/HDRI skybox, instanced sculpted city models,
@@ -41,6 +42,7 @@ class World3D implements CameraFlightHost {
     desk = DeskScene(scene, pbrAssets);
     conferenceRoom = ConferenceRoomScene(scene, pbrAssets);
     dataCenterRoom = DataCenterRoomScene(scene, pbrAssets);
+    spaceStation = SpaceStationScene(scene, pbrAssets);
     dayCycle.applyToScene(scene, _currentDayProgress);
   }
 
@@ -58,6 +60,7 @@ class World3D implements CameraFlightHost {
   late final DeskScene desk;
   late final ConferenceRoomScene conferenceRoom;
   late final DataCenterRoomScene dataCenterRoom;
+  late final SpaceStationScene spaceStation;
 
   static final Shot entryPhoneZoomShot = Shot.rightFramed(
     eye: vm.Vector3(-35.8, 3.85, 11.2),
@@ -166,6 +169,7 @@ class World3D implements CameraFlightHost {
       desk.bakeSlideTexture(),
       conferenceRoom.bakeMonitorTexture(),
       dataCenterRoom.bakeLaptopScreenTexture(),
+      spaceStation.initTextures(),
       _handles.entryPhoneApp != null && !hasInteractiveEntryPhone
           ? _handles.entryPhoneApp!.syncTextureIfNeeded(force: true)
           : Future<void>.value(),
@@ -218,6 +222,10 @@ class World3D implements CameraFlightHost {
       desk.deskDash.attachOfficialModel(template, phase: phase);
       phase += 0.5;
       dataCenterRoom.deskDash.attachOfficialModel(template, phase: phase);
+      phase += 0.5;
+      spaceStation.captainDash.attachOfficialModel(template, phase: phase);
+      phase += 0.5;
+      spaceStation.pilotDash.attachOfficialModel(template, phase: phase);
       for (final d in desk.cafeDashes) {
         phase += 0.8;
         d.attachOfficialModel(template, phase: phase);
@@ -372,12 +380,14 @@ class World3D implements CameraFlightHost {
       clampedDt,
     );
 
+    final spaceFactor = smoothstep(55.0, 155.0, director.camera.position.y);
     dayCycle.applyToScene(
       scene,
       _currentDayProgress,
       skySource: _skySource,
       skyEnvironment: _skyEnvironment,
       time: _time,
+      spaceFactor: spaceFactor,
     );
     final atmo = DayCycleController.sample(_currentDayProgress);
     cityModels.setNightGlow(atmo.nightFactor);
@@ -388,11 +398,15 @@ class World3D implements CameraFlightHost {
     }
     droneShow.update(
       clampedDt,
-      intensity: smoothstep(0.85, 0.94, _currentDayProgress),
+      intensity: smoothstep(0.85, 0.94, _currentDayProgress) * (1.0 - spaceFactor),
     );
-    fireworks.update(clampedDt, intensity: atmo.fireworkIntensity);
+    fireworks.update(
+      clampedDt,
+      intensity: atmo.fireworkIntensity * (1.0 - spaceFactor),
+    );
     desk.updateLid(clampedDt);
     dataCenterRoom.update(_time, clampedDt);
+    spaceStation.update(clampedDt, time: _time);
 
     director.update(clampedDt);
 
