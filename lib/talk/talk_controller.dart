@@ -36,6 +36,7 @@ class TalkController extends ChangeNotifier {
   bool _animateConferenceExit = false;
   bool _animateDataCenterZoom = false;
   bool _animateDataCenterExit = false;
+  bool _animateSpaceEntry = false;
   bool _animateSpaceZoom = false;
   bool _animateSpaceExit = false;
   int _exitDeepDivePage = 3;
@@ -194,8 +195,11 @@ class TalkController extends ChangeNotifier {
     if (_animateDataCenterExit) {
       return smoothstep(2.4, 3.0, _beatElapsed);
     }
+    if (_animateSpaceEntry) {
+      return smoothstep(3.85, 4.55, _beatElapsed);
+    }
     if (_animateSpaceExit) {
-      return smoothstep(2.4, 3.0, _beatElapsed);
+      return smoothstep(2.9, 3.5, _beatElapsed);
     }
     return 1.0;
   }
@@ -213,7 +217,7 @@ class TalkController extends ChangeNotifier {
 
   /// Immediately settles beat-local 2D animations and reveal transitions for export.
   void settleForCapture() {
-    _beatElapsed = 4.0;
+    _beatElapsed = 5.0;
     host.setDayProgress(dayProgress);
     host.setLaptopLidClose(laptopLidCloseProgress);
     host.setDataCenterLidOpen(dataCenterLidOpenProgress);
@@ -228,6 +232,7 @@ class TalkController extends ChangeNotifier {
     if ((active == SlideOverlayMode.none &&
             !_animateConferenceExit &&
             !_animateDataCenterExit &&
+            !_animateSpaceEntry &&
             !_animateSpaceExit &&
             !inDataCenter) ||
         (active == SlideOverlayMode.deepDive2d && !_animateDeepDiveZoom) ||
@@ -236,7 +241,7 @@ class TalkController extends ChangeNotifier {
         _overview) {
       return;
     }
-    if (_beatElapsed < 4.0) {
+    if (_beatElapsed < 5.0) {
       _beatElapsed += dt;
       if (active == SlideOverlayMode.deskClosing) {
         host.setLaptopLidClose(laptopLidCloseProgress);
@@ -457,6 +462,7 @@ class TalkController extends ChangeNotifier {
     _animateDeepDiveZoom = active.useConferenceZoomFlight && !cut && !back;
     _animateDataCenterExit = leavingDataCenter;
     _animateDataCenterZoom = active.useDataCenterZoomFlight && !cut && !back;
+    _animateSpaceEntry = active.useSpaceEntryFlight && !cut && !back;
     _animateSpaceExit = leavingSpaceStation;
     _animateSpaceZoom = active.useSpaceZoomFlight && !cut && !back;
     if (leavingConference) {

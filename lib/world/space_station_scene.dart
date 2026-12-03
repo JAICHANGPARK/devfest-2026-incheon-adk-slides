@@ -130,16 +130,16 @@ class SpaceStationScene {
       final r = computeRocketPose(prog).position;
       final t = ((prog - 0.18) / 0.54).clamp(0.0, 1.0);
       final offset = vm.Vector3(
-        _lerp(6.2, 4.8, t),
-        _lerp(0.8, 1.4, t),
-        _lerp(8.8, 7.6, t),
+        _lerp(7.8, 6.2, t),
+        _lerp(1.0, 1.8, t),
+        _lerp(11.6, 9.8, t),
       );
       final fov = prog < 0.45
           ? _lerp(48.0, 55.0, ((prog - 0.18) / 0.27).clamp(0.0, 1.0))
           : _lerp(55.0, 49.0, ((prog - 0.45) / 0.27).clamp(0.0, 1.0));
       return Shot(
         r + offset,
-        r + vm.Vector3(0.0, _lerp(0.8, 0.7, t), 0.0),
+        r + vm.Vector3(0.0, _lerp(0.5, 0.4, t), 0.0),
         fovDegrees: fov,
         drift: 0.0,
       );

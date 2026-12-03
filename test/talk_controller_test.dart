@@ -2129,6 +2129,21 @@ final agent = Agent(name: 'dash');
       final sample = DayCycleController.sample(0.90);
       expect(sample.nightFactor, greaterThan(0.5));
 
+      final fakeHost = _FakeFlightHost();
+      final talk = TalkController(fakeHost);
+      for (var step = 0;
+          step < talk.totalBeats && !talk.beat.useSpaceEntryFlight;
+          step++) {
+        talk.next();
+      }
+      expect(talk.beat.useSpaceEntryFlight, isTrue);
+      expect(talk.hudCardOpacity, equals(0.0));
+      talk.tick(2.0);
+      expect(talk.hudCardOpacity, equals(0.0));
+      talk.tick(2.8);
+      expect(talk.hudCardOpacity, equals(1.0));
+      talk.dispose();
+
       for (final (w, h, fn) in [
         (256, 128, SpaceStationScene.paintCartoonEarth),
         (256, 128, SpaceStationScene.paintCartoonClouds),
