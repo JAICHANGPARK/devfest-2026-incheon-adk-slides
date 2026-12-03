@@ -288,8 +288,8 @@ class DayCycleController {
   }) {
     final s = sample(progress);
     final sp = spaceFactor.clamp(0.0, 1.0);
-    final spaceZenith = linRgb(const Color(0xFF020512), 0.75);
-    final spaceHorizon = linRgb(const Color(0xFF04091B), 0.80);
+    final spaceZenith = linRgb(const Color(0xFF0D1438), 0.90);
+    final spaceHorizon = linRgb(const Color(0xFF1C205A), 0.92);
 
     scene.exposure = _lerp(s.exposure, 1.02, sp);
     scene.environmentIntensity = _lerp(s.environmentIntensity, 0.52, sp);

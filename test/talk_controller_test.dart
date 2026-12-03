@@ -2084,6 +2084,18 @@ final agent = Agent(name: 'dash');
 
       final sample = DayCycleController.sample(0.90);
       expect(sample.nightFactor, greaterThan(0.5));
+
+      for (final (w, h, fn) in [
+        (256, 128, SpaceStationScene.paintCartoonEarth),
+        (256, 128, SpaceStationScene.paintCartoonClouds),
+        (128, 64, SpaceStationScene.paintCartoonMoon),
+        (128, 64, SpaceStationScene.paintCartoonRingedPlanet),
+      ]) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, w * 1.0, h * 1.0));
+        fn(canvas, Size(w * 1.0, h * 1.0));
+        recorder.endRecording().dispose();
+      }
     });
 
     testWidgets('AdkWebStudioView renders built-in adk_dart console, tabs, and presets without overflow', (tester) async {

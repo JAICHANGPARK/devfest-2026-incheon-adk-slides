@@ -14,10 +14,18 @@ import 'pbr_materials.dart';
 import 'shapes.dart';
 import 'shot.dart';
 
-/// High-orbit 3D Spaceship Command Bridge floating above Planet Earth at
-/// `origin = (0, 210, -40)`, housing the panoramic viewport overlooking Earth,
-/// Dash crew mascots, glowing holographic telemetry consoles, and the wide
-/// 16:9 `adk web` Orbital Monitor.
+/// Cel-shaded ink outline & rim-halo material paired with negative-scale
+/// inverted-hull meshes (`scale: vm.Vector3.all(-1.0)`).
+class _ToonOutlineMaterial extends UnlitMaterial {
+  _ToonOutlineMaterial(Color color) {
+    displayReferred = true;
+    baseColorFactor = vm.Vector4(color.r, color.g, color.b, 1.0);
+  }
+}
+
+/// High-orbit 3D Spaceship Command Bridge floating above a stylized **Cartoon /
+/// Cel-Shaded** Planet Earth, Moon, Ringed Planet, nebula ribbons, 4-point
+/// comic star sparkles, and shooting stars at `origin = (0, 210, -40)`.
 class SpaceStationScene {
   SpaceStationScene(Scene scene, CityPbrAssets pbr) {
     _build(scene, pbr);
@@ -37,7 +45,7 @@ class SpaceStationScene {
   static final vm.Vector3 screenFacing = vm.Vector3(0.0, 0.0, 1.0);
 
   /// Interior overview shot framing the bridge, `adk web` monitor, Dash crew,
-  /// and Planet Earth through the panoramic forward viewport.
+  /// and Cartoon Earth + Moon through the panoramic forward viewport.
   static Shot get bridgeOverviewShot => Shot.rightFramed(
     eye: origin + vm.Vector3(0.45, 2.55, 5.15),
     subject: origin + vm.Vector3(0.0, 2.28, -2.55),
@@ -154,22 +162,38 @@ class SpaceStationScene {
     return Shot(arcEye, target, fovDegrees: fov, drift: 0.0);
   }
 
+  static const Color _comicInk = Color(0xFF090D1C);
+
   final UnlitMaterial _monitorMaterial = UnlitMaterial()
     ..displayReferred = true
     ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
 
-  final PhysicallyBasedMaterial _earthMaterial = WorldShapes.pbr(
-    const Color(0xFF1D4ED8),
-    metallic: 0.04,
-    roughness: 0.68,
-  );
+  final UnlitMaterial _earthMaterial = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
+
+  final UnlitMaterial _earthCloudsMaterial = UnlitMaterial()
+    ..alphaMode = AlphaMode.blend
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 0.94);
+
+  final UnlitMaterial _moonMaterial = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
+
+  final UnlitMaterial _ringPlanetMaterial = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
 
   final List<PhysicallyBasedMaterial> _pulseLedMats =
       <PhysicallyBasedMaterial>[];
+  final List<Node> _sparkleStars = <Node>[];
+  final List<Node> _shootingStars = <Node>[];
 
   late final Node _root;
   late final Node _earthNode;
+  late final Node _earthCloudsNode;
   late final Node _moonNode;
+  late final Node _ringedPlanetNode;
   late final DashInstance captainDash;
   late final DashInstance pilotDash;
   bool _texturesBaked = false;
@@ -178,65 +202,149 @@ class SpaceStationScene {
     _root = Node(name: 'orbital_space_station')..position = origin;
     scene.add(_root);
 
-    // 1. Orbital Starfield Sphere (220 stars surrounding the spaceship).
-    _root.add(_buildOrbitalStars());
+    final inkMat = _ToonOutlineMaterial(_comicInk);
+    final atmoCyanHalo = _ToonOutlineMaterial(const Color(0xFF38BDF8));
 
-    // 2. Planet Earth below forward viewport + translucent cyan atmosphere rim.
+    // 1. Comic Starfield, 4-point Sparkles, Nebula Ribbons & Shooting Stars.
+    _root.add(_buildOrbitalStars());
+    _buildComicSparklesAndNebula();
+    _buildShootingStars();
+
+    // 2. Cartoon Cel-Shaded Planet Earth (4 layered spheres).
+    final earthCenter = vm.Vector3(0.0, -24.0, -48.0);
     _earthNode = WorldShapes.meshNode(
-      name: 'orbital_planet_earth',
-      geometry: SphereGeometry(radius: 22.0, segments: 32, rings: 24),
+      name: 'orbital_cartoon_earth',
+      geometry: SphereGeometry(radius: 22.0, segments: 36, rings: 26),
       material: _earthMaterial,
-      position: vm.Vector3(0.0, -24.0, -48.0),
+      position: earthCenter,
       shadowMode: ShadowCastingMode.off,
     );
     _root.add(_earthNode);
 
-    final atmoMat = UnlitMaterial()
-      ..baseColorFactor = vm.Vector4(0.18, 0.58, 1.0, 0.16);
+    _earthCloudsNode = WorldShapes.meshNode(
+      name: 'orbital_cartoon_earth_clouds',
+      geometry: SphereGeometry(radius: 22.55, segments: 36, rings: 26),
+      material: _earthCloudsMaterial,
+      position: earthCenter,
+      shadowMode: ShadowCastingMode.off,
+    );
+    _root.add(_earthCloudsNode);
+
     _root.add(
       WorldShapes.meshNode(
-        name: 'orbital_earth_atmosphere',
-        geometry: SphereGeometry(radius: 22.9, segments: 28, rings: 20),
-        material: atmoMat,
-        position: vm.Vector3(0.0, -24.0, -48.0),
+        name: 'orbital_cartoon_earth_halo',
+        geometry: SphereGeometry(radius: 23.15, segments: 32, rings: 22),
+        material: atmoCyanHalo,
+        position: earthCenter,
+        scale: vm.Vector3.all(-1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'orbital_cartoon_earth_ink',
+        geometry: SphereGeometry(radius: 23.65, segments: 32, rings: 22),
+        material: inkMat,
+        position: earthCenter,
+        scale: vm.Vector3.all(-1.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
 
-    // 3. Distant Moon.
-    final moonMat = WorldShapes.pbr(
-      const Color(0xFFCBD5E1),
-      metallic: 0.02,
-      roughness: 0.88,
-    );
+    // 3. Cartoon Cel-Shaded Moon + Black Ink Outline.
+    final moonCenter = vm.Vector3(22.0, 9.5, -42.0);
     _moonNode = WorldShapes.meshNode(
-      name: 'orbital_moon',
-      geometry: SphereGeometry(radius: 2.8, segments: 18, rings: 14),
-      material: moonMat,
-      position: vm.Vector3(24.0, 10.0, -44.0),
+      name: 'orbital_cartoon_moon',
+      geometry: SphereGeometry(radius: 3.1, segments: 24, rings: 18),
+      material: _moonMaterial,
+      position: moonCenter,
       shadowMode: ShadowCastingMode.off,
     );
     _root.add(_moonNode);
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'orbital_cartoon_moon_ink',
+        geometry: SphereGeometry(radius: 3.28, segments: 24, rings: 18),
+        material: inkMat,
+        position: moonCenter,
+        scale: vm.Vector3.all(-1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
 
-    // 4. Spaceship Command Bridge Hull.
+    // 4. Stylized Cartoon Ringed Planet on the opposite side of the viewport.
+    final planetCenter = vm.Vector3(-27.0, 12.5, -52.0);
+    _ringedPlanetNode = WorldShapes.meshNode(
+      name: 'orbital_cartoon_ringed_planet',
+      geometry: SphereGeometry(radius: 3.6, segments: 24, rings: 18),
+      material: _ringPlanetMaterial,
+      position: planetCenter,
+      shadowMode: ShadowCastingMode.off,
+    );
+    _root.add(_ringedPlanetNode);
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'orbital_cartoon_ringed_planet_ink',
+        geometry: SphereGeometry(radius: 3.82, segments: 24, rings: 18),
+        material: inkMat,
+        position: planetCenter,
+        scale: vm.Vector3.all(-1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    final ringColorMat = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.133, 0.827, 0.933, 1.0);
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'orbital_cartoon_planet_ring',
+        geometry: TorusGeometry(radius: 5.5, tubeRadius: 0.34, radialSegments: 36),
+        material: ringColorMat,
+        position: planetCenter,
+        rotX: 0.36,
+        rotZ: -0.28,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'orbital_cartoon_planet_ring_ink',
+        geometry: TorusGeometry(radius: 5.5, tubeRadius: 0.44, radialSegments: 36),
+        material: inkMat,
+        position: planetCenter,
+        rotX: 0.36,
+        rotZ: -0.28,
+        scale: vm.Vector3.all(-1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 5. Spaceship Command Bridge Hull (Cohesive Pop-Art Comic Trim).
     final deckDark = WorldShapes.pbr(
-      const Color(0xFF0E1628),
-      metallic: 0.72,
-      roughness: 0.34,
+      const Color(0xFF10192E),
+      metallic: 0.60,
+      roughness: 0.38,
     );
     final hullSlate = WorldShapes.pbr(
-      const Color(0xFF1A253C),
-      metallic: 0.68,
-      roughness: 0.36,
+      const Color(0xFF1C2944),
+      metallic: 0.56,
+      roughness: 0.38,
     );
     final consoleSlate = WorldShapes.pbr(
-      const Color(0xFF141D31),
-      metallic: 0.74,
-      roughness: 0.30,
+      const Color(0xFF162138),
+      metallic: 0.64,
+      roughness: 0.32,
     );
     final cyanGlow = WorldShapes.glow(DeckPalette.cyan, strength: 2.4);
     final indigoGlow = WorldShapes.glow(DeckPalette.indigo, strength: 2.0);
     final emeraldGlow = WorldShapes.glow(DeckPalette.emerald, strength: 2.2);
+    final popYellow = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.992, 0.878, 0.278, 1.0);
+    final popCoral = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.984, 0.443, 0.522, 1.0);
     _pulseLedMats.addAll([cyanGlow, indigoGlow, emeraldGlow]);
 
     // Floor & LED walkway strips.
@@ -314,7 +422,7 @@ class SpaceStationScene {
       );
     }
 
-    // Forward lower bulkhead sill (leaves panoramic viewport open above y=1.35).
+    // Forward lower bulkhead sill + pop-art comic stripe trim.
     _root.add(
       WorldShapes.meshNode(
         name: 'bridge_forward_sill',
@@ -327,20 +435,38 @@ class SpaceStationScene {
     _root.add(
       WorldShapes.meshNode(
         name: 'bridge_forward_sill_led',
-        geometry: CuboidGeometry(vm.Vector3(12.8, 0.06, 0.10)),
-        material: cyanGlow,
+        geometry: CuboidGeometry(vm.Vector3(12.8, 0.08, 0.10)),
+        material: popYellow,
         position: vm.Vector3(0.0, 1.36, -5.66),
         shadowMode: ShadowCastingMode.off,
       ),
     );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'bridge_forward_sill_coral',
+        geometry: CuboidGeometry(vm.Vector3(12.4, 0.05, 0.08)),
+        material: popCoral,
+        position: vm.Vector3(0.0, 1.18, -5.62),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
 
-    // 5. Central Command Console & 16:9 Main `adk web` Monitor.
+    // 6. Central Command Console & 16:9 Main `adk web` Monitor with Comic Ink Frame.
     _root.add(
       WorldShapes.meshNode(
         name: 'bridge_command_pedestal',
         geometry: CuboidGeometry(vm.Vector3(4.2, 1.15, 1.25)),
         material: consoleSlate,
         position: vm.Vector3(0.0, 0.575, -2.65),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'bridge_monitor_ink_outline',
+        geometry: CuboidGeometry(vm.Vector3(screenW + 0.28, screenH + 0.26, 0.14)),
+        material: inkMat,
+        position: vm.Vector3(0.0, 2.42, -2.63),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -363,8 +489,18 @@ class SpaceStationScene {
       ),
     );
 
-    // Flanking holographic telemetry wings.
+    // Flanking holographic telemetry wings with comic ink frames.
     for (final side in [-1.0, 1.0]) {
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'bridge_holo_wing_ink_$side',
+          geometry: CuboidGeometry(vm.Vector3(1.65, 1.02, 0.07)),
+          material: inkMat,
+          position: vm.Vector3(side * 3.15, 2.15, -2.16),
+          rotY: -side * 0.34,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
       _root.add(
         WorldShapes.meshNode(
           name: 'bridge_holo_wing_$side',
@@ -387,7 +523,7 @@ class SpaceStationScene {
       );
     }
 
-    // 6. Crew Dash Mascots inside the bridge.
+    // 7. Crew Dash Mascots inside the bridge.
     captainDash = DashMascot.create(
       name: 'space_captain_dash',
       position: vm.Vector3(-2.15, 0.0, -1.35),
@@ -409,11 +545,17 @@ class SpaceStationScene {
   Node _buildOrbitalStars() {
     final starMat = UnlitMaterial()..baseColorFactor = vm.Vector4(2.8, 3.0, 3.4, 1.0);
     final mesh = InstancedMesh(
-      geometry: SphereGeometry(radius: 0.24, segments: 5, rings: 4),
+      geometry: SphereGeometry(radius: 0.26, segments: 5, rings: 4),
       material: starMat,
       cullInstances: false,
       sortTransparentInstances: false,
     );
+    final palette = <vm.Vector4>[
+      vm.Vector4(1.0, 1.0, 1.0, 1.0),
+      vm.Vector4(0.49, 0.83, 0.99, 1.0),
+      vm.Vector4(0.99, 0.88, 0.28, 1.0),
+      vm.Vector4(0.98, 0.66, 0.83, 1.0),
+    ];
     final rng = math.Random(20261203);
     for (var i = 0; i < 220; i++) {
       final theta = rng.nextDouble() * math.pi * 2.0;
@@ -425,17 +567,132 @@ class SpaceStationScene {
         math.sin(theta) * math.cos(phi) * r,
       );
       final sc = 0.45 + rng.nextDouble() * 0.95;
-      mesh.addInstance(trs(pos, scale: vm.Vector3.all(sc)));
+      mesh.addInstance(
+        trs(pos, scale: vm.Vector3.all(sc)),
+        color: palette[i % palette.length],
+      );
     }
     return Node(name: 'orbital_starfield')
       ..shadowCastingMode = ShadowCastingMode.off
       ..addComponent(InstancedMeshComponent(mesh));
   }
 
-  /// Advances Planet Earth rotation, telemetry pulse, and Dash crew animation.
+  void _buildComicSparklesAndNebula() {
+    final sparkleGold = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.992, 0.878, 0.278, 1.0);
+    final sparkleCyan = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.490, 0.827, 0.988, 1.0);
+
+    final sparkleSpots = <vm.Vector3>[
+      vm.Vector3(-18.0, 16.0, -46.0),
+      vm.Vector3(14.0, 17.5, -45.0),
+      vm.Vector3(-8.5, 11.5, -42.0),
+      vm.Vector3(28.0, 14.0, -49.0),
+      vm.Vector3(-32.0, 5.0, -48.0),
+      vm.Vector3(8.0, 6.0, -41.0),
+      vm.Vector3(-14.0, 21.0, -54.0),
+      vm.Vector3(20.0, 2.5, -46.0),
+      vm.Vector3(-23.0, 19.0, -52.0),
+      vm.Vector3(4.5, 19.5, -48.0),
+    ];
+
+    for (var i = 0; i < sparkleSpots.length; i++) {
+      final parent = Node(name: 'comic_sparkle_$i')
+        ..position = sparkleSpots[i];
+      final mat = i.isEven ? sparkleGold : sparkleCyan;
+      parent.add(
+        WorldShapes.meshNode(
+          name: 'sparkle_v_$i',
+          geometry: CuboidGeometry(vm.Vector3(0.22, 1.45, 0.14)),
+          material: mat,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      parent.add(
+        WorldShapes.meshNode(
+          name: 'sparkle_h_$i',
+          geometry: CuboidGeometry(vm.Vector3(1.45, 0.22, 0.14)),
+          material: mat,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _root.add(parent);
+      _sparkleStars.add(parent);
+    }
+
+    // Flat graphic translucent nebula ribbons deep in the backdrop.
+    final nebulaSpecs = <(vm.Vector3 pos, double rotZ, Color col, vm.Vector3 size)>[
+      (vm.Vector3(-18.0, 14.0, -76.0), 0.24, const Color(0xFF8B5CF6), vm.Vector3(42.0, 5.2, 0.2)),
+      (vm.Vector3(16.0, 10.0, -79.0), -0.18, const Color(0xFFEC4899), vm.Vector3(38.0, 4.4, 0.2)),
+      (vm.Vector3(0.0, 20.0, -82.0), 0.12, const Color(0xFF06B6D4), vm.Vector3(46.0, 3.8, 0.2)),
+    ];
+    for (var i = 0; i < nebulaSpecs.length; i++) {
+      final (pos, rz, col, size) = nebulaSpecs[i];
+      final nebMat = UnlitMaterial()
+        ..alphaMode = AlphaMode.blend
+        ..baseColorFactor = vm.Vector4(col.r, col.g, col.b, 0.22);
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'comic_nebula_$i',
+          geometry: CuboidGeometry(size),
+          material: nebMat,
+          position: pos,
+          rotZ: rz,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+  }
+
+  void _buildShootingStars() {
+    final cometGold = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.992, 0.910, 0.420, 1.0);
+    final cometCyan = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.490, 0.880, 1.0, 1.0);
+    for (var i = 0; i < 3; i++) {
+      final comet = WorldShapes.meshNode(
+        name: 'comic_shooting_star_$i',
+        geometry: CuboidGeometry(vm.Vector3(3.6, 0.16, 0.16)),
+        material: i.isEven ? cometCyan : cometGold,
+        position: vm.Vector3(-40.0, 18.0, -56.0),
+        rotZ: -0.35,
+        shadowMode: ShadowCastingMode.off,
+      );
+      _root.add(comet);
+      _shootingStars.add(comet);
+    }
+  }
+
+  /// Advances Cartoon Earth & Cloud rotation, sparkles, shooting stars, and Dash crew.
   void update(double dt, {required double time}) {
-    _earthNode.rotation = vm.Quaternion.euler(time * 0.035, 0.14, 0.08);
-    _moonNode.rotation = vm.Quaternion.euler(time * 0.05, 0.0, 0.0);
+    _earthNode.rotation = vm.Quaternion.euler(time * 0.028, 0.14, 0.08);
+    _earthCloudsNode.rotation = vm.Quaternion.euler(time * 0.052, 0.10, 0.04);
+    _moonNode.rotation = vm.Quaternion.euler(time * 0.04, 0.0, 0.0);
+    _ringedPlanetNode.rotation = vm.Quaternion.euler(time * 0.045, 0.0, 0.18);
+
+    for (var i = 0; i < _sparkleStars.length; i++) {
+      final pulse = 0.72 + 0.38 * math.sin(time * 3.0 + i * 0.9);
+      _sparkleStars[i].scale = vm.Vector3.all(pulse);
+    }
+
+    for (var i = 0; i < _shootingStars.length; i++) {
+      final cycle = (time * 0.22 + i * 0.37) % 1.0;
+      if (cycle < 0.28) {
+        final u = cycle / 0.28;
+        final x = -34.0 + u * 68.0;
+        final y = (16.0 - i * 4.5) - u * 16.0;
+        _shootingStars[i]
+          ..visible = true
+          ..position = vm.Vector3(x, y, -54.0 - i * 3.0);
+      } else {
+        _shootingStars[i].visible = false;
+      }
+    }
+
     for (var i = 0; i < _pulseLedMats.length; i++) {
       _pulseLedMats[i].emissiveStrength =
           1.7 + 0.8 * math.sin(time * 2.2 + i * 1.1);
@@ -458,13 +715,17 @@ class SpaceStationScene {
     );
   }
 
-  /// Bakes the procedural Planet Earth texture and the 16:9 `adk web` preview texture.
+  /// Bakes the procedural Cartoon Planet Earth, Clouds, Moon, Ringed Planet, and
+  /// `adk web` preview textures.
   Future<void> initTextures() async {
     if (_texturesBaked) return;
     _texturesBaked = true;
     try {
       await Future.wait<void>([
-        _bakeEarthTexture(),
+        _bakeCanvasTexture(1024, 512, paintCartoonEarth, _earthMaterial, opaque: true),
+        _bakeCanvasTexture(1024, 512, paintCartoonClouds, _earthCloudsMaterial, opaque: false),
+        _bakeCanvasTexture(512, 256, paintCartoonMoon, _moonMaterial, opaque: true),
+        _bakeCanvasTexture(256, 128, paintCartoonRingedPlanet, _ringPlanetMaterial, opaque: true),
         _bakeMonitorTexture(),
       ]);
     } catch (_) {
@@ -472,70 +733,191 @@ class SpaceStationScene {
     }
   }
 
-  Future<void> _bakeEarthTexture() async {
-    const w = 512;
-    const h = 256;
+  Future<void> _bakeCanvasTexture(
+    int width,
+    int height,
+    void Function(Canvas canvas, Size size) painter,
+    UnlitMaterial targetMaterial, {
+    required bool opaque,
+  }) async {
     final recorder = ui.PictureRecorder();
-    final c = Canvas(recorder, const Rect.fromLTWH(0, 0, w * 1.0, h * 1.0));
-
-    c.drawRect(
-      const Rect.fromLTWH(0, 0, w * 1.0, h * 1.0),
-      Paint()..color = const Color(0xFF0A2E6E),
-    );
-
-    final landPaint = Paint()..color = const Color(0xFF1E6B52);
-    final landLight = Paint()..color = const Color(0xFF2D8A68);
-    c.drawOval(const Rect.fromLTWH(56, 48, 128, 72), landPaint);
-    c.drawOval(const Rect.fromLTWH(92, 68, 76, 44), landLight);
-    c.drawOval(const Rect.fromLTWH(232, 38, 152, 92), landPaint);
-    c.drawOval(const Rect.fromLTWH(256, 60, 108, 56), landLight);
-    c.drawOval(const Rect.fromLTWH(348, 138, 92, 54), landPaint);
-    c.drawOval(const Rect.fromLTWH(132, 136, 68, 76), landPaint);
-
-    // Translucent swirling cloud bands.
-    final cloudPaint = Paint()..color = const Color(0x55E2E8F0);
-    for (var i = 0; i < 8; i++) {
-      final y = 26.0 + i * 28.0;
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH((i * 59.0) % 360.0, y, 168.0, 16.0),
-          const Radius.circular(8),
-        ),
-        cloudPaint,
-      );
-    }
-
-    // Golden city lights cluster (including Korea/East Asia).
-    final cityPaint = Paint()..color = const Color(0xFFFDE047);
-    const citySpots = <Offset>[
-      Offset(338, 86),
-      Offset(344, 88),
-      Offset(325, 92),
-      Offset(286, 72),
-      Offset(110, 84),
-      Offset(122, 90),
-      Offset(162, 166),
-    ];
-    for (final spot in citySpots) {
-      c.drawCircle(spot, 2.2, cityPaint);
-    }
-
+    final size = Size(width.toDouble(), height.toDouble());
+    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, size.width, size.height));
+    painter(canvas, size);
     final pic = recorder.endRecording();
-    final img = await pic.toImage(w, h);
+    final img = await pic.toImage(width, height);
     pic.dispose();
     try {
       final tex = await Texture2D.fromImage(
         img,
-        opaque: true,
+        opaque: opaque,
         sampling: const TextureSampling(
           mipmaps: false,
           addressMode: gpu.SamplerAddressMode.clampToEdge,
         ),
       );
-      _earthMaterial.baseColorTexture = tex;
+      targetMaterial.baseColorTexture = tex;
     } finally {
       img.dispose();
     }
+  }
+
+  /// Paints a bold 3-step cel-shaded Cartoon Planet Earth texture with inked coastlines.
+  static void paintCartoonEarth(Canvas c, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // 3-step hard-edged cel ocean (sunlit sky-cyan -> cerulean -> indigo night side).
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF0284C7));
+    c.drawRect(
+      Rect.fromLTWH(0, 0, w * 0.42, h),
+      Paint()..color = const Color(0xFF0EA5E9),
+    );
+    c.drawRect(
+      Rect.fromLTWH(w * 0.72, 0, w * 0.28, h),
+      Paint()..color = const Color(0xFF1E1B4B),
+    );
+
+    // Bold comic continents with emerald fill + crisp dark-navy ink outlines.
+    final landFill = Paint()..color = const Color(0xFF22C55E);
+    final landLit = Paint()..color = const Color(0xFF4ADE80);
+    final landInk = Paint()
+      ..color = const Color(0xFF0B1F3A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5;
+
+    final continents = <Rect>[
+      Rect.fromLTWH(w * 0.10, h * 0.18, w * 0.24, h * 0.28),
+      Rect.fromLTWH(w * 0.24, h * 0.52, w * 0.14, h * 0.28),
+      Rect.fromLTWH(w * 0.45, h * 0.16, w * 0.30, h * 0.34),
+      Rect.fromLTWH(w * 0.66, h * 0.54, w * 0.18, h * 0.22),
+      Rect.fromLTWH(w * 0.80, h * 0.22, w * 0.14, h * 0.24),
+    ];
+
+    for (var i = 0; i < continents.length; i++) {
+      final r = continents[i];
+      c.drawOval(r, landFill);
+      if (i < 2) {
+        c.drawOval(
+          Rect.fromLTWH(r.left + 8, r.top + 6, r.width * 0.58, r.height * 0.58),
+          landLit,
+        );
+      }
+      c.drawOval(r, landInk);
+    }
+
+    // Crisp cel polar ice caps.
+    final icePaint = Paint()..color = const Color(0xFFF0F9FF);
+    c.drawRect(Rect.fromLTWH(0, 0, w, h * 0.08), icePaint);
+    c.drawRect(Rect.fromLTWH(0, h * 0.92, w, h * 0.08), icePaint);
+
+    // Comic city lights on the indigo night side.
+    final cityYellow = Paint()..color = const Color(0xFFFDE047);
+    final cityOrange = Paint()..color = const Color(0xFFFB923C);
+    const nightDots = <Offset>[
+      Offset(0.76, 0.30),
+      Offset(0.79, 0.33),
+      Offset(0.84, 0.28),
+      Offset(0.88, 0.35),
+      Offset(0.74, 0.62),
+      Offset(0.81, 0.65),
+      Offset(0.92, 0.44),
+    ];
+    for (var i = 0; i < nightDots.length; i++) {
+      final pt = Offset(nightDots[i].dx * w, nightDots[i].dy * h);
+      c.drawRect(
+        Rect.fromCenter(center: pt, width: 7.0, height: 7.0),
+        i.isEven ? cityYellow : cityOrange,
+      );
+    }
+  }
+
+  /// Paints chunky, inked cartoon cloud clusters on a transparent background.
+  static void paintCartoonClouds(Canvas c, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final white = Paint()..color = const Color(0xFFFFFFFF);
+    final shadowBlue = Paint()..color = const Color(0xFF93C5FD);
+    final ink = Paint()
+      ..color = const Color(0xFF1E3A8A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5;
+
+    const clusters = <(double cx, double cy, double rx, double ry)>[
+      (0.18, 0.30, 72, 22),
+      (0.42, 0.22, 86, 26),
+      (0.64, 0.44, 78, 24),
+      (0.84, 0.32, 68, 20),
+      (0.28, 0.66, 82, 24),
+      (0.56, 0.74, 74, 22),
+      (0.86, 0.68, 66, 20),
+    ];
+    for (final (cx, cy, rx, ry) in clusters) {
+      final center = Offset(cx * w, cy * h);
+      final base = Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(base.left, base.top + ry * 0.55, base.width, base.height * 0.8),
+          Radius.circular(ry),
+        ),
+        shadowBlue,
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(base, Radius.circular(ry)),
+        white,
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(base, Radius.circular(ry)),
+        ink,
+      );
+    }
+  }
+
+  /// Paints a bold 2-tone cel-shaded Cartoon Moon texture with inked craters.
+  static void paintCartoonMoon(Canvas c, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFFEF3C7));
+    c.drawRect(
+      Rect.fromLTWH(w * 0.56, 0, w * 0.44, h),
+      Paint()..color = const Color(0xFF4F46E5),
+    );
+
+    final craterLitShadow = Paint()..color = const Color(0xFFFDE68A);
+    final craterDarkShadow = Paint()..color = const Color(0xFF312E81);
+    final craterInk = Paint()
+      ..color = const Color(0xFF1E1B4B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0;
+
+    const craters = <(double cx, double cy, double r)>[
+      (0.20, 0.34, 24),
+      (0.36, 0.62, 18),
+      (0.46, 0.28, 15),
+      (0.68, 0.42, 26),
+      (0.82, 0.66, 20),
+      (0.76, 0.24, 14),
+    ];
+    for (final (cx, cy, r) in craters) {
+      final pos = Offset(cx * w, cy * h);
+      c.drawCircle(pos, r, cx < 0.55 ? craterLitShadow : craterDarkShadow);
+      c.drawCircle(pos, r, craterInk);
+    }
+  }
+
+  /// Paints a 2-tone cel-shaded Cartoon Coral/Magenta Ringed Planet texture.
+  static void paintCartoonRingedPlanet(Canvas c, Size size) {
+    final w = size.width;
+    final h = size.height;
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFFB7185));
+    c.drawRect(
+      Rect.fromLTWH(w * 0.58, 0, w * 0.42, h),
+      Paint()..color = const Color(0xFF4C1D95),
+    );
+    final stripe = Paint()..color = const Color(0xFFFDA4AF);
+    c.drawRect(Rect.fromLTWH(0, h * 0.26, w * 0.58, h * 0.14), stripe);
+    c.drawRect(Rect.fromLTWH(0, h * 0.62, w * 0.58, h * 0.10), stripe);
   }
 
   Future<void> _bakeMonitorTexture() async {
@@ -548,7 +930,6 @@ class SpaceStationScene {
       const Rect.fromLTWH(0, 0, w * 1.0, h * 1.0),
       Paint()..color = const Color(0xFF090F1E),
     );
-    // Top bar
     c.drawRect(
       const Rect.fromLTWH(0, 0, w * 1.0, 56),
       Paint()..color = const Color(0xFF111B33),
@@ -570,7 +951,6 @@ class SpaceStationScene {
       weight: FontWeight.w700,
     );
 
-    // Left inspector pane
     c.drawRRect(
       RRect.fromRectAndRadius(
         const Rect.fromLTWH(20, 74, 390, 480),
@@ -615,7 +995,6 @@ class SpaceStationScene {
       const Color(0xFF34D399),
     );
 
-    // Right chat pane
     c.drawRRect(
       RRect.fromRectAndRadius(
         const Rect.fromLTWH(430, 74, 574, 480),
