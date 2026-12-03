@@ -62,6 +62,13 @@ class World3D implements CameraFlightHost {
   late final DataCenterRoomScene dataCenterRoom;
   late final SpaceStationScene spaceStation;
 
+  static final Shot beforePhoneZoomShot = Shot.rightFramed(
+    eye: vm.Vector3(-29.59, 2.38, 10.29),
+    subject: vm.Vector3(-27.98, 2.12, 3.07),
+    fov: 42,
+    rightBias: 0.34,
+  );
+
   static final Shot entryPhoneZoomShot = Shot.rightFramed(
     eye: vm.Vector3(-35.8, 3.85, 11.2),
     subject: vm.Vector3(-35.8, 3.45, 0.21),

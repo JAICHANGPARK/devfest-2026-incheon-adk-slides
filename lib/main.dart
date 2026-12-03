@@ -76,6 +76,8 @@ class _SlidesStage extends StatefulWidget {
   State<_SlidesStage> createState() => _SlidesStageState();
 }
 
+enum _EntryPhoneZoomTarget { none, before, after }
+
 class _SlidesStageState extends State<_SlidesStage> {
   late final World3D _world;
   late final TalkController _talk;
@@ -85,7 +87,7 @@ class _SlidesStageState extends State<_SlidesStage> {
   final FocusNode _phoneInputFocus = FocusNode();
   final GlobalKey _captureKey = GlobalKey();
   bool _pointerOnWidgetSurface = false;
-  bool _entryPhoneZoomed = false;
+  _EntryPhoneZoomTarget _entryPhoneZoom = _EntryPhoneZoomTarget.none;
   bool _notesDockLeft = false;
 
   @override
@@ -191,7 +193,7 @@ class _SlidesStageState extends State<_SlidesStage> {
       await captureFrame('${_captureStop}_wide.png');
 
       if (_captureStop == 'why_adk_dart' && mounted) {
-        _toggleEntryPhoneZoom();
+        _setEntryPhoneZoom(_EntryPhoneZoomTarget.after);
         for (var step = 0; step < 40; step++) {
           _world.update(0.05);
         }
@@ -258,8 +260,9 @@ class _SlidesStageState extends State<_SlidesStage> {
   }
 
   void _onTalkChanged() {
-    if (_entryPhoneZoomed && _talk.stop.id != 'why_adk_dart') {
-      _entryPhoneZoomed = false;
+    if (_entryPhoneZoom != _EntryPhoneZoomTarget.none &&
+        _talk.stop.id != 'why_adk_dart') {
+      _entryPhoneZoom = _EntryPhoneZoomTarget.none;
     }
     final preset = _talk.takePendingLivePrompt();
     if (preset != null &&
@@ -283,14 +286,17 @@ class _SlidesStageState extends State<_SlidesStage> {
     return hit?.node.getComponent<WidgetComponent>() != null;
   }
 
-  void _toggleEntryPhoneZoom() {
+  void _setEntryPhoneZoom(_EntryPhoneZoomTarget target) {
+    final next = target == _entryPhoneZoom ? _EntryPhoneZoomTarget.none : target;
     setState(() {
-      _entryPhoneZoomed = !_entryPhoneZoomed;
+      _entryPhoneZoom = next;
     });
-    _world.flyTo(
-      _entryPhoneZoomed ? World3D.entryPhoneZoomShot : _talk.beat.shot,
-      fly: 0.85,
-    );
+    final shot = switch (next) {
+      _EntryPhoneZoomTarget.before => World3D.beforePhoneZoomShot,
+      _EntryPhoneZoomTarget.after => World3D.entryPhoneZoomShot,
+      _EntryPhoneZoomTarget.none => _talk.beat.shot,
+    };
+    _world.flyTo(shot, fly: 0.85);
   }
 
   void _runScenario(DemoScenarioId scenario) {
@@ -520,35 +526,75 @@ class _SlidesStageState extends State<_SlidesStage> {
                       return Positioned(
                         right: 44,
                         bottom: 92,
-                        child: FilledButton.icon(
-                          onPressed: _toggleEntryPhoneZoom,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: _entryPhoneZoomed
-                                ? const Color(0xFF0F172A)
-                                : const Color(0xFF0284C7),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () =>
+                                  _setEntryPhoneZoom(_EntryPhoneZoomTarget.before),
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    _entryPhoneZoom == _EntryPhoneZoomTarget.before
+                                    ? const Color(0xFF0F172A)
+                                    : const Color(0xFFEA580C),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 12,
+                                ),
+                                elevation: 6,
+                              ),
+                              icon: Icon(
+                                _entryPhoneZoom == _EntryPhoneZoomTarget.before
+                                    ? Icons.zoom_out_rounded
+                                    : Icons.zoom_in_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                _entryPhoneZoom == _EntryPhoneZoomTarget.before
+                                    ? '전체 보기'
+                                    : 'Before 폰 가까이 보기',
+                                style: DeckText.display(
+                                  13.5,
+                                  color: Colors.white,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                            elevation: 6,
-                          ),
-                          icon: Icon(
-                            _entryPhoneZoomed
-                                ? Icons.zoom_out_rounded
-                                : Icons.zoom_in_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            _entryPhoneZoomed
-                                ? 'Before · After 전체 보기'
-                                : '3D 폰 가까이 보기',
-                            style: DeckText.display(
-                              13.5,
-                              color: Colors.white,
-                              weight: FontWeight.w700,
+                            const SizedBox(width: 10),
+                            FilledButton.icon(
+                              onPressed: () =>
+                                  _setEntryPhoneZoom(_EntryPhoneZoomTarget.after),
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    _entryPhoneZoom == _EntryPhoneZoomTarget.after
+                                    ? const Color(0xFF0F172A)
+                                    : const Color(0xFF0284C7),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 12,
+                                ),
+                                elevation: 6,
+                              ),
+                              icon: Icon(
+                                _entryPhoneZoom == _EntryPhoneZoomTarget.after
+                                    ? Icons.zoom_out_rounded
+                                    : Icons.zoom_in_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                _entryPhoneZoom == _EntryPhoneZoomTarget.after
+                                    ? '전체 보기'
+                                    : 'After 폰 가까이 보기',
+                                style: DeckText.display(
+                                  13.5,
+                                  color: Colors.white,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       );
                     },

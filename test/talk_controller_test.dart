@@ -1643,6 +1643,16 @@ final agent = Agent(name: 'dash');
       );
       expect(phoneCenter, isNotNull);
       expect(phoneCenter!.dx, inInclusiveRange(840.0, 1560.0));
+
+      expect(World3D.beforePhoneZoomShot.eye.x.isFinite, isTrue);
+      expect(
+        World3D.beforePhoneZoomShot.eye.z,
+        greaterThan(World3D.beforePhoneZoomShot.target.z),
+      );
+      expect(
+        World3D.beforePhoneZoomShot.target.x,
+        greaterThan(World3D.entryPhoneZoomShot.target.x),
+      );
     });
 
     test('PlazaDeviceScreens paints ADK logo mobile, desktop, and web WASM screens cleanly', () {
