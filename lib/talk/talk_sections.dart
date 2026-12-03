@@ -1500,7 +1500,7 @@ adk web --port 8000 .
         beats: [
           TalkBeat(
             shot: SpaceStationScene.bridgeOverviewShot,
-            fly: 2.5,
+            fly: 4.6,
             chapter: true,
             district: DistrictId.spaceStation,
             useSpaceEntryFlight: true,

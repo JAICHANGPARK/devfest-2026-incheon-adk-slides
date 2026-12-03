@@ -508,7 +508,7 @@ class TalkController extends ChangeNotifier {
     } else if (leavingSpaceStation) {
       host.flyCurve(
         (p) => SpaceStationScene.computeExitShot(p, active.shot),
-        duration: 3.1,
+        duration: 3.6,
       );
     } else {
       final instant =

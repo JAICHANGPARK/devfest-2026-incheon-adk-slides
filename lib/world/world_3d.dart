@@ -77,6 +77,7 @@ class World3D implements CameraFlightHost {
   double _currentDayProgress = 0.0;
   double _entryPhoneTapPulse = 0.0;
   DistrictId activeDistrict = DistrictId.overview;
+  SpaceFlightMode _spaceFlightMode = SpaceFlightMode.hidden;
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
 
@@ -226,6 +227,8 @@ class World3D implements CameraFlightHost {
       spaceStation.captainDash.attachOfficialModel(template, phase: phase);
       phase += 0.5;
       spaceStation.pilotDash.attachOfficialModel(template, phase: phase);
+      phase += 0.5;
+      spaceStation.rocketDash.attachOfficialModel(template, phase: phase);
       for (final d in desk.cafeDashes) {
         phase += 0.8;
         d.attachOfficialModel(template, phase: phase);
@@ -258,6 +261,15 @@ class World3D implements CameraFlightHost {
   void setActiveDistrict(Object district) {
     if (district is DistrictId) {
       activeDistrict = district;
+      if (district == DistrictId.spaceStation) {
+        _spaceFlightMode = director.camera.position.y < 200.0
+            ? SpaceFlightMode.ascending
+            : SpaceFlightMode.orbitDocked;
+      } else if (director.camera.position.y > 200.0) {
+        _spaceFlightMode = SpaceFlightMode.descending;
+      } else {
+        _spaceFlightMode = SpaceFlightMode.hidden;
+      }
     }
   }
 
@@ -380,7 +392,14 @@ class World3D implements CameraFlightHost {
       clampedDt,
     );
 
-    final spaceFactor = smoothstep(55.0, 155.0, director.camera.position.y);
+    director.update(clampedDt);
+    if (!director.inFlight) {
+      _spaceFlightMode = activeDistrict == DistrictId.spaceStation
+          ? SpaceFlightMode.orbitDocked
+          : SpaceFlightMode.hidden;
+    }
+
+    final spaceFactor = smoothstep(95.0, 360.0, director.camera.position.y);
     dayCycle.applyToScene(
       scene,
       _currentDayProgress,
@@ -406,7 +425,13 @@ class World3D implements CameraFlightHost {
     );
     desk.updateLid(clampedDt);
     dataCenterRoom.update(_time, clampedDt);
-    spaceStation.update(clampedDt, time: _time);
+    spaceStation.update(
+      clampedDt,
+      time: _time,
+      flightMode: _spaceFlightMode,
+      flightProgress: director.curveProgress ?? 1.0,
+      cameraY: director.camera.position.y,
+    );
     for (var i = 0; i < _handles.windTurbineRotors.length; i++) {
       _handles.windTurbineRotors[i].rotation = vm.Quaternion.euler(
         0,
@@ -419,8 +444,6 @@ class World3D implements CameraFlightHost {
         ..visible = atmo.nightFactor < 0.72 && spaceFactor < 0.35
         ..position = vm.Vector3(math.sin(_time * 0.06) * 2.5, 0.0, 0.0);
     }
-
-    director.update(clampedDt);
 
     // 1. Plaza core crystal rotation & hover.
     if (_handles.plazaCore case final core?) {

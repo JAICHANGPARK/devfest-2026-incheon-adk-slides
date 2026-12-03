@@ -135,7 +135,7 @@ class CameraDirector implements CameraFlightHost {
         target: initialShot.target.clone(),
         fovRadiansY: initialShot.fovRadians,
         fovNear: 0.2,
-        fovFar: 400.0,
+        fovFar: 900.0,
       );
 
   final PerspectiveCamera camera;
@@ -152,6 +152,9 @@ class CameraDirector implements CameraFlightHost {
 
   Shot get activeShot => _activeShot;
   bool get inFlight => _flight != null || _curveFlight != null;
+  double? get curveProgress => _curveFlight == null
+      ? null
+      : (_flightElapsed / _curveDuration).clamp(0.0, 1.0);
 
   /// Smoothly flies the camera from its current pose to [targetShot].
   @override

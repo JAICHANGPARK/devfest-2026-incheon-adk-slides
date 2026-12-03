@@ -23,16 +23,25 @@ class _ToonOutlineMaterial extends UnlitMaterial {
   }
 }
 
+/// Orbital flight phase for the Cartoon Dash Rocket Ship.
+enum SpaceFlightMode { hidden, ascending, orbitDocked, descending }
+
 /// High-orbit 3D Spaceship Command Bridge floating above a stylized **Cartoon /
 /// Cel-Shaded** Planet Earth, Moon, Ringed Planet, nebula ribbons, 4-point
-/// comic star sparkles, and shooting stars at `origin = (0, 210, -40)`.
+/// comic star sparkles, and shooting stars at `origin = (0, 520, -40)`.
 class SpaceStationScene {
   SpaceStationScene(Scene scene, CityPbrAssets pbr) {
     _build(scene, pbr);
   }
 
   /// World-space origin of the orbital command bridge high above Songdo.
-  static final vm.Vector3 origin = vm.Vector3(0.0, 210.0, -40.0);
+  static final vm.Vector3 origin = vm.Vector3(0.0, 520.0, -40.0);
+
+  /// World-space launch pad altitude above Songdo where Dash's rocket blasts off.
+  static final vm.Vector3 rocketLaunchStart = vm.Vector3(8.0, 18.0, -14.0);
+
+  /// Orbital parking spot outside the Command Bridge panoramic window.
+  static final vm.Vector3 rocketOrbitPark = origin + vm.Vector3(-6.2, 3.0, -13.5);
 
   static const double screenW = 3.20;
   static const double screenH = 1.80; // 16:9 wide orbital monitor
@@ -64,61 +73,135 @@ class SpaceStationScene {
     );
   }
 
-  /// Smooth 3-stage orbital launch from Songdo (`fromShot`) up through Earth's
-  /// atmosphere and into the spaceship command bridge (`bridgeOverviewShot`).
+  /// Computes the Dash Rocket Ship's world-space position, rotation, and thruster
+  /// intensity along the ascent (`!descending`) or re-entry (`descending`) arc.
+  static ({vm.Vector3 position, vm.Quaternion rotation, double thrust})
+  computeRocketPose(double progress, {bool descending = false}) {
+    final rawP = progress.clamp(0.0, 1.0);
+    final p = descending ? (1.0 - rawP) : rawP;
+    final midArc = vm.Vector3(18.0, 265.0, -24.0);
+    final approachPt = origin + vm.Vector3(3.2, 2.2, 6.5);
+
+    vm.Vector3 pos;
+    double rotX;
+    double rotY;
+    double rotZ;
+    double thrust;
+
+    if (p <= 0.74) {
+      final u = smoothstep(0.0, 1.0, p / 0.74);
+      final omt = 1.0 - u;
+      pos = rocketLaunchStart * (omt * omt) +
+          midArc * (2.0 * omt * u) +
+          approachPt * (u * u);
+      rotX = descending ? 0.24 : -0.18;
+      rotY = 0.42 + u * 0.25;
+      rotZ = descending ? 0.16 : -0.14;
+      thrust = descending ? 0.65 : 1.0;
+    } else {
+      final v = smoothstep(0.0, 1.0, (p - 0.74) / 0.26);
+      pos = vm.Vector3(
+        _lerp(approachPt.x, rocketOrbitPark.x, v),
+        _lerp(approachPt.y, rocketOrbitPark.y, v),
+        _lerp(approachPt.z, rocketOrbitPark.z, v),
+      );
+      rotX = _lerp(descending ? 0.24 : -0.18, 0.20, v);
+      rotY = _lerp(0.67, 0.55, v);
+      rotZ = _lerp(descending ? 0.16 : -0.14, -0.18, v);
+      thrust = descending ? 0.65 : _lerp(1.0, 0.26, v);
+    }
+
+    return (
+      position: pos,
+      rotation: vm.Quaternion.euler(rotY, rotX, rotZ),
+      thrust: thrust,
+    );
+  }
+
+  /// Smooth 4-stage rocket-chase orbital launch from Songdo (`fromShot`) up
+  /// alongside the Dash Rocket Ship and into the spaceship command bridge (`bridgeOverviewShot`).
   static Shot computeEntryShot(double progress, Shot fromShot) {
     final p = progress.clamp(0.0, 1.0);
-    final highClimbEye = vm.Vector3(22.0, 125.0, 40.0);
-    final highClimbTarget = vm.Vector3(0.0, 35.0, -35.0);
-    final portalEye = origin + vm.Vector3(0.8, 3.0, 14.5);
+    final portalEye = origin + vm.Vector3(0.8, 3.0, 15.5);
     final portalTarget = origin + vm.Vector3(0.0, 2.2, -6.0);
     final endShot = bridgeOverviewShot;
 
-    if (p <= 0.46) {
-      final u = smoothstep(0.0, 1.0, p / 0.46);
-      final eye = vm.Vector3(
-        _lerp(fromShot.eye.x, highClimbEye.x, u),
-        _lerp(fromShot.eye.y, highClimbEye.y, u),
-        _lerp(fromShot.eye.z, highClimbEye.z, u),
+    Shot chaseShotAt(double prog) {
+      final r = computeRocketPose(prog).position;
+      final t = ((prog - 0.18) / 0.54).clamp(0.0, 1.0);
+      final offset = vm.Vector3(
+        _lerp(6.2, 4.8, t),
+        _lerp(0.8, 1.4, t),
+        _lerp(8.8, 7.6, t),
       );
-      final target = vm.Vector3(
-        _lerp(fromShot.target.x, highClimbTarget.x, u),
-        _lerp(fromShot.target.y, highClimbTarget.y, u),
-        _lerp(fromShot.target.z, highClimbTarget.z, u),
+      final fov = prog < 0.45
+          ? _lerp(48.0, 55.0, ((prog - 0.18) / 0.27).clamp(0.0, 1.0))
+          : _lerp(55.0, 49.0, ((prog - 0.45) / 0.27).clamp(0.0, 1.0));
+      return Shot(
+        r + offset,
+        r + vm.Vector3(0.0, _lerp(0.8, 0.7, t), 0.0),
+        fovDegrees: fov,
+        drift: 0.0,
       );
-      final fov = _lerp(fromShot.fovDegrees, 54.0, u);
-      return Shot(eye, target, fovDegrees: fov, drift: 0.0);
     }
 
-    if (p <= 0.78) {
-      final v = smoothstep(0.0, 1.0, (p - 0.46) / 0.32);
-      final eye = vm.Vector3(
-        _lerp(highClimbEye.x, portalEye.x, v),
-        _lerp(highClimbEye.y, portalEye.y, v),
-        _lerp(highClimbEye.z, portalEye.z, v),
+    if (p <= 0.18) {
+      final u = smoothstep(0.0, 1.0, p / 0.18);
+      final targetChase = chaseShotAt(0.18);
+      return Shot(
+        vm.Vector3(
+          _lerp(fromShot.eye.x, targetChase.eye.x, u),
+          _lerp(fromShot.eye.y, targetChase.eye.y, u),
+          _lerp(fromShot.eye.z, targetChase.eye.z, u),
+        ),
+        vm.Vector3(
+          _lerp(fromShot.target.x, targetChase.target.x, u),
+          _lerp(fromShot.target.y, targetChase.target.y, u),
+          _lerp(fromShot.target.z, targetChase.target.z, u),
+        ),
+        fovDegrees: _lerp(fromShot.fovDegrees, 48.0, u),
+        drift: 0.0,
       );
-      final target = vm.Vector3(
-        _lerp(highClimbTarget.x, portalTarget.x, v),
-        _lerp(highClimbTarget.y, portalTarget.y, v),
-        _lerp(highClimbTarget.z, portalTarget.z, v),
-      );
-      final fov = _lerp(54.0, 48.0, v);
-      return Shot(eye, target, fovDegrees: fov, drift: 0.0);
     }
 
-    final w = smoothstep(0.0, 1.0, (p - 0.78) / 0.22);
-    final eye = vm.Vector3(
-      _lerp(portalEye.x, endShot.eye.x, w),
-      _lerp(portalEye.y, endShot.eye.y, w),
-      _lerp(portalEye.z, endShot.eye.z, w),
+    if (p <= 0.72) {
+      return chaseShotAt(p);
+    }
+
+    if (p <= 0.88) {
+      final v = smoothstep(0.0, 1.0, (p - 0.72) / 0.16);
+      final startChase = chaseShotAt(0.72);
+      return Shot(
+        vm.Vector3(
+          _lerp(startChase.eye.x, portalEye.x, v),
+          _lerp(startChase.eye.y, portalEye.y, v),
+          _lerp(startChase.eye.z, portalEye.z, v),
+        ),
+        vm.Vector3(
+          _lerp(startChase.target.x, portalTarget.x, v),
+          _lerp(startChase.target.y, portalTarget.y, v),
+          _lerp(startChase.target.z, portalTarget.z, v),
+        ),
+        fovDegrees: _lerp(startChase.fovDegrees, 48.0, v),
+        drift: 0.0,
+      );
+    }
+
+    final w = smoothstep(0.0, 1.0, (p - 0.88) / 0.12);
+    return Shot(
+      vm.Vector3(
+        _lerp(portalEye.x, endShot.eye.x, w),
+        _lerp(portalEye.y, endShot.eye.y, w),
+        _lerp(portalEye.z, endShot.eye.z, w),
+      ),
+      vm.Vector3(
+        _lerp(portalTarget.x, endShot.target.x, w),
+        _lerp(portalTarget.y, endShot.target.y, w),
+        _lerp(portalTarget.z, endShot.target.z, w),
+      ),
+      fovDegrees: _lerp(48.0, endShot.fovDegrees, w),
+      drift: 0.0,
     );
-    final target = vm.Vector3(
-      _lerp(portalTarget.x, endShot.target.x, w),
-      _lerp(portalTarget.y, endShot.target.y, w),
-      _lerp(portalTarget.z, endShot.target.z, w),
-    );
-    final fov = _lerp(48.0, endShot.fovDegrees, w);
-    return Shot(eye, target, fovDegrees: fov, drift: 0.0);
   }
 
   /// Smooth zoom from [bridgeOverviewShot] directly onto the 16:9 `adk web` monitor.
@@ -138,7 +221,7 @@ class SpaceStationScene {
   static Shot computeExitShot(double progress, Shot nextShot) {
     final p = progress.clamp(0.0, 1.0);
     final start = monitorLockShot;
-    final portalEye = origin + vm.Vector3(0.8, 3.0, 14.5);
+    final portalEye = origin + vm.Vector3(0.8, 3.0, 15.5);
     final portalTarget = origin + vm.Vector3(0.0, 2.2, -6.0);
 
     if (p <= 0.34) {
@@ -188,19 +271,24 @@ class SpaceStationScene {
       <PhysicallyBasedMaterial>[];
   final List<Node> _sparkleStars = <Node>[];
   final List<Node> _shootingStars = <Node>[];
+  final List<Node> _rocketExhaustPuffs = <Node>[];
 
   late final Node _root;
+  late final Node _rocketRoot;
+  late final Node _rocketFlameNode;
   late final Node _earthNode;
   late final Node _earthCloudsNode;
   late final Node _moonNode;
   late final Node _ringedPlanetNode;
   late final DashInstance captainDash;
   late final DashInstance pilotDash;
+  late final DashInstance rocketDash;
   bool _texturesBaked = false;
 
   void _build(Scene scene, CityPbrAssets pbr) {
     _root = Node(name: 'orbital_space_station')..position = origin;
     scene.add(_root);
+    _buildDashRocket(scene);
 
     final inkMat = _ToonOutlineMaterial(_comicInk);
     final atmoCyanHalo = _ToonOutlineMaterial(const Color(0xFF38BDF8));
@@ -542,6 +630,244 @@ class SpaceStationScene {
     _root.add(pilotDash.root);
   }
 
+  void _buildDashRocket(Scene scene) {
+    _rocketRoot = Node(name: 'dash_rocket_ship')
+      ..position = rocketLaunchStart
+      ..visible = false;
+    scene.add(_rocketRoot);
+
+    final inkMat = _ToonOutlineMaterial(_comicInk);
+    final hullWhite = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.973, 0.980, 0.988, 1.0);
+    final coralRed = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.984, 0.443, 0.522, 1.0);
+    final cyanAccent = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.220, 0.741, 0.973, 1.0);
+    final popYellow = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.992, 0.878, 0.278, 1.0);
+    final canopyGlass = UnlitMaterial()
+      ..alphaMode = AlphaMode.blend
+      ..baseColorFactor = vm.Vector4(0.55, 0.92, 1.0, 0.30);
+    final nozzleDark = WorldShapes.pbr(
+      const Color(0xFF1E293B),
+      metallic: 0.65,
+      roughness: 0.35,
+    );
+
+    // Main fuselage + inverted-hull comic ink outline.
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_fuselage',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.92,
+          topRadius: 0.78,
+          height: 2.8,
+          radialSegments: 20,
+        ),
+        material: hullWhite,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_fuselage_ink',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.99,
+          topRadius: 0.85,
+          height: 2.88,
+          radialSegments: 20,
+        ),
+        material: inkMat,
+        scale: vm.Vector3.all(-1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // Coral-red nose cone + ink outline + yellow tip cap.
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_nose_cone',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.78,
+          topRadius: 0.04,
+          height: 1.45,
+          radialSegments: 20,
+        ),
+        material: coralRed,
+        position: vm.Vector3(0.0, 2.12, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_nose_cone_ink',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.85,
+          topRadius: 0.07,
+          height: 1.54,
+          radialSegments: 20,
+        ),
+        material: inkMat,
+        position: vm.Vector3(0.0, 2.12, 0.0),
+        scale: vm.Vector3.all(-1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_nose_tip',
+        geometry: SphereGeometry(radius: 0.14, segments: 12, rings: 10),
+        material: popYellow,
+        position: vm.Vector3(0.0, 2.84, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // Cyan mid-stripe ring.
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_cyan_band',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.95,
+          topRadius: 0.92,
+          height: 0.34,
+          radialSegments: 20,
+        ),
+        material: cyanAccent,
+        position: vm.Vector3(0.0, -0.55, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 3 swept cartoon tail fins at 120 deg intervals.
+    for (var i = 0; i < 3; i++) {
+      final angle = i * (2.0 * math.pi / 3.0) + math.pi / 6.0;
+      final finArm = Node(name: 'rocket_fin_arm_$i')
+        ..rotation = vm.Quaternion.euler(angle, 0.0, 0.0);
+      finArm.add(
+        WorldShapes.meshNode(
+          name: 'rocket_fin_$i',
+          geometry: CuboidGeometry(vm.Vector3(0.14, 1.05, 0.86)),
+          material: i == 0 ? cyanAccent : coralRed,
+          position: vm.Vector3(0.0, -1.10, 0.98),
+          rotX: -0.32,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      finArm.add(
+        WorldShapes.meshNode(
+          name: 'rocket_fin_ink_$i',
+          geometry: CuboidGeometry(vm.Vector3(0.22, 1.13, 0.94)),
+          material: inkMat,
+          position: vm.Vector3(0.0, -1.10, 0.98),
+          rotX: -0.32,
+          scale: vm.Vector3.all(-1.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _rocketRoot.add(finArm);
+    }
+
+    // Panoramic bubble cockpit on +Z front with Dash inside.
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_cockpit_collar',
+        geometry: TorusGeometry(radius: 0.68, tubeRadius: 0.08, radialSegments: 20),
+        material: cyanAccent,
+        position: vm.Vector3(0.0, 0.55, 0.55),
+        rotX: math.pi / 2.0,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_cockpit_canopy',
+        geometry: SphereGeometry(radius: 0.72, segments: 18, rings: 14),
+        material: canopyGlass,
+        position: vm.Vector3(0.0, 0.55, 0.55),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    rocketDash = DashMascot.create(
+      name: 'space_rocket_dash',
+      position: vm.Vector3(0.0, 0.05, 0.62),
+      rotY: 0.0,
+      scale: 0.68,
+      scarfColor: const Color(0xFFFDE047),
+    );
+    _rocketRoot.add(rocketDash.root);
+
+    // Thruster nozzle & animated dual-layer flame plume.
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_nozzle',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.56,
+          topRadius: 0.42,
+          height: 0.44,
+          radialSegments: 16,
+        ),
+        material: nozzleDark,
+        position: vm.Vector3(0.0, -1.52, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketFlameNode = Node(name: 'rocket_thruster_flame')
+      ..position = vm.Vector3(0.0, -1.55, 0.0);
+    _rocketFlameNode.add(
+      WorldShapes.meshNode(
+        name: 'rocket_flame_outer',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.04,
+          topRadius: 0.50,
+          height: 1.95,
+          radialSegments: 14,
+        ),
+        material: coralRed,
+        position: vm.Vector3(0.0, -0.98, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketFlameNode.add(
+      WorldShapes.meshNode(
+        name: 'rocket_flame_inner',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.03,
+          topRadius: 0.28,
+          height: 1.35,
+          radialSegments: 12,
+        ),
+        material: popYellow,
+        position: vm.Vector3(0.0, -0.68, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(_rocketFlameNode);
+
+    // 6 cartoon exhaust cloud puffs trailing behind the nozzle.
+    final puffWhite = UnlitMaterial()
+      ..alphaMode = AlphaMode.blend
+      ..baseColorFactor = vm.Vector4(0.96, 0.98, 1.0, 0.85);
+    final puffCyan = UnlitMaterial()
+      ..alphaMode = AlphaMode.blend
+      ..baseColorFactor = vm.Vector4(0.55, 0.90, 1.0, 0.78);
+    for (var i = 0; i < 6; i++) {
+      final puff = WorldShapes.meshNode(
+        name: 'rocket_exhaust_puff_$i',
+        geometry: SphereGeometry(radius: 0.44, segments: 10, rings: 8),
+        material: i.isEven ? puffWhite : puffCyan,
+        position: vm.Vector3(0.0, -2.5 - i * 0.75, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      );
+      _rocketRoot.add(puff);
+      _rocketExhaustPuffs.add(puff);
+    }
+  }
+
   Node _buildOrbitalStars() {
     final starMat = UnlitMaterial()..baseColorFactor = vm.Vector4(2.8, 3.0, 3.4, 1.0);
     final mesh = InstancedMesh(
@@ -667,8 +993,17 @@ class SpaceStationScene {
     }
   }
 
-  /// Advances Cartoon Earth & Cloud rotation, sparkles, shooting stars, and Dash crew.
-  void update(double dt, {required double time}) {
+  /// Advances Cartoon Earth & Cloud rotation, sparkles, shooting stars, Dash crew,
+  /// and the Dash Rocket Ship ascent/orbit/re-entry animation.
+  void update(
+    double dt, {
+    required double time,
+    SpaceFlightMode flightMode = SpaceFlightMode.hidden,
+    double flightProgress = 0.0,
+    double cameraY = 0.0,
+  }) {
+    _root.visible = cameraY > 75.0 || flightMode == SpaceFlightMode.orbitDocked;
+
     _earthNode.rotation = vm.Quaternion.euler(time * 0.028, 0.14, 0.08);
     _earthCloudsNode.rotation = vm.Quaternion.euler(time * 0.052, 0.10, 0.04);
     _moonNode.rotation = vm.Quaternion.euler(time * 0.04, 0.0, 0.0);
@@ -712,6 +1047,89 @@ class SpaceStationScene {
       flapSpeed: 5.2,
       flapAmp: 0.30,
       bobAmp: 0.05,
+    );
+
+    _updateRocket(
+      dt,
+      time: time,
+      flightMode: flightMode,
+      flightProgress: flightProgress,
+    );
+  }
+
+  void _updateRocket(
+    double dt, {
+    required double time,
+    required SpaceFlightMode flightMode,
+    required double flightProgress,
+  }) {
+    if (flightMode == SpaceFlightMode.hidden) {
+      _rocketRoot.visible = false;
+      return;
+    }
+
+    _rocketRoot.visible = true;
+
+    if (flightMode == SpaceFlightMode.orbitDocked) {
+      final bob = math.sin(time * 1.4) * 0.28;
+      _rocketRoot
+        ..position = rocketOrbitPark + vm.Vector3(0.0, bob, 0.0)
+        ..rotation = vm.Quaternion.euler(
+          0.55 + math.sin(time * 0.7) * 0.05,
+          0.20,
+          -0.18 + math.cos(time * 0.8) * 0.04,
+        );
+      final idlePulse = 0.28 + 0.07 * math.sin(time * 9.0);
+      _rocketFlameNode.scale = vm.Vector3(0.65, idlePulse, 0.65);
+      for (final puff in _rocketExhaustPuffs) {
+        puff.visible = false;
+      }
+      rocketDash.animate(
+        time,
+        dt: dt,
+        phase: 0.9,
+        flapSpeed: 4.2,
+        flapAmp: 0.24,
+        bobAmp: 0.03,
+      );
+      return;
+    }
+
+    final descending = flightMode == SpaceFlightMode.descending;
+    final pose = computeRocketPose(flightProgress, descending: descending);
+    _rocketRoot
+      ..position = pose.position
+      ..rotation = pose.rotation;
+
+    final flicker = 0.85 + 0.30 * math.sin(time * 28.0);
+    final flameLen = (0.45 + pose.thrust * 0.85) * flicker;
+    _rocketFlameNode.scale = vm.Vector3(
+      0.85 + 0.15 * pose.thrust,
+      flameLen,
+      0.85 + 0.15 * pose.thrust,
+    );
+
+    for (var i = 0; i < _rocketExhaustPuffs.length; i++) {
+      final cycle = (time * 2.8 + i / _rocketExhaustPuffs.length) % 1.0;
+      final puff = _rocketExhaustPuffs[i];
+      puff
+        ..visible = true
+        ..position = vm.Vector3(
+          math.sin(time * 7.0 + i * 1.7) * 0.22 * cycle,
+          -2.1 - cycle * 4.8,
+          math.cos(time * 6.0 + i * 1.3) * 0.22 * cycle,
+        )
+        ..scale = vm.Vector3.all((0.55 + cycle * 0.95) * (1.0 - cycle * 0.35));
+    }
+
+    rocketDash.excite(0.85);
+    rocketDash.animate(
+      time,
+      dt: dt,
+      phase: 0.2,
+      flapSpeed: 9.5,
+      flapAmp: 0.42,
+      bobAmp: 0.04,
     );
   }
 

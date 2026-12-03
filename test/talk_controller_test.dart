@@ -2094,13 +2094,20 @@ final agent = Agent(name: 'dash');
     });
 
     test('SpaceStationScene orbital curves and DayCycleController spaceFactor stay clean', () {
-      expect(SpaceStationScene.origin.y, greaterThanOrEqualTo(200.0));
-      expect(dashPerchFor(DistrictId.spaceStation).y, greaterThan(200.0));
+      expect(SpaceStationScene.origin.y, greaterThanOrEqualTo(500.0));
+      expect(dashPerchFor(DistrictId.spaceStation).y, greaterThan(500.0));
+
+      final rStart = SpaceStationScene.computeRocketPose(0.0);
+      final rMid = SpaceStationScene.computeRocketPose(0.45);
+      final rEnd = SpaceStationScene.computeRocketPose(1.0);
+      expect(rStart.position.y, lessThan(30.0));
+      expect(rMid.position.y, greaterThan(180.0));
+      expect(rEnd.position.y, greaterThan(500.0));
 
       final fromSongdo = Shot.at(56.5, 9.4, 45.0, 61.0, 2.9, 28.5, fov: 42.0);
       final climb = SpaceStationScene.computeEntryShot(0.45, fromSongdo);
       final arrived = SpaceStationScene.computeEntryShot(1.0, fromSongdo);
-      expect(climb.eye.y, greaterThan(80.0));
+      expect(climb.eye.y, greaterThan(180.0));
       expect(arrived.eye.y, closeTo(SpaceStationScene.bridgeOverviewShot.eye.y, 0.01));
 
       final zoomed = SpaceStationScene.computeMonitorZoomShot(1.0);
