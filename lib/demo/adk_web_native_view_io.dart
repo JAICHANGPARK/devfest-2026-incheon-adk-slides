@@ -1,5 +1,8 @@
 import 'dart:io' show HttpClient, Platform;
 
+import 'package:flutter/foundation.dart' show Factory;
+import 'package:flutter/gestures.dart'
+    show EagerGestureRecognizer, OneSequenceGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -93,27 +96,37 @@ class _AdkWebNativeViewState extends State<AdkWebNativeView> {
     if (!Platform.isMacOS) {
       return const SizedBox.shrink();
     }
-    return AppKitView(
-      viewType: 'adk_web_view',
-      creationParams: <String, Object?>{'url': widget.url},
-      creationParamsCodec: const StandardMessageCodec(),
-      onPlatformViewCreated: (int id) {
-        _channel?.setMethodCallHandler(null);
-        final channel = MethodChannel('adk_web_view_$id');
-        channel.setMethodCallHandler((MethodCall call) async {
-          switch (call.method) {
-            case 'onLoadStart':
-              widget.onLoadStart?.call();
-            case 'onLoadFinish':
-              widget.onLoadFinish?.call();
-            case 'onLoadError':
-              widget.onLoadError?.call(
-                call.arguments?.toString() ?? 'Unknown error',
-              );
-          }
-        });
-        _channel = channel;
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        _channel?.invokeMethod<void>('focus');
       },
+      child: AppKitView(
+        viewType: 'adk_web_view',
+        creationParams: <String, Object?>{'url': widget.url},
+        creationParamsCodec: const StandardMessageCodec(),
+        gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+          Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
+        },
+        onPlatformViewCreated: (int id) {
+          _channel?.setMethodCallHandler(null);
+          final channel = MethodChannel('adk_web_view_$id');
+          channel.setMethodCallHandler((MethodCall call) async {
+            switch (call.method) {
+              case 'onLoadStart':
+                widget.onLoadStart?.call();
+              case 'onLoadFinish':
+                widget.onLoadFinish?.call();
+              case 'onLoadError':
+                widget.onLoadError?.call(
+                  call.arguments?.toString() ?? 'Unknown error',
+                );
+            }
+          });
+          _channel = channel;
+        },
+      ),
     );
   }
 }

@@ -2,7 +2,23 @@ import Cocoa
 import FlutterMacOS
 import WebKit
 
-private final class AdkWebContainerView: NSView, WKNavigationDelegate {
+private final class FocusableAdkWebView: WKWebView {
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+    true
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    window?.makeFirstResponder(self)
+    super.mouseDown(with: event)
+  }
+
+  override func rightMouseDown(with event: NSEvent) {
+    window?.makeFirstResponder(self)
+    super.rightMouseDown(with: event)
+  }
+}
+
+private final class AdkWebContainerView: NSView, WKNavigationDelegate, WKUIDelegate {
   let webView: WKWebView
   let channel: FlutterMethodChannel
   private var lastUrl: URL?
@@ -12,7 +28,7 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate {
     config.defaultWebpagePreferences.allowsContentJavaScript = true
     config.preferences.setValue(true, forKey: "developerExtrasEnabled")
 
-    self.webView = WKWebView(frame: .zero, configuration: config)
+    self.webView = FocusableAdkWebView(frame: .zero, configuration: config)
     self.channel = FlutterMethodChannel(
       name: "adk_web_view_\(viewId)",
       binaryMessenger: messenger
@@ -23,6 +39,7 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate {
     autoresizingMask = [.width, .height]
     webView.wantsLayer = true
     webView.navigationDelegate = self
+    webView.uiDelegate = self
     webView.autoresizingMask = [.width, .height]
     addSubview(webView)
 
@@ -45,6 +62,9 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate {
         } else if let url = self.lastUrl {
           self.webView.load(URLRequest(url: url))
         }
+        result(nil)
+      case "focus":
+        self.window?.makeFirstResponder(self.webView)
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -70,6 +90,18 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate {
   override func layout() {
     super.layout()
     webView.frame = bounds
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    createWebViewWith configuration: WKWebViewConfiguration,
+    for navigationAction: WKNavigationAction,
+    windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if navigationAction.targetFrame == nil {
+      webView.load(navigationAction.request)
+    }
+    return nil
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {

@@ -26,6 +26,7 @@ class TalkOverlay extends StatelessWidget {
     this.runtime,
     this.liveInputFocus,
     this.disableNativeWebView = false,
+    this.hideAdkWebStudio = false,
   });
 
   final TalkController talk;
@@ -34,6 +35,7 @@ class TalkOverlay extends StatelessWidget {
   final DemoAdkRuntime? runtime;
   final FocusNode? liveInputFocus;
   final bool disableNativeWebView;
+  final bool hideAdkWebStudio;
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +179,8 @@ class TalkOverlay extends StatelessWidget {
 
             // Full-bleed orbital `adk web` monitor studio, cross-fading in
             // after zooming into the spaceship command bridge console.
-            if (adkWebStudioAlpha > 0.001 &&
+            if (!hideAdkWebStudio &&
+                adkWebStudioAlpha > 0.001 &&
                 runtime != null &&
                 liveInputFocus != null)
               Positioned(

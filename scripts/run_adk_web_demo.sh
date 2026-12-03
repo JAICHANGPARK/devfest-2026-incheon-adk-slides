@@ -46,5 +46,13 @@ if [[ ! -f "$AGENT_DIR/adk.json" ]]; then
   )
 fi
 
+EFFECTIVE_API_KEY="${GEMINI_API_KEY:-${GOOGLE_API_KEY:-}}"
+if [[ -n "$EFFECTIVE_API_KEY" ]]; then
+  printf 'GOOGLE_API_KEY="%s"\nGEMINI_API_KEY="%s"\n' "$EFFECTIVE_API_KEY" "$EFFECTIVE_API_KEY" > "$AGENT_DIR/.env"
+  echo "Synced API key from environment into $AGENT_DIR/.env"
+elif [[ -f "$AGENT_DIR/.env" ]] && grep -q 'YOUR_API_KEY' "$AGENT_DIR/.env"; then
+  echo "Note: Set your real key via 'GEMINI_API_KEY=AIza... ./scripts/run_adk_web_demo.sh' or edit $AGENT_DIR/.env"
+fi
+
 echo "Starting adk web on http://127.0.0.1:${PORT}/dev-ui/ (agents_dir: $DEMO_ROOT)"
 run_adk web --host 127.0.0.1 --port "$PORT" "$DEMO_ROOT"

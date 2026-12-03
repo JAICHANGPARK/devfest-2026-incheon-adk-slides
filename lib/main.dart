@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_scene/scene.dart';
 
 import 'capture_stub.dart' if (dart.library.io) 'capture_io.dart';
+import 'demo/adk_web_studio_view.dart';
 import 'demo/before_server_phone_widget.dart';
 import 'demo/demo_adk_runtime.dart';
 import 'demo/demo_scenarios.dart';
@@ -321,6 +323,17 @@ class _SlidesStageState extends State<_SlidesStage> {
       return false;
     }
 
+    // While the native WKWebView Orbital Studio is active, yield all non-Escape
+    // keys so typing, Space, Enter, Backspace, and arrows go straight to WebView.
+    if (_talk.isAdkWebStudio2d &&
+        !_talk.isOverview &&
+        !_talk.helpVisible &&
+        !_talk.notesVisible &&
+        !_talk.isBlank &&
+        key != LogicalKeyboardKey.escape) {
+      return false;
+    }
+
     if (HardwareKeyboard.instance.isMetaPressed ||
         HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isAltPressed) {
@@ -412,15 +425,26 @@ class _SlidesStageState extends State<_SlidesStage> {
 
   @override
   Widget build(BuildContext context) {
+    final showUnscaledAdkWeb =
+        _captureTag.isEmpty &&
+        _talk.adkWebStudioFadeOpacity > 0.95 &&
+        !_talk.isOverview &&
+        !_talk.isBlank &&
+        !_talk.helpVisible &&
+        !_talk.notesVisible;
+
     return Scaffold(
       backgroundColor: DeckPalette.bgDeep,
-      body: Center(
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: RepaintBoundary(
-            key: _captureKey,
-            child: SizedBox.fromSize(
-              size: DeckLayout.canvasSize,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              child: RepaintBoundary(
+                key: _captureKey,
+                child: SizedBox.fromSize(
+                  size: DeckLayout.canvasSize,
             child: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: RadialGradient(
@@ -508,7 +532,10 @@ class _SlidesStageState extends State<_SlidesStage> {
                     onRunScenario: _runScenario,
                     runtime: _adkRuntime,
                     liveInputFocus: _liveInputFocus,
-                    disableNativeWebView: _captureTag.isNotEmpty,
+                    disableNativeWebView:
+                        _captureTag.isNotEmpty ||
+                        _talk.adkWebStudioFadeOpacity <= 0.95,
+                    hideAdkWebStudio: showUnscaledAdkWeb,
                   ),
 
                   // Close-up toggle pill for the interactive 3D smartphone on Page 14 (`why_adk_dart`).
@@ -661,6 +688,38 @@ class _SlidesStageState extends State<_SlidesStage> {
             ),
           ),
         ),
+        ),
+          if (showUnscaledAdkWeb)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = math.min(
+                  constraints.maxWidth / DeckLayout.canvasSize.width,
+                  constraints.maxHeight / DeckLayout.canvasSize.height,
+                );
+                final stageW = DeckLayout.canvasSize.width * scale;
+                final stageH = DeckLayout.canvasSize.height * scale;
+                final offsetX = (constraints.maxWidth - stageW) * 0.5;
+                final offsetY = (constraints.maxHeight - stageH) * 0.5;
+                final barH = 74.0 * scale;
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: offsetX,
+                      top: offsetY,
+                      width: stageW,
+                      height: math.max(0.0, stageH - barH),
+                      child: AdkWebStudioView(
+                        runtime: _adkRuntime,
+                        inputFocusNode: _liveInputFocus,
+                        disableNativeWebView: _captureTag.isNotEmpty,
+                        onBackTo3d: () => _talk.jumpToBeat(0),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+        ],
       ),
     );
   }
