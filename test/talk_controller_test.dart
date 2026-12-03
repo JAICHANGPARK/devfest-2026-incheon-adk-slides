@@ -2209,6 +2209,42 @@ final agent = Agent(name: 'dash');
       expect(backPressed, isTrue);
       expect(tester.takeException(), isNull);
     });
+
+    test('TalkController delays HUD card across Data Center entry and cross-stop flights only', () {
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+
+      // 1. Cross-stop Songdo flight (`why_adk_dart` -> `agent_loop` / next stop)
+      talk.jumpToSection(1);
+      talk.settleForCapture();
+      final firstStopId = talk.stop.id;
+      for (var i = 0; i < 10 && talk.stop.id == firstStopId; i++) {
+        talk.next();
+      }
+      expect(talk.stop.id, isNot(equals(firstStopId)));
+      expect(talk.hudCardOpacity, equals(0.0));
+      talk.tick(4.5);
+      expect(talk.hudCardOpacity, equals(1.0));
+
+      // 2. Same-stop beat step keeps HUD card visible with zero flicker
+      final stopWithMultiBeats = talk.stop.id;
+      if (talk.stop.beats.length > 1) {
+        talk.next();
+        expect(talk.stop.id, equals(stopWithMultiBeats));
+        expect(talk.hudCardOpacity, equals(1.0));
+      }
+
+      // 3. Beat 24 -> Beat 25 (`local_llm_gemma` Data Center entry flight)
+      for (var i = 0; i < talk.totalBeats && !talk.beat.useDataCenterEntryFlight; i++) {
+        talk.next();
+      }
+      expect(talk.beat.useDataCenterEntryFlight, isTrue);
+      expect(talk.hudCardOpacity, equals(0.0));
+      talk.tick(talk.beat.fly + 0.1);
+      expect(talk.hudCardOpacity, equals(1.0));
+
+      talk.dispose();
+    });
   });
 }
 

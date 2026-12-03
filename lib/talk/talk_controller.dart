@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../world/conference_room.dart';
@@ -39,6 +41,9 @@ class TalkController extends ChangeNotifier {
   bool _animateSpaceEntry = false;
   bool _animateSpaceZoom = false;
   bool _animateSpaceExit = false;
+  double _hudFadeStart = 0.0;
+  double _hudFadeEnd = 0.0;
+  String? _lastAppliedStopId;
   int _exitDeepDivePage = 3;
   SlideOverlayMode? _lastAppliedMode;
   Shot? _lastAppliedShot;
@@ -187,19 +192,10 @@ class TalkController extends ChangeNotifier {
   }
 
   /// Opacity (`0..1`) of the left-side HUD card and world pins, delayed while
-  /// flying out from the 3D conference room, Data Center, or Orbital Station.
+  /// flying across districts or into/out of 3D interiors.
   double get hudCardOpacity {
-    if (_animateConferenceExit) {
-      return smoothstep(2.65, 3.25, _beatElapsed);
-    }
-    if (_animateDataCenterExit) {
-      return smoothstep(2.4, 3.0, _beatElapsed);
-    }
-    if (_animateSpaceEntry) {
-      return smoothstep(3.85, 4.55, _beatElapsed);
-    }
-    if (_animateSpaceExit) {
-      return smoothstep(2.9, 3.5, _beatElapsed);
+    if (_hudFadeEnd > _hudFadeStart) {
+      return smoothstep(_hudFadeStart, _hudFadeEnd, _beatElapsed);
     }
     return 1.0;
   }
@@ -217,7 +213,7 @@ class TalkController extends ChangeNotifier {
 
   /// Immediately settles beat-local 2D animations and reveal transitions for export.
   void settleForCapture() {
-    _beatElapsed = 5.0;
+    _beatElapsed = math.max(6.0, _hudFadeEnd + 0.5);
     host.setDayProgress(dayProgress);
     host.setLaptopLidClose(laptopLidCloseProgress);
     host.setDataCenterLidOpen(dataCenterLidOpenProgress);
@@ -229,11 +225,13 @@ class TalkController extends ChangeNotifier {
   void tick(double dt) {
     final active = beat.overlayMode;
     final inDataCenter = beat.district == DistrictId.dataCenter;
+    final hasHudFade = _hudFadeEnd > _hudFadeStart && _beatElapsed < _hudFadeEnd;
     if ((active == SlideOverlayMode.none &&
             !_animateConferenceExit &&
             !_animateDataCenterExit &&
             !_animateSpaceEntry &&
             !_animateSpaceExit &&
+            !hasHudFade &&
             !inDataCenter) ||
         (active == SlideOverlayMode.deepDive2d && !_animateDeepDiveZoom) ||
         (active == SlideOverlayMode.localLlmStudio2d && !_animateDataCenterZoom) ||
@@ -241,7 +239,7 @@ class TalkController extends ChangeNotifier {
         _overview) {
       return;
     }
-    if (_beatElapsed < 5.0) {
+    if (_beatElapsed < math.max(5.0, _hudFadeEnd + 0.1)) {
       _beatElapsed += dt;
       if (active == SlideOverlayMode.deskClosing) {
         host.setLaptopLidClose(laptopLidCloseProgress);
@@ -475,16 +473,22 @@ class TalkController extends ChangeNotifier {
     host.setDayProgress(dayProgress);
     host.setLaptopLidClose(laptopLidCloseProgress);
     host.setDataCenterLidOpen(dataCenterLidOpenProgress);
+    _hudFadeStart = 0.0;
+    _hudFadeEnd = 0.0;
     if (active.useDeskRevealFlight && !cut && !back) {
       host.flyCurve(DeskScene.computeRevealShot, duration: active.fly);
     } else if (_animateDeepDiveZoom) {
       host.flyCurve(ConferenceRoomScene.computeEntryShot, duration: active.fly);
     } else if (leavingConference) {
+      _hudFadeStart = 2.65;
+      _hudFadeEnd = 3.25;
       host.flyCurve(
         (p) => ConferenceRoomScene.computeExitShot(p, active.shot),
         duration: 3.4,
       );
     } else if (active.useDataCenterEntryFlight && !cut && !back) {
+      _hudFadeStart = math.max(0.25, active.fly - 0.55);
+      _hudFadeEnd = active.fly;
       final fromShot = _lastAppliedShot ?? active.shot;
       host.flyCurve(
         (p) => DataCenterRoomScene.computeEntryShot(p, fromShot),
@@ -496,11 +500,15 @@ class TalkController extends ChangeNotifier {
         duration: active.fly,
       );
     } else if (leavingDataCenter) {
+      _hudFadeStart = 2.4;
+      _hudFadeEnd = 3.0;
       host.flyCurve(
         (p) => DataCenterRoomScene.computeExitShot(p, active.shot),
         duration: 3.1,
       );
     } else if (active.useSpaceEntryFlight && !cut && !back) {
+      _hudFadeStart = 3.85;
+      _hudFadeEnd = 4.55;
       final fromShot = _lastAppliedShot ?? active.shot;
       host.flyCurve(
         (p) => SpaceStationScene.computeEntryShot(p, fromShot),
@@ -512,6 +520,8 @@ class TalkController extends ChangeNotifier {
         duration: active.fly,
       );
     } else if (leavingSpaceStation) {
+      _hudFadeStart = 2.9;
+      _hudFadeEnd = 3.5;
       host.flyCurve(
         (p) => SpaceStationScene.computeExitShot(p, active.shot),
         duration: 3.6,
@@ -521,8 +531,29 @@ class TalkController extends ChangeNotifier {
           cut ||
           (active.overlayMode == SlideOverlayMode.intro2d &&
               !back);
+      if (!instant &&
+          active.overlayMode == SlideOverlayMode.none &&
+          active.showCard) {
+        final fromShot = _lastAppliedShot;
+        final movedStop =
+            _lastAppliedStopId != null && _lastAppliedStopId != stop.id;
+        final travelDist =
+            fromShot == null ? 0.0 : (active.shot.eye - fromShot.eye).length;
+        if (movedStop || travelDist > 12.0) {
+          final dur = fromShot == null
+              ? active.fly
+              : Flight(fromShot, active.shot, fly: active.fly, back: back)
+                    .duration;
+          if (dur > 0.45) {
+            final fadeSpan = back ? 0.40 : 0.55;
+            _hudFadeStart = (dur - fadeSpan).clamp(0.15, dur - 0.10);
+            _hudFadeEnd = dur;
+          }
+        }
+      }
       host.flyTo(active.shot, fly: active.fly, back: back, cut: instant);
     }
+    _lastAppliedStopId = stop.id;
     _lastAppliedMode = active.overlayMode;
     _lastAppliedShot = active.shot;
     _lastDeepDivePage = active.deepDivePage;
