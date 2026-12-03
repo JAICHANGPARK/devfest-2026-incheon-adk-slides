@@ -205,33 +205,33 @@ class CityPbrAssets {
   ];
 
   final PhysicallyBasedMaterial facadeGlass = _fallback(
-    const Color(0xFF49B6F7),
-    metallic: 0.08,
-    roughness: 0.32,
+    const Color(0xFF7ACBF4),
+    metallic: 0.05,
+    roughness: 0.36,
   );
   final PhysicallyBasedMaterial facadeGlassGreen = _fallback(
-    const Color(0xFF38D1C4),
-    metallic: 0.08,
-    roughness: 0.32,
+    const Color(0xFF6ED9BE),
+    metallic: 0.05,
+    roughness: 0.36,
   );
   final PhysicallyBasedMaterial facadePanel = _fallback(
-    const Color(0xFFEEF4FA),
-    metallic: 0.04,
-    roughness: 0.62,
+    const Color(0xFFFBF3E4),
+    metallic: 0.03,
+    roughness: 0.64,
   );
   final PhysicallyBasedMaterial facadeClad = _fallback(
-    const Color(0xFFFFF8EE),
-    metallic: 0.04,
-    roughness: 0.66,
+    const Color(0xFFEE966E),
+    metallic: 0.03,
+    roughness: 0.68,
   );
   final PhysicallyBasedMaterial facadeStone = _fallback(
-    const Color(0xFFF2EAE0),
+    const Color(0xFFF4CF78),
     metallic: 0.03,
     roughness: 0.72,
   );
   final PhysicallyBasedMaterial facadeTile = _fallback(
-    const Color(0xFFEEF2FF),
-    metallic: 0.04,
+    const Color(0xFFF29FA6),
+    metallic: 0.03,
     roughness: 0.66,
   );
   final PhysicallyBasedMaterial asphalt = _fallback(
@@ -325,13 +325,13 @@ class CityPbrAssets {
             c,
             s,
             glassSpec,
-            glassBase: const Color(0xFF38BDF8),
-            skySlash: const Color(0xFFBAE6FD),
-            mullion: const Color(0xFF1E3A8A),
-            spandrel: const Color(0xFFE0F2FE),
+            glassBase: const Color(0xFF6BC7F2),
+            skySlash: const Color(0xFFE0F5FF),
+            mullion: const Color(0xFF233860),
+            spandrel: const Color(0xFFFAF4EB),
           ),
-          metallic: 0.08,
-          roughness: 0.34,
+          metallic: 0.05,
+          roughness: 0.36,
         ),
         _applyCartoonAlbedo(
           facadeGlassGreen,
@@ -341,13 +341,13 @@ class CityPbrAssets {
             c,
             s,
             glassGreenSpec,
-            glassBase: const Color(0xFF2DD4BF),
-            skySlash: const Color(0xFFA7F3D0),
-            mullion: const Color(0xFF134E4A),
-            spandrel: const Color(0xFFCCFBF1),
+            glassBase: const Color(0xFF5FD3B8),
+            skySlash: const Color(0xFFD7FFF2),
+            mullion: const Color(0xFF1E4E4A),
+            spandrel: const Color(0xFFF7F2E8),
           ),
-          metallic: 0.08,
-          roughness: 0.34,
+          metallic: 0.05,
+          roughness: 0.36,
         ),
         _applyCartoonAlbedo(
           facadePanel,
@@ -357,11 +357,11 @@ class CityPbrAssets {
             c,
             s,
             panelSpec,
-            wallColor: const Color(0xFFEEF4FA),
-            seamColor: const Color(0xFFCBD5E1),
+            wallColor: const Color(0xFFFBF3E4),
+            seamColor: const Color(0xFFE0CBA8),
           ),
-          metallic: 0.04,
-          roughness: 0.62,
+          metallic: 0.03,
+          roughness: 0.64,
         ),
         _applyCartoonAlbedo(
           facadeClad,
@@ -371,11 +371,11 @@ class CityPbrAssets {
             c,
             s,
             cladSpec,
-            wallColor: const Color(0xFFFFF8EE),
-            seamColor: const Color(0xFFE2D5C1),
+            wallColor: const Color(0xFFEE966E),
+            seamColor: const Color(0xFFCC704A),
           ),
-          metallic: 0.04,
-          roughness: 0.66,
+          metallic: 0.03,
+          roughness: 0.68,
         ),
         _applyCartoonAlbedo(
           facadeStone,
@@ -385,8 +385,8 @@ class CityPbrAssets {
             c,
             s,
             stoneSpec,
-            wallColor: const Color(0xFFF3ECE2),
-            seamColor: const Color(0xFFD6C8B6),
+            wallColor: const Color(0xFFF4CF78),
+            seamColor: const Color(0xFFD4A74B),
           ),
           metallic: 0.03,
           roughness: 0.72,
@@ -399,10 +399,10 @@ class CityPbrAssets {
             c,
             s,
             tileSpec,
-            wallColor: const Color(0xFFEEF2FF),
-            seamColor: const Color(0xFFC7D2FE),
+            wallColor: const Color(0xFFF29FA6),
+            seamColor: const Color(0xFFD07A84),
           ),
-          metallic: 0.04,
+          metallic: 0.03,
           roughness: 0.66,
         ),
         _attachWindowEmissiveMask(facadeGlass, glassSpec),
@@ -558,8 +558,8 @@ class CityPbrAssets {
     }
   }
 
-  /// Paints a clean flat-toned cartoon architectural facade with bright cyan
-  /// comic windows and dark ink frames aligned to [spec].
+  /// Paints a clean flat-toned cartoon architectural facade with cream window
+  /// trims, varied webtoon panes, and dark ink frames aligned to [spec].
   static void paintCartoonWallFacade(
     Canvas canvas,
     Size size,
@@ -571,17 +571,27 @@ class CityPbrAssets {
     final cellW = size.width / spec.cols;
     final cellH = size.height / spec.rows;
     final seamPaint = Paint()..color = seamColor;
-    final panePaint = Paint()..color = const Color(0xFF38BDF8);
-    final shinePaint = Paint()..color = const Color(0xFFBAE6FD);
+    final corniceShadowPaint = Paint()
+      ..color = const Color(0xFF1E293B).withValues(alpha: 0.10);
+    final trimPaint = Paint()..color = const Color(0xFFFFFBF4);
+    final skyPanePaint = Paint()..color = const Color(0xFF70B5DB);
+    final slatePanePaint = Paint()..color = const Color(0xFF4B6480);
+    final blindPanePaint = Paint()..color = const Color(0xFFFDE8BE);
+    final shinePaint = Paint()..color = const Color(0xFFEAF7FF);
     final framePaint = Paint()
-      ..color = const Color(0xFF1E293B)
+      ..color = const Color(0xFF1F2437)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
 
     for (var r = 0; r < spec.rows; r++) {
+      final seamY = r * cellH;
       canvas.drawRect(
-        Rect.fromLTWH(0, r * cellH, size.width, 1.5),
+        Rect.fromLTWH(0, seamY, size.width, 3.5),
         seamPaint,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(0, seamY + 3.5, size.width, 2.0),
+        corniceShadowPaint,
       );
       for (var c = 0; c < spec.cols; c++) {
         final rect = Rect.fromLTRB(
@@ -590,11 +600,18 @@ class CityPbrAssets {
           c * cellW + cellW * spec.xMax,
           r * cellH + cellH * spec.yMax,
         );
+        canvas.drawRect(rect.inflate(2.5), trimPaint);
+        final hash = (r * 31 + c * 17 + spec.seed) % 9;
+        final panePaint = switch (hash) {
+          0 || 4 => blindPanePaint,
+          2 || 6 || 8 => slatePanePaint,
+          _ => skyPanePaint,
+        };
         canvas.drawRect(rect, panePaint);
         final shine = Path()
           ..moveTo(rect.left, rect.top)
-          ..lineTo(rect.left + rect.width * 0.45, rect.top)
-          ..lineTo(rect.left, rect.top + rect.height * 0.58)
+          ..lineTo(rect.left + rect.width * 0.42, rect.top)
+          ..lineTo(rect.left, rect.top + rect.height * 0.54)
           ..close();
         canvas.drawPath(shine, shinePaint);
         canvas.drawRect(rect, framePaint);

@@ -102,11 +102,11 @@ class CityAnimationHandles {
 }
 
 // Matte architectural materials shared across the scale-model diorama.
-const Color _plasterBase = Color(0xFFF3F6FA);
-const Color _stonePad = Color(0xFFE1E8F0);
+const Color _plasterBase = Color(0xFFFAF3E8);
+const Color _stonePad = Color(0xFFEDE2D3);
 const Color _slateStructure = Color(0xFF475569);
 const Color _deepSlate = Color(0xFF334155);
-const Color _walkwayStone = Color(0xFFB6C5D6);
+const Color _walkwayStone = Color(0xFFDAC8B0);
 
 /// Constructs the entire 3D "ADK Runtime City" architectural scale model.
 CityAnimationHandles buildAdkRuntimeCity(Scene scene, CityPbrAssets pbr) {

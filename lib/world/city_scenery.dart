@@ -891,8 +891,8 @@ void _buildUrbanInfill(
   CityPbrAssets pbr,
   CityAnimationHandles handles,
 ) {
-  final capMat = WorldShapes.darkSlab(const Color(0xFFC2BBAE), roughness: 0.72);
-  final roofHouseMat = WorldShapes.darkSlab(const Color(0xFF9EA5AF), roughness: 0.78);
+  final capMat = WorldShapes.darkSlab(const Color(0xFFEADAC2), roughness: 0.72);
+  final roofHouseMat = WorldShapes.darkSlab(const Color(0xFFD6C8B6), roughness: 0.78);
 
   const villageAssets = <String>[
     'assets/models/bldg_suburban_a.glb',
@@ -1025,9 +1025,9 @@ void _addPoscoSongdoTower(Node root, CityPbrAssets pbr) {
     name: 'songdo_posco_tower',
     localTransform: trs(SongdoPlan.poscoCenter),
   );
-  final podiumMat = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.65);
+  final podiumMat = WorldShapes.darkSlab(const Color(0xFFF5ECE0), roughness: 0.65);
   final glassMat = pbr.facadeGlass;
-  final crownMat = WorldShapes.pbr(const Color(0xFF93C5FD), metallic: 0.62, roughness: 0.22);
+  final crownMat = WorldShapes.pbr(const Color(0xFFF6D278), metallic: 0.45, roughness: 0.24);
 
   tower.add(
     WorldShapes.meshNode(
@@ -1162,8 +1162,8 @@ void _addSongdoConvensia(Node root, CityPbrAssets pbr) {
     localTransform: trs(SongdoPlan.convensiaCenter),
   );
   final hallGlass = WorldShapes.pbr(const Color(0xFF2B4358), metallic: 0.55, roughness: 0.18);
-  final shellWhite = WorldShapes.darkSlab(const Color(0xFFF1F5F9), roughness: 0.42);
-  final shellShade = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.48);
+  final shellWhite = WorldShapes.darkSlab(const Color(0xFFFAF5EC), roughness: 0.44);
+  final shellShade = WorldShapes.darkSlab(const Color(0xFFEDE2D2), roughness: 0.50);
 
   conv.add(
     WorldShapes.meshNode(
@@ -1207,20 +1207,20 @@ void _addRealisticBuilding(
 }) {
   final shadow = castShadow ? ShadowCastingMode.on : ShadowCastingMode.off;
   final trimMat = WorldShapes.darkSlab(
-    isGlass ? const Color(0xFF3A4048) : const Color(0xFFC2BBAE),
-    metallic: isGlass ? 0.45 : 0.04,
-    roughness: isGlass ? 0.35 : 0.72,
+    isGlass ? const Color(0xFF434952) : const Color(0xFFEADAC2),
+    metallic: isGlass ? 0.35 : 0.04,
+    roughness: isGlass ? 0.38 : 0.72,
   );
   final ledgeMat = WorldShapes.darkSlab(
-    isGlass ? const Color(0xFF4A5058) : const Color(0xFFB3AC9F),
-    metallic: isGlass ? 0.35 : 0.04,
+    isGlass ? const Color(0xFF565D67) : const Color(0xFFDCC7AA),
+    metallic: isGlass ? 0.28 : 0.04,
     roughness: 0.65,
   );
   final baseMat = WorldShapes.darkSlab(
-    isGlass ? const Color(0xFF282E36) : const Color(0xFF494D54),
+    isGlass ? const Color(0xFF31363E) : const Color(0xFF433C38),
     roughness: 0.78,
   );
-  final shopGlassMat = WorldShapes.pbr(const Color(0xFF1F2D3D), metallic: 0.5, roughness: 0.16);
+  final shopGlassMat = WorldShapes.pbr(const Color(0xFF33495E), metallic: 0.18, roughness: 0.22);
   final gravelMat = WorldShapes.darkSlab(const Color(0xFF77746E), roughness: 0.92);
   final hvacMat = WorldShapes.darkSlab(const Color(0xFFA3A5A6), roughness: 0.65);
   final darkMetalMat = WorldShapes.darkSlab(const Color(0xFF2E3236), roughness: 0.45);
