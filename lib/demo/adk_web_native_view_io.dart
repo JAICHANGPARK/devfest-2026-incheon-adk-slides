@@ -12,10 +12,16 @@ class AdkWebNativeView extends StatefulWidget {
     super.key,
     required this.url,
     this.reloadNonce = 0,
+    this.onLoadStart,
+    this.onLoadFinish,
+    this.onLoadError,
   });
 
   final String url;
   final int reloadNonce;
+  final VoidCallback? onLoadStart;
+  final VoidCallback? onLoadFinish;
+  final ValueChanged<String>? onLoadError;
 
   @override
   State<AdkWebNativeView> createState() => _AdkWebNativeViewState();
@@ -25,12 +31,17 @@ class _AdkWebNativeViewState extends State<AdkWebNativeView> {
   MethodChannel? _channel;
 
   @override
+  void dispose() {
+    _channel?.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(covariant AdkWebNativeView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.url != oldWidget.url) {
+    if (widget.url != oldWidget.url ||
+        widget.reloadNonce != oldWidget.reloadNonce) {
       _channel?.invokeMethod<void>('loadUrl', widget.url);
-    } else if (widget.reloadNonce != oldWidget.reloadNonce) {
-      _channel?.invokeMethod<void>('reload');
     }
   }
 
@@ -44,7 +55,21 @@ class _AdkWebNativeViewState extends State<AdkWebNativeView> {
       creationParams: <String, Object?>{'url': widget.url},
       creationParamsCodec: const StandardMessageCodec(),
       onPlatformViewCreated: (int id) {
-        _channel = MethodChannel('adk_web_view_$id');
+        _channel?.setMethodCallHandler(null);
+        final channel = MethodChannel('adk_web_view_$id');
+        channel.setMethodCallHandler((MethodCall call) async {
+          switch (call.method) {
+            case 'onLoadStart':
+              widget.onLoadStart?.call();
+            case 'onLoadFinish':
+              widget.onLoadFinish?.call();
+            case 'onLoadError':
+              widget.onLoadError?.call(
+                call.arguments?.toString() ?? 'Unknown error',
+              );
+          }
+        });
+        _channel = channel;
       },
     );
   }

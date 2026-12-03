@@ -9,10 +9,16 @@ class AdkWebNativeView extends StatelessWidget {
     super.key,
     required this.url,
     this.reloadNonce = 0,
+    this.onLoadStart,
+    this.onLoadFinish,
+    this.onLoadError,
   });
 
   final String url;
   final int reloadNonce;
+  final VoidCallback? onLoadStart;
+  final VoidCallback? onLoadFinish;
+  final ValueChanged<String>? onLoadError;
 
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();

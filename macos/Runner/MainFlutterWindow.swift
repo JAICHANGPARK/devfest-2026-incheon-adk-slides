@@ -2,6 +2,101 @@ import Cocoa
 import FlutterMacOS
 import WebKit
 
+private final class AdkWebContainerView: NSView, WKNavigationDelegate {
+  let webView: WKWebView
+  let channel: FlutterMethodChannel
+  private var lastUrl: URL?
+
+  init(viewId: Int64, messenger: FlutterBinaryMessenger, initialUrl: String?) {
+    let config = WKWebViewConfiguration()
+    config.defaultWebpagePreferences.allowsContentJavaScript = true
+    config.preferences.setValue(true, forKey: "developerExtrasEnabled")
+
+    self.webView = WKWebView(frame: .zero, configuration: config)
+    self.channel = FlutterMethodChannel(
+      name: "adk_web_view_\(viewId)",
+      binaryMessenger: messenger
+    )
+    super.init(frame: .zero)
+
+    webView.navigationDelegate = self
+    webView.autoresizingMask = [.width, .height]
+    addSubview(webView)
+
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else {
+        result(nil)
+        return
+      }
+      switch call.method {
+      case "loadUrl":
+        if let rawUrl = call.arguments as? String,
+           let url = URL(string: rawUrl) {
+          self.lastUrl = url
+          self.webView.load(URLRequest(url: url))
+        }
+        result(nil)
+      case "reload":
+        if self.webView.url != nil {
+          self.webView.reload()
+        } else if let url = self.lastUrl {
+          self.webView.load(URLRequest(url: url))
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
+    if let rawUrl = initialUrl, let url = URL(string: rawUrl) {
+      self.lastUrl = url
+      webView.load(URLRequest(url: url))
+    }
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func layout() {
+    super.layout()
+    webView.frame = bounds
+  }
+
+  func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    channel.invokeMethod("onLoadStart", arguments: webView.url?.absoluteString)
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    channel.invokeMethod("onLoadFinish", arguments: webView.url?.absoluteString)
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    didFailProvisionalNavigation navigation: WKNavigation!,
+    withError error: Error
+  ) {
+    let nsError = error as NSError
+    if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+      return
+    }
+    channel.invokeMethod("onLoadError", arguments: error.localizedDescription)
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    didFail navigation: WKNavigation!,
+    withError error: Error
+  ) {
+    let nsError = error as NSError
+    if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+      return
+    }
+    channel.invokeMethod("onLoadError", arguments: error.localizedDescription)
+  }
+}
+
 private final class AdkWebPlatformViewFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
 
@@ -15,41 +110,9 @@ private final class AdkWebPlatformViewFactory: NSObject, FlutterPlatformViewFact
   }
 
   func create(withViewIdentifier viewId: Int64, arguments args: Any?) -> NSView {
-    let config = WKWebViewConfiguration()
-    config.preferences.setValue(true, forKey: "developerExtrasEnabled")
-    let webView = WKWebView(frame: .zero, configuration: config)
-    webView.setValue(false, forKey: "drawsBackground")
-
-    if let dict = args as? [String: Any],
-       let rawUrl = dict["url"] as? String,
-       let url = URL(string: rawUrl) {
-      webView.load(URLRequest(url: url))
-    }
-
-    let channel = FlutterMethodChannel(
-      name: "adk_web_view_\(viewId)",
-      binaryMessenger: messenger
-    )
-    channel.setMethodCallHandler { [weak webView] call, result in
-      guard let webView = webView else {
-        result(nil)
-        return
-      }
-      switch call.method {
-      case "loadUrl":
-        if let rawUrl = call.arguments as? String,
-           let url = URL(string: rawUrl) {
-          webView.load(URLRequest(url: url))
-        }
-        result(nil)
-      case "reload":
-        webView.reload()
-        result(nil)
-      default:
-        result(FlutterMethodNotImplemented)
-      }
-    }
-    return webView
+    let dict = args as? [String: Any]
+    let rawUrl = dict?["url"] as? String
+    return AdkWebContainerView(viewId: viewId, messenger: messenger, initialUrl: rawUrl)
   }
 }
 

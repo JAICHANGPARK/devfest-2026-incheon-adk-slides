@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
@@ -21,7 +23,7 @@ class AdkWebStudioView extends StatefulWidget {
     required this.inputFocusNode,
     this.onBackTo3d,
     this.disableNativeWebView = false,
-    this.initialUrl = 'http://127.0.0.1:8000/dev-ui',
+    this.initialUrl = 'http://127.0.0.1:8000/dev-ui/',
   });
 
   final DemoAdkRuntime runtime;
@@ -41,9 +43,17 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
   bool _probing = false;
   bool _serverReachable = false;
   bool _useNativeWebView = false;
+  bool _webLoading = false;
+  bool _copiedCmd = false;
   int _reloadNonce = 0;
   int _inspectorTab = 0; // 0: Events, 1: Trace, 2: State, 3: 사용법
   String? _statusHint;
+  String? _webError;
+  Timer? _autoProbeTimer;
+
+  static const String _demoScriptCmd = './scripts/run_adk_web_demo.sh';
+  static const String _manualCliCmd =
+      'dart pub global activate adk && adk create my_agent && cd my_agent && dart pub get && adk web --port 8000 .';
 
   static const List<(String label, String prompt)> _presets =
       <(String label, String prompt)>[
@@ -66,17 +76,37 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
 
   @override
   void dispose() {
+    _autoProbeTimer?.cancel();
+    _autoProbeTimer = null;
     _urlCtrl.dispose();
     _promptCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _probeServer({bool autoSwitch = false}) async {
+  void _syncAutoProbeTimer() {
+    final shouldPoll = _canUseNative && _useNativeWebView && !_serverReachable;
+    if (!shouldPoll) {
+      _autoProbeTimer?.cancel();
+      _autoProbeTimer = null;
+      return;
+    }
+    if (_autoProbeTimer != null) return;
+    _autoProbeTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => _probeServer(autoSwitch: true, silent: true),
+    );
+  }
+
+  Future<void> _probeServer({bool autoSwitch = false, bool silent = false}) async {
     if (_probing) return;
-    setState(() {
+    if (!silent) {
+      setState(() {
+        _probing = true;
+        _statusHint = 'adk web 서버 확인 중...';
+      });
+    } else {
       _probing = true;
-      _statusHint = 'adk web 서버 확인 중...';
-    });
+    }
 
     final raw = _urlCtrl.text.trim();
     bool reachable = false;
@@ -92,17 +122,24 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
     }
 
     if (!mounted) return;
+    final wasReachable = _serverReachable;
     setState(() {
       _probing = false;
       _serverReachable = reachable;
-      if (reachable && _canUseNative && (autoSwitch || !_useNativeWebView)) {
-        _useNativeWebView = true;
-        _reloadNonce++;
+      if (reachable) {
+        _webError = null;
+        if (_canUseNative && (autoSwitch || !_useNativeWebView)) {
+          _useNativeWebView = true;
+          if (!wasReachable || autoSwitch) {
+            _reloadNonce++;
+          }
+        }
       }
       _statusHint = reachable
           ? '실제 adk web (/list-apps) 응답 확인됨'
           : '로컬 adk web 미실행 (내장 adk_dart 콘솔 자동 사용)';
     });
+    _syncAutoProbeTimer();
   }
 
   void _sendPrompt([String? preset]) {
@@ -214,6 +251,7 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
               child: TextField(
                 controller: _urlCtrl,
                 style: DeckText.mono(13, color: Colors.white),
+                onSubmitted: (_) => _probeServer(autoSwitch: true),
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
@@ -252,9 +290,18 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
             _ModeToggle(
               useNative: _useNativeWebView,
               onSelectNative: (v) {
-                setState(() => _useNativeWebView = v);
-                if (v) {
-                  setState(() => _reloadNonce++);
+                setState(() {
+                  _useNativeWebView = v;
+                  if (v) {
+                    _webError = null;
+                    if (_serverReachable) {
+                      _reloadNonce++;
+                    }
+                  }
+                });
+                _syncAutoProbeTimer();
+                if (v && !_serverReachable) {
+                  _probeServer(autoSwitch: true);
                 }
               },
             ),
@@ -290,6 +337,9 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
   }
 
   Widget _buildNativeWebViewPane() {
+    if (!_serverReachable || _webError != null) {
+      return _buildNativeOfflineGuide();
+    }
     return Column(
       children: [
         Container(
@@ -298,17 +348,261 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
           color: const Color(0xFF0F172A),
           child: Text(
             _statusHint ??
-                '실제 로컬 adk web 서버(/dev-ui)가 우주선 모니터 안에서 직접 실행 중입니다.',
+                '실제 로컬 adk web 서버(/dev-ui/)가 우주선 모니터 안에서 직접 실행 중입니다.',
             style: DeckText.body(13, color: const Color(0xFF7DD3FC)),
           ),
         ),
+        if (_webLoading)
+          const LinearProgressIndicator(
+            minHeight: 2,
+            backgroundColor: Color(0xFF0F172A),
+            valueColor: AlwaysStoppedAnimation<Color>(DeckPalette.cyan),
+          ),
         Expanded(
           child: AdkWebNativeView(
             url: _urlCtrl.text.trim(),
             reloadNonce: _reloadNonce,
+            onLoadStart: () {
+              if (!mounted) return;
+              setState(() {
+                _webLoading = true;
+                _webError = null;
+              });
+            },
+            onLoadFinish: () {
+              if (!mounted) return;
+              setState(() => _webLoading = false);
+            },
+            onLoadError: (String message) {
+              if (!mounted) return;
+              setState(() {
+                _webLoading = false;
+                _webError = message;
+              });
+            },
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _copyCommand(String cmd) async {
+    await Clipboard.setData(ClipboardData(text: cmd));
+    if (!mounted) return;
+    setState(() => _copiedCmd = true);
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        setState(() => _copiedCmd = false);
+      }
+    });
+  }
+
+  Widget _buildNativeOfflineGuide() {
+    final bool hasLoadError = _webError != null && _webError!.isNotEmpty;
+    final String title = hasLoadError
+        ? 'adk web 페이지 로드 오류'
+        : '로컬 adk web 서버에 연결 대기 중';
+    final String subtitle = hasLoadError
+        ? _webError!
+        : '현재 ${_urlCtrl.text.trim()} 에 실행 중인 adk web 서버가 없어 연결을 기다리고 있습니다. 터미널에서 아래 명령어를 실행하면 2초마다 자동 감지하여 실제 Dev UI를 바로 띄웁니다.';
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 740),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0B1222),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: hasLoadError
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.6)
+                    : DeckPalette.cyan.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      hasLoadError
+                          ? Icons.warning_amber_rounded
+                          : Icons.podcasts_rounded,
+                      color: hasLoadError
+                          ? const Color(0xFFFBBF24)
+                          : const Color(0xFF38BDF8),
+                      size: 24,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: DeckText.body(
+                          18,
+                          color: Colors.white,
+                          weight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (!_serverReachable)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: DeckPalette.cyan.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: DeckPalette.cyan.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          '2초마다 자동 감지 중...',
+                          style: DeckText.body(
+                            12.5,
+                            color: const Color(0xFF7DD3FC),
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  subtitle,
+                  style: DeckText.body(
+                    14,
+                    color: const Color(0xFFCBD5E1),
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  '1) 저장소 데모 스크립트로 바로 실행',
+                  style: DeckText.body(
+                    13.5,
+                    color: const Color(0xFF34D399),
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                _commandBox(_demoScriptCmd),
+                const SizedBox(height: 14),
+                Text(
+                  '2) 또는 새 프로젝트 생성 후 직접 실행',
+                  style: DeckText.body(
+                    13.5,
+                    color: const Color(0xFF7DD3FC),
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                _commandBox(_manualCliCmd),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _probing
+                          ? null
+                          : () {
+                              setState(() => _webError = null);
+                              _probeServer(autoSwitch: true);
+                            },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF1D4ED8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 11,
+                        ),
+                      ),
+                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      label: Text(
+                        _probing ? '확인 중...' : '지금 연결 확인',
+                        style: DeckText.body(
+                          13.5,
+                          color: Colors.white,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _useNativeWebView = false;
+                          _webError = null;
+                        });
+                        _syncAutoProbeTimer();
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFF475569)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 11,
+                        ),
+                      ),
+                      icon: const Icon(Icons.terminal_rounded, size: 17),
+                      label: Text(
+                        '내장 콘솔로 전환',
+                        style: DeckText.body(
+                          13.5,
+                          color: Colors.white,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _commandBox(String cmd) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF070C18),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF1E293B)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SelectableText(
+              cmd,
+              style: DeckText.mono(13, color: const Color(0xFFE2E8F0)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton.icon(
+            onPressed: () => _copyCommand(cmd),
+            icon: Icon(
+              _copiedCmd ? Icons.check_rounded : Icons.copy_rounded,
+              size: 15,
+              color: const Color(0xFF38BDF8),
+            ),
+            label: Text(
+              _copiedCmd ? '복사됨' : '명령어 복사',
+              style: DeckText.body(
+                12.5,
+                color: const Color(0xFF7DD3FC),
+                weight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
