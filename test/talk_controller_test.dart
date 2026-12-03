@@ -2123,8 +2123,17 @@ final agent = Agent(name: 'dash');
       final zoomed = SpaceStationScene.computeMonitorZoomShot(1.0);
       expect(zoomed.eye.z, closeTo(SpaceStationScene.monitorLockShot.eye.z, 0.01));
 
+      final returnedMid = SpaceStationScene.computeExitShot(0.5, fromSongdo);
       final returned = SpaceStationScene.computeExitShot(1.0, fromSongdo);
+      expect(returnedMid.eye.y, inInclusiveRange(100.0, 420.0));
       expect(returned.eye.y, closeTo(fromSongdo.eye.y, 0.01));
+
+      final dStart = SpaceStationScene.computeRocketPose(0.0, descending: true);
+      final dMid = SpaceStationScene.computeRocketPose(0.5, descending: true);
+      final dEnd = SpaceStationScene.computeRocketPose(1.0, descending: true);
+      expect(dStart.position.y, greaterThan(500.0));
+      expect(dMid.position.y, inInclusiveRange(100.0, 420.0));
+      expect(dEnd.position.y, lessThan(40.0));
 
       final sample = DayCycleController.sample(0.90);
       expect(sample.nightFactor, greaterThan(0.5));
@@ -2149,6 +2158,7 @@ final agent = Agent(name: 'dash');
         (256, 128, SpaceStationScene.paintCartoonClouds),
         (128, 64, SpaceStationScene.paintCartoonMoon),
         (128, 64, SpaceStationScene.paintCartoonRingedPlanet),
+        (256, 256, SpaceStationScene.paintCartoonRocketHull),
       ]) {
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, w * 1.0, h * 1.0));

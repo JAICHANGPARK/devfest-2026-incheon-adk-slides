@@ -77,8 +77,60 @@ class SpaceStationScene {
   /// intensity along the ascent (`!descending`) or re-entry (`descending`) arc.
   static ({vm.Vector3 position, vm.Quaternion rotation, double thrust})
   computeRocketPose(double progress, {bool descending = false}) {
-    final rawP = progress.clamp(0.0, 1.0);
-    final p = descending ? (1.0 - rawP) : rawP;
+    final p = progress.clamp(0.0, 1.0);
+    if (descending) {
+      final descentStart = origin + vm.Vector3(-2.4, 1.8, 6.5);
+      final descentMid = vm.Vector3(-10.0, 240.0, 32.0);
+      final songdoApproach = vm.Vector3(-4.0, 32.0, 16.0);
+      final descentFinish = vm.Vector3(-26.0, 24.0, -18.0);
+
+      vm.Vector3 pos;
+      double rotX;
+      double rotY;
+      double rotZ;
+      double thrust;
+
+      if (p <= 0.24) {
+        final u = smoothstep(0.0, 1.0, p / 0.24);
+        pos = vm.Vector3(
+          _lerp(rocketOrbitPark.x, descentStart.x, u),
+          _lerp(rocketOrbitPark.y, descentStart.y, u),
+          _lerp(rocketOrbitPark.z, descentStart.z, u),
+        );
+        rotX = _lerp(0.20, 1.05, u);
+        rotY = _lerp(0.55, -0.35, u);
+        rotZ = _lerp(-0.18, 0.12, u);
+        thrust = _lerp(0.35, 0.72, u);
+      } else if (p <= 0.78) {
+        final v = smoothstep(0.0, 1.0, (p - 0.24) / 0.54);
+        final omt = 1.0 - v;
+        pos = descentStart * (omt * omt) +
+            descentMid * (2.0 * omt * v) +
+            songdoApproach * (v * v);
+        rotX = _lerp(1.15, 0.75, v);
+        rotY = _lerp(-0.35, -0.45, v);
+        rotZ = _lerp(0.12, 0.08, v);
+        thrust = _lerp(0.72, 0.55, v);
+      } else {
+        final w = smoothstep(0.0, 1.0, (p - 0.78) / 0.22);
+        pos = vm.Vector3(
+          _lerp(songdoApproach.x, descentFinish.x, w),
+          _lerp(songdoApproach.y, descentFinish.y, w),
+          _lerp(songdoApproach.z, descentFinish.z, w),
+        );
+        rotX = _lerp(0.75, 0.25, w);
+        rotY = _lerp(-0.45, -0.75, w);
+        rotZ = _lerp(0.08, 0.14, w);
+        thrust = _lerp(0.55, 0.30, w);
+      }
+
+      return (
+        position: pos,
+        rotation: vm.Quaternion.euler(rotY, rotX, rotZ),
+        thrust: thrust,
+      );
+    }
+
     final midArc = vm.Vector3(18.0, 265.0, -24.0);
     final approachPt = origin + vm.Vector3(3.2, 2.2, 6.5);
 
@@ -94,10 +146,10 @@ class SpaceStationScene {
       pos = rocketLaunchStart * (omt * omt) +
           midArc * (2.0 * omt * u) +
           approachPt * (u * u);
-      rotX = descending ? 0.24 : -0.18;
+      rotX = -0.18;
       rotY = 0.42 + u * 0.25;
-      rotZ = descending ? 0.16 : -0.14;
-      thrust = descending ? 0.65 : 1.0;
+      rotZ = -0.14;
+      thrust = 1.0;
     } else {
       final v = smoothstep(0.0, 1.0, (p - 0.74) / 0.26);
       pos = vm.Vector3(
@@ -105,10 +157,10 @@ class SpaceStationScene {
         _lerp(approachPt.y, rocketOrbitPark.y, v),
         _lerp(approachPt.z, rocketOrbitPark.z, v),
       );
-      rotX = _lerp(descending ? 0.24 : -0.18, 0.20, v);
+      rotX = _lerp(-0.18, 0.20, v);
       rotY = _lerp(0.67, 0.55, v);
-      rotZ = _lerp(descending ? 0.16 : -0.14, -0.18, v);
-      thrust = descending ? 0.65 : _lerp(1.0, 0.26, v);
+      rotZ = _lerp(-0.14, -0.18, v);
+      thrust = _lerp(1.0, 0.26, v);
     }
 
     return (
@@ -217,32 +269,58 @@ class SpaceStationScene {
     );
   }
 
-  /// Smooth orbital descent from the spaceship monitor back to Songdo's evening sky.
+  /// Smooth orbital descent synchronized with the Dash Spaceship's nose-forward
+  /// atmospheric re-entry glide back down to Songdo's evening sky.
   static Shot computeExitShot(double progress, Shot nextShot) {
     final p = progress.clamp(0.0, 1.0);
     final start = monitorLockShot;
     final portalEye = origin + vm.Vector3(0.8, 3.0, 15.5);
-    final portalTarget = origin + vm.Vector3(0.0, 2.2, -6.0);
+    final portalTarget = origin + vm.Vector3(-0.8, 2.0, -2.0);
 
-    if (p <= 0.34) {
-      final u = smoothstep(0.0, 1.0, p / 0.34);
+    Shot reEntryChaseAt(double prog) {
+      final r = computeRocketPose(prog, descending: true).position;
+      final u = ((prog - 0.24) / 0.54).clamp(0.0, 1.0);
+      final offset = vm.Vector3(
+        _lerp(6.8, 7.6, u),
+        _lerp(3.2, 4.0, u),
+        _lerp(11.0, 12.2, u),
+      );
+      final fov = prog < 0.50
+          ? _lerp(50.0, 54.0, ((prog - 0.24) / 0.26).clamp(0.0, 1.0))
+          : _lerp(54.0, 48.0, ((prog - 0.50) / 0.28).clamp(0.0, 1.0));
       return Shot(
-        start.eye * (1.0 - u) + portalEye * u,
-        start.target * (1.0 - u) + portalTarget * u,
+        r + offset,
+        r + vm.Vector3(0.0, -0.4, 0.0),
+        fovDegrees: fov,
+        drift: 0.0,
+      );
+    }
+
+    if (p <= 0.24) {
+      final u = smoothstep(0.0, 1.0, p / 0.24);
+      final endStart = reEntryChaseAt(0.24);
+      final midEye = portalEye * 0.55 + endStart.eye * 0.45;
+      final midTarget = portalTarget * 0.55 + endStart.target * 0.45;
+      return Shot(
+        start.eye * (1.0 - u) + midEye * u,
+        start.target * (1.0 - u) + midTarget * u,
         fovDegrees: _lerp(start.fovDegrees, 50.0, u),
         drift: 0.0,
       );
     }
 
-    final v = smoothstep(0.0, 1.0, (p - 0.34) / 0.66);
-    final arcEye = vm.Vector3(
-      _lerp(portalEye.x, nextShot.eye.x, v) - math.sin(v * math.pi) * 14.0,
-      _lerp(portalEye.y, nextShot.eye.y, v),
-      _lerp(portalEye.z, nextShot.eye.z, v) + math.sin(v * math.pi) * 18.0,
+    if (p <= 0.78) {
+      return reEntryChaseAt(p);
+    }
+
+    final w = smoothstep(0.0, 1.0, (p - 0.78) / 0.22);
+    final chaseEnd = reEntryChaseAt(0.78);
+    return Shot(
+      chaseEnd.eye * (1.0 - w) + nextShot.eye * w,
+      chaseEnd.target * (1.0 - w) + nextShot.target * w,
+      fovDegrees: _lerp(chaseEnd.fovDegrees, nextShot.fovDegrees, w),
+      drift: 0.0,
     );
-    final target = portalTarget * (1.0 - v) + nextShot.target * v;
-    final fov = _lerp(50.0, nextShot.fovDegrees, v);
-    return Shot(arcEye, target, fovDegrees: fov, drift: 0.0);
   }
 
   static const Color _comicInk = Color(0xFF090D1C);
@@ -264,6 +342,10 @@ class SpaceStationScene {
     ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
 
   final UnlitMaterial _ringPlanetMaterial = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
+
+  final UnlitMaterial _rocketHullMaterial = UnlitMaterial()
     ..displayReferred = true
     ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
 
@@ -609,6 +691,33 @@ class SpaceStationScene {
           shadowMode: ShadowCastingMode.off,
         ),
       );
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'bridge_side_console_trim_$side',
+          geometry: CuboidGeometry(vm.Vector3(1.48, 0.08, 0.88)),
+          material: side < 0 ? popYellow : popCoral,
+          position: vm.Vector3(side * 3.2, 0.96, -1.75),
+          rotY: -side * 0.28,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      final btnColors = <Material>[popYellow, popCoral, cyanGlow, emeraldGlow];
+      for (var b = 0; b < 4; b++) {
+        _root.add(
+          WorldShapes.meshNode(
+            name: 'bridge_console_btn_${side}_$b',
+            geometry: CuboidGeometry(vm.Vector3(0.22, 0.05, 0.16)),
+            material: btnColors[b],
+            position: vm.Vector3(
+              side * 3.2 + (b - 1.5) * 0.30,
+              1.02,
+              -1.72,
+            ),
+            rotY: -side * 0.28,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
     }
 
     // 7. Crew Dash Mascots inside the bridge.
@@ -637,9 +746,6 @@ class SpaceStationScene {
     scene.add(_rocketRoot);
 
     final inkMat = _ToonOutlineMaterial(_comicInk);
-    final hullWhite = UnlitMaterial()
-      ..displayReferred = true
-      ..baseColorFactor = vm.Vector4(0.973, 0.980, 0.988, 1.0);
     final coralRed = UnlitMaterial()
       ..displayReferred = true
       ..baseColorFactor = vm.Vector4(0.984, 0.443, 0.522, 1.0);
@@ -649,101 +755,80 @@ class SpaceStationScene {
     final popYellow = UnlitMaterial()
       ..displayReferred = true
       ..baseColorFactor = vm.Vector4(0.992, 0.878, 0.278, 1.0);
+    final amberFlame = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.996, 0.745, 0.212, 1.0);
+    final creamCore = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1.0, 0.985, 0.91, 1.0);
     final canopyGlass = UnlitMaterial()
       ..alphaMode = AlphaMode.blend
-      ..baseColorFactor = vm.Vector4(0.55, 0.92, 1.0, 0.30);
+      ..baseColorFactor = vm.Vector4(0.55, 0.92, 1.0, 0.26);
+    final glintWhite = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1.0, 1.0, 1.0, 1.0);
     final nozzleDark = WorldShapes.pbr(
       const Color(0xFF1E293B),
-      metallic: 0.65,
-      roughness: 0.35,
+      metallic: 0.45,
+      roughness: 0.42,
     );
 
-    // Main fuselage + inverted-hull comic ink outline.
+    // 1. Curvy Retro-Anime Fuselage + Inverted-Hull Comic Ink Outline (negative X only).
     _rocketRoot.add(
       WorldShapes.meshNode(
         name: 'rocket_fuselage',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.92,
-          topRadius: 0.78,
-          height: 2.8,
-          radialSegments: 20,
-        ),
-        material: hullWhite,
+        geometry: SphereGeometry(radius: 1.0, segments: 28, rings: 20),
+        material: _rocketHullMaterial,
+        scale: vm.Vector3(1.06, 2.35, 1.06),
         shadowMode: ShadowCastingMode.off,
       ),
     );
     _rocketRoot.add(
       WorldShapes.meshNode(
         name: 'rocket_fuselage_ink',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.99,
-          topRadius: 0.85,
-          height: 2.88,
-          radialSegments: 20,
-        ),
+        geometry: SphereGeometry(radius: 1.0, segments: 24, rings: 16),
         material: inkMat,
-        scale: vm.Vector3.all(-1.0),
+        scale: vm.Vector3(-1.12, 2.41, 1.12),
         shadowMode: ShadowCastingMode.off,
       ),
     );
 
-    // Coral-red nose cone + ink outline + yellow tip cap.
+    // 2. Nose Antenna Spire + Pop-Yellow Beacon Orb.
     _rocketRoot.add(
       WorldShapes.meshNode(
-        name: 'rocket_nose_cone',
+        name: 'rocket_nose_antenna',
         geometry: CylinderGeometry(
-          bottomRadius: 0.78,
-          topRadius: 0.04,
-          height: 1.45,
-          radialSegments: 20,
+          bottomRadius: 0.14,
+          topRadius: 0.03,
+          height: 0.65,
+          radialSegments: 14,
         ),
         material: coralRed,
-        position: vm.Vector3(0.0, 2.12, 0.0),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    _rocketRoot.add(
-      WorldShapes.meshNode(
-        name: 'rocket_nose_cone_ink',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.85,
-          topRadius: 0.07,
-          height: 1.54,
-          radialSegments: 20,
-        ),
-        material: inkMat,
-        position: vm.Vector3(0.0, 2.12, 0.0),
-        scale: vm.Vector3.all(-1.0),
+        position: vm.Vector3(0.0, 2.45, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
     _rocketRoot.add(
       WorldShapes.meshNode(
         name: 'rocket_nose_tip',
-        geometry: SphereGeometry(radius: 0.14, segments: 12, rings: 10),
+        geometry: SphereGeometry(radius: 0.15, segments: 12, rings: 10),
         material: popYellow,
-        position: vm.Vector3(0.0, 2.84, 0.0),
+        position: vm.Vector3(0.0, 2.82, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
-
-    // Cyan mid-stripe ring.
     _rocketRoot.add(
       WorldShapes.meshNode(
-        name: 'rocket_cyan_band',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.95,
-          topRadius: 0.92,
-          height: 0.34,
-          radialSegments: 20,
-        ),
-        material: cyanAccent,
-        position: vm.Vector3(0.0, -0.55, 0.0),
+        name: 'rocket_nose_tip_ink',
+        geometry: SphereGeometry(radius: 0.19, segments: 12, rings: 10),
+        material: inkMat,
+        position: vm.Vector3(0.0, 2.82, 0.0),
+        scale: vm.Vector3(-1.0, 1.0, 1.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
 
-    // 3 swept cartoon tail fins at 120 deg intervals.
+    // 3. 3 Swept Webtoon Tail Fins (WedgeGeometry) + Wingtip Booster Pods (CapsuleGeometry).
     for (var i = 0; i < 3; i++) {
       final angle = i * (2.0 * math.pi / 3.0) + math.pi / 6.0;
       final finArm = Node(name: 'rocket_fin_arm_$i')
@@ -751,34 +836,81 @@ class SpaceStationScene {
       finArm.add(
         WorldShapes.meshNode(
           name: 'rocket_fin_$i',
-          geometry: CuboidGeometry(vm.Vector3(0.14, 1.05, 0.86)),
+          geometry: WedgeGeometry(vm.Vector3(0.16, 1.45, 1.10)),
           material: i == 0 ? cyanAccent : coralRed,
-          position: vm.Vector3(0.0, -1.10, 0.98),
-          rotX: -0.32,
+          position: vm.Vector3(0.0, -1.35, 1.12),
           shadowMode: ShadowCastingMode.off,
         ),
       );
       finArm.add(
         WorldShapes.meshNode(
           name: 'rocket_fin_ink_$i',
-          geometry: CuboidGeometry(vm.Vector3(0.22, 1.13, 0.94)),
+          geometry: WedgeGeometry(vm.Vector3(0.24, 1.54, 1.18)),
           material: inkMat,
-          position: vm.Vector3(0.0, -1.10, 0.98),
-          rotX: -0.32,
-          scale: vm.Vector3.all(-1.0),
+          position: vm.Vector3(0.0, -1.35, 1.12),
+          scale: vm.Vector3(-1.0, 1.0, 1.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      finArm.add(
+        WorldShapes.meshNode(
+          name: 'rocket_wingtip_pod_$i',
+          geometry: CapsuleGeometry(
+            radius: 0.16,
+            height: 0.72,
+            radialSegments: 14,
+            capRings: 6,
+          ),
+          material: popYellow,
+          position: vm.Vector3(0.0, -1.65, 1.66),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      finArm.add(
+        WorldShapes.meshNode(
+          name: 'rocket_wingtip_pod_ink_$i',
+          geometry: CapsuleGeometry(
+            radius: 0.16,
+            height: 0.72,
+            radialSegments: 12,
+            capRings: 5,
+          ),
+          material: inkMat,
+          position: vm.Vector3(0.0, -1.65, 1.66),
+          scale: vm.Vector3(-1.16, 1.06, 1.16),
           shadowMode: ShadowCastingMode.off,
         ),
       );
       _rocketRoot.add(finArm);
     }
 
-    // Panoramic bubble cockpit on +Z front with Dash inside.
+    // 4. Iconic Bubble Cockpit Porthole on +Z front with Dash inside.
     _rocketRoot.add(
       WorldShapes.meshNode(
-        name: 'rocket_cockpit_collar',
-        geometry: TorusGeometry(radius: 0.68, tubeRadius: 0.08, radialSegments: 20),
+        name: 'rocket_cockpit_ink_ring',
+        geometry: TorusGeometry(radius: 0.84, tubeRadius: 0.06, radialSegments: 24),
+        material: inkMat,
+        position: vm.Vector3(0.0, 0.52, 0.76),
+        rotX: math.pi / 2.0,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_cockpit_gold_bezel',
+        geometry: TorusGeometry(radius: 0.76, tubeRadius: 0.09, radialSegments: 24),
+        material: popYellow,
+        position: vm.Vector3(0.0, 0.52, 0.76),
+        rotX: math.pi / 2.0,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_cockpit_cyan_collar',
+        geometry: TorusGeometry(radius: 0.68, tubeRadius: 0.05, radialSegments: 24),
         material: cyanAccent,
-        position: vm.Vector3(0.0, 0.55, 0.55),
+        position: vm.Vector3(0.0, 0.52, 0.80),
         rotX: math.pi / 2.0,
         shadowMode: ShadowCastingMode.off,
       ),
@@ -786,81 +918,109 @@ class SpaceStationScene {
     _rocketRoot.add(
       WorldShapes.meshNode(
         name: 'rocket_cockpit_canopy',
-        geometry: SphereGeometry(radius: 0.72, segments: 18, rings: 14),
+        geometry: SphereGeometry(radius: 0.74, segments: 20, rings: 14),
         material: canopyGlass,
-        position: vm.Vector3(0.0, 0.55, 0.55),
+        position: vm.Vector3(0.0, 0.52, 0.76),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_cockpit_glint',
+        geometry: SphereGeometry(radius: 0.18, segments: 12, rings: 8),
+        material: glintWhite,
+        position: vm.Vector3(-0.26, 0.82, 1.34),
+        scale: vm.Vector3(1.5, 0.7, 0.4),
+        rotZ: 0.35,
         shadowMode: ShadowCastingMode.off,
       ),
     );
     rocketDash = DashMascot.create(
       name: 'space_rocket_dash',
-      position: vm.Vector3(0.0, 0.05, 0.62),
+      position: vm.Vector3(0.0, 0.08, 0.82),
       rotY: 0.0,
-      scale: 0.68,
+      scale: 0.70,
       scarfColor: const Color(0xFFFDE047),
     );
     _rocketRoot.add(rocketDash.root);
 
-    // Thruster nozzle & animated dual-layer flame plume.
+    // 5. Flared Booster Nozzle Bell & Layered Cartoon Teardrop Flame.
     _rocketRoot.add(
       WorldShapes.meshNode(
         name: 'rocket_nozzle',
         geometry: CylinderGeometry(
-          bottomRadius: 0.56,
-          topRadius: 0.42,
-          height: 0.44,
-          radialSegments: 16,
+          bottomRadius: 0.62,
+          topRadius: 0.46,
+          height: 0.48,
+          radialSegments: 18,
         ),
         material: nozzleDark,
-        position: vm.Vector3(0.0, -1.52, 0.0),
+        position: vm.Vector3(0.0, -2.18, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_nozzle_ink',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.62,
+          topRadius: 0.46,
+          height: 0.48,
+          radialSegments: 18,
+        ),
+        material: inkMat,
+        position: vm.Vector3(0.0, -2.18, 0.0),
+        scale: vm.Vector3(-1.08, 1.04, 1.08),
         shadowMode: ShadowCastingMode.off,
       ),
     );
     _rocketFlameNode = Node(name: 'rocket_thruster_flame')
-      ..position = vm.Vector3(0.0, -1.55, 0.0);
+      ..position = vm.Vector3(0.0, -2.28, 0.0);
     _rocketFlameNode.add(
       WorldShapes.meshNode(
         name: 'rocket_flame_outer',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.04,
-          topRadius: 0.50,
-          height: 1.95,
-          radialSegments: 14,
-        ),
+        geometry: SphereGeometry(radius: 0.52, segments: 14, rings: 12),
         material: coralRed,
-        position: vm.Vector3(0.0, -0.98, 0.0),
+        position: vm.Vector3(0.0, -1.05, 0.0),
+        scale: vm.Vector3(1.0, 2.2, 1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketFlameNode.add(
+      WorldShapes.meshNode(
+        name: 'rocket_flame_mid',
+        geometry: SphereGeometry(radius: 0.36, segments: 12, rings: 10),
+        material: amberFlame,
+        position: vm.Vector3(0.0, -0.82, 0.0),
+        scale: vm.Vector3(1.0, 1.85, 1.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
     _rocketFlameNode.add(
       WorldShapes.meshNode(
         name: 'rocket_flame_inner',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.03,
-          topRadius: 0.28,
-          height: 1.35,
-          radialSegments: 12,
-        ),
-        material: popYellow,
-        position: vm.Vector3(0.0, -0.68, 0.0),
+        geometry: SphereGeometry(radius: 0.22, segments: 10, rings: 8),
+        material: creamCore,
+        position: vm.Vector3(0.0, -0.58, 0.0),
+        scale: vm.Vector3(1.0, 1.35, 1.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
     _rocketRoot.add(_rocketFlameNode);
 
-    // 6 cartoon exhaust cloud puffs trailing behind the nozzle.
+    // 6. 8 Chunky Cartoon Exhaust Cloud Puffs trailing behind -Y.
     final puffWhite = UnlitMaterial()
       ..alphaMode = AlphaMode.blend
-      ..baseColorFactor = vm.Vector4(0.96, 0.98, 1.0, 0.85);
+      ..baseColorFactor = vm.Vector4(0.97, 0.98, 1.0, 0.88);
     final puffCyan = UnlitMaterial()
       ..alphaMode = AlphaMode.blend
-      ..baseColorFactor = vm.Vector4(0.55, 0.90, 1.0, 0.78);
-    for (var i = 0; i < 6; i++) {
+      ..baseColorFactor = vm.Vector4(0.60, 0.91, 1.0, 0.80);
+    for (var i = 0; i < 8; i++) {
       final puff = WorldShapes.meshNode(
         name: 'rocket_exhaust_puff_$i',
-        geometry: SphereGeometry(radius: 0.44, segments: 10, rings: 8),
+        geometry: SphereGeometry(radius: 0.46, segments: 10, rings: 8),
         material: i.isEven ? puffWhite : puffCyan,
-        position: vm.Vector3(0.0, -2.5 - i * 0.75, 0.0),
+        position: vm.Vector3(0.0, -3.2 - i * 0.72, 0.0),
         shadowMode: ShadowCastingMode.off,
       );
       _rocketRoot.add(puff);
@@ -1115,9 +1275,9 @@ class SpaceStationScene {
       puff
         ..visible = true
         ..position = vm.Vector3(
-          math.sin(time * 7.0 + i * 1.7) * 0.22 * cycle,
-          -2.1 - cycle * 4.8,
-          math.cos(time * 6.0 + i * 1.3) * 0.22 * cycle,
+          math.sin(time * 7.0 + i * 1.7) * 0.24 * cycle,
+          -3.1 - cycle * 5.2,
+          math.cos(time * 6.0 + i * 1.3) * 0.24 * cycle,
         )
         ..scale = vm.Vector3.all((0.55 + cycle * 0.95) * (1.0 - cycle * 0.35));
     }
@@ -1144,6 +1304,7 @@ class SpaceStationScene {
         _bakeCanvasTexture(1024, 512, paintCartoonClouds, _earthCloudsMaterial, opaque: false),
         _bakeCanvasTexture(512, 256, paintCartoonMoon, _moonMaterial, opaque: true),
         _bakeCanvasTexture(256, 128, paintCartoonRingedPlanet, _ringPlanetMaterial, opaque: true),
+        _bakeCanvasTexture(512, 512, paintCartoonRocketHull, _rocketHullMaterial, opaque: true),
         _bakeMonitorTexture(),
       ]);
     } catch (_) {
@@ -1470,6 +1631,78 @@ class SpaceStationScene {
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, offset);
+  }
+
+  /// Paints a 3-step cel-shaded retro-anime rocket hull texture with coral nose,
+  /// cyan/pop-yellow racing stripes, comic ink seams, and cartoon rivets.
+  static void paintCartoonRocketHull(Canvas c, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // 3-step cel-shaded ivory/cream hull with pastel lavender-blue shadow side.
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFF8EFE2));
+    c.drawRect(
+      Rect.fromLTWH(0, 0, w * 0.36, h),
+      Paint()..color = const Color(0xFFFFFBF2),
+    );
+    c.drawRect(
+      Rect.fromLTWH(w * 0.68, 0, w * 0.32, h),
+      Paint()..color = const Color(0xFFC8D6F0),
+    );
+
+    // Bold coral-red nose cap (top 24%) + dark comic ink seam.
+    c.drawRect(
+      Rect.fromLTWH(0, 0, w, h * 0.24),
+      Paint()..color = const Color(0xFFFB7185),
+    );
+    c.drawRect(
+      Rect.fromLTWH(0, 0, w * 0.34, h * 0.24),
+      Paint()..color = const Color(0xFFFDA4AF),
+    );
+    final ink = Paint()
+      ..color = const Color(0xFF090D1C)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6.0;
+    c.drawLine(Offset(0, h * 0.24), Offset(w, h * 0.24), ink);
+
+    // Bold cyan + pop-yellow racing waist bands (58%..72%).
+    c.drawRect(
+      Rect.fromLTWH(0, h * 0.58, w, h * 0.08),
+      Paint()..color = const Color(0xFF38BDF8),
+    );
+    c.drawRect(
+      Rect.fromLTWH(0, h * 0.66, w, h * 0.06),
+      Paint()..color = const Color(0xFFFDE047),
+    );
+    c.drawLine(Offset(0, h * 0.58), Offset(w, h * 0.58), ink);
+    c.drawLine(Offset(0, h * 0.66), Offset(w, h * 0.66), ink);
+    c.drawLine(Offset(0, h * 0.72), Offset(w, h * 0.72), ink);
+
+    // Bold coral-red + deep-navy aft skirt (78%..100%).
+    c.drawRect(
+      Rect.fromLTWH(0, h * 0.78, w, h * 0.14),
+      Paint()..color = const Color(0xFFFB7185),
+    );
+    c.drawRect(
+      Rect.fromLTWH(0, h * 0.92, w, h * 0.08),
+      Paint()..color = const Color(0xFF1E293B),
+    );
+    c.drawLine(Offset(0, h * 0.78), Offset(w, h * 0.78), ink);
+
+    // Vertical panel seams & cartoon rivet dots.
+    final seam = Paint()
+      ..color = const Color(0xFF090D1C).withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0;
+    final rivet = Paint()..color = const Color(0xFF090D1C);
+    for (var col = 1; col <= 4; col++) {
+      final x = w * (col / 5.0);
+      c.drawLine(Offset(x, h * 0.24), Offset(x, h * 0.78), seam);
+      for (final ry in [0.30, 0.42, 0.52, 0.75]) {
+        c.drawCircle(Offset(x - 10, h * ry), 3.5, rivet);
+        c.drawCircle(Offset(x + 10, h * ry), 3.5, rivet);
+      }
+    }
   }
 
   static double _lerp(double a, double b, double t) => a + (b - a) * t;
