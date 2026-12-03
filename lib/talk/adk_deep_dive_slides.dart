@@ -58,8 +58,8 @@ class AdkDeepDiveSlide extends StatelessWidget {
         'LLM은 FunctionCall(이름·인자) JSON만 생성하고, 실제 Dart 함수/API 실행은 Runner가 담당합니다.',
       ),
       (
-        '명시적 스키마 선언 · OpenAPI 파싱',
-        'FunctionDeclaration으로 Dart 함수 파라미터 스키마를 정의하거나, OpenAPI YAML(\$ref 포함)을 넘겨 툴 스키마를 자동 생성합니다.',
+        '자동 리플렉션 추론 · OpenAPI 파싱',
+        'VM에서는 FunctionTool(func: ...)만으로 파라미터 스키마를 자동 추론하고, Flutter·Web에서는 FunctionDeclaration 또는 OpenAPI YAML(\$ref 포함)로 선언합니다.',
       ),
       (
         '확장형 Toolset 에코시스템',

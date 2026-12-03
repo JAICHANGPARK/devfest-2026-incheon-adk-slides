@@ -197,11 +197,11 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           'ADK Dart 패키지 구성',
           '실행 환경(CLI · 서버 · Flutter · MCP · 온디바이스)에 맞춰 5개 패키지로 모듈화되어 있습니다.',
           [
-            FactRow('adk', 'CLI(create·run·web·eval·deploy) 및 Dart VM 통합 진입점', accent: true, accentColor: DeckPalette.amber),
-            FactRow('adk_dart', '핵심 런타임 SDK (Agent·Runner·Workflow·A2A·adk_core)', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('flutter_adk', 'Flutter 멀티플랫폼(WASM 포함) · 43개 UI 위젯 · 7개 컨트롤러', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('adk', 'CLI(create·run·web·eval·deploy) · agent.dart 직접 실행 브리지', accent: true, accentColor: DeckPalette.amber),
+            FactRow('adk_dart', '핵심 런타임 SDK (Agent·Runner·Workflow·HttpA2aClient·adk_core)', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('flutter_adk', 'material_ui 기반 멀티플랫폼(WASM 포함) · 43개 UI 위젯 · 7개 컨트롤러', accent: true, accentColor: DeckPalette.emerald),
             FactRow('adk_mcp', '독립 MCP Streamable HTTP · SSE 클라이언트 코어 (Stdio는 adk_dart VM 지원)', accent: true, accentColor: DeckPalette.magenta),
-            FactRow('adk_litertlm', '온디바이스 LiteRT-LM · Gemini Nano 엣지 모델 연동', accent: true, accentColor: DeckPalette.indigo),
+            FactRow('adk_litertlm', '순수 Dart(litertlm_dart) 온디바이스 LiteRT-LM · Gemma 4 추론', accent: true, accentColor: DeckPalette.indigo),
           ],
           eyebrow: 'ADK DART ECOSYSTEM · 5개 패키지',
           codeTitle: 'packages_ecosystem.sh',
@@ -900,7 +900,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   '핵심 빌딩 블록',
                   DeckPalette.emerald,
                   headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
-                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.12.2) v2 Workflow · ManagedAgent · 평가 기능 구현 완료',
+                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.12.3) v2 Workflow · ManagedAgent · 평가 · 순수 Dart 클라우드 클라이언트',
                   details: [
                     '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
                     '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
@@ -1093,7 +1093,7 @@ final workflow = Workflow(
                   headline: '1단계 · Agent에 로컬 함수 · OpenAPI · Skill 등록',
                   details: [
                     'FunctionTool, OpenAPIToolset, SkillToolset 스키마를 Agent에 선언',
-                    '모델이 호출할 수 있는 함수 이름과 파라미터 규격을 JSON Schema로 자동 전달',
+                    'VM에서는 조건부 리플렉션으로 함수 시그니처를 자동 추론하고, Flutter·Web에서는 FunctionDeclaration·OpenAPI로 JSON Schema를 전달',
                   ],
                 ),
                 FlowStep(
@@ -1287,7 +1287,7 @@ final workflow = Workflow(
                   headline: '2단계 · /.well-known/agent.json 조회 및 표준 통신',
                   details: [
                     '원격 에이전트의 능력·스킬 명세(AgentCard)를 자동 탐색해 라우팅에 활용',
-                    'JSON-RPC 요청과 SSE 스트리밍으로 태스크 진행 상태를 실시간 수신',
+                    '내장 순수 Dart HttpA2aClient(VM·Web 분기)가 JSON-RPC 2.0(message/send)과 SSE(message/stream)로 진행 상태를 실시간 수신',
                   ],
                 ),
                 FlowStep(
@@ -1407,7 +1407,7 @@ final workflow = Workflow(
               accentColor: DeckPalette.emerald,
             ),
           ],
-          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.2)',
+          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.3)',
           codeTitle: 'agent_eval_test.dart',
           codeSnippet: '''// 1) Dart CI 테스트(dart test)에서 에이전트 품질·궤적 자동 평가
 final summaries = await AgentEvaluator.evaluate(
@@ -1472,11 +1472,11 @@ final summaries = await AgentEvaluator.evaluate(
         label: 'flutter_adk UI',
         card: const TalkCard(
           '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
-          'flutter_adk는 웹 호환 코어(adk_core)와 채팅·워크플로우 그래프 등 43종의 Flutter 위젯 · 7개 컨트롤러를 함께 제공합니다.',
+          'flutter_adk(material_ui)는 웹 호환 코어(adk_core)와 채팅·워크플로우 그래프 등 43종의 UI 위젯 · 7개 컨트롤러를 제공합니다.',
           [
             FactRow('UI 위젯', 'AdkChatView · AdkDevStudioView · AdkWorkflowGraphView 내장 제공'),
-            FactRow('Web · WASM', 'flutter build web --wasm 지원 (dart:io/FFI 의존성 분리)', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('온디바이스 AI', 'adk_litertlm 연동으로 오프라인 온디바이스 추론까지 확장', accent: true, accentColor: DeckPalette.indigo),
+            FactRow('Web · WASM', 'adk_core(dart:io 조건부 분리) + flutter build web --wasm 100% 지원', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('온디바이스 AI', '순수 Dart adk_litertlm(litertlm_dart) 연동으로 오프라인 Gemma 4 추론 확장', accent: true, accentColor: DeckPalette.indigo),
           ],
           eyebrow: 'FLUTTER 연동 · EVENING ZOOM-OUT',
         ),
@@ -1516,7 +1516,7 @@ final summaries = await AgentEvaluator.evaluate(
           '단일 Dart·Flutter 코드베이스로 AI 에이전트부터 워크플로우·평가·UI까지 바로 시작해 보세요.',
           [
             FactRow('패키지 설치', 'dart pub add adk_dart   /   flutter pub add flutter_adk', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('CLI 빠른 시작', 'adk create my_agent  ->  adk run .  ->  adk web .'),
+            FactRow('CLI 빠른 시작', 'adk create my_agent  ->  adk run .  ->  adk web . (agent.dart 브리지 · Gemini 4)'),
             FactRow('오픈소스', 'github.com/adk-labs/adk_dart   |   adk.dev', accent: true, accentColor: DeckPalette.emerald),
             FactRow('발표자', '박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul'),
           ],

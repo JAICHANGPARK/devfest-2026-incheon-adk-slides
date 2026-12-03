@@ -204,7 +204,7 @@ final coordinator = SequentialAgent(
   subAgents: [coordinatorDash, pyAgent, goAgent],
 );
 await for (final event in InMemoryRunner(agent: coordinator, autoCreateSession: true).runAsync(...)) {
-  renderToUi(event); // Python · Go 원격 결과를 ADK Event로 통합 수신
+  renderToUi(event); // 순수 Dart HttpA2aClient로 Python · Go 원격 결과를 ADK Event로 통합 수신
 }''',
         ),
       };

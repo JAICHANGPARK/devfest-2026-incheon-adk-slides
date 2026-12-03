@@ -1837,7 +1837,7 @@ final agent = Agent(name: 'dash');
       }
     });
 
-    test('Section 05 includes adk_eval stop with 2 beats and 2026.12.2 parity metadata', () {
+    test('Section 05 includes adk_eval stop with 2 beats and 2026.12.3 parity metadata', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
@@ -1845,13 +1845,27 @@ final agent = Agent(name: 'dash');
       expect(talk.section.stops.map((s) => s.id), contains('adk_eval'));
       final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
       expect(evalStop.beats.length, 2);
+      expect(evalStop.card.eyebrow, contains('2026.12.3'));
       expect(evalStop.card.codeSnippet, contains('AgentEvaluator.evaluate'));
       expect(evalStop.card.codeSnippet, contains('adk eval'));
+
+      final a2aStop = talk.section.stops.firstWhere((s) => s.id == 'a2a_bridge');
+      final a2aFlow = a2aStop.card.facts.whereType<FactFlow>().first;
+      expect(a2aFlow.steps[1].details.join(' '), contains('HttpA2aClient'));
+
+      talk.jumpToSection(1);
+      final pkgStop = talk.section.stops.firstWhere((s) => s.id == 'adk_packages');
+      final pkgRowsText = pkgStop.card.facts
+          .whereType<FactRow>()
+          .map((r) => r.value)
+          .join(' ');
+      expect(pkgRowsText, contains('material_ui'));
+      expect(pkgRowsText, contains('litertlm_dart'));
 
       talk.jumpToSection(3);
       final adk2Stop = talk.section.stops.firstWhere((s) => s.id == 'adk_2_overview');
       final flow = adk2Stop.card.facts.whereType<FactFlow>().first;
-      expect(flow.steps[1].dataFlow, contains('2026.12.2'));
+      expect(flow.steps[1].dataFlow, contains('2026.12.3'));
     });
 
     testWidgets('PresenterNotesPanel renders live synced notes, timer, font controls, and Q&A tab', (tester) async {

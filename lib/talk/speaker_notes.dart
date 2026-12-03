@@ -91,7 +91,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q2. adk_dart와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?',
     answer:
-        'adk_dart 2026.12.2 기준으로 공식 adk-python 2.15.1 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), McpToolset, A2A, Session/Memory/Artifact, Callbacks/Plugins, adk eval(18종 메트릭 · pass@k · pass^k), adk web까지 동일 스펙으로 동작합니다.',
+        'adk_dart 2026.12.3 기준으로 공식 adk-python 2.15.1 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), FunctionTool VM 리플렉션 스키마 추론, McpToolset, 순수 Dart HttpA2aClient(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, adk eval(18종 메트릭 · pass@k · pass^k), agent.dart 실행 브리지(adk run/web), Web/WASM 호환 adk_core까지 동일 스펙으로 동작합니다.',
   ),
   QaItem(
     question: 'Q3. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?',
@@ -209,7 +209,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '50초',
     cue: '모니터 전환 02 Tool.',
     script:
-        '두 번째는 Tool입니다. 핵심 원칙은 LLM이 함수를 직접 실행하지 않는다는 점입니다.\n\n우리가 FunctionDeclaration 스키마를 명시한 FunctionTool, OpenAPI YAML의 \$ref까지 자동 파싱하는 OpenAPIToolset, 또는 McpToolset을 등록하면 ADK가 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 "이 인자로 함수 불러줘" 하고 요청(FunctionCall)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.',
+        '두 번째는 Tool입니다. 핵심 원칙은 LLM이 함수를 직접 실행하지 않는다는 점입니다.\n\nDart VM에서는 FunctionTool(func: ...)만으로 조건부 리플렉션이 파라미터 스키마를 자동 추론하고, Flutter·Web에서는 FunctionDeclaration 스키마를 명시하거나 OpenAPI YAML의 \$ref를 파싱하는 OpenAPIToolset, 또는 McpToolset을 등록해 JSON Schema만 모델에게 전달합니다. 모델이 "이 인자로 함수 불러줘" 하고 요청(FunctionCall)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.',
   ),
   SpeakerNote(
     page: 12,
@@ -246,7 +246,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '45초',
     cue: '5개 패키지 파빌리온 광장 (Beat 1).',
     script:
-        '생태계는 역할별로 5개 패키지로 모듈화되어 있습니다. 가운데 adk_dart 코어 엔진이 MCP 트랜스포트 패키지인 adk_mcp를 내장하고, 그 위에서 CLI 도구인 adk, Flutter 멀티플랫폼 UI 키트인 flutter_adk, 온디바이스 엣지 추론 패키지 adk_litertlm이 올라가는 구조입니다.',
+        '생태계는 역할별로 5개 패키지로 모듈화되어 있습니다. 가운데 adk_dart 코어 엔진이 MCP 트랜스포트 패키지인 adk_mcp를 내장하고, 그 위에서 agent.dart 직접 실행 브리지와 Gemini 4 템플릿을 제공하는 CLI 도구 adk, material_ui·Web/WASM 호환 adk_core 기반 Flutter 키트 flutter_adk, 순수 Dart litertlm_dart 기반으로 Flutter 의존성을 제거한 온디바이스 패키지 adk_litertlm이 올라가는 구조입니다.',
   ),
   SpeakerNote(
     page: 16,
@@ -483,7 +483,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '50초',
     cue: 'Tools Foundry 구역, 코드 1~5줄 강조, 오른쪽 3D 스테이션 + 전광판.',
     script:
-        '툴 연동을 코드로 보겠습니다. Agent의 tools 배열에는 일반 Dart 함수를 감싼 FunctionTool, OpenAPI YAML을 바로 툴로 바꾸는 OpenAPIToolset, Skill 객체를 주입하는 SkillToolset(skills: [devfestSkill])을 동일하게 넣습니다. OpenAPIToolset은 외부 \$ref 스키마 참조와 순환 참조 방지까지 자동 처리합니다. (디렉터리 기반 로드 시에는 environment와 절대 경로를 함께 지정합니다.)',
+        '툴 연동을 코드로 보겠습니다. Agent의 tools 배열에는 일반 Dart 함수를 감싼 FunctionTool(VM에서는 조건부 리플렉션으로 시그니처와 혼합 파라미터를 자동 추론), OpenAPI YAML을 바로 툴로 바꾸는 OpenAPIToolset, Skill 객체를 주입하는 SkillToolset(skills: [devfestSkill])을 동일하게 넣습니다. OpenAPIToolset은 외부 \$ref 스키마 참조와 순환 참조 방지까지 자동 처리합니다. (디렉터리 기반 로드 시에는 environment와 절대 경로를 함께 지정합니다.)',
   ),
   SpeakerNote(
     page: 42,
@@ -528,7 +528,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '40초',
     cue: 'Beat 2 (AgentCard / SSE).',
     script:
-        'RemoteA2aAgent는 표준 경로 /.well-known/agent.json에서 상대 에이전트의 능력 명세(AgentCard)를 자동 탐색하고 JSON-RPC와 SSE로 진행 상태를 실시간 수신합니다.',
+        'RemoteA2aAgent는 표준 경로 /.well-known/agent.json에서 상대 에이전트의 능력 명세(AgentCard)를 자동 탐색하고, 내장된 순수 Dart HttpA2aClient(VM·Web 분기 지원)가 JSON-RPC 2.0(message/send)과 SSE(message/stream)로 진행 상태를 실시간 수신합니다.',
   ),
   SpeakerNote(
     page: 47,
@@ -546,7 +546,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '45초',
     cue: 'ADK Eval Lab 전용 구역 (동쪽 평가 랩) Beat 1 (1. 18종 메트릭 타워 · adk eval 실시간 채점판).',
     script:
-        '연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.\n\nadk_dart 2026.12.2에는 18종 내장 평가 메트릭이 들어가 있습니다. tool_trajectory_avg_score와 tool_parameter_match로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, final_response_match_v2·hallucinations_v1·safety_v1·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.',
+        '연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.\n\nadk_dart 2026.12.3에는 18종 내장 평가 메트릭이 들어가 있습니다. tool_trajectory_avg_score와 tool_parameter_match로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, final_response_match_v2·hallucinations_v1·safety_v1·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.',
   ),
   SpeakerNote(
     page: 49,
@@ -565,7 +565,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '1분 20초',
     cue: '저녁 하늘로 줌아웃. 144대 LED 드론쇼(ADK -> Dash -> GDG -> DEVFEST) 및 공식 Dash 불꽃놀이 전개.',
     script:
-        '이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. flutter_adk는 dart:io·FFI 의존성을 분리한 adk_core 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 adk_litertlm으로 온디바이스 추론까지 연결할 수 있습니다.',
+        '이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. flutter_adk(material_ui)는 dart:io·FFI 의존성을 조건부로 분리해 dart compile wasm까지 통과하는 Web/WASM 호환 adk_core 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 순수 Dart litertlm_dart 기반의 adk_litertlm으로 온디바이스 Gemma 4 추론까지 연결할 수 있습니다.',
   ),
   SpeakerNote(
     page: 51,

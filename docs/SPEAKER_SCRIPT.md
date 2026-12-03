@@ -108,7 +108,7 @@
 - **화면/동작**: 모니터 전환 `02 Tool`.
 - **멘트**:
   > 두 번째는 `Tool`입니다. 핵심 원칙은 **LLM이 함수를 직접 실행하지 않는다**는 점입니다.
-  > 우리가 `FunctionDeclaration` 스키마를 명시한 `FunctionTool`, OpenAPI YAML의 `$ref`까지 자동 파싱하는 `OpenAPIToolset`, 또는 `McpToolset`을 등록하면 ADK가 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 `"이 인자로 함수 불러줘"` 하고 요청(`FunctionCall`)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.
+  > Dart VM에서는 `FunctionTool(func: ...)`만으로 조건부 리플렉션이 파라미터 스키마를 자동 추론하고, Flutter·Web에서는 `FunctionDeclaration` 스키마를 명시하거나 OpenAPI YAML의 `$ref`까지 자동 파싱하는 `OpenAPIToolset`, 또는 `McpToolset`을 등록해 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 `"이 인자로 함수 불러줘"` 하고 요청(`FunctionCall`)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.
 
 #### [12/52] 03 Session · State · Memory · 기억의 3단계 구조 (1분 15초)
 - **화면/동작**: 모니터 전환 `03 Session · Memory`. 왼쪽 3계층 다이어그램 + 오른쪽 예시 코드(`adk_session_memory.dart`) 짚어주기.
@@ -140,7 +140,7 @@
 #### [15/52] ADK Dart 패키지 구성 · 의존성 구조 (45초)
 - **화면/동작**: 5개 패키지 파빌리온 광장 (`Beat 1`).
 - **멘트**:
-  > 생태계는 역할별로 5개 패키지로 모듈화되어 있습니다. 가운데 `adk_dart` 코어 엔진이 MCP 트랜스포트 패키지인 `adk_mcp`를 내장하고, 그 위에서 CLI 도구인 `adk`, Flutter 멀티플랫폼 UI 키트인 `flutter_adk`, 온디바이스 엣지 추론 패키지 `adk_litertlm`이 올라가는 구조입니다.
+  > 생태계는 역할별로 5개 패키지로 모듈화되어 있습니다. 가운데 `adk_dart` 코어 엔진이 MCP 트랜스포트 패키지인 `adk_mcp`를 내장하고, 그 위에서 `agent.dart` 직접 실행 브리지와 Gemini 4 템플릿을 제공하는 CLI 도구 `adk`, `material_ui`·Web/WASM 호환 `adk_core` 기반 Flutter 키트 `flutter_adk`, 순수 Dart `litertlm_dart` 기반으로 Flutter 의존성을 제거한 온디바이스 패키지 `adk_litertlm`이 올라가는 구조입니다.
 
 #### [16/52] 패키지별 선택 기준 & 설치 명령 (35초)
 - **화면/동작**: 5개 패키지 클로즈업 (`Beat 2`).
@@ -295,7 +295,7 @@
 #### [41/52] 에이전트에 Tool 연동하기 · 1단계 등록 (`FunctionTool · OpenAPI · Skill`) (50초)
 - **화면/동작**: Tools Foundry 구역, 코드 1~5줄 강조, 오른쪽 3D 스테이션 + 전광판.
 - **멘트**:
-  > 툴 연동을 코드로 보겠습니다. `Agent`의 `tools` 배열에는 일반 Dart 함수를 감싼 `FunctionTool`, OpenAPI YAML을 바로 툴로 바꾸는 `OpenAPIToolset`, `Skill` 객체를 주입하는 `SkillToolset(skills: [devfestSkill])`을 동일하게 넣습니다. `OpenAPIToolset`은 외부 `$ref` 스키마 참조와 순환 참조 방지까지 자동 처리합니다. (디렉터리 기반 로드 시에는 `environment`와 절대 경로를 함께 지정합니다.)
+  > 툴 연동을 코드로 보겠습니다. `Agent`의 `tools` 배열에는 일반 Dart 함수를 감싼 `FunctionTool`(VM에서는 조건부 리플렉션으로 시그니처와 혼합 파라미터를 자동 추론), OpenAPI YAML을 바로 툴로 바꾸는 `OpenAPIToolset`, `Skill` 객체를 주입하는 `SkillToolset(skills: [devfestSkill])`을 동일하게 넣습니다. `OpenAPIToolset`은 외부 `$ref` 스키마 참조와 순환 참조 방지까지 자동 처리합니다. (디렉터리 기반 로드 시에는 `environment`와 절대 경로를 함께 지정합니다.)
 
 #### [42/52] Tool 연동 · 2단계 Runner 실행 (`FunctionCall`) (50초)
 - **화면/동작**: Beat 2, 공중 호출 오브 애니메이션, 코드 7~8줄 강조.
@@ -324,7 +324,7 @@
 #### [46/52] A2A · 2단계 `AgentCard` 조회 & JSON-RPC / SSE (40초)
 - **화면/동작**: Beat 2 (`AgentCard / SSE`).
 - **멘트**:
-  > `RemoteA2aAgent`는 표준 경로 `/.well-known/agent.json`에서 상대 에이전트의 능력 명세(`AgentCard`)를 자동 탐색하고 JSON-RPC와 SSE로 진행 상태를 실시간 수신합니다.
+  > `RemoteA2aAgent`는 표준 경로 `/.well-known/agent.json`에서 상대 에이전트의 능력 명세(`AgentCard`)를 자동 탐색하고, 내장된 순수 Dart `HttpA2aClient`(VM·Web 분기 지원)가 JSON-RPC 2.0(`message/send`)과 SSE(`message/stream`)로 진행 상태를 실시간 수신합니다.
 
 #### [47/52] A2A · 3단계 Python · Go 결과 통합 (`R` 데모) (45초)
 - **화면/동작**: Beat 3 (`python_dash`, `go_dash`). 필요 시 `R` 키로 협업 데모 실행.
@@ -335,7 +335,7 @@
 - **화면/동작**: **ADK Eval Lab 전용 구역 (동쪽 평가 랩)**으로 이동. Beat 1 (`1. 18종 메트릭 타워` · `adk eval 실시간 채점판`).
 - **멘트**:
   > 연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.
-  > `adk_dart 2026.12.2`에는 18종 내장 평가 메트릭이 들어가 있습니다. `tool_trajectory_avg_score`와 `tool_parameter_match`로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, `final_response_match_v2`·`hallucinations_v1`·`safety_v1`·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.
+  > `adk_dart 2026.12.3`에는 18종 내장 평가 메트릭이 들어가 있습니다. `tool_trajectory_avg_score`와 `tool_parameter_match`로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, `final_response_match_v2`·`hallucinations_v1`·`safety_v1`·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.
 
 #### [49/52] 신뢰도 집계 (`pass@k` vs `pass^k`) & CI 자동화 (45초)
 - **화면/동작**: ADK Eval Lab Beat 2 (`2. 5회 반복 실행 포드` · `pass@k vs pass^k`) 및 `agent_eval_test.dart` 코드 강조.
@@ -350,8 +350,8 @@
 #### [50/52] 단일 코드베이스로 모바일 · 데스크톱 · 웹 대응 (1분 20초)
 - **화면/동작**: 저녁 하늘로 줌아웃. **144대 LED 드론쇼(`ADK` -> `Dash` -> `GDG` -> `DEVFEST`)** 및 **공식 Dash 불꽃놀이** 전개.
 - **멘트**:
-  > 이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. `flutter_adk`는 `dart:io`·FFI 의존성을 분리한 `adk_core` 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 `flutter build web --wasm`으로 웹까지 단일 코드베이스로 대응합니다.
-  > `AdkChatView`, `AdkDevStudioView`, `AdkWorkflowGraphView` 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 `adk_litertlm`으로 온디바이스 추론까지 연결할 수 있습니다.
+  > 이제 도시 전체 저녁 풍경으로 줌아웃해 보겠습니다. `flutter_adk`(`material_ui`)는 `dart:io`·FFI 의존성을 조건부로 분리해 `dart compile wasm`까지 통과하는 Web/WASM 호환 `adk_core` 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 `flutter build web --wasm`으로 웹까지 단일 코드베이스로 대응합니다.
+  > `AdkChatView`, `AdkDevStudioView`, `AdkWorkflowGraphView` 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 순수 Dart `litertlm_dart` 기반의 `adk_litertlm`으로 온디바이스 Gemma 4 추론까지 연결할 수 있습니다.
 
 ---
 
@@ -384,7 +384,7 @@
 1. **Q. `Session`, `State`, `Memory`, `Runner` 한 번만 더 짧게 요약해 주실 수 있나요?**
    - **A.** `Agent`는 설계도, `Runner`는 그 설계도를 실제로 돌리는 실행 엔진입니다. 실행되는 동안 대화방 이력은 `Session.events`에, 에이전트 간 공유 변수는 `Session.state`에 쌓이고, 끝난 세션을 `memoryService.addSessionToMemory()`로 저장해 다음 대화에서 `searchMemory()`로 회상합니다.
 2. **Q. `adk_dart`와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?**
-   - **A.** `adk_dart 2026.12.2` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `McpToolset`, `A2A`, `Session/Memory/Artifact`, `Callbacks/Plugins`, `adk eval(18종 메트릭 · pass@k · pass^k)`, `adk web`까지 동일 스펙으로 동작합니다.
+   - **A.** `adk_dart 2026.12.3` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `FunctionTool` VM 리플렉션 스키마 추론, `McpToolset`, 순수 Dart `HttpA2aClient`(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, `adk eval`(18종 메트릭 · `pass@k` · `pass^k`), `agent.dart` 실행 브리지(`adk run`/`web`), Web/WASM 호환 `adk_core`까지 동일 스펙으로 동작합니다.
 3. **Q. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 넣지 않고 프록시 백엔드/Firebase AI Logic을 통하거나, 서버에는 `adk`(Dart VM)를 띄우고 앱은 `flutter_adk` UI나 `RemoteA2aAgent`·MCP로 연결하며, 민감한 작업은 `adk_litertlm` 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**
