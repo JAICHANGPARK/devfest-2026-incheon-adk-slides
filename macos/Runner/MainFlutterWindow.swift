@@ -19,6 +19,9 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate {
     )
     super.init(frame: .zero)
 
+    wantsLayer = true
+    autoresizingMask = [.width, .height]
+    webView.wantsLayer = true
     webView.navigationDelegate = self
     webView.autoresizingMask = [.width, .height]
     addSubview(webView)
@@ -57,6 +60,11 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate {
   @available(*, unavailable)
   required init?(coder: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    webView.frame = bounds
   }
 
   override func layout() {

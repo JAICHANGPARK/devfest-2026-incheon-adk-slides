@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/deck_theme.dart';
@@ -43,11 +42,13 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
   bool _probing = false;
   bool _serverReachable = false;
   bool _useNativeWebView = false;
+  bool _forceOpenNative = false;
   bool _webLoading = false;
   bool _copiedCmd = false;
   int _reloadNonce = 0;
   int _inspectorTab = 0; // 0: Events, 1: Trace, 2: State, 3: 사용법
   String? _statusHint;
+  String? _probeDetail;
   String? _webError;
   Timer? _autoProbeTimer;
 
@@ -109,25 +110,17 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
     }
 
     final raw = _urlCtrl.text.trim();
-    bool reachable = false;
-    try {
-      final parsed = Uri.parse(raw);
-      final listAppsUri = parsed.replace(path: '/list-apps', query: null);
-      final resp = await http
-          .get(listAppsUri)
-          .timeout(const Duration(seconds: 2));
-      reachable = resp.statusCode >= 200 && resp.statusCode < 400;
-    } catch (_) {
-      reachable = false;
-    }
+    final result = await probeAdkWebServer(raw);
 
     if (!mounted) return;
     final wasReachable = _serverReachable;
     setState(() {
       _probing = false;
-      _serverReachable = reachable;
-      if (reachable) {
+      _serverReachable = result.reachable;
+      _probeDetail = result.detail;
+      if (result.reachable) {
         _webError = null;
+        _forceOpenNative = false;
         if (_canUseNative && (autoSwitch || !_useNativeWebView)) {
           _useNativeWebView = true;
           if (!wasReachable || autoSwitch) {
@@ -135,7 +128,7 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
           }
         }
       }
-      _statusHint = reachable
+      _statusHint = result.reachable
           ? '실제 adk web (/list-apps) 응답 확인됨'
           : '로컬 adk web 미실행 (내장 adk_dart 콘솔 자동 사용)';
     });
@@ -337,7 +330,7 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
   }
 
   Widget _buildNativeWebViewPane() {
-    if (!_serverReachable || _webError != null) {
+    if ((!_serverReachable && !_forceOpenNative) || _webError != null) {
       return _buildNativeOfflineGuide();
     }
     return Column(
@@ -481,6 +474,16 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
                     height: 1.5,
                   ),
                 ),
+                if (!hasLoadError && _probeDetail != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '감지 상세: $_probeDetail',
+                    style: DeckText.mono(
+                      12.5,
+                      color: const Color(0xFFFBBF24),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 Text(
                   '1) 저장소 데모 스크립트로 바로 실행',
@@ -528,6 +531,34 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
                         style: DeckText.body(
                           13.5,
                           color: Colors.white,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _forceOpenNative = true;
+                          _webError = null;
+                          _reloadNonce++;
+                        });
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF7DD3FC),
+                        side: BorderSide(
+                          color: DeckPalette.cyan.withValues(alpha: 0.65),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 11,
+                        ),
+                      ),
+                      icon: const Icon(Icons.open_in_browser_rounded, size: 17),
+                      label: Text(
+                        '바로 열기 (WebView)',
+                        style: DeckText.body(
+                          13.5,
+                          color: const Color(0xFF7DD3FC),
                           weight: FontWeight.w700,
                         ),
                       ),

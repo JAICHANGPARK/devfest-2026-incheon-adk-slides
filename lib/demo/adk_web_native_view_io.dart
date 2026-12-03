@@ -1,10 +1,53 @@
-import 'dart:io' show Platform;
+import 'dart:io' show HttpClient, Platform;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Whether this platform embeds the native macOS `WKWebView` for live `adk web`.
 bool get kSupportsNativeAdkWebView => Platform.isMacOS;
+
+/// Probes the local `adk web` server bypassing any inherited `HTTP_PROXY` /
+/// `HTTPS_PROXY` environment variables for loopback addresses.
+Future<({bool reachable, String? detail})> probeAdkWebServer(String rawUrl) async {
+  final parsed = Uri.tryParse(rawUrl.trim());
+  if (parsed == null || !parsed.hasScheme || parsed.host.isEmpty) {
+    return (reachable: false, detail: '올바른 URL 형식이 아닙니다: $rawUrl');
+  }
+
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+  client.findProxy = (Uri uri) {
+    final host = uri.host.toLowerCase();
+    if (host == '127.0.0.1' || host == 'localhost' || host == '::1') {
+      return 'DIRECT';
+    }
+    return HttpClient.findProxyFromEnvironment(uri);
+  };
+
+  try {
+    final listAppsUri = parsed.replace(path: '/list-apps', query: null);
+    final req = await client.getUrl(listAppsUri).timeout(const Duration(seconds: 2));
+    final resp = await req.close().timeout(const Duration(seconds: 2));
+    await resp.drain<void>();
+    if (resp.statusCode >= 200 && resp.statusCode < 400) {
+      return (reachable: true, detail: null);
+    }
+
+    final req2 = await client.getUrl(parsed).timeout(const Duration(seconds: 2));
+    final resp2 = await req2.close().timeout(const Duration(seconds: 2));
+    await resp2.drain<void>();
+    if (resp2.statusCode >= 200 && resp2.statusCode < 400) {
+      return (reachable: true, detail: null);
+    }
+    return (
+      reachable: false,
+      detail: 'HTTP ${resp.statusCode} 응답 (경로: ${listAppsUri.toString()})',
+    );
+  } catch (e) {
+    return (reachable: false, detail: '$e');
+  } finally {
+    client.close(force: true);
+  }
+}
 
 /// Native macOS `WKWebView` wrapper backed by `adk_web_view` PlatformView.
 class AdkWebNativeView extends StatefulWidget {
