@@ -8,6 +8,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../theme/deck_theme.dart';
 import 'city_models.dart';
 import 'districts.dart';
+import 'flutter_phone_app.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shapes.dart';
@@ -36,6 +37,10 @@ void buildAgentsCityScenery(
   _buildCoastalHorizonAndFerrisWheel(root, handles);
   _buildTreesAndLamps(handles);
   _buildHarborBoats(root);
+  _buildCartoonSkyClouds(root, handles);
+  _buildCoastalWindTurbines(root, handles);
+  _buildLiveIncheonBillboard(root, pbr);
+  _buildDevFestCartoonBanners(root);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -434,9 +439,9 @@ void _buildSongdoWaterfrontPark(
   CityPbrAssets pbr,
 ) {
   final waterMat = WorldShapes.pbr(
-    const Color(0xFF286C8C),
-    metallic: 0.20,
-    roughness: 0.06,
+    const Color(0xFF06B6D4),
+    metallic: 0.06,
+    roughness: 0.18,
   );
   final stoneEdge = WorldShapes.darkSlab(const Color(0xFFD5DCE4), roughness: 0.78);
   final seawallDark = WorldShapes.darkSlab(const Color(0xFF2C3B47), roughness: 0.88);
@@ -1463,9 +1468,9 @@ void _addRealisticBuilding(
 void _buildCoastalHorizonAndFerrisWheel(Node root, CityAnimationHandles handles) {
   // 1. Incheon West Sea bay beyond outer west edge (`x < -118`) and coastal south bay (`z > 90`)
   final seaMat = WorldShapes.pbr(
-    const Color(0xFF476B84),
-    metallic: 0.18,
-    roughness: 0.08,
+    const Color(0xFF0EA5E9),
+    metallic: 0.08,
+    roughness: 0.16,
   );
   root.add(
     WorldShapes.meshNode(
@@ -1826,5 +1831,257 @@ void _buildHarborBoats(Node root) {
       ),
     );
     root.add(boat);
+  }
+}
+
+void _buildCartoonSkyClouds(Node root, CityAnimationHandles handles) {
+  final cloudsRoot = Node(name: 'cartoon_sky_clouds');
+  root.add(cloudsRoot);
+  handles.cartoonCloudsRoot = cloudsRoot;
+
+  final topMat = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1.0, 1.0, 1.0, 1.0);
+  final shadowMat = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(0.768, 0.843, 0.961, 1.0);
+
+  const cloudSpots = <(double x, double y, double z, double scale)>[
+    (-95.0, 44.0, -98.0, 1.25),
+    (-48.0, 48.0, -118.0, 1.45),
+    (12.0, 52.0, -126.0, 1.50),
+    (68.0, 45.0, -112.0, 1.30),
+    (112.0, 43.0, -68.0, 1.20),
+    (106.0, 47.0, 28.0, 1.35),
+    (-114.0, 46.0, -34.0, 1.35),
+    (-108.0, 42.0, 44.0, 1.20),
+    (-34.0, 54.0, 114.0, 1.40),
+    (46.0, 50.0, 108.0, 1.30),
+  ];
+
+  for (var i = 0; i < cloudSpots.length; i++) {
+    final (cx, cy, cz, sc) = cloudSpots[i];
+    final cluster = Node(name: 'cartoon_cloud_$i')
+      ..position = vm.Vector3(cx, cy, cz)
+      ..scale = vm.Vector3.all(sc);
+
+    const puffs = <(double ox, double oy, double oz, double r, bool lit)>[
+      (0.0, 1.2, 0.0, 4.4, true),
+      (-4.2, 0.3, 0.4, 3.2, true),
+      (4.4, 0.4, -0.3, 3.4, true),
+      (-2.2, -0.8, 0.2, 3.1, false),
+      (2.4, -0.8, -0.2, 3.2, false),
+    ];
+    for (var p = 0; p < puffs.length; p++) {
+      final (ox, oy, oz, r, lit) = puffs[p];
+      cluster.add(
+        WorldShapes.meshNode(
+          name: 'cloud_${i}_puff_$p',
+          geometry: SphereGeometry(radius: r, segments: 12, rings: 9),
+          material: lit ? topMat : shadowMat,
+          position: vm.Vector3(ox, oy, oz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    cloudsRoot.add(cluster);
+  }
+}
+
+void _buildCoastalWindTurbines(Node root, CityAnimationHandles handles) {
+  final towerMat = WorldShapes.pbr(
+    const Color(0xFFE0F2FE),
+    metallic: 0.08,
+    roughness: 0.46,
+  );
+  final hubMat = WorldShapes.pbr(
+    const Color(0xFF7DD3FC),
+    metallic: 0.14,
+    roughness: 0.36,
+  );
+  final bladeMat = WorldShapes.pbr(
+    const Color(0xFFF8FAFC),
+    metallic: 0.06,
+    roughness: 0.40,
+  );
+
+  const spots = <(double x, double z, double height)>[
+    (-132.0, -18.0, 26.0),
+    (-142.0, -42.0, 30.0),
+    (-148.0, -68.0, 28.0),
+    (-138.0, -92.0, 25.0),
+  ];
+
+  for (var i = 0; i < spots.length; i++) {
+    final (x, z, h) = spots[i];
+    final base = Node(
+      name: 'coastal_wind_turbine_$i',
+      localTransform: trs(vm.Vector3(x, -0.1, z), rotY: 1.15),
+    );
+    base.add(
+      WorldShapes.meshNode(
+        name: 'turbine_tower_$i',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.95,
+          topRadius: 0.42,
+          height: h,
+          radialSegments: 12,
+        ),
+        material: towerMat,
+        position: vm.Vector3(0, h * 0.5, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    base.add(
+      WorldShapes.meshNode(
+        name: 'turbine_nacelle_$i',
+        geometry: CuboidGeometry(vm.Vector3(1.1, 1.0, 2.2)),
+        material: hubMat,
+        position: vm.Vector3(0, h, -0.2),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    final rotor = Node(name: 'turbine_rotor_$i')
+      ..position = vm.Vector3(0, h, 0.95);
+    for (var b = 0; b < 3; b++) {
+      final angle = b * (math.pi * 2.0 / 3.0);
+      final arm = Node(
+        name: 'turbine_blade_arm_${i}_$b',
+        localTransform: trs(vm.Vector3.zero(), rotZ: angle),
+      );
+      arm.add(
+        WorldShapes.meshNode(
+          name: 'turbine_blade_${i}_$b',
+          geometry: CuboidGeometry(vm.Vector3(0.45, 9.2, 0.14)),
+          material: bladeMat,
+          position: vm.Vector3(0, 4.6, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      rotor.add(arm);
+    }
+    base.add(rotor);
+    handles.windTurbineRotors.add(rotor);
+    root.add(base);
+  }
+}
+
+void _buildLiveIncheonBillboard(Node root, CityPbrAssets pbr) {
+  final frameMat = WorldShapes.darkSlab(const Color(0xFF111827));
+  final pillarMat = WorldShapes.pbr(
+    const Color(0xFF334155),
+    metallic: 0.35,
+    roughness: 0.45,
+  );
+  final board = Node(
+    name: 'live_incheon_billboard',
+    localTransform: trs(vm.Vector3(0.0, 0.0, -34.2)),
+  );
+  for (final x in [-4.4, 4.4]) {
+    board.add(
+      WorldShapes.meshNode(
+        name: 'billboard_pillar_$x',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.24,
+          topRadius: 0.20,
+          height: 5.8,
+          radialSegments: 10,
+        ),
+        material: pillarMat,
+        position: vm.Vector3(x, 2.9, -0.1),
+      ),
+    );
+  }
+  board.add(
+    WorldShapes.meshNode(
+      name: 'live_incheon_billboard_frame',
+      geometry: CuboidGeometry(vm.Vector3(11.9, 4.65, 0.24)),
+      material: frameMat,
+      position: vm.Vector3(0.0, 7.6, -0.12),
+    ),
+  );
+  board.add(
+    WorldShapes.meshNode(
+      name: 'live_incheon_billboard_face',
+      geometry: FlutterPhoneAppDisplay.buildScreenQuad(11.6, 4.4),
+      material: pbr.liveIncheonBillboard,
+      position: vm.Vector3(0.0, 7.6, 0.02),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(board);
+}
+
+void _buildDevFestCartoonBanners(Node root) {
+  final poleMat = WorldShapes.darkSlab(const Color(0xFF0F172A));
+  final banners = <(vm.Vector3 pos, Color a, Color b)>[
+    (vm.Vector3(-10.5, 0.0, -19.0), const Color(0xFF22C55E), const Color(0xFFFFFFFF)),
+    (vm.Vector3(10.5, 0.0, -19.0), const Color(0xFF9333EA), const Color(0xFFFFFFFF)),
+    (vm.Vector3(-10.5, 0.0, -28.0), const Color(0xFFF97316), const Color(0xFFFFFFFF)),
+    (vm.Vector3(10.5, 0.0, -28.0), const Color(0xFF06B6D4), const Color(0xFFFDE047)),
+  ];
+
+  for (var i = 0; i < banners.length; i++) {
+    final (pos, colA, colB) = banners[i];
+    final banner = Node(name: 'devfest_banner_$i')..position = pos;
+    banner.add(
+      WorldShapes.meshNode(
+        name: 'banner_pole_$i',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.08,
+          topRadius: 0.07,
+          height: 4.8,
+          radialSegments: 8,
+        ),
+        material: poleMat,
+        position: vm.Vector3(-0.42, 2.4, 0),
+      ),
+    );
+    final matA = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(colA.r, colA.g, colA.b, 1.0);
+    final matB = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(colB.r, colB.g, colB.b, 1.0);
+    for (var seg = 0; seg < 4; seg++) {
+      banner.add(
+        WorldShapes.meshNode(
+          name: 'banner_seg_${i}_$seg',
+          geometry: CuboidGeometry(vm.Vector3(0.76, 0.56, 0.05)),
+          material: seg.isEven ? matA : matB,
+          position: vm.Vector3(0.05, 2.3 + seg * 0.58, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    root.add(banner);
+  }
+
+  // Festive colored triangular pennant bunting across the canal promenade.
+  final pennantColors = <Color>[
+    const Color(0xFFEF4444),
+    const Color(0xFFFDE047),
+    const Color(0xFF22C55E),
+    const Color(0xFF38BDF8),
+    const Color(0xFF9333EA),
+  ];
+  for (var p = 0; p < 11; p++) {
+    final u = p / 10.0;
+    final x = -9.5 + u * 19.0;
+    final sag = math.sin(u * math.pi) * 0.65;
+    final col = pennantColors[p % pennantColors.length];
+    final pMat = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(col.r, col.g, col.b, 1.0);
+    root.add(
+      WorldShapes.meshNode(
+        name: 'canal_pennant_$p',
+        geometry: WedgeGeometry(vm.Vector3(0.48, 0.62, 0.05)),
+        material: pMat,
+        position: vm.Vector3(x, 4.35 - sag, -19.0),
+        rotZ: math.pi,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
   }
 }

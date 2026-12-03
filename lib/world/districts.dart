@@ -60,6 +60,8 @@ class CityAnimationHandles {
   final List<Node> evalMetricBars = <Node>[];
   Node? seesawBeam;
   Node? ferrisWheelRotor;
+  final List<Node> windTurbineRotors = <Node>[];
+  Node? cartoonCloudsRoot;
   FlutterPhoneAppDisplay? entryPhoneApp;
   Node? entryPhoneScreenNode;
   WidgetComponent? entryPhoneWidgetComponent;

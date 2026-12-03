@@ -407,6 +407,18 @@ class World3D implements CameraFlightHost {
     desk.updateLid(clampedDt);
     dataCenterRoom.update(_time, clampedDt);
     spaceStation.update(clampedDt, time: _time);
+    for (var i = 0; i < _handles.windTurbineRotors.length; i++) {
+      _handles.windTurbineRotors[i].rotation = vm.Quaternion.euler(
+        0,
+        0,
+        _time * 0.65 + i * 1.1,
+      );
+    }
+    if (_handles.cartoonCloudsRoot case final clouds?) {
+      clouds
+        ..visible = atmo.nightFactor < 0.72 && spaceFactor < 0.35
+        ..position = vm.Vector3(math.sin(_time * 0.06) * 2.5, 0.0, 0.0);
+    }
 
     director.update(clampedDt);
 

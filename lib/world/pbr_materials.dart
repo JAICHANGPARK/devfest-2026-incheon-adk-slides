@@ -4,7 +4,24 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/painting.dart'
-    show Alignment, Canvas, Color, LinearGradient, Offset, Paint, Rect, Size;
+    show
+        Alignment,
+        Canvas,
+        Color,
+        FontWeight,
+        LinearGradient,
+        Offset,
+        Paint,
+        PaintingStyle,
+        Path,
+        Radius,
+        Rect,
+        RRect,
+        Size,
+        TextDirection,
+        TextPainter,
+        TextSpan,
+        TextStyle;
 import 'package:flutter_scene/gpu.dart' as gpu;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -188,47 +205,60 @@ class CityPbrAssets {
   ];
 
   final PhysicallyBasedMaterial facadeGlass = _fallback(
-    const Color(0xFF3E617C),
-    metallic: 0.55,
-    roughness: 0.22,
+    const Color(0xFF49B6F7),
+    metallic: 0.08,
+    roughness: 0.32,
   );
   final PhysicallyBasedMaterial facadeGlassGreen = _fallback(
-    const Color(0xFF47727D),
-    metallic: 0.55,
-    roughness: 0.22,
+    const Color(0xFF38D1C4),
+    metallic: 0.08,
+    roughness: 0.32,
   );
   final PhysicallyBasedMaterial facadePanel = _fallback(
-    const Color(0xFFD5DADF),
-    roughness: 0.55,
+    const Color(0xFFEEF4FA),
+    metallic: 0.04,
+    roughness: 0.62,
   );
   final PhysicallyBasedMaterial facadeClad = _fallback(
-    const Color(0xFFE7E2D8),
-    roughness: 0.65,
+    const Color(0xFFFFF8EE),
+    metallic: 0.04,
+    roughness: 0.66,
   );
   final PhysicallyBasedMaterial facadeStone = _fallback(
-    const Color(0xFFDCD5CA),
-    roughness: 0.78,
+    const Color(0xFFF2EAE0),
+    metallic: 0.03,
+    roughness: 0.72,
   );
   final PhysicallyBasedMaterial facadeTile = _fallback(
-    const Color(0xFFE4E6E8),
-    roughness: 0.70,
+    const Color(0xFFEEF2FF),
+    metallic: 0.04,
+    roughness: 0.66,
   );
   final PhysicallyBasedMaterial asphalt = _fallback(
-    const Color(0xFF262C35),
-    roughness: 0.88,
+    const Color(0xFF334155),
+    metallic: 0.02,
+    roughness: 0.86,
   );
   final PhysicallyBasedMaterial pavement = _fallback(
-    const Color(0xFFE1DFD8),
-    roughness: 0.84,
+    const Color(0xFFF5E9D6),
+    metallic: 0.02,
+    roughness: 0.80,
   );
   final PhysicallyBasedMaterial plazaTiles = _fallback(
-    const Color(0xFFE5DFD5),
+    const Color(0xFFF3E6D0),
+    metallic: 0.02,
     roughness: 0.76,
   );
   final PhysicallyBasedMaterial grass = _fallback(
-    const Color(0xFF537846),
-    roughness: 0.92,
+    const Color(0xFF76C82B),
+    metallic: 0.02,
+    roughness: 0.88,
   );
+
+  /// Display-referred cartoon festival billboard material (`LIVE · INCHEON`).
+  final UnlitMaterial liveIncheonBillboard = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
 
   double _lastNightFactor = 0.0;
 
@@ -280,43 +310,428 @@ class CityPbrAssets {
     ..metallicFactor = metallic
     ..roughnessFactor = roughness;
 
-  /// Uploads all PBR texture triplets and window emissive masks onto the shared materials.
+  /// Bakes procedural Cartoon / Cel-Shaded surface textures and window emissive
+  /// masks onto every shared city material.
   Future<void> loadTextures() async {
     if (_loaded) return;
     _loaded = true;
     try {
       await Future.wait<void>(<Future<void>>[
-        _applyTriplet(facadeGlass, 'facade_glass', tint: vm.Vector4(0.92, 0.96, 1.0, 1.0)),
-        _applyTriplet(facadeGlassGreen, 'facade_glass', tint: vm.Vector4(0.84, 0.94, 0.92, 1.0)),
-        _applyTriplet(facadePanel, 'facade_panel'),
-        _applyTriplet(facadeClad, 'facade_clad', tint: vm.Vector4(0.97, 0.96, 0.93, 1.0)),
-        _applyTriplet(facadeStone, 'facade_stone'),
-        _applyTriplet(facadeTile, 'facade_tile'),
+        _applyCartoonAlbedo(
+          facadeGlass,
+          512,
+          512,
+          (c, s) => paintCartoonGlassFacade(
+            c,
+            s,
+            glassSpec,
+            glassBase: const Color(0xFF38BDF8),
+            skySlash: const Color(0xFFBAE6FD),
+            mullion: const Color(0xFF1E3A8A),
+            spandrel: const Color(0xFFE0F2FE),
+          ),
+          metallic: 0.08,
+          roughness: 0.34,
+        ),
+        _applyCartoonAlbedo(
+          facadeGlassGreen,
+          512,
+          512,
+          (c, s) => paintCartoonGlassFacade(
+            c,
+            s,
+            glassGreenSpec,
+            glassBase: const Color(0xFF2DD4BF),
+            skySlash: const Color(0xFFA7F3D0),
+            mullion: const Color(0xFF134E4A),
+            spandrel: const Color(0xFFCCFBF1),
+          ),
+          metallic: 0.08,
+          roughness: 0.34,
+        ),
+        _applyCartoonAlbedo(
+          facadePanel,
+          512,
+          512,
+          (c, s) => paintCartoonWallFacade(
+            c,
+            s,
+            panelSpec,
+            wallColor: const Color(0xFFEEF4FA),
+            seamColor: const Color(0xFFCBD5E1),
+          ),
+          metallic: 0.04,
+          roughness: 0.62,
+        ),
+        _applyCartoonAlbedo(
+          facadeClad,
+          512,
+          512,
+          (c, s) => paintCartoonWallFacade(
+            c,
+            s,
+            cladSpec,
+            wallColor: const Color(0xFFFFF8EE),
+            seamColor: const Color(0xFFE2D5C1),
+          ),
+          metallic: 0.04,
+          roughness: 0.66,
+        ),
+        _applyCartoonAlbedo(
+          facadeStone,
+          512,
+          512,
+          (c, s) => paintCartoonWallFacade(
+            c,
+            s,
+            stoneSpec,
+            wallColor: const Color(0xFFF3ECE2),
+            seamColor: const Color(0xFFD6C8B6),
+          ),
+          metallic: 0.03,
+          roughness: 0.72,
+        ),
+        _applyCartoonAlbedo(
+          facadeTile,
+          512,
+          512,
+          (c, s) => paintCartoonWallFacade(
+            c,
+            s,
+            tileSpec,
+            wallColor: const Color(0xFFEEF2FF),
+            seamColor: const Color(0xFFC7D2FE),
+          ),
+          metallic: 0.04,
+          roughness: 0.66,
+        ),
         _attachWindowEmissiveMask(facadeGlass, glassSpec),
         _attachWindowEmissiveMask(facadeGlassGreen, glassGreenSpec),
         _attachWindowEmissiveMask(facadePanel, panelSpec),
         _attachWindowEmissiveMask(facadeClad, cladSpec),
         _attachWindowEmissiveMask(facadeStone, stoneSpec),
         _attachWindowEmissiveMask(facadeTile, tileSpec),
-        _applyTriplet(
+        _applyCartoonAlbedo(
           asphalt,
-          'asphalt',
-          tint: vm.Vector4(0.36, 0.39, 0.44, 1.0),
-          normalScale: 1.2,
+          256,
+          256,
+          paintCartoonAsphalt,
+          metallic: 0.02,
+          roughness: 0.86,
         ),
-        _applyTriplet(pavement, 'pavement', tint: vm.Vector4(0.98, 0.97, 0.95, 1.0)),
-        _applyTriplet(plazaTiles, 'plaza_tiles'),
-        _applyTriplet(
+        _applyCartoonAlbedo(
+          pavement,
+          256,
+          256,
+          paintCartoonPlaza,
+          metallic: 0.02,
+          roughness: 0.80,
+        ),
+        _applyCartoonAlbedo(
+          plazaTiles,
+          256,
+          256,
+          paintCartoonPlaza,
+          metallic: 0.02,
+          roughness: 0.76,
+        ),
+        _applyCartoonAlbedo(
           grass,
-          'grass',
-          tint: vm.Vector4(0.74, 0.88, 0.60, 1.0),
-          normalScale: 1.0,
+          256,
+          256,
+          paintCartoonGrass,
+          metallic: 0.02,
+          roughness: 0.88,
         ),
+        _bakeLiveIncheonBillboard(),
       ]);
       setNightGlow(_lastNightFactor);
     } catch (error) {
       debugPrint('CityPbrAssets: failed to load textures ($error)');
     }
+  }
+
+  Future<void> _bakeLiveIncheonBillboard() async {
+    final tex = await _bakeProceduralTexture(
+      1024,
+      384,
+      paintLiveIncheonBillboard,
+      sampling: const TextureSampling(
+        mipmaps: false,
+        addressMode: gpu.SamplerAddressMode.clampToEdge,
+      ),
+    );
+    liveIncheonBillboard.baseColorTexture = tex;
+  }
+
+  static Future<void> _applyCartoonAlbedo(
+    PhysicallyBasedMaterial mat,
+    int width,
+    int height,
+    void Function(Canvas canvas, Size size) painter, {
+    double metallic = 0.04,
+    double roughness = 0.68,
+  }) async {
+    final tex = await _bakeProceduralTexture(width, height, painter);
+    mat
+      ..baseColorTexture = tex
+      ..baseColorFactor = vm.Vector4(1.0, 1.0, 1.0, 1.0)
+      ..normalTexture = null
+      ..metallicRoughnessTexture = null
+      ..occlusionTexture = null
+      ..metallicFactor = metallic
+      ..roughnessFactor = roughness;
+  }
+
+  static Future<Texture2D> _bakeProceduralTexture(
+    int width,
+    int height,
+    void Function(Canvas canvas, Size size) painter, {
+    TextureSampling sampling = _repeatSampling,
+  }) async {
+    final size = Size(width.toDouble(), height.toDouble());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder, Offset.zero & size);
+    painter(canvas, size);
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(width, height);
+    picture.dispose();
+    try {
+      return await Texture2D.fromImage(
+        image,
+        content: TextureContent.color,
+        sampling: sampling,
+        opaque: true,
+      );
+    } finally {
+      image.dispose();
+    }
+  }
+
+  /// Paints a cel-shaded glass curtain-wall facade with bold diagonal sky
+  /// reflection slashes and crisp dark-navy mullions aligned to [spec].
+  static void paintCartoonGlassFacade(
+    Canvas canvas,
+    Size size,
+    FacadeWindowSpec spec, {
+    required Color glassBase,
+    required Color skySlash,
+    required Color mullion,
+    required Color spandrel,
+  }) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = glassBase);
+
+    // Bold diagonal anime sky reflection bands across the glass wall.
+    final slashPaint = Paint()..color = skySlash.withValues(alpha: 0.72);
+    for (final (x0, w) in const [(0.05, 0.14), (0.36, 0.09), (0.64, 0.16)]) {
+      final path = Path()
+        ..moveTo(size.width * x0, 0)
+        ..lineTo(size.width * (x0 + w), 0)
+        ..lineTo(size.width * (x0 + w - 0.24), size.height)
+        ..lineTo(size.width * (x0 - 0.24), size.height)
+        ..close();
+      canvas.drawPath(path, slashPaint);
+    }
+
+    final cellW = size.width / spec.cols;
+    final cellH = size.height / spec.rows;
+    final mullionPaint = Paint()..color = mullion;
+    final spandrelPaint = Paint()..color = spandrel;
+
+    for (var r = 0; r < spec.rows; r++) {
+      final top = r * cellH;
+      final spandrelTop = top + cellH * spec.yMax;
+      final spandrelH = (r + 1) * cellH - spandrelTop;
+      if (spandrelH > 0.5) {
+        canvas.drawRect(
+          Rect.fromLTWH(0, spandrelTop, size.width, spandrelH),
+          spandrelPaint,
+        );
+      }
+      canvas.drawRect(Rect.fromLTWH(0, top, size.width, 2.5), mullionPaint);
+    }
+    for (var c = 0; c < spec.cols; c++) {
+      canvas.drawRect(
+        Rect.fromLTWH(c * cellW, 0, 2.5, size.height),
+        mullionPaint,
+      );
+    }
+  }
+
+  /// Paints a clean flat-toned cartoon architectural facade with bright cyan
+  /// comic windows and dark ink frames aligned to [spec].
+  static void paintCartoonWallFacade(
+    Canvas canvas,
+    Size size,
+    FacadeWindowSpec spec, {
+    required Color wallColor,
+    required Color seamColor,
+  }) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = wallColor);
+    final cellW = size.width / spec.cols;
+    final cellH = size.height / spec.rows;
+    final seamPaint = Paint()..color = seamColor;
+    final panePaint = Paint()..color = const Color(0xFF38BDF8);
+    final shinePaint = Paint()..color = const Color(0xFFBAE6FD);
+    final framePaint = Paint()
+      ..color = const Color(0xFF1E293B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    for (var r = 0; r < spec.rows; r++) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, r * cellH, size.width, 1.5),
+        seamPaint,
+      );
+      for (var c = 0; c < spec.cols; c++) {
+        final rect = Rect.fromLTRB(
+          c * cellW + cellW * spec.xMin,
+          r * cellH + cellH * spec.yMin,
+          c * cellW + cellW * spec.xMax,
+          r * cellH + cellH * spec.yMax,
+        );
+        canvas.drawRect(rect, panePaint);
+        final shine = Path()
+          ..moveTo(rect.left, rect.top)
+          ..lineTo(rect.left + rect.width * 0.45, rect.top)
+          ..lineTo(rect.left, rect.top + rect.height * 0.58)
+          ..close();
+        canvas.drawPath(shine, shinePaint);
+        canvas.drawRect(rect, framePaint);
+      }
+    }
+  }
+
+  /// Paints chunky patchwork lime and emerald cartoon turf blocks.
+  static void paintCartoonGrass(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF74C927));
+    const cols = 4;
+    const rows = 4;
+    final cw = size.width / cols;
+    final ch = size.height / rows;
+    const palette = <Color>[
+      Color(0xFF84CC16),
+      Color(0xFF65A30D),
+      Color(0xFFA3E635),
+      Color(0xFF4D7C0F),
+    ];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final idx = (r * 3 + c * 5) % palette.length;
+        canvas.drawRect(
+          Rect.fromLTWH(c * cw, r * ch, cw, ch),
+          Paint()..color = palette[idx],
+        );
+      }
+    }
+  }
+
+  /// Paints warm cream cartoon plaza/sidewalk tiles with crisp graphic grout lines.
+  static void paintCartoonPlaza(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF6EBD8));
+    final alt = Paint()..color = const Color(0xFFEFE0C6);
+    final grout = Paint()..color = const Color(0xFFCBB89D);
+    const cols = 4;
+    const rows = 4;
+    final cw = size.width / cols;
+    final ch = size.height / rows;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        if ((r + c).isOdd) {
+          canvas.drawRect(Rect.fromLTWH(c * cw, r * ch, cw, ch), alt);
+        }
+        canvas.drawRect(Rect.fromLTWH(0, r * ch, size.width, 2.0), grout);
+      }
+      canvas.drawRect(Rect.fromLTWH(r * cw, 0, 2.0, size.height), grout);
+    }
+  }
+
+  /// Paints clean matte cool-slate cartoon asphalt road surface.
+  static void paintCartoonAsphalt(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF344256));
+    final band = Paint()..color = const Color(0xFF3E4E65);
+    canvas.drawRect(Rect.fromLTWH(0, size.height * 0.25, size.width, 6), band);
+    canvas.drawRect(Rect.fromLTWH(0, size.height * 0.72, size.width, 6), band);
+  }
+
+  /// Paints the graphic purple-striped `LIVE · INCHEON` cartoon billboard.
+  static void paintLiveIncheonBillboard(Canvas c, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF111827));
+
+    // Bold diagonal purple stripes framing the outer border.
+    final purple = Paint()..color = const Color(0xFF9333EA);
+    const stripeW = 28.0;
+    for (var x = -h; x < w + h; x += stripeW * 2) {
+      final path = Path()
+        ..moveTo(x, 0)
+        ..lineTo(x + stripeW, 0)
+        ..lineTo(x + stripeW - h * 0.42, h)
+        ..lineTo(x - h * 0.42, h)
+        ..close();
+      c.drawPath(path, purple);
+    }
+
+    // Inner off-white comic sign face with crisp dark outline.
+    final inner = RRect.fromRectAndRadius(
+      Rect.fromLTWH(34, 30, w - 68, h - 60),
+      const Radius.circular(14),
+    );
+    c.drawRRect(inner, Paint()..color = const Color(0xFFF5F3EE));
+    c.drawRRect(
+      inner,
+      Paint()
+        ..color = const Color(0xFF111827)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5.0,
+    );
+
+    // LIVE red indicator + headline text.
+    c.drawCircle(const Offset(96, 86), 11, Paint()..color = const Color(0xFFEF4444));
+    _paintBillboardText(
+      c,
+      'LIVE',
+      const Offset(118, 66),
+      32,
+      const Color(0xFF111827),
+      FontWeight.w900,
+    );
+    _paintBillboardText(
+      c,
+      'INCHEON',
+      const Offset(84, 108),
+      138,
+      const Color(0xFF111827),
+      FontWeight.w900,
+    );
+    _paintBillboardText(
+      c,
+      'GDG DEVFEST 2026  ·  ADK DART LIVE CITY',
+      const Offset(90, 278),
+      28,
+      const Color(0xFF4F46E5),
+      FontWeight.w800,
+    );
+  }
+
+  static void _paintBillboardText(
+    Canvas canvas,
+    String text,
+    Offset offset,
+    double size,
+    Color color,
+    FontWeight weight,
+  ) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(color: color, fontSize: size, fontWeight: weight),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, offset);
   }
 
   static Future<void> _attachWindowEmissiveMask(
@@ -447,42 +862,6 @@ class CityPbrAssets {
       ((c.g * 255.0) * s).round().clamp(0, 255),
       ((c.b * 255.0) * s).round().clamp(0, 255),
     );
-  }
-
-  static Future<void> _applyTriplet(
-    PhysicallyBasedMaterial mat,
-    String name, {
-    vm.Vector4? tint,
-    double normalScale = 1.0,
-  }) async {
-    final (albedo, normal, arm) = await (
-      Texture2D.fromAsset(
-        'assets/textures/${name}_albedo.jpg',
-        content: TextureContent.color,
-        sampling: _repeatSampling,
-      ),
-      Texture2D.fromAsset(
-        'assets/textures/${name}_normal.jpg',
-        content: TextureContent.normal,
-        sampling: _repeatSampling,
-      ),
-      Texture2D.fromAsset(
-        'assets/textures/${name}_arm.jpg',
-        content: TextureContent.data,
-        sampling: _repeatSampling,
-      ),
-    ).wait;
-
-    mat
-      ..baseColorTexture = albedo
-      ..baseColorFactor = tint ?? vm.Vector4(1.0, 1.0, 1.0, 1.0)
-      ..normalTexture = normal
-      ..normalScale = normalScale
-      ..metallicRoughnessTexture = arm
-      ..metallicFactor = 1.0
-      ..roughnessFactor = 1.0
-      ..occlusionTexture = arm
-      ..occlusionStrength = 1.0;
   }
 }
 

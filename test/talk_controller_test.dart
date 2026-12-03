@@ -1795,8 +1795,35 @@ final agent = Agent(name: 'dash');
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 256, 256));
         CityPbrAssets.paintWindowEmissiveMask(canvas, const Size(256, 256), spec);
+        CityPbrAssets.paintCartoonGlassFacade(
+          canvas,
+          const Size(256, 256),
+          spec,
+          glassBase: const Color(0xFF38BDF8),
+          skySlash: const Color(0xFFBAE6FD),
+          mullion: const Color(0xFF1E3A8A),
+          spandrel: const Color(0xFFE0F2FE),
+        );
+        CityPbrAssets.paintCartoonWallFacade(
+          canvas,
+          const Size(256, 256),
+          spec,
+          wallColor: const Color(0xFFEEF4FA),
+          seamColor: const Color(0xFFCBD5E1),
+        );
         final picture = recorder.endRecording();
         picture.dispose();
+      }
+      for (final fn in [
+        CityPbrAssets.paintCartoonGrass,
+        CityPbrAssets.paintCartoonPlaza,
+        CityPbrAssets.paintCartoonAsphalt,
+        CityPbrAssets.paintLiveIncheonBillboard,
+      ]) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 256, 128));
+        fn(canvas, const Size(256, 128));
+        recorder.endRecording().dispose();
       }
     });
 
