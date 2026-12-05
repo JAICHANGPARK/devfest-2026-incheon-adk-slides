@@ -79,6 +79,11 @@ class GlbCatalog {
     'assets/models/furn_trashcan.glb',
     'assets/models/food_cup_coffee.glb',
     'assets/models/food_croissant.glb',
+    // Procedural Sculpted Holiday & Korean Streetscape Assets (`tool/glb_gen/generate_custom_glbs.py`)
+    'assets/models/custom_christmas_tree.glb',
+    'assets/models/custom_snowman.glb',
+    'assets/models/custom_korean_lamp.glb',
+    'assets/models/custom_holiday_arch.glb',
   ];
 
   final Map<String, Future<Node?>> _templates = <String, Future<Node?>>{};

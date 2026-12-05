@@ -639,6 +639,7 @@ class DataCenterRoomScene {
         ),
       );
     }
+    _primitiveShellSwapNodes.add(tree);
     root.add(tree);
 
     // 3. Hero Wall Christmas Wreath centered behind Operator Desk
@@ -741,6 +742,7 @@ class DataCenterRoomScene {
         rotY: 0.3,
       ),
     );
+    _primitiveShellSwapNodes.add(deskTree);
     root.add(deskTree);
   }
 
@@ -885,6 +887,22 @@ class DataCenterRoomScene {
       name: 'dc_north_display_wall',
       position: vm.Vector3(0.0, 2.05, -4.55),
       scaleVec: vm.Vector3(5.8, 3.8, 2.2),
+      castShadow: false,
+    );
+    mount(
+      'assets/models/custom_christmas_tree.glb',
+      name: 'dc_xmas_tree_glb',
+      position: vm.Vector3(1.95, 0.38, -3.75),
+      rotY: -0.3,
+      scale: 2.65,
+      castShadow: false,
+    );
+    mount(
+      'assets/models/custom_christmas_tree.glb',
+      name: 'dc_desk_mini_tree_glb',
+      position: vm.Vector3(0.98, _deskTopY, _deskZ - 0.12),
+      rotY: 0.4,
+      scale: 0.28,
       castShadow: false,
     );
 

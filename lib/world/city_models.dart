@@ -153,19 +153,50 @@ class CityModelAssets {
         await _populateLegacyTreesAndBushes(container, handles);
       }
 
-      // 3. Gooseneck boulevard street lamps.
+      // 3. Sculpted Korean holiday gooseneck street lamps (`custom_korean_lamp.glb` fallback `lamp_street.glb`).
       if (handles.lampPlacements.isNotEmpty) {
-        _addInstancedProps(
-          container,
-          namePrefix: 'inst_lamp',
-          parts: lampParts,
-          placements: handles.lampPlacements,
-          materials: <String, PhysicallyBasedMaterial>{
-            'pole': _ironMat,
-            'glow': _lampGlowMat,
-          },
-          castShadow: true,
-        );
+        final customLampSlices = catalog != null
+            ? await catalog.extractInstancedPrimitives(
+                'assets/models/custom_korean_lamp.glb',
+              )
+            : const <GlbPrimitiveSlice>[];
+        if (customLampSlices.isNotEmpty) {
+          for (var sIdx = 0; sIdx < customLampSlices.length; sIdx++) {
+            final slice = customLampSlices[sIdx];
+            final mat = slice.material;
+            final isGlow =
+                mat is PhysicallyBasedMaterial && mat.emissiveFactor.length > 0.4;
+            final inst = InstancedMesh(
+              geometry: slice.geometry,
+              material: isGlow ? _lampGlowMat : mat,
+              cullInstances: true,
+            );
+            for (final p in handles.lampPlacements) {
+              inst.addInstance(
+                trs(p.pos, rotY: p.rotY, scale: vm.Vector3.all(p.scale)) *
+                    slice.localTransform,
+              );
+            }
+            container.add(
+              Node(name: 'inst_custom_lamp_$sIdx')
+                ..shadowCastingMode =
+                    isGlow ? ShadowCastingMode.off : ShadowCastingMode.on
+                ..addComponent(InstancedMeshComponent(inst)),
+            );
+          }
+        } else {
+          _addInstancedProps(
+            container,
+            namePrefix: 'inst_lamp',
+            parts: lampParts,
+            placements: handles.lampPlacements,
+            materials: <String, PhysicallyBasedMaterial>{
+              'pole': _ironMat,
+              'glow': _lampGlowMat,
+            },
+            castShadow: true,
+          );
+        }
       }
 
       // 4. Cast-iron & slatted cedar park benches.

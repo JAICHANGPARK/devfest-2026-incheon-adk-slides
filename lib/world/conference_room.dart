@@ -559,6 +559,7 @@ class ConferenceRoomScene {
           ),
         );
       }
+      _glbSwapNodes.add(tree);
       root.add(tree);
     }
 
@@ -751,6 +752,17 @@ class ConferenceRoomScene {
         position: vm.Vector3(px, 0.44, pz),
         rotY: px * 0.3,
         scale: 2.2,
+      );
+    }
+
+    // 4. Sculpted custom Christmas trees flanking the presentation wall.
+    for (var idx = 0; idx < 2; idx++) {
+      mount(
+        'assets/models/custom_christmas_tree.glb',
+        name: 'conf_xmas_tree_glb_$idx',
+        position: vm.Vector3(idx == 0 ? -4.65 : 4.65, 0.44, -3.95),
+        rotY: idx * 0.8,
+        scale: 3.45,
       );
     }
 

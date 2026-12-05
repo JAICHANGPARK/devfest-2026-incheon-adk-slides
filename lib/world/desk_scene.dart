@@ -949,6 +949,7 @@ class DeskScene {
         ),
       );
     }
+    _glbSwapNodes.add(cornerTree);
     root.add(cornerTree);
 
     // 2. Tiny 0.26m desktop mini Christmas tree & miniature gift beside presenter laptop
@@ -983,6 +984,7 @@ class DeskScene {
         rotY: 0.35,
       ),
     );
+    _glbSwapNodes.add(deskTree);
     root.add(deskTree);
 
     // 3. Snow ledges along rooftop coping edges, planter snow caps & corner snowdrifts
@@ -1199,6 +1201,20 @@ class DeskScene {
       rotY: 0.3,
       scale: 6.0,
       castShadow: true,
+    );
+    mount(
+      'assets/models/custom_christmas_tree.glb',
+      name: 'cafe_holiday_tree_glb',
+      position: vm.Vector3(2.65, 0.0, 2.05),
+      rotY: 0.45,
+      scale: 1.75,
+    );
+    mount(
+      'assets/models/custom_christmas_tree.glb',
+      name: 'desk_mini_xmas_tree_glb',
+      position: vm.Vector3(0.84, _tableTopY, -0.32),
+      rotY: -0.35,
+      scale: 0.26,
     );
     mountCenteredChair(
       'cafe_bistro_chair_l',

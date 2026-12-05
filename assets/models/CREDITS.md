@@ -10,4 +10,5 @@ All external `.glb` models in `assets/models/` are sourced from **CC0 1.0 (Publi
   - `food_cup_coffee.glb`, `food_croissant.glb` (`Food Kit`): coffee cups and croissants
   - `nat_*` (`Nature Kit`): sculpted trees, bushes, and flowers
 - **Procedural Multi-Material 42U GPU Server Rack** (`dc_server_rack.glb`): generated specifically for this project by `tool/generate_dc_rack_glb.py`.
+- **Procedural Sculpted Holiday & Korean Streetscape Assets** (`custom_christmas_tree.glb`, `custom_snowman.glb`, `custom_korean_lamp.glb`, `custom_holiday_arch.glb`): generated specifically for this project by `tool/glb_gen/generate_custom_glbs.py`.
 - **Official Flutter Dash Mascot** (`dash.glb`): Flutter mascot 3D model.

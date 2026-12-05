@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -2027,6 +2028,26 @@ final agent = Agent(name: 'dash');
           equals('glTF'),
           reason: 'Invalid glTF magic header in $assetPath',
         );
+      }
+
+      for (final customAsset in const <String>[
+        'assets/models/custom_christmas_tree.glb',
+        'assets/models/custom_snowman.glb',
+        'assets/models/custom_korean_lamp.glb',
+        'assets/models/custom_holiday_arch.glb',
+      ]) {
+        expect(GlbCatalog.bundledAssets, contains(customAsset));
+        final bytes = File(customAsset).readAsBytesSync();
+        final bd = bytes.buffer.asByteData();
+        final version = bd.getUint32(4, Endian.little);
+        final jsonLen = bd.getUint32(12, Endian.little);
+        expect(version, equals(2));
+        final gltf = jsonDecode(
+          utf8.decode(bytes.sublist(20, 20 + jsonLen)),
+        ) as Map<String, dynamic>;
+        expect((gltf['meshes'] as List).isNotEmpty, isTrue);
+        expect((gltf['materials'] as List).isNotEmpty, isTrue);
+        expect((gltf['nodes'] as List).isNotEmpty, isTrue);
       }
     });
 
