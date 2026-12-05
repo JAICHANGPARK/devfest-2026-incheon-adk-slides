@@ -43,6 +43,29 @@ bool isTextInputFocused([
       ctx.findAncestorWidgetOfExactType<TextField>() != null;
 }
 
+/// Returns `true` when an opaque full-screen 2D interactive studio (`adk web`
+/// or Local Gemma 4 Studio) has settled in front of the 3D world so pausing
+/// `SceneView`'s 60fps tick frees the main thread/GPU for responsive typing
+/// and macOS Korean IME composition.
+bool shouldPause3dSceneForStudio({
+  required bool isCapturing,
+  required bool inFlight,
+  required bool showUnscaledAdkWeb,
+  required double localStudioFadeOpacity,
+  required bool isOverview,
+  required bool isBlank,
+  required bool helpVisible,
+  required bool notesVisible,
+}) {
+  if (isCapturing || inFlight) return false;
+  if (showUnscaledAdkWeb) return true;
+  return localStudioFadeOpacity > 0.99 &&
+      !isOverview &&
+      !isBlank &&
+      !helpVisible &&
+      !notesVisible;
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const AdkDart3dSlidesApp());
@@ -280,6 +303,27 @@ class _SlidesStageState extends State<_SlidesStage> {
       final scenario = _talk.card.runnableScenario ?? DemoScenarioId.streamSingle;
       _adkRuntime.runScenario(scenario, customPrompt: preset);
     }
+    if (mounted) setState(() {});
+  }
+
+  bool _shouldPause3dScene() {
+    final showUnscaledAdkWeb =
+        _captureTag.isEmpty &&
+        _talk.adkWebStudioFadeOpacity > 0.95 &&
+        !_talk.isOverview &&
+        !_talk.isBlank &&
+        !_talk.helpVisible &&
+        !_talk.notesVisible;
+    return shouldPause3dSceneForStudio(
+      isCapturing: _captureTag.isNotEmpty,
+      inFlight: _world.director.inFlight,
+      showUnscaledAdkWeb: showUnscaledAdkWeb,
+      localStudioFadeOpacity: _talk.localStudioFadeOpacity,
+      isOverview: _talk.isOverview,
+      isBlank: _talk.isBlank,
+      helpVisible: _talk.helpVisible,
+      notesVisible: _talk.notesVisible,
+    );
   }
 
   bool _hitsWidgetSurface(Offset localPosition) {
@@ -436,6 +480,7 @@ class _SlidesStageState extends State<_SlidesStage> {
         !_talk.isBlank &&
         !_talk.helpVisible &&
         !_talk.notesVisible;
+    final pause3dScene = _shouldPause3dScene();
 
     return Scaffold(
       backgroundColor: DeckPalette.bgDeep,
@@ -489,7 +534,9 @@ class _SlidesStageState extends State<_SlidesStage> {
                       child: SceneView(
                       _world.scene,
                       camera: _world.director.camera,
+                      autoTick: !pause3dScene,
                       onTick: (_, dt) {
+                        if (_shouldPause3dScene()) return;
                         _world.update(dt);
                         _talk.tick(dt);
                         if (mounted) setState(() {});
@@ -713,6 +760,7 @@ class _SlidesStageState extends State<_SlidesStage> {
                       width: stageW,
                       height: math.max(0.0, stageH - barH),
                       child: AdkWebStudioView(
+                        key: const ValueKey<String>('adk_web_studio_unscaled'),
                         runtime: _adkRuntime,
                         inputFocusNode: _liveInputFocus,
                         disableNativeWebView: _captureTag.isNotEmpty,

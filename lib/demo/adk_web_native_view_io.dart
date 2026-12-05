@@ -99,8 +99,15 @@ class _AdkWebNativeViewState extends State<AdkWebNativeView> {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) {
-        FocusManager.instance.primaryFocus?.unfocus();
-        _channel?.invokeMethod<void>('focus');
+        final primary = FocusManager.instance.primaryFocus;
+        if (primary != null && primary.hasFocus) {
+          primary.unfocus();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _channel?.invokeMethod<void>('focus');
+            }
+          });
+        }
       },
       child: AppKitView(
         viewType: 'adk_web_view',

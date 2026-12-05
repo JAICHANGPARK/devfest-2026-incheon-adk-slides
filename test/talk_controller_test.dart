@@ -19,7 +19,8 @@ import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
 import 'package:adk_dart_3d_slides/demo/in_app_adk_phone_widget.dart';
 import 'package:adk_dart_3d_slides/demo/live_adk_panel.dart';
 import 'package:adk_dart_3d_slides/demo/local_llm_studio_view.dart';
-import 'package:adk_dart_3d_slides/main.dart' show isTextInputFocused;
+import 'package:adk_dart_3d_slides/main.dart'
+    show isTextInputFocused, shouldPause3dSceneForStudio;
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
@@ -2560,6 +2561,61 @@ final agent = Agent(name: 'dash');
 
       snow.update(0.016, spaceFactor: 0.5);
       expect(snow.root.visible, isFalse);
+    });
+
+    test('shouldPause3dSceneForStudio pauses 3D rendering only during settled 2D studios', () {
+      expect(
+        shouldPause3dSceneForStudio(
+          isCapturing: false,
+          inFlight: false,
+          showUnscaledAdkWeb: true,
+          localStudioFadeOpacity: 0.0,
+          isOverview: false,
+          isBlank: false,
+          helpVisible: false,
+          notesVisible: false,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldPause3dSceneForStudio(
+          isCapturing: false,
+          inFlight: false,
+          showUnscaledAdkWeb: false,
+          localStudioFadeOpacity: 1.0,
+          isOverview: false,
+          isBlank: false,
+          helpVisible: false,
+          notesVisible: false,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldPause3dSceneForStudio(
+          isCapturing: false,
+          inFlight: true,
+          showUnscaledAdkWeb: true,
+          localStudioFadeOpacity: 0.0,
+          isOverview: false,
+          isBlank: false,
+          helpVisible: false,
+          notesVisible: false,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldPause3dSceneForStudio(
+          isCapturing: false,
+          inFlight: false,
+          showUnscaledAdkWeb: false,
+          localStudioFadeOpacity: 0.0,
+          isOverview: false,
+          isBlank: false,
+          helpVisible: false,
+          notesVisible: false,
+        ),
+        isFalse,
+      );
     });
   });
 }

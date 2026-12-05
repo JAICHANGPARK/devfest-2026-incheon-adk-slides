@@ -3,23 +3,74 @@ import FlutterMacOS
 import WebKit
 
 private final class FocusableAdkWebView: WKWebView {
+  var isActivelyFocused: Bool {
+    guard let responder = window?.firstResponder else { return false }
+    if responder === self { return true }
+    if let view = responder as? NSView, view.isDescendant(of: self) {
+      return true
+    }
+    return false
+  }
+
+  override var acceptsFirstResponder: Bool {
+    true
+  }
+
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
     true
   }
 
   override func mouseDown(with event: NSEvent) {
-    window?.makeFirstResponder(self)
+    if !isActivelyFocused {
+      window?.makeFirstResponder(self)
+    }
     super.mouseDown(with: event)
   }
 
   override func rightMouseDown(with event: NSEvent) {
-    window?.makeFirstResponder(self)
+    if !isActivelyFocused {
+      window?.makeFirstResponder(self)
+    }
     super.rightMouseDown(with: event)
+  }
+
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    if isActivelyFocused && flags.contains(.command) {
+      switch event.charactersIgnoringModifiers?.lowercased() {
+      case "c":
+        if NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: self) {
+          return true
+        }
+      case "v":
+        if NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: self) {
+          return true
+        }
+      case "x":
+        if NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: self) {
+          return true
+        }
+      case "a":
+        if NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: self) {
+          return true
+        }
+      case "z":
+        let selector = flags.contains(.shift)
+          ? Selector(("redo:"))
+          : Selector(("undo:"))
+        if NSApp.sendAction(selector, to: nil, from: self) {
+          return true
+        }
+      default:
+        break
+      }
+    }
+    return super.performKeyEquivalent(with: event)
   }
 }
 
 private final class AdkWebContainerView: NSView, WKNavigationDelegate, WKUIDelegate {
-  let webView: WKWebView
+  let webView: FocusableAdkWebView
   let channel: FlutterMethodChannel
   private var lastUrl: URL?
 
@@ -64,7 +115,9 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate, WKUIDeleg
         }
         result(nil)
       case "focus":
-        self.window?.makeFirstResponder(self.webView)
+        if !self.webView.isActivelyFocused {
+          self.window?.makeFirstResponder(self.webView)
+        }
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -84,12 +137,23 @@ private final class AdkWebContainerView: NSView, WKNavigationDelegate, WKUIDeleg
 
   override func setFrameSize(_ newSize: NSSize) {
     super.setFrameSize(newSize)
-    webView.frame = bounds
+    if webView.frame != bounds {
+      webView.frame = bounds
+    }
   }
 
   override func layout() {
     super.layout()
-    webView.frame = bounds
+    if webView.frame != bounds {
+      webView.frame = bounds
+    }
+  }
+
+  override func viewWillMove(toWindow newWindow: NSWindow?) {
+    if newWindow == nil, let win = window, webView.isActivelyFocused {
+      win.makeFirstResponder(win.contentView)
+    }
+    super.viewWillMove(toWindow: newWindow)
   }
 
   func webView(
