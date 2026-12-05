@@ -50,32 +50,46 @@ abstract final class SongdoPlan {
   static const double lotSetback = roadHalf + sidewalkW; // 5.4
   static const double laneOffset = 1.60;
 
+  static const double horizonNorthZ = -106.0;
+  static const double farNorthZ = -81.0;
   static const double outerNorthZ = -44.0;
   static const double innerNorthZ = -15.0;
   static const double innerSouthZ = 15.0;
   static const double outerSouthZ = 44.0;
+  static const double coastalSouthZ = 82.5;
   static const List<double> ewZs = <double>[
+    horizonNorthZ,
+    farNorthZ,
     outerNorthZ,
     innerNorthZ,
     innerSouthZ,
     outerSouthZ,
+    coastalSouthZ,
   ];
 
+  static const double edgeWestX = -114.0;
+  static const double farWestX = -91.5;
   static const double outerWestX = -49.0;
   static const double innerWestX = -16.0;
   static const double innerEastX = 16.0;
   static const double outerEastX = 49.0;
+  static const double farEastX = 91.5;
+  static const double edgeEastX = 128.0;
   static const List<double> nsXs = <double>[
+    edgeWestX,
+    farWestX,
     outerWestX,
     innerWestX,
     innerEastX,
     outerEastX,
+    farEastX,
+    edgeEastX,
   ];
 
-  static const double roadWestEdge = -118.0;
-  static const double roadEastEdge = 118.0;
-  static const double roadNorthEdge = -102.0;
-  static const double roadSouthEdge = 86.0;
+  static const double roadWestEdge = edgeWestX - roadHalf; // -117.2
+  static const double roadEastEdge = edgeEastX + roadHalf; // 131.2
+  static const double roadNorthEdge = horizonNorthZ - roadHalf; // -109.2
+  static const double roadSouthEdge = coastalSouthZ + roadHalf; // 85.7
 
   // ── 9 Core Songdo Urban Lots (strictly inside sidewalk setbacks) ───────────
   static const PlanRect centerParkLot = PlanRect(-10.6, -9.6, 10.6, 9.6);
@@ -287,16 +301,21 @@ abstract final class SongdoPlan {
       if (rect.contains(x, z, pad: pad)) return true;
     }
 
-    // 4. Outer infill tower blocks (East/West, multi-row North skyline, and SW/SE waterfront bays)
-    if ((x.abs() >= 62.5 - pad && x.abs() <= 116.0 + pad) &&
-        (z >= -124.0 - pad && z <= 82.0 + pad)) {
+    // 4. Outer urban infill cells & foothill villages (keeping South Waterfront
+    // Central Park |x| < 12.8 open for park trees)
+    if ((x >= -109.0 - pad && x <= -55.0 + pad) &&
+        (z >= -136.0 - pad && z <= 76.0 + pad)) {
       return true;
     }
-    if (z <= -64.0 + pad && z >= -124.0 - pad && x.abs() <= 116.0 + pad) {
+    if ((x >= 68.0 - pad && x <= 146.0 + pad) &&
+        (z >= -136.0 - pad && z <= 76.0 + pad)) {
+      return true;
+    }
+    if (z <= -64.0 + pad && z >= -136.0 - pad && x >= -112.0 - pad && x <= 146.0 + pad) {
       return true;
     }
     if ((x.abs() >= 21.0 - pad && x.abs() <= 44.5 + pad) &&
-        (z >= 65.0 - pad && z <= 80.5 + pad)) {
+        (z >= 64.5 - pad && z <= 76.5 + pad)) {
       return true;
     }
 

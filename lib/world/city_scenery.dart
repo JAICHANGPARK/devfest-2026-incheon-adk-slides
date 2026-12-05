@@ -68,13 +68,14 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
     );
   }
 
-  // N-S avenue spans cut strictly between E-W boulevards so zero asphalt overlaps.
+  // N-S avenue spans cut strictly between E-W boulevards so zero asphalt overlaps
+  // and zero stub roads poke past the closed perimeter.
   final nsSpans = <(double z0, double z1)>[
-    (SongdoPlan.roadNorthEdge, SongdoPlan.outerNorthZ - SongdoPlan.roadHalf),
-    (SongdoPlan.outerNorthZ + SongdoPlan.roadHalf, SongdoPlan.innerNorthZ - SongdoPlan.roadHalf),
-    (SongdoPlan.innerNorthZ + SongdoPlan.roadHalf, SongdoPlan.innerSouthZ - SongdoPlan.roadHalf),
-    (SongdoPlan.innerSouthZ + SongdoPlan.roadHalf, SongdoPlan.outerSouthZ - SongdoPlan.roadHalf),
-    (SongdoPlan.outerSouthZ + SongdoPlan.roadHalf, SongdoPlan.roadSouthEdge),
+    for (var i = 0; i < SongdoPlan.ewZs.length - 1; i++)
+      (
+        SongdoPlan.ewZs[i] + SongdoPlan.roadHalf,
+        SongdoPlan.ewZs[i + 1] - SongdoPlan.roadHalf,
+      ),
   ];
   for (final nx in SongdoPlan.nsXs) {
     for (var s = 0; s < nsSpans.length; s++) {
@@ -130,31 +131,8 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
     }
   }
 
-  // 2b. Paved urban granite slabs under all outer commercial & skyscraper blocks
-  addPavedSlab('urban_north_west', -46.0, -124.0, -19.2, -47.2);
-  addPavedSlab('urban_north_ctr', -12.8, -124.0, 12.8, -47.2);
-  addPavedSlab('urban_north_east', 19.2, -124.0, 45.8, -47.2);
-  addPavedSlab('urban_far_west_n', -116.0, -124.0, -52.2, -47.2);
-  addPavedSlab('urban_far_west_m1', -116.0, -40.8, -52.2, -18.2);
-  addPavedSlab('urban_far_west_m2', -116.0, -11.8, -52.2, 11.8);
-  addPavedSlab('urban_far_west_m3', -116.0, 18.2, -52.2, 40.8);
-  addPavedSlab('urban_far_west_s', -116.0, 47.2, -52.2, 86.0);
-  addPavedSlab('urban_far_east_n', 52.2, -124.0, 116.0, -47.2);
-  addPavedSlab('urban_far_east_m1', 52.2, -40.8, 116.0, -18.2);
-  addPavedSlab('urban_far_east_m2', 52.2, -11.8, 116.0, 11.8);
-  addPavedSlab('urban_far_east_m3', 52.2, 18.2, 116.0, 40.8);
-  addPavedSlab('urban_far_east_s', 52.2, 47.2, 116.0, 86.0);
-  // Continuous northern horizon granite collector slabs behind roadNorthEdge
-  addPavedSlab('urban_horizon_n1', -52.2, -124.0, -46.0, -102.5);
-  addPavedSlab('urban_horizon_n2', -19.2, -124.0, -12.8, -102.5);
-  addPavedSlab('urban_horizon_n3', 12.8, -124.0, 19.2, -102.5);
-  addPavedSlab('urban_horizon_n4', 45.8, -124.0, 52.2, -102.5);
-  addPavedSlab('urban_south_sw', -45.8, 47.2, -19.2, 86.0);
-  addPavedSlab('urban_south_se', 19.2, 47.2, 45.8, 86.0);
-  // Full South Central Waterfront Park Plaza granite apron
-  addPavedSlab('urban_south_ctr_plaza', -12.8, 47.2, 12.8, 86.0);
-
-  // 3. Raised Granite Curbs (`InstancedMesh`) edging every roadblock
+  // 2b. Paved urban granite slabs under every non-core grid cell + foothill terraces
+  // (Programmatically flush to every bounding road edge so zero bare grass peeks)
   final curbs = InstancedMesh(geometry: CuboidGeometry(vm.Vector3.all(1)), material: curbMat);
   void addCurb(double x0, double z0, double x1, double z1) {
     final w = math.max(0.22, (x1 - x0).abs());
@@ -167,6 +145,35 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
     );
   }
 
+  for (var xi = 0; xi < SongdoPlan.nsXs.length - 1; xi++) {
+    final xA = SongdoPlan.nsXs[xi];
+    final xB = SongdoPlan.nsXs[xi + 1];
+    for (var zi = 0; zi < SongdoPlan.ewZs.length - 1; zi++) {
+      final zA = SongdoPlan.ewZs[zi];
+      final zB = SongdoPlan.ewZs[zi + 1];
+      final isCoreCell = xA >= SongdoPlan.outerWestX &&
+          xB <= SongdoPlan.outerEastX &&
+          zA >= SongdoPlan.outerNorthZ &&
+          zB <= SongdoPlan.outerSouthZ;
+      if (isCoreCell) continue;
+
+      final sx0 = xA + SongdoPlan.roadHalf;
+      final sx1 = xB - SongdoPlan.roadHalf;
+      final sz0 = zA + SongdoPlan.roadHalf;
+      final sz1 = zB - SongdoPlan.roadHalf;
+      addPavedSlab('urban_cell_${xi}_$zi', sx0, sz0, sx1, sz1);
+      addCurb(sx0, sz0, sx1, sz0);
+      addCurb(sx0, sz1, sx1, sz1);
+      addCurb(sx0, sz0, sx0, sz1);
+      addCurb(sx1, sz0, sx1, sz1);
+    }
+  }
+
+  // North & East Foothill Village granite terraces outside the closed ring road
+  addPavedSlab('urban_foothill_north', SongdoPlan.roadWestEdge, -138.0, 146.0, SongdoPlan.roadNorthEdge);
+  addPavedSlab('urban_foothill_east', SongdoPlan.roadEastEdge, SongdoPlan.roadNorthEdge, 148.0, SongdoPlan.roadSouthEdge);
+
+  // 3. Raised Granite Curbs (`InstancedMesh`) edging every core block & outer perimeter road
   for (final lot in SongdoPlan.coreLots) {
     final cx0 = lot.x0 - sw;
     final cx1 = lot.x1 + sw;
@@ -177,19 +184,10 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
     addCurb(cx0, cz0, cx0, cz1);
     addCurb(cx1, cz0, cx1, cz1);
   }
-  // Outer ring perimeter curbs facing into outer boulevards
-  for (final (a, b) in [(-112.0, -52.2), (-45.8, -19.2), (-12.8, 12.8), (19.2, 45.8), (52.2, 112.0)]) {
-    addCurb(a, -47.2, b, -47.2);
-    if (a.abs() > 15) addCurb(a, 47.2, b, 47.2);
-  }
-  for (final (a, b) in [(-102.0, -47.2), (-40.8, -18.2), (-11.8, 11.8), (18.2, 40.8), (47.2, 86.0)]) {
-    addCurb(-52.2, a, -52.2, b);
-    addCurb(52.2, a, 52.2, b);
-  }
-  for (final xEdge in [-45.8, -19.2, -12.8, 12.8, 19.2, 45.8]) {
-    addCurb(xEdge, -102.0, xEdge, -47.2);
-    addCurb(xEdge, 47.2, xEdge, 86.0);
-  }
+  addCurb(SongdoPlan.roadWestEdge, SongdoPlan.roadNorthEdge, SongdoPlan.roadEastEdge, SongdoPlan.roadNorthEdge);
+  addCurb(SongdoPlan.roadWestEdge, SongdoPlan.roadSouthEdge, SongdoPlan.roadEastEdge, SongdoPlan.roadSouthEdge);
+  addCurb(SongdoPlan.roadWestEdge, SongdoPlan.roadNorthEdge, SongdoPlan.roadWestEdge, SongdoPlan.roadSouthEdge);
+  addCurb(SongdoPlan.roadEastEdge, SongdoPlan.roadNorthEdge, SongdoPlan.roadEastEdge, SongdoPlan.roadSouthEdge);
   root.add(
     Node(name: 'songdo_curbs')
       ..shadowCastingMode = ShadowCastingMode.off
@@ -211,11 +209,8 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
 
   // Horizontal boulevard mid-block segments between intersections (`±6.2m` setback around nsXs)
   final ewMarkRanges = <(double x0, double x1)>[
-    (-112.0, SongdoPlan.outerWestX - 6.2),
-    (SongdoPlan.outerWestX + 6.2, SongdoPlan.innerWestX - 6.2),
-    (SongdoPlan.innerWestX + 6.2, SongdoPlan.innerEastX - 6.2),
-    (SongdoPlan.innerEastX + 6.2, SongdoPlan.outerEastX - 6.2),
-    (SongdoPlan.outerEastX + 6.2, 112.0),
+    for (var i = 0; i < SongdoPlan.nsXs.length - 1; i++)
+      (SongdoPlan.nsXs[i] + 6.2, SongdoPlan.nsXs[i + 1] - 6.2),
   ];
   for (final ez in SongdoPlan.ewZs) {
     for (final (x0, x1) in ewMarkRanges) {
@@ -231,11 +226,8 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
 
   // Vertical avenue mid-block segments between intersections (`±6.2m` setback around ewZs)
   final nsMarkRanges = <(double z0, double z1)>[
-    (-100.0, SongdoPlan.outerNorthZ - 6.2),
-    (SongdoPlan.outerNorthZ + 6.2, SongdoPlan.innerNorthZ - 6.2),
-    (SongdoPlan.innerNorthZ + 6.2, SongdoPlan.innerSouthZ - 6.2),
-    (SongdoPlan.innerSouthZ + 6.2, SongdoPlan.outerSouthZ - 6.2),
-    (SongdoPlan.outerSouthZ + 6.2, 83.5),
+    for (var i = 0; i < SongdoPlan.ewZs.length - 1; i++)
+      (SongdoPlan.ewZs[i] + 6.2, SongdoPlan.ewZs[i + 1] - 6.2),
   ];
   for (final nx in SongdoPlan.nsXs) {
     for (final (z0, z1) in nsMarkRanges) {
@@ -291,6 +283,18 @@ void _buildStreetsCurbsAndMarkings(Node root, CityPbrAssets pbr) {
     }
   }
   for (final ix in [SongdoPlan.innerWestX, SongdoPlan.innerEastX]) {
+    addIntersectionCrosswalks(ix, SongdoPlan.outerNorthZ);
+    addIntersectionCrosswalks(ix, SongdoPlan.outerSouthZ);
+    addIntersectionCrosswalks(ix, SongdoPlan.farNorthZ);
+    addIntersectionCrosswalks(ix, SongdoPlan.coastalSouthZ);
+  }
+  for (final ix in [SongdoPlan.outerWestX, SongdoPlan.outerEastX]) {
+    addIntersectionCrosswalks(ix, SongdoPlan.farNorthZ);
+    addIntersectionCrosswalks(ix, SongdoPlan.outerNorthZ);
+    addIntersectionCrosswalks(ix, SongdoPlan.outerSouthZ);
+    addIntersectionCrosswalks(ix, SongdoPlan.coastalSouthZ);
+  }
+  for (final ix in [SongdoPlan.farWestX, SongdoPlan.farEastX]) {
     addIntersectionCrosswalks(ix, SongdoPlan.outerNorthZ);
     addIntersectionCrosswalks(ix, SongdoPlan.outerSouthZ);
   }
@@ -740,28 +744,68 @@ void _buildSouthCoastalPromenade(
     ..baseColorFactor = vm.Vector4(0.22, 0.86, 0.96, 1.0);
   final bollardPost = WorldShapes.darkSlab(const Color(0xFF1E293B), roughness: 0.55);
 
-  // 1. Full-width Coastal Timber & Granite Boardwalk (`z = 86.0..92.2`, `x = -118..118`)
+  // 1. Full-width Coastal Timber & Granite Boardwalk (`z = 85.7..92.2`, `x = -122..148`)
   root.add(
     WorldShapes.meshNode(
       name: 'south_coastal_boardwalk',
-      geometry: CuboidGeometry(vm.Vector3(236.0, 0.08, 6.2)),
+      geometry: CuboidGeometry(vm.Vector3(270.0, 0.08, 6.5)),
       material: timberDeck,
-      position: vm.Vector3(0.0, 0.0, 89.1),
+      position: vm.Vector3(13.0, 0.0, 88.95),
       shadowMode: ShadowCastingMode.off,
     ),
   );
   root.add(
     WorldShapes.meshNode(
       name: 'south_coastal_seawall',
-      geometry: CuboidGeometry(vm.Vector3(236.0, 0.28, 0.55)),
+      geometry: CuboidGeometry(vm.Vector3(270.0, 0.28, 0.55)),
       material: seawallStone,
-      position: vm.Vector3(0.0, 0.04, 92.15),
+      position: vm.Vector3(13.0, 0.04, 92.15),
       shadowMode: ShadowCastingMode.off,
     ),
   );
 
+  // West Coastal Timber Boardwalk & Seawall flush against `roadWestEdge = -117.2`
+  root.add(
+    WorldShapes.meshNode(
+      name: 'west_coastal_boardwalk',
+      geometry: CuboidGeometry(vm.Vector3(4.8, 0.08, 223.7)),
+      material: timberDeck,
+      position: vm.Vector3(-119.6, 0.0, -26.15),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'west_coastal_seawall',
+      geometry: CuboidGeometry(vm.Vector3(0.55, 0.28, 223.7)),
+      material: seawallStone,
+      position: vm.Vector3(-122.0, 0.04, -26.15),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (var bz = -126.0; bz <= 72.0; bz += 18.0) {
+    root.add(
+      WorldShapes.meshNode(
+        name: 'west_coastal_bollard_${bz.toInt()}',
+        geometry: CylinderGeometry(bottomRadius: 0.14, topRadius: 0.12, height: 0.95, radialSegments: 8),
+        material: bollardPost,
+        position: vm.Vector3(-121.0, 0.52, bz),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'west_coastal_bollard_cap_${bz.toInt()}',
+        geometry: CylinderGeometry(bottomRadius: 0.16, topRadius: 0.16, height: 0.22, radialSegments: 8),
+        material: amberGlow,
+        position: vm.Vector3(-121.0, 1.04, bz),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
   // Illuminated harbor promenade bollards every 14m (low height `<= 1.1m`, zero sightline block)
-  for (var bx = -105.0; bx <= 105.0; bx += 14.0) {
+  for (var bx = -112.0; bx <= 140.0; bx += 14.0) {
     root.add(
       WorldShapes.meshNode(
         name: 'coastal_bollard_${bx.toInt()}',
@@ -802,27 +846,27 @@ void _buildSouthCoastalPromenade(
     ),
   );
 
-  // 2. Central South Waterfront Park (`x = -12.8..12.8`, `z = 47.2..86.0`)
+  // 2. Central South Waterfront Park (`x = -12.8..12.8`, `z = 47.2..79.3`)
   // Flanking manicured lawns keep the central camera corridor clear and lush.
   for (final side in [-1.0, 1.0]) {
     root.add(
       WorldShapes.meshNode(
         name: 'south_park_lawn_${side.toInt()}',
-        geometry: CuboidGeometry(vm.Vector3(4.2, 0.05, 30.0)),
+        geometry: CuboidGeometry(vm.Vector3(4.2, 0.05, 24.5)),
         material: lawnMat,
-        position: vm.Vector3(side * 8.7, 0.045, 66.0),
+        position: vm.Vector3(side * 8.7, 0.045, 63.25),
         shadowMode: ShadowCastingMode.off,
       ),
     );
   }
 
-  // Low circular illuminated reflecting pool centerpiece (`(0, 0, 68.0)`, `r = 4.0m`)
+  // Low circular illuminated reflecting pool centerpiece (`(0, 0, 63.5)`, `r = 4.0m`)
   root.add(
     WorldShapes.meshNode(
       name: 'south_park_pool_rim',
       geometry: TorusGeometry(radius: 4.0, tubeRadius: 0.24, radialSegments: 36),
       material: poolRimMat,
-      position: vm.Vector3(0.0, 0.22, 68.0),
+      position: vm.Vector3(0.0, 0.22, 63.5),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -831,7 +875,7 @@ void _buildSouthCoastalPromenade(
       name: 'south_park_pool_water',
       geometry: CylinderGeometry(bottomRadius: 3.88, topRadius: 3.88, height: 0.10, radialSegments: 32),
       material: cyanGlow,
-      position: vm.Vector3(0.0, 0.12, 68.0),
+      position: vm.Vector3(0.0, 0.12, 63.5),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -840,13 +884,13 @@ void _buildSouthCoastalPromenade(
       name: 'south_park_pool_plinth',
       geometry: CylinderGeometry(bottomRadius: 0.95, topRadius: 0.72, height: 0.55, radialSegments: 18),
       material: poolRimMat,
-      position: vm.Vector3(0.0, 0.34, 68.0),
+      position: vm.Vector3(0.0, 0.34, 63.5),
       shadowMode: ShadowCastingMode.off,
     ),
   );
 
   // Low illuminated park walkway bollards & benches framing the reflecting pool
-  for (final bz in [54.0, 61.0, 75.0, 82.0]) {
+  for (final bz in [53.0, 59.0, 68.0, 74.0]) {
     for (final side in [-1.0, 1.0]) {
       root.add(
         WorldShapes.meshNode(
@@ -868,7 +912,7 @@ void _buildSouthCoastalPromenade(
       );
     }
   }
-  for (final bz in [64.5, 71.5]) {
+  for (final bz in [60.5, 66.5]) {
     for (final side in [-1.0, 1.0]) {
       handles.benchPlacements.add(
         PropPlacement(
@@ -1098,153 +1142,186 @@ List<UrbanInfillSpec> buildUrbanInfillPlacements() {
   final candidates = <UrbanInfillSpec>[];
   var seed = 200;
 
-  // East & West Songdo Residential/Office Courts (centered cleanly inside Z lots between ewZs)
-  for (final side in [-1.0, 1.0]) {
-    for (final zBand in [-114.0, -98.0, -80.0, -58.0, -29.5, 0.0, 29.5, 58.0, 74.5]) {
-      for (final xRing in [72.0, 90.0, 106.0]) {
-        seed++;
-        if (side > 0 && xRing > 68 && zBand < -52 && zBand > -84) {
-          // Leave clean plaza space around the Northeast Ferris Wheel (`76, -68`)
-          continue;
-        }
-        if (side < 0 && xRing < 80 && zBand == -29.5) {
-          // Leave clean plaza space around the West Data Center Room (`-61, -33.2`)
-          continue;
-        }
-        if (side > 0 && xRing < 88 && zBand >= 54.0) {
-          // Keep Launch Station (`61.5, 57.5`), LZ-1 (`76.0, 57.5`), and their
-          // southern camera sightlines (`x = 55..85, z >= 50`) completely open.
-          continue;
-        }
-        final x = side * (xRing + ((seed % 3) - 1) * 1.4);
-        final z = zBand + ((seed % 3) - 1) * 0.8;
-        final w = 9.0 + (seed % 4) * 1.2;
-        final d = 8.4 + ((seed + 2) % 3) * 1.1;
-        final h1 = 13.0 + ((seed * 7) % 18) + (zBand <= -95.0 ? 6.0 : 0.0);
-        final tiers = (seed % 3 == 0) ? <double>[4.5, h1 + 6.0] : <double>[h1];
-        final facingYaw = side > 0 ? -math.pi * 0.5 : math.pi * 0.5;
-        candidates.add(
-          UrbanInfillSpec(
-            x: x,
-            z: z,
-            w: w,
-            d: d,
-            tierHs: tiers,
-            seed: seed,
-            yaw: facingYaw,
-            isVillage: false,
-          ),
-        );
-      }
+  void addBlock({
+    required double x,
+    required double z,
+    required double w,
+    required double d,
+    required List<double> tierHs,
+    required double yaw,
+    bool isVillage = false,
+  }) {
+    seed++;
+    candidates.add(
+      UrbanInfillSpec(
+        x: x,
+        z: z,
+        w: w,
+        d: d,
+        tierHs: tierHs,
+        seed: seed,
+        yaw: yaw,
+        isVillage: isVillage,
+      ),
+    );
+  }
+
+  // A. West Coastal Bay (`x = -102.8`, between `edgeWestX = -114` and `farWestX = -91.5`)
+  for (final z in [-93.5, -69.0, -56.0, -29.5, 0.0, 29.5, 56.5, 70.0]) {
+    final h1 = 11.5 + ((seed * 7) % 11);
+    addBlock(
+      x: -102.8,
+      z: z,
+      w: 9.0,
+      d: 8.4,
+      tierHs: (seed % 3 == 0) ? <double>[4.5, h1 + 3.5] : <double>[h1],
+      yaw: math.pi * 0.5,
+    );
+  }
+
+  // B. Outer West Bay (`farWestX = -91.5` .. `outerWestX = -49.0`)
+  for (final z in [-93.5, -69.5, -56.0, 56.5, 70.0]) {
+    for (final x in [-79.2, -61.5]) {
+      // Skip `(-61.5, -56.0)` occupied by `streetsideBuildingRects[0]`.
+      if (x == -61.5 && z == -56.0) continue;
+      final h1 = 12.0 + ((seed * 5) % 13) + (z < -80 ? 5.0 : 0.0);
+      addBlock(
+        x: x,
+        z: z,
+        w: 9.2,
+        d: 8.4,
+        tierHs: (seed % 2 == 0) ? <double>[4.2, h1 + 4.0] : <double>[h1],
+        yaw: x < -70 ? math.pi * 0.5 : -math.pi * 0.5,
+      );
+    }
+  }
+  for (final z in [-29.5, 0.0, 29.5]) {
+    final h1 = 14.5 + ((seed * 9) % 12);
+    addBlock(
+      x: -78.0,
+      z: z,
+      w: 10.6,
+      d: 9.2,
+      tierHs: <double>[4.5, h1 + 5.0],
+      yaw: math.pi * 0.5,
+    );
+  }
+
+  // C. Core & Mid-Outer North Band (`z = -93.5`, between `farNorthZ = -81` and `horizonNorthZ = -106`)
+  for (final (x, w) in const <(double, double)>[
+    (-38.0, 8.6),
+    (-26.8, 8.6),
+    (-5.2, 8.4),
+    (5.2, 8.4),
+    (26.8, 8.6),
+    (38.0, 8.6),
+    (62.0, 9.2),
+    (78.5, 9.2),
+  ]) {
+    final h1 = 18.0 + ((seed * 11) % 16);
+    addBlock(
+      x: x,
+      z: -93.5,
+      w: w,
+      d: 8.8,
+      tierHs: (seed % 2 == 0) ? <double>[h1, 5.5] : <double>[h1],
+      yaw: 0.0,
+    );
+  }
+
+  // D. Outer East Bay (`outerEastX = 49.0` .. `farEastX = 91.5`)
+  // North-west corner of Ferris Wheel plaza (`60.0, -69.5`)
+  addBlock(x: 60.0, z: -69.5, w: 8.4, d: 8.2, tierHs: const <double>[18.0, 4.5], yaw: 0.0);
+  // Rear row behind `+59` streetside buildings & ADK Eval Lab
+  for (final z in [-29.5, 0.0, 29.5]) {
+    final h1 = 14.5 + ((seed * 7) % 12);
+    addBlock(
+      x: 77.5,
+      z: z,
+      w: 10.6,
+      d: 9.2,
+      tierHs: <double>[4.5, h1 + 5.0],
+      yaw: -math.pi * 0.5,
+    );
+  }
+
+  // E. Far East Bay (`x = 103.5` and `x = 116.0`, between `farEastX = 91.5` and `edgeEastX = 128.0`)
+  for (final z in [-93.5, -69.5, -56.0, -29.5, 0.0, 29.5, 56.5, 70.0]) {
+    for (final x in [103.5, 116.0]) {
+      final h1 = 12.0 + ((seed * 7) % 14) + (z < -50 ? 4.0 : 0.0);
+      addBlock(
+        x: x,
+        z: z,
+        w: 9.2,
+        d: 8.6,
+        tierHs: (seed % 3 == 0) ? <double>[4.2, h1 + 4.5] : <double>[h1],
+        yaw: -math.pi * 0.5,
+      );
     }
   }
 
-  // Northern Songdo High-Rise Horizon Wall: Row 1 (`z = -79..-87`) + Row 1.5 (`z = -94`)
-  const northSlots = <(double x, double w)>[
-    (-61.5, 9.4),
-    (-37.2, 8.6),
-    (-27.2, 8.6),
-    (-4.8, 8.2),
-    (4.8, 8.2),
-    (27.2, 8.6),
-    (37.2, 8.6),
-    (61.5, 9.4),
-  ];
-  for (final (x, w) in northSlots) {
-    seed++;
-    final h1 = 20.0 + ((seed * 11) % 22);
-    final tiers = (seed % 2 == 0) ? <double>[h1, 5.0] : <double>[h1];
-    candidates.add(
-      UrbanInfillSpec(
-        x: x,
-        z: -79.0 - (seed % 3) * 4.0,
-        w: w,
-        d: 8.4,
-        tierHs: tiers,
-        seed: seed,
-        yaw: 0.0,
-        isVillage: false,
-      ),
-    );
-  }
-  const northMidSlots = <(double x, double w)>[
-    (-61.5, 9.2),
-    (-32.5, 9.2),
-    (-5.0, 8.4),
-    (5.0, 8.4),
-    (32.5, 9.2),
-    (61.5, 9.2),
-  ];
-  for (final (x, w) in northMidSlots) {
-    seed++;
-    final h1 = 22.0 + ((seed * 9) % 18);
-    final tiers = (seed % 2 == 1) ? <double>[h1, 5.5] : <double>[h1];
-    candidates.add(
-      UrbanInfillSpec(
-        x: x,
-        z: -94.0,
-        w: w,
-        d: 8.4,
-        tierHs: tiers,
-        seed: seed,
-        yaw: 0.0,
-        isVillage: false,
-      ),
-    );
-  }
-
-  // Row 2 continuous tall horizon skyline strictly north of `roadNorthEdge = -102.0`
-  const northHorizonXs = <double>[
-    -108.0,
-    -92.5,
-    -77.0,
-    -61.5,
-    -46.0,
-    -31.0,
-    -15.5,
-    0.0,
-    15.5,
-    31.0,
-    46.0,
-    61.5,
-    77.0,
-    92.5,
-    108.0,
-  ];
-  for (var i = 0; i < northHorizonXs.length; i++) {
-    seed++;
-    final h1 = 24.0 + ((seed * 13) % 20);
-    final tiers = (i.isEven) ? <double>[h1, 6.0] : <double>[h1];
-    candidates.add(
-      UrbanInfillSpec(
-        x: northHorizonXs[i],
-        z: -112.0 - (i % 3) * 2.5,
-        w: 9.8 + (i % 3) * 0.6,
-        d: 8.6,
-        tierHs: tiers,
-        seed: seed,
-        yaw: 0.0,
-        isVillage: false,
-      ),
-    );
-  }
-
-  // Southern Foreground Waterfront Bay Buildings (`z = 71.5`, strictly outside
-  // the central camera corridor `|x| < 18` and Launch Station corridor `x = 52..85`)
+  // F. Southern Waterfront Bay (`z = 70.5`, strictly outside `|x| < 18` and `50..85`)
   for (final x in [-38.0, -26.8, 26.8, 38.0]) {
-    seed++;
-    final h1 = 11.5 + ((seed * 5) % 7);
-    candidates.add(
-      UrbanInfillSpec(
-        x: x,
-        z: 71.5,
-        w: 8.8,
-        d: 8.4,
-        tierHs: <double>[h1],
-        seed: seed,
-        yaw: math.pi,
-        isVillage: false,
-      ),
+    final h1 = 11.5 + ((seed * 5) % 6);
+    addBlock(x: x, z: 70.5, w: 8.8, d: 8.4, tierHs: <double>[h1], yaw: math.pi);
+  }
+
+  bool insideFoothill(double x, double z) {
+    final dz = z + 18.0;
+    return x * x + dz * dz <= 152.0 * 152.0;
+  }
+
+  // G. North Foothill Skyline & Cozy Village Terrace (`z = -117.5` & `-131.5`, north of `roadNorthEdge = -109.2`)
+  for (var x = -110.0; x <= 128.0; x += 14.0) {
+    if (!insideFoothill(x, -117.5)) continue;
+    final h1 = 16.0 + ((seed * 13) % 18);
+    addBlock(
+      x: x,
+      z: -117.5,
+      w: 9.4,
+      d: 8.4,
+      tierHs: (seed % 2 == 0) ? <double>[h1, 5.5] : <double>[h1],
+      yaw: 0.0,
+    );
+  }
+  for (var x = -98.0; x <= 98.0; x += 14.0) {
+    if (!insideFoothill(x, -131.5)) continue;
+    final h1 = 8.5 + ((seed * 5) % 6);
+    addBlock(
+      x: x,
+      z: -131.5,
+      w: 8.8,
+      d: 8.0,
+      tierHs: <double>[h1],
+      yaw: 0.0,
+      isVillage: seed.isOdd,
+    );
+  }
+
+  // H. Far-East Foothill Village (`x = 138.5` & `148.5`, east of `roadEastEdge = 131.2`)
+  for (var z = -76.0; z <= 44.0; z += 15.0) {
+    if (!insideFoothill(138.5, z)) continue;
+    final h1 = 9.0 + ((seed * 7) % 7);
+    addBlock(
+      x: 138.5,
+      z: z,
+      w: 8.8,
+      d: 8.4,
+      tierHs: <double>[h1],
+      yaw: -math.pi * 0.5,
+      isVillage: seed % 3 == 0,
+    );
+  }
+  for (final z in [-38.0, -22.0, -6.0, 10.0]) {
+    if (!insideFoothill(148.5, z)) continue;
+    addBlock(
+      x: 148.5,
+      z: z,
+      w: 8.2,
+      d: 8.0,
+      tierHs: const <double>[8.5],
+      yaw: -math.pi * 0.5,
+      isVillage: true,
     );
   }
 
@@ -1828,7 +1905,7 @@ void _buildCoastalHorizonAndFerrisWheel(Node root, CityAnimationHandles handles)
       name: 'incheon_west_sea',
       geometry: CuboidGeometry(vm.Vector3(160.0, 0.08, 360.0)),
       material: seaMat,
-      position: vm.Vector3(-196.0, -0.14, -20.0),
+      position: vm.Vector3(-202.0, -0.14, -20.0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -2074,16 +2151,19 @@ List<(double x, double z, CityTreeKind kind, double scale)> buildCuratedTreeSpot
     (27.0, 62.5, CityTreeKind.sakura),
     (41.0, 62.5, CityTreeKind.zelkova),
     // South Waterfront Central Park manicured lawn trees & coastal edge trees
-    (-9.2, 56.0, CityTreeKind.sakura),
-    (-9.2, 68.0, CityTreeKind.ginkgo),
-    (-9.2, 79.0, CityTreeKind.zelkova),
-    (9.2, 56.0, CityTreeKind.ginkgo),
-    (9.2, 68.0, CityTreeKind.sakura),
-    (9.2, 79.0, CityTreeKind.zelkova),
-    (-42.0, 82.0, CityTreeKind.pine),
-    (-23.0, 82.0, CityTreeKind.ginkgo),
-    (23.0, 82.0, CityTreeKind.ginkgo),
-    (42.0, 82.0, CityTreeKind.pine),
+    (-9.2, 54.0, CityTreeKind.sakura),
+    (-9.2, 63.5, CityTreeKind.ginkgo),
+    (-9.2, 73.0, CityTreeKind.zelkova),
+    (9.2, 54.0, CityTreeKind.ginkgo),
+    (9.2, 63.5, CityTreeKind.sakura),
+    (9.2, 73.0, CityTreeKind.zelkova),
+    // North & East Foothill Forest Belt hugging the mountain foot (`r = 152..158m`)
+    for (var i = 0; i < 24; i++)
+      (
+        math.cos(-0.2 + i * (math.pi * 1.15 / 24)) * (152.0 + (i % 2) * 4.5),
+        -math.sin(-0.2 + i * (math.pi * 1.15 / 24)) * (152.0 + (i % 2) * 4.5) - 18.0,
+        CityTreeKind.values[i % CityTreeKind.values.length],
+      ),
     // Outer Coastal Green Belt wrapping the cityscape (`r = 122..145m`, clear of roads & infill)
     for (var i = 0; i < 36; i++)
       (
@@ -2161,6 +2241,22 @@ void _buildTreesAndLamps(CityAnimationHandles handles) {
     (-45.4, -84.0, math.pi * 0.5),
     (45.4, -64.0, -math.pi * 0.5),
     (45.4, -84.0, -math.pi * 0.5),
+    // Expanded Outer Ring Boulevards (`farNorthZ -81`, `horizonNorthZ -106`, `coastalSouthZ 82.5`, `farWest/farEast ±91.5`, `edgeEast 128`)
+    (-32.5, -77.2, 0.0),
+    (0.0, -77.2, 0.0),
+    (32.5, -77.2, 0.0),
+    (-32.5, -102.2, 0.0),
+    (0.0, -102.2, 0.0),
+    (32.5, -102.2, 0.0),
+    (-32.5, 78.7, math.pi),
+    (32.5, 78.7, math.pi),
+    (-87.7, -29.5, math.pi * 0.5),
+    (-87.7, 29.5, math.pi * 0.5),
+    (87.7, -29.5, -math.pi * 0.5),
+    (87.7, 29.5, -math.pi * 0.5),
+    (124.2, -56.0, -math.pi * 0.5),
+    (124.2, 0.0, -math.pi * 0.5),
+    (124.2, 56.0, -math.pi * 0.5),
   ]) {
     handles.lampPlacements.add(
       PropPlacement(vm.Vector3(x, SongdoPlan.sidewalkY, z), rotY: rotY, scale: 0.90),

@@ -637,9 +637,16 @@ void main() {
         );
       }
 
+      expect(SongdoPlan.roadNorthEdge, closeTo(SongdoPlan.ewZs.first - SongdoPlan.roadHalf, 1e-6));
+      expect(SongdoPlan.roadSouthEdge, closeTo(SongdoPlan.ewZs.last + SongdoPlan.roadHalf, 1e-6));
+      expect(SongdoPlan.roadWestEdge, closeTo(SongdoPlan.nsXs.first - SongdoPlan.roadHalf, 1e-6));
+      expect(SongdoPlan.roadEastEdge, closeTo(SongdoPlan.nsXs.last + SongdoPlan.roadHalf, 1e-6));
+
       final infill = buildUrbanInfillPlacements();
       expect(infill.length, greaterThanOrEqualTo(60));
+      expect(infill.where((s) => s.z < -81.0 && s.z > -106.0).length, greaterThanOrEqualTo(10));
       expect(infill.where((s) => s.z < -95.0).length, greaterThanOrEqualTo(15));
+      expect(infill.where((s) => s.x > 110.0).length, greaterThanOrEqualTo(10));
       expect(infill.where((s) => s.z > 65.0).length, greaterThanOrEqualTo(6));
       for (final spec in infill) {
         final r = spec.footprintRect;
