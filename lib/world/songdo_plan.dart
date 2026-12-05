@@ -126,27 +126,28 @@ abstract final class SongdoPlan {
   // ── Outer Urban Streetside Blocks & Building Exclusion Rectangles ──────────
   static const List<PlanRect> streetsideBuildingRects = <PlanRect>[
     // Outer North Promenade flanking G-Tower, POSCO Tower, and Songdo Convensia
-    PlanRect(-26.0, -61.5, -18.5, -52.5),
-    PlanRect(-14.5, -61.5, -7.5, -52.5),
-    PlanRect(8.0, -61.5, 15.0, -52.5),
-    PlanRect(18.5, -61.5, 25.5, -52.5),
-    PlanRect(-61.5, -61.0, -54.0, -52.5),
-    PlanRect(54.0, -61.0, 61.5, -52.5),
+    // (strictly clear of innerWestX/innerEastX = ±16.0 and outerWestX/outerEastX = ±49.0 sidewalks)
+    PlanRect(-63.0, -61.0, -55.0, -52.5),
+    PlanRect(55.0, -61.0, 63.0, -52.5),
+    PlanRect(-42.8, -72.0, -33.2, -64.0),
+    PlanRect(-31.4, -72.0, -22.0, -64.0),
+    PlanRect(22.0, -72.0, 31.4, -64.0),
+    PlanRect(33.2, -72.0, 42.8, -64.0),
     // Outer West Avenue storefront & tower row (facing East toward outerWestX; leaves (-67.4..-54.6, -38.6..-20.0) clear for Data Center)
-    PlanRect(-61.5, -10.5, -54.0, -1.5),
-    PlanRect(-61.5, 1.5, -54.0, 10.5),
-    PlanRect(-61.5, 20.5, -54.0, 30.0),
-    PlanRect(-61.5, 32.0, -54.0, 41.0),
+    PlanRect(-63.0, -9.0, -55.0, -1.2),
+    PlanRect(-63.0, 1.2, -55.0, 9.0),
+    PlanRect(-63.0, 21.0, -55.0, 28.8),
+    PlanRect(-63.0, 30.4, -55.0, 38.0),
     // Outer East Avenue storefront & tower row (facing West toward outerEastX; leaves (54.6..67.4, 20.5..38.5) clear for ADK Eval Lab)
-    PlanRect(54.0, -39.5, 61.5, -29.5),
-    PlanRect(54.0, -27.5, 61.5, -18.5),
-    PlanRect(54.0, -10.5, 61.5, -1.5),
-    PlanRect(54.0, 1.5, 61.5, 10.5),
-    // Outer South Avenue framing corners (clear of camera aisle |x| < 18)
-    PlanRect(-45.5, 49.5, -35.5, 58.0),
-    PlanRect(-33.5, 49.5, -22.5, 58.0),
-    PlanRect(22.5, 49.5, 33.5, 58.0),
-    PlanRect(35.5, 49.5, 45.5, 58.0),
+    PlanRect(55.0, -38.0, 63.0, -30.2),
+    PlanRect(55.0, -28.6, 63.0, -21.0),
+    PlanRect(55.0, -9.0, 63.0, -1.2),
+    PlanRect(55.0, 1.2, 63.0, 9.0),
+    // Outer South Avenue framing corners (strictly clear of camera aisle |x| < 18 and outerWestX/outerEastX sidewalks)
+    PlanRect(-43.0, 50.0, -33.4, 58.5),
+    PlanRect(-31.6, 50.0, -22.0, 58.5),
+    PlanRect(22.0, 50.0, 31.6, 58.5),
+    PlanRect(33.4, 50.0, 43.0, 58.5),
   ];
 
   static const List<PlanRect> landmarkAndDistrictRects = <PlanRect>[
@@ -202,6 +203,52 @@ abstract final class SongdoPlan {
     if (z >= roadNorthEdge - pad && z <= roadSouthEdge + pad) {
       for (final nx in nsXs) {
         if ((x - nx).abs() < half) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Returns `true` if axis-aligned rectangle `(x0..x1, z0..z1)` overlaps any
+  /// road asphalt corridor within [pad] meters.
+  static bool rectOverlapsRoadAsphalt(
+    double x0,
+    double z0,
+    double x1,
+    double z1, {
+    double pad = 0.0,
+  }) {
+    final half = roadHalf + pad;
+    if (x1 > roadWestEdge - pad && x0 < roadEastEdge + pad) {
+      for (final ez in ewZs) {
+        if (z1 > ez - half && z0 < ez + half) return true;
+      }
+    }
+    if (z1 > roadNorthEdge - pad && z0 < roadSouthEdge + pad) {
+      for (final nx in nsXs) {
+        if (x1 > nx - half && x0 < nx + half) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Returns `true` if axis-aligned rectangle `(x0..x1, z0..z1)` overlaps any
+  /// road OR sidewalk corridor within [pad] meters.
+  static bool rectOverlapsRoadOrSidewalk(
+    double x0,
+    double z0,
+    double x1,
+    double z1, {
+    double pad = 0.0,
+  }) {
+    final half = lotSetback + pad;
+    if (x1 > roadWestEdge - pad && x0 < roadEastEdge + pad) {
+      for (final ez in ewZs) {
+        if (z1 > ez - half && z0 < ez + half) return true;
+      }
+    }
+    if (z1 > roadNorthEdge - pad && z0 < roadSouthEdge + pad) {
+      for (final nx in nsXs) {
+        if (x1 > nx - half && x0 < nx + half) return true;
       }
     }
     return false;

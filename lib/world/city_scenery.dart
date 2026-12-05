@@ -886,6 +886,128 @@ void _buildSongdoSkylineAndBlocks(
   _buildUrbanInfill(root, pbr, handles);
 }
 
+/// Placement specification for one Songdo urban infill tower or village block.
+class UrbanInfillSpec {
+  const UrbanInfillSpec({
+    required this.x,
+    required this.z,
+    required this.w,
+    required this.d,
+    required this.tierHs,
+    required this.seed,
+    required this.yaw,
+    required this.isVillage,
+  });
+
+  final double x;
+  final double z;
+  final double w;
+  final double d;
+  final List<double> tierHs;
+  final int seed;
+  final double yaw;
+  final bool isVillage;
+
+  /// Conservative world-space footprint rectangle used for road/sidewalk checks.
+  PlanRect get footprintRect {
+    final effW = isVillage ? math.max(w, 11.2) : w + 0.4;
+    final effD = isVillage ? math.max(d, 10.6) : d + 0.4;
+    return PlanRect(
+      x - effW * 0.5,
+      z - effD * 0.5,
+      x + effW * 0.5,
+      z + effD * 0.5,
+    );
+  }
+}
+
+/// Computes all Songdo urban infill tower and village placements, strictly
+/// filtered so zero buildings overlap any road asphalt or sidewalk corridor.
+List<UrbanInfillSpec> buildUrbanInfillPlacements() {
+  final candidates = <UrbanInfillSpec>[];
+  var seed = 200;
+
+  // East & West Songdo Residential/Office Courts (centered cleanly inside Z lots between ewZs)
+  for (final side in [-1.0, 1.0]) {
+    for (final zBand in [-80.0, -58.0, -29.5, 0.0, 29.5, 58.0]) {
+      for (final xRing in [72.0, 89.0, 106.0]) {
+        seed++;
+        if (side > 0 && xRing > 68 && zBand < -52 && zBand > -84) {
+          // Leave clean plaza space around the Northeast Ferris Wheel (`76, -68`)
+          continue;
+        }
+        if (side < 0 && xRing < 80 && zBand == -29.5) {
+          // Leave clean plaza space around the West Data Center Room (`-61, -33.2`)
+          continue;
+        }
+        final x = side * (xRing + ((seed % 3) - 1) * 1.4);
+        final z = zBand + ((seed % 3) - 1) * 0.8;
+        final w = 9.0 + (seed % 4) * 1.2;
+        final d = 8.4 + ((seed + 2) % 3) * 1.1;
+        final h1 = 14.0 + ((seed * 7) % 18);
+        final tiers = (seed % 3 == 0) ? <double>[4.5, h1 + 6.0] : <double>[h1];
+        final isVillage = zBand >= 29.0 || (zBand >= -1.0 && seed.isOdd);
+        final facingYaw = side > 0 ? -math.pi * 0.5 : math.pi * 0.5;
+        candidates.add(
+          UrbanInfillSpec(
+            x: x,
+            z: z,
+            w: w,
+            d: d,
+            tierHs: tiers,
+            seed: seed,
+            yaw: facingYaw,
+            isVillage: isVillage,
+          ),
+        );
+      }
+    }
+  }
+
+  // Northern Songdo High-Rise Horizon Wall (`z = -79..-92`, bay-centered strictly
+  // between `nsXs = -49, -16, +16, +49` avenues)
+  const northSlots = <(double x, double w)>[
+    (-61.5, 9.4),
+    (-37.2, 8.6),
+    (-27.2, 8.6),
+    (-4.8, 8.2),
+    (4.8, 8.2),
+    (27.2, 8.6),
+    (37.2, 8.6),
+    (61.5, 9.4),
+  ];
+  for (final (x, w) in northSlots) {
+    seed++;
+    final h1 = 18.0 + ((seed * 11) % 24);
+    final tiers = (seed % 2 == 0) ? <double>[h1, 5.0] : <double>[h1];
+    candidates.add(
+      UrbanInfillSpec(
+        x: x,
+        z: -79.0 - (seed % 3) * 6.5,
+        w: w,
+        d: 8.4,
+        tierHs: tiers,
+        seed: seed,
+        yaw: 0.0,
+        isVillage: false,
+      ),
+    );
+  }
+
+  return candidates
+      .where((spec) {
+        final r = spec.footprintRect;
+        return !SongdoPlan.rectOverlapsRoadOrSidewalk(
+          r.x0,
+          r.z0,
+          r.x1,
+          r.z1,
+          pad: 0.35,
+        );
+      })
+      .toList(growable: false);
+}
+
 void _buildUrbanInfill(
   Node root,
   CityPbrAssets pbr,
@@ -903,47 +1025,18 @@ void _buildUrbanInfill(
     'assets/models/bldg_commercial_c.glb',
   ];
 
-  // Paved Songdo infill districts on outer West (`-110..-66`), East (`+66..+110`), and North (`-94..-70`)
-  final clusters = <(double x, double z, double w, double d, List<double> tierHs, int seed, double yaw, bool isVillage)>[];
-  var seed = 200;
-
-  // East & West Songdo Residential/Office Courts (low/mid outer southern & waterfront blocks use sculpted Kenney GLBs)
-  for (final side in [-1.0, 1.0]) {
-    for (final zBand in [-80.0, -56.0, -30.0, -2.0, 28.0, 56.0]) {
-      for (final xRing in [72.0, 89.0, 106.0]) {
-        seed++;
-        if ((side > 0 && xRing > 68 && zBand < -52 && zBand > -84)) {
-          // Leave clean plaza space around the Northeast Ferris Wheel (`76, -68`)
-          continue;
-        }
-        if (side < 0 && xRing < 80 && zBand == -30.0) {
-          // Leave clean plaza space around the West Data Center Room (`-61, -33.2`)
-          continue;
-        }
-        final x = side * (xRing + ((seed % 3) - 1) * 1.8);
-        final z = zBand + ((seed % 5) - 2) * 1.2;
-        final w = 9.0 + (seed % 4) * 1.4;
-        final d = 8.4 + ((seed + 2) % 3) * 1.3;
-        final h1 = 14.0 + ((seed * 7) % 18);
-        final tiers = (seed % 3 == 0) ? <double>[4.5, h1 + 6.0] : <double>[h1];
-        final isVillage = zBand >= 28.0 || (zBand >= -2.0 && seed.isOdd);
-        final facingYaw = side > 0 ? -math.pi * 0.5 : math.pi * 0.5;
-        clusters.add((x, z, w, d, tiers, seed, facingYaw, isVillage));
-      }
-    }
-  }
-
-  // Northern Songdo High-Rise Horizon Wall (z = -76..-96, dramatic stepped skyline behind landmarks)
-  for (var x = -58.0; x <= 58.01; x += 14.5) {
-    seed++;
-    final h1 = 18.0 + ((seed * 11) % 24);
-    final tiers = (seed % 2 == 0) ? <double>[h1, 5.0] : <double>[h1];
-    clusters.add((x, -76.0 - (seed % 3) * 7.5, 11.0, 9.0, tiers, seed, 0.0, false));
-  }
+  final clusters = buildUrbanInfillPlacements();
 
   for (var c = 0; c < clusters.length; c++) {
-    final (x, z, w, d, tiers, s, yaw, isVillage) = clusters[c];
-    if (isVillage) {
+    final spec = clusters[c];
+    final x = spec.x;
+    final z = spec.z;
+    final w = spec.w;
+    final d = spec.d;
+    final tiers = spec.tierHs;
+    final s = spec.seed;
+    final yaw = spec.yaw;
+    if (spec.isVillage) {
       final asset = villageAssets[s % villageAssets.length];
       final sc = 6.2 + (s % 3) * 0.65;
       handles.glbProps.add(

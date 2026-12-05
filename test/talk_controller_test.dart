@@ -597,6 +597,38 @@ void main() {
       expect(SongdoPlan.southWestLot.contains(SongdoPlan.seesawCenter.x, SongdoPlan.seesawCenter.z), isTrue);
       expect(SongdoPlan.southCenterLot.contains(SongdoPlan.cafeDeckOrigin.x, SongdoPlan.cafeDeckOrigin.z), isTrue);
     });
+
+    test('All streetside buildings, landmarks, and urban infill footprints stay strictly off roads and sidewalks', () {
+      for (var i = 0; i < SongdoPlan.streetsideBuildingRects.length; i++) {
+        final r = SongdoPlan.streetsideBuildingRects[i];
+        expect(
+          SongdoPlan.rectOverlapsRoadOrSidewalk(r.x0, r.z0, r.x1, r.z1, pad: 0.25),
+          isFalse,
+          reason: 'streetsideBuildingRects[$i] (${r.x0},${r.z0})..(${r.x1},${r.z1}) overlaps road or sidewalk',
+        );
+      }
+
+      // Check every physical landmark/district rect (excluding the South reveal camera corridor).
+      for (var i = 0; i < SongdoPlan.landmarkAndDistrictRects.length - 1; i++) {
+        final r = SongdoPlan.landmarkAndDistrictRects[i];
+        expect(
+          SongdoPlan.rectOverlapsRoadAsphalt(r.x0, r.z0, r.x1, r.z1),
+          isFalse,
+          reason: 'landmarkAndDistrictRects[$i] (${r.x0},${r.z0})..(${r.x1},${r.z1}) overlaps road asphalt',
+        );
+      }
+
+      final infill = buildUrbanInfillPlacements();
+      expect(infill.length, greaterThanOrEqualTo(30));
+      for (final spec in infill) {
+        final r = spec.footprintRect;
+        expect(
+          SongdoPlan.rectOverlapsRoadOrSidewalk(r.x0, r.z0, r.x1, r.z1, pad: 0.25),
+          isFalse,
+          reason: 'Infill seed=${spec.seed} (${r.x0},${r.z0})..(${r.x1},${r.z1}) overlaps road or sidewalk',
+        );
+      }
+    });
   });
 
   group('TalkController & Flight', () {
