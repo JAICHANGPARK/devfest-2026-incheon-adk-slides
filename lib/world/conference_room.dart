@@ -432,6 +432,231 @@ class ConferenceRoomScene {
       root.add(dash.root);
       conferenceDashes.add(dash);
     }
+
+    _buildChristmasDecor(root);
+  }
+
+  void _buildChristmasDecor(Node root) {
+    final trunkMat = WorldShapes.darkSlab(const Color(0xFF6B4226), roughness: 0.85);
+    final pineMat = WorldShapes.pbr(const Color(0xFF14532D), roughness: 0.76);
+    final pineLightMat = WorldShapes.pbr(const Color(0xFF166534), roughness: 0.72);
+    final snowMat = WorldShapes.pbr(const Color(0xFFF6FAFF), roughness: 0.56);
+    final goldGlow = WorldShapes.pbr(
+      const Color(0xFFFBBF24),
+      metallic: 0.35,
+      roughness: 0.22,
+      emissive: const Color(0xFFF59E0B),
+      emissiveStrength: 1.5,
+    );
+    final redGlow = WorldShapes.pbr(
+      const Color(0xFFEF4444),
+      metallic: 0.25,
+      roughness: 0.24,
+      emissive: const Color(0xFFDC2626),
+      emissiveStrength: 1.5,
+    );
+    final greenGlow = WorldShapes.pbr(
+      const Color(0xFF22C55E),
+      metallic: 0.25,
+      roughness: 0.26,
+      emissive: const Color(0xFF16A34A),
+      emissiveStrength: 1.4,
+    );
+    final cyanGlow = WorldShapes.pbr(
+      const Color(0xFF38BDF8),
+      metallic: 0.28,
+      roughness: 0.22,
+      emissive: const Color(0xFF0EA5E9),
+      emissiveStrength: 1.45,
+    );
+    final ornaments = <PhysicallyBasedMaterial>[goldGlow, redGlow, greenGlow, cyanGlow];
+    final cobaltMat = WorldShapes.pbr(const Color(0xFF2563EB), roughness: 0.42);
+
+    // 1. Exterior Snow Blanket atop Conference Hall Roof
+    root.add(
+      WorldShapes.meshNode(
+        name: 'conf_roof_snow',
+        geometry: CuboidGeometry(vm.Vector3(13.8, 0.24, 11.6)),
+        material: snowMat,
+        position: vm.Vector3(0, 6.76, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 2. Twin Indoor Christmas Trees flanking the presentation wall
+    for (var idx = 0; idx < 2; idx++) {
+      final sideX = idx == 0 ? -4.65 : 4.65;
+      final tree = Node(
+        name: 'conf_xmas_tree_$idx',
+        localTransform: trs(vm.Vector3(sideX, 0.44, -3.95)),
+      );
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'conf_tree_trunk_$idx',
+          geometry: CylinderGeometry(bottomRadius: 0.20, topRadius: 0.16, height: 0.56, radialSegments: 10),
+          material: trunkMat,
+          position: vm.Vector3(0, 0.28, 0),
+        ),
+      );
+      for (var t = 0; t < 4; t++) {
+        final r = 0.95 * (1.0 - t * 0.22);
+        final h = 0.92 - t * 0.08;
+        final y = 0.78 + t * 0.62;
+        tree.add(
+          WorldShapes.meshNode(
+            name: 'conf_tree_tier_${idx}_$t',
+            geometry: CylinderGeometry(bottomRadius: r, topRadius: r * 0.14, height: h, radialSegments: 16),
+            material: t.isEven ? pineMat : pineLightMat,
+            position: vm.Vector3(0, y, 0),
+          ),
+        );
+        tree.add(
+          WorldShapes.meshNode(
+            name: 'conf_tree_snow_${idx}_$t',
+            geometry: TorusGeometry(radius: r * 0.93, tubeRadius: 0.045, radialSegments: 18),
+            material: snowMat,
+            position: vm.Vector3(0, y - h * 0.42, 0),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+      for (var b = 0; b < 14; b++) {
+        final u = (b + 0.5) / 14.0;
+        final a = b * 1.9 + idx * 1.1;
+        final r = 0.90 * (1.0 - u * 0.80);
+        tree.add(
+          WorldShapes.meshNode(
+            name: 'conf_tree_bauble_${idx}_$b',
+            geometry: SphereGeometry(radius: 0.085, segments: 8, rings: 6),
+            material: ornaments[(b + idx) % ornaments.length],
+            position: vm.Vector3(math.cos(a) * r, 0.54 + u * 2.38, math.sin(a) * r),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'conf_tree_star_$idx',
+          geometry: CuboidGeometry(vm.Vector3(0.32, 0.32, 0.10)),
+          material: goldGlow,
+          position: vm.Vector3(0, 3.36, 0),
+          rotZ: math.pi * 0.25,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      for (final (g, gx, gz, sz, mat) in <(int, double, double, double, PhysicallyBasedMaterial)>[
+        (0, -0.45, 0.45, 0.36, redGlow),
+        (1, 0.46, 0.38, 0.30, greenGlow),
+        (2, 0.02, -0.52, 0.32, cobaltMat),
+      ]) {
+        tree.add(
+          WorldShapes.meshNode(
+            name: 'conf_tree_gift_${idx}_$g',
+            geometry: CuboidGeometry(vm.Vector3(sz, sz * 0.8, sz)),
+            material: mat,
+            position: vm.Vector3(gx, sz * 0.4, gz),
+            rotY: g * 0.45 + idx * 0.3,
+          ),
+        );
+      }
+      root.add(tree);
+    }
+
+    // 3. 4 Festive Wall Wreaths (2 flanking north monitor, 2 on side walls)
+    void addWreath(String name, vm.Vector3 pos, double rotY) {
+      final w = Node(name: name, localTransform: trs(pos, rotY: rotY));
+      w.add(
+        WorldShapes.meshNode(
+          name: '${name}_ring',
+          geometry: TorusGeometry(radius: 0.46, tubeRadius: 0.11, radialSegments: 22),
+          material: pineMat,
+          position: vm.Vector3.zero(),
+          rotX: math.pi * 0.5,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      w.add(
+        WorldShapes.meshNode(
+          name: '${name}_bow',
+          geometry: CuboidGeometry(vm.Vector3(0.34, 0.16, 0.10)),
+          material: redGlow,
+          position: vm.Vector3(0, 0.48, 0.06),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      for (var i = 0; i < 8; i++) {
+        final a = i * (math.pi * 2.0 / 8.0);
+        w.add(
+          WorldShapes.meshNode(
+            name: '${name}_berry_$i',
+            geometry: SphereGeometry(radius: 0.06, segments: 6, rings: 5),
+            material: i.isEven ? goldGlow : redGlow,
+            position: vm.Vector3(math.cos(a) * 0.46, math.sin(a) * 0.46, 0.09),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+      root.add(w);
+    }
+
+    addWreath('conf_wreath_nw', vm.Vector3(-3.75, 3.45, -5.20), 0.0);
+    addWreath('conf_wreath_ne', vm.Vector3(3.75, 3.45, -5.20), 0.0);
+    addWreath('conf_wreath_w', vm.Vector3(-6.32, 3.35, 0.4), math.pi * 0.5);
+    addWreath('conf_wreath_e', vm.Vector3(6.32, 3.35, 0.4), -math.pi * 0.5);
+
+    // 4. Warm-Gold & Ruby Fairy-Light Garlands (North wall arc + side walls)
+    for (var i = 0; i < 15; i++) {
+      final u = i / 14.0;
+      final x = -5.6 + u * 11.2;
+      final y = 5.25 - math.sin(u * math.pi) * 0.45;
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_north_fairy_$i',
+          geometry: SphereGeometry(radius: 0.08, segments: 6, rings: 5),
+          material: i.isEven ? goldGlow : redGlow,
+          position: vm.Vector3(x, y, -5.12),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    for (final sideX in [-6.22, 6.22]) {
+      for (var i = 0; i < 11; i++) {
+        final u = i / 10.0;
+        final z = -4.2 + u * 8.4;
+        final y = 4.90 - (i.isEven ? 0.14 : 0.0);
+        root.add(
+          WorldShapes.meshNode(
+            name: 'conf_side_fairy_${sideX}_$i',
+            geometry: SphereGeometry(radius: 0.075, segments: 6, rings: 5),
+            material: ornaments[i % 2],
+            position: vm.Vector3(sideX, y, z),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+    }
+
+    // 5. Low Oak Table Holiday Centerpieces (height <= 0.20m, zero monitor occlusion)
+    for (final (idx, cz) in const <(int, double)>[(0, 0.35), (1, 1.55)]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_table_wreath_$idx',
+          geometry: TorusGeometry(radius: 0.18, tubeRadius: 0.045, radialSegments: 14),
+          material: pineMat,
+          position: vm.Vector3(0.0, 1.13, cz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      root.add(
+        WorldShapes.meshNode(
+          name: 'conf_table_candle_$idx',
+          geometry: CylinderGeometry(bottomRadius: 0.05, topRadius: 0.05, height: 0.14, radialSegments: 10),
+          material: goldGlow,
+          position: vm.Vector3(0.0, 1.18, cz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
   }
 
   /// Replaces primitive meeting stools and cups with sculpted `.glb` office

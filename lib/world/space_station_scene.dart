@@ -1132,7 +1132,130 @@ class SpaceStationScene {
     );
     _root.add(captainDash.root);
     _root.add(pilotDash.root);
+    _buildBridgeHolidayTouch();
     _buildAlienPlanetOutpost();
+  }
+
+  void _buildBridgeHolidayTouch() {
+    final trunkMat = WorldShapes.darkSlab(const Color(0xFF6B4226), roughness: 0.85);
+    final pineMat = WorldShapes.pbr(const Color(0xFF14532D), roughness: 0.76);
+    final snowMat = WorldShapes.pbr(const Color(0xFFF6FAFF), roughness: 0.56);
+    final goldGlow = WorldShapes.pbr(
+      const Color(0xFFFBBF24),
+      metallic: 0.35,
+      roughness: 0.22,
+      emissive: const Color(0xFFF59E0B),
+      emissiveStrength: 1.5,
+    );
+    final redGlow = WorldShapes.pbr(
+      const Color(0xFFEF4444),
+      metallic: 0.25,
+      roughness: 0.24,
+      emissive: const Color(0xFFDC2626),
+      emissiveStrength: 1.5,
+    );
+    final cyanGlow = WorldShapes.pbr(
+      const Color(0xFF38BDF8),
+      metallic: 0.28,
+      roughness: 0.22,
+      emissive: const Color(0xFF0EA5E9),
+      emissiveStrength: 1.5,
+    );
+    final baubles = <PhysicallyBasedMaterial>[cyanGlow, goldGlow, redGlow];
+
+    // Cozy 2.15m Space Christmas Tree in left-forward bridge corner
+    final tree = Node(
+      name: 'bridge_xmas_tree',
+      localTransform: trs(vm.Vector3(-4.95, 0.0, -3.85)),
+    );
+    tree.add(
+      WorldShapes.meshNode(
+        name: 'bridge_tree_trunk',
+        geometry: CylinderGeometry(bottomRadius: 0.14, topRadius: 0.11, height: 0.34, radialSegments: 10),
+        material: trunkMat,
+        position: vm.Vector3(0, 0.17, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (var t = 0; t < 3; t++) {
+      final r = 0.68 - t * 0.17;
+      final h = 0.68 - t * 0.08;
+      final y = 0.56 + t * 0.48;
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'bridge_tree_tier_$t',
+          geometry: CylinderGeometry(bottomRadius: r, topRadius: r * 0.14, height: h, radialSegments: 14),
+          material: pineMat,
+          position: vm.Vector3(0, y, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'bridge_tree_snow_$t',
+          geometry: TorusGeometry(radius: r * 0.92, tubeRadius: 0.032, radialSegments: 16),
+          material: snowMat,
+          position: vm.Vector3(0, y - h * 0.42, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    for (var b = 0; b < 9; b++) {
+      final u = (b + 0.5) / 9.0;
+      final a = b * 2.1;
+      final r = 0.64 * (1.0 - u * 0.74);
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'bridge_tree_bauble_$b',
+          geometry: SphereGeometry(radius: 0.055, segments: 6, rings: 5),
+          material: baubles[b % baubles.length],
+          position: vm.Vector3(math.cos(a) * r, 0.44 + u * 1.42, math.sin(a) * r),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    tree.add(
+      WorldShapes.meshNode(
+        name: 'bridge_tree_star',
+        geometry: CuboidGeometry(vm.Vector3(0.22, 0.22, 0.07)),
+        material: goldGlow,
+        position: vm.Vector3(0, 2.10, 0),
+        rotZ: math.pi * 0.25,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final (g, gx, gz, sz, mat) in <(int, double, double, double, PhysicallyBasedMaterial)>[
+      (0, -0.32, 0.30, 0.26, redGlow),
+      (1, 0.32, 0.26, 0.22, cyanGlow),
+    ]) {
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'bridge_tree_gift_$g',
+          geometry: CuboidGeometry(vm.Vector3(sz, sz * 0.8, sz)),
+          material: mat,
+          position: vm.Vector3(gx, sz * 0.4, gz),
+          rotY: g * 0.5,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    _root.add(tree);
+
+    // 11 Warm-gold & ruby holiday fairy bulbs along upper forward viewport beam
+    for (var i = 0; i < 11; i++) {
+      final u = i / 10.0;
+      final x = -5.4 + u * 10.8;
+      final y = 4.78 - math.sin(u * math.pi) * 0.26;
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'bridge_viewport_fairy_$i',
+          geometry: SphereGeometry(radius: 0.075, segments: 6, rings: 5),
+          material: i.isEven ? goldGlow : redGlow,
+          position: vm.Vector3(x, y, -5.45),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
   }
 
   void _buildAlienPlanetOutpost() {

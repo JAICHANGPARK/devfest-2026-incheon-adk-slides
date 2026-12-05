@@ -518,6 +518,230 @@ class DataCenterRoomScene {
     );
     root.add(_lidPivot);
     _applyLidTransform();
+    _buildChristmasDecor(root);
+  }
+
+  void _buildChristmasDecor(Node root) {
+    final trunkMat = WorldShapes.darkSlab(const Color(0xFF6B4226), roughness: 0.85);
+    final pineMat = WorldShapes.pbr(const Color(0xFF14532D), roughness: 0.76);
+    final snowMat = WorldShapes.pbr(const Color(0xFFF6FAFF), roughness: 0.56);
+    final goldGlow = WorldShapes.pbr(
+      const Color(0xFFFBBF24),
+      metallic: 0.35,
+      roughness: 0.22,
+      emissive: const Color(0xFFF59E0B),
+      emissiveStrength: 1.5,
+    );
+    final redGlow = WorldShapes.pbr(
+      const Color(0xFFEF4444),
+      metallic: 0.25,
+      roughness: 0.24,
+      emissive: const Color(0xFFDC2626),
+      emissiveStrength: 1.5,
+    );
+    final cyanGlow = WorldShapes.pbr(
+      const Color(0xFF38BDF8),
+      metallic: 0.28,
+      roughness: 0.22,
+      emissive: const Color(0xFF0EA5E9),
+      emissiveStrength: 1.5,
+    );
+    final greenGlow = WorldShapes.pbr(
+      const Color(0xFF22C55E),
+      metallic: 0.25,
+      roughness: 0.26,
+      emissive: const Color(0xFF16A34A),
+      emissiveStrength: 1.4,
+    );
+    final baubles = <PhysicallyBasedMaterial>[cyanGlow, goldGlow, redGlow, greenGlow];
+
+    // 1. Exterior Snow Blanket atop Data Center Roof
+    root.add(
+      WorldShapes.meshNode(
+        name: 'dc_roof_snow',
+        geometry: CuboidGeometry(vm.Vector3(_roomW + 0.65, 0.24, _roomD + 0.65)),
+        material: snowMat,
+        position: vm.Vector3(0, 0.38 + _roomH + 0.46, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 2. Cyber-Holiday Christmas Tree in North-East Alcove (`1.95, 0.38, -3.75`)
+    final tree = Node(
+      name: 'dc_xmas_tree',
+      localTransform: trs(vm.Vector3(1.95, 0.38, -3.75)),
+    );
+    tree.add(
+      WorldShapes.meshNode(
+        name: 'dc_tree_trunk',
+        geometry: CylinderGeometry(bottomRadius: 0.16, topRadius: 0.13, height: 0.42, radialSegments: 10),
+        material: trunkMat,
+        position: vm.Vector3(0, 0.21, 0),
+      ),
+    );
+    for (var t = 0; t < 4; t++) {
+      final r = 0.76 * (1.0 - t * 0.22);
+      final h = 0.72 - t * 0.06;
+      final y = 0.60 + t * 0.48;
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'dc_tree_tier_$t',
+          geometry: CylinderGeometry(bottomRadius: r, topRadius: r * 0.14, height: h, radialSegments: 14),
+          material: pineMat,
+          position: vm.Vector3(0, y, 0),
+        ),
+      );
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'dc_tree_snow_$t',
+          geometry: TorusGeometry(radius: r * 0.92, tubeRadius: 0.036, radialSegments: 16),
+          material: snowMat,
+          position: vm.Vector3(0, y - h * 0.42, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    for (var b = 0; b < 12; b++) {
+      final u = (b + 0.5) / 12.0;
+      final a = b * 2.0;
+      final r = 0.72 * (1.0 - u * 0.80);
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'dc_tree_bauble_$b',
+          geometry: SphereGeometry(radius: 0.065, segments: 8, rings: 6),
+          material: baubles[b % baubles.length],
+          position: vm.Vector3(math.cos(a) * r, 0.44 + u * 1.85, math.sin(a) * r),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    tree.add(
+      WorldShapes.meshNode(
+        name: 'dc_tree_star',
+        geometry: CuboidGeometry(vm.Vector3(0.24, 0.24, 0.08)),
+        material: goldGlow,
+        position: vm.Vector3(0, 2.58, 0),
+        rotZ: math.pi * 0.25,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final (g, gx, gz, sz, mat) in <(int, double, double, double, PhysicallyBasedMaterial)>[
+      (0, -0.34, 0.34, 0.28, redGlow),
+      (1, 0.34, 0.28, 0.24, cyanGlow),
+    ]) {
+      tree.add(
+        WorldShapes.meshNode(
+          name: 'dc_tree_gift_$g',
+          geometry: CuboidGeometry(vm.Vector3(sz, sz * 0.8, sz)),
+          material: mat,
+          position: vm.Vector3(gx, sz * 0.4, gz),
+          rotY: g * 0.5,
+        ),
+      );
+    }
+    root.add(tree);
+
+    // 3. Hero Wall Christmas Wreath centered behind Operator Desk
+    final wreath = Node(
+      name: 'dc_hero_wreath',
+      localTransform: trs(vm.Vector3(0.0, 2.85, -4.60)),
+    );
+    wreath.add(
+      WorldShapes.meshNode(
+        name: 'dc_wreath_ring',
+        geometry: TorusGeometry(radius: 0.60, tubeRadius: 0.13, radialSegments: 24),
+        material: pineMat,
+        position: vm.Vector3.zero(),
+        rotX: math.pi * 0.5,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    wreath.add(
+      WorldShapes.meshNode(
+        name: 'dc_wreath_bow',
+        geometry: CuboidGeometry(vm.Vector3(0.42, 0.20, 0.12)),
+        material: redGlow,
+        position: vm.Vector3(0, 0.62, 0.08),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      final a = i * (math.pi * 2.0 / 10.0);
+      wreath.add(
+        WorldShapes.meshNode(
+          name: 'dc_wreath_berry_$i',
+          geometry: SphereGeometry(radius: 0.07, segments: 6, rings: 5),
+          material: i.isEven ? goldGlow : redGlow,
+          position: vm.Vector3(math.cos(a) * 0.60, math.sin(a) * 0.60, 0.10),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    root.add(wreath);
+
+    // 4. Overhead Holiday String Lights (North wall arc + cable trays)
+    for (var i = 0; i < 13; i++) {
+      final u = i / 12.0;
+      final x = -4.6 + u * 9.2;
+      final y = 4.25 - math.sin(u * math.pi) * 0.38;
+      root.add(
+        WorldShapes.meshNode(
+          name: 'dc_north_fairy_$i',
+          geometry: SphereGeometry(radius: 0.07, segments: 6, rings: 5),
+          material: baubles[i % 3],
+          position: vm.Vector3(x, y, -4.55),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    for (final trayX in [-2.6, 2.6]) {
+      for (var i = 0; i < 9; i++) {
+        final z = -3.4 + (i / 8.0) * 6.6;
+        root.add(
+          WorldShapes.meshNode(
+            name: 'dc_tray_fairy_${trayX}_$i',
+            geometry: SphereGeometry(radius: 0.065, segments: 6, rings: 5),
+            material: baubles[(i + (trayX > 0 ? 1 : 0)) % baubles.length],
+            position: vm.Vector3(trayX, _roomH - 0.22, z),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+    }
+
+    // 5. Miniature Desktop Holiday Tree + Gift opposite `gemma_dash`
+    final deskTree = Node(
+      name: 'dc_desk_mini_tree',
+      localTransform: trs(vm.Vector3(0.98, _deskTopY, _deskZ - 0.12)),
+    );
+    deskTree.add(
+      WorldShapes.meshNode(
+        name: 'dc_desk_tree_cone',
+        geometry: CylinderGeometry(bottomRadius: 0.095, topRadius: 0.012, height: 0.26, radialSegments: 12),
+        material: pineMat,
+        position: vm.Vector3(0, 0.13, 0),
+      ),
+    );
+    deskTree.add(
+      WorldShapes.meshNode(
+        name: 'dc_desk_tree_star',
+        geometry: CuboidGeometry(vm.Vector3(0.05, 0.05, 0.02)),
+        material: goldGlow,
+        position: vm.Vector3(0, 0.28, 0),
+        rotZ: math.pi * 0.25,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    deskTree.add(
+      WorldShapes.meshNode(
+        name: 'dc_desk_mini_gift',
+        geometry: CuboidGeometry(vm.Vector3(0.08, 0.065, 0.08)),
+        material: redGlow,
+        position: vm.Vector3(-0.11, 0.032, 0.06),
+        rotY: 0.3,
+      ),
+    );
+    root.add(deskTree);
   }
 
   /// Sets target normalized lid opening (`0.0` flat closed -> `1.0` open `108°`).
