@@ -54,7 +54,7 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   TalkPin(
     vm.Vector3(61.0, 7.6, 29.5),
     '05-2 Eval Lab',
-    sub: 'adk eval · 18종 메트릭 · 6종 집계',
+    sub: 'adk eval 자동 평가',
     color: DeckPalette.emerald,
   ),
   TalkPin(
@@ -157,9 +157,9 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           'Flutter 앱에 AI 에이전트 붙이기: Before & After',
           '기존에는 Flutter 앱 뒤에 Python/Node 에이전트 서버를 따로 띄워야 했지만, adk_dart를 쓰면 Dart 코드 하나로 앱 안에서 바로 시작할 수 있습니다.',
           [
-            FactRow('기존 방식 (Before)', 'Flutter(UI) + Python/Node(에이전트) 서버 이중 구성 · API 직렬화 반복', accent: true, accentColor: DeckPalette.coral),
+            FactRow('기존 방식 (Before)', 'Flutter 앱과 별도 Python/Node 서버 이중 구성, API 변환 작업 반복', accent: true, accentColor: DeckPalette.coral),
             FactRow('adk_dart (After)', 'Dart 네이티브 구현으로 Flutter 앱 내 Agent · Runner 직접 실행', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('도입 효과', '네트워크 직렬화·서버 관리 부담 없이 단일 Dart 코드베이스로 즉시 시작'),
+            FactRow('도입 효과', '별도 서버 운영과 API 연동 부담 없이 단일 Dart 코드베이스로 즉시 시작'),
           ],
           eyebrow: 'ADK DART 개발 배경',
         ),
@@ -178,7 +178,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
               TalkPin(
                 vm.Vector3(-29.2, 5.4, -1.2),
                 'Before: 앱 + 별도 서버',
-                sub: 'HTTP 직렬화 왕복',
+                sub: 'HTTP 통신 왕복',
                 color: DeckPalette.coral,
               ),
               TalkPin(
@@ -198,11 +198,11 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
           'ADK Dart 패키지 구성',
           '실행 환경(CLI · 서버 · Flutter · MCP · 온디바이스)에 맞춰 5개 패키지로 모듈화되어 있습니다.',
           [
-            FactRow('adk', 'CLI(create·run·web·eval·deploy) · agent.dart 직접 실행 브리지', accent: true, accentColor: DeckPalette.amber),
-            FactRow('adk_dart', '핵심 런타임 SDK (Agent·Runner·Workflow·HttpA2aClient·adk_core)', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('flutter_adk', 'material_ui 기반 멀티플랫폼(WASM 포함) · 43개 UI 위젯 · 7개 컨트롤러', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('adk_mcp', '독립 MCP 클라이언트 코어 (Streamable HTTP 전 플랫폼 · Stdio VM 지원)', accent: true, accentColor: DeckPalette.magenta),
-            FactRow('adk_litertlm', '순수 Dart(litertlm_dart) 온디바이스 LiteRT-LM · Gemma 4 추론', accent: true, accentColor: DeckPalette.indigo),
+            FactRow('adk', 'CLI(create, run, web, eval, deploy) 및 agent.dart 직접 실행 지원', accent: true, accentColor: DeckPalette.amber),
+            FactRow('adk_dart', '핵심 런타임 SDK (Agent, Runner, Workflow, HttpA2aClient, adk_core)', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('flutter_adk', 'material_ui 기반 멀티플랫폼(WASM 지원), UI 위젯 43개와 컨트롤러 7개', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('adk_mcp', '독립 MCP 클라이언트 패키지 (Streamable HTTP 전 플랫폼, Stdio VM 지원)', accent: true, accentColor: DeckPalette.magenta),
+            FactRow('adk_litertlm', '순수 Dart(litertlm_dart) 기반 온디바이스 LiteRT-LM, Gemma 4 추론', accent: true, accentColor: DeckPalette.indigo),
           ],
           eyebrow: 'ADK DART ECOSYSTEM · 5개 패키지',
           codeTitle: 'packages_ecosystem.sh',
@@ -284,7 +284,7 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
                   headline: '1단계 · 사용자 입력을 Content / Part 객체로 변환해 실행 요청',
                   dataFlow: '실행 예시: "세션 3 알려줘" -> Content.userText(...) 패키징',
                   details: [
-                    '텍스트 · 이미지 · 오디오 등 멀티모달 입력을 표준 Content / Part 모델로 직렬화',
+                    '텍스트, 이미지, 오디오 등 멀티모달 입력을 표준 Content / Part 객체로 변환',
                     'userId · sessionId · newMessage를 넘겨 runner.runAsync() 스트림 구독 시작',
                     '이 시점에는 아직 LLM을 호출하지 않고, 실행 진입점인 Runner에 요청을 전달',
                   ],
@@ -324,7 +324,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                 ),
                 FlowStep(
                   '4. Tool',
-                  '실행 · 재루프',
+                  '도구 실행 / 재호출',
                   DeckPalette.emerald,
                   headline: '4단계 · LlmAgent 플로우가 Tool 직접 실행 후 다시 LLM(Step 3)으로 루프',
                   dataFlow: '함수 결과: {"room": "104호", "time": "15:10"} -> FunctionResponse 기록 후 Step 3 재진입',
@@ -338,7 +338,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                 ),
                 FlowStep(
                   '5. Event',
-                  '커밋 · 스트림',
+                  '저장 / 스트리밍',
                   DeckPalette.amber,
                   headline: '5단계 · 매 턴 Event와 stateDelta를 세션에 커밋하고 UI로 실시간 스트리밍',
                   dataFlow: 'UI 수신 순서: Thought -> FunctionCall -> FunctionResponse -> FinalText',
@@ -587,7 +587,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   DeckPalette.emerald,
                   headline: '3단계 · 품질·정합성 검토 후 최종 응답 출력',
                   details: [
-                    '초안의 기술적 오류나 누락 사항을 검증해 최종 사용자 응답으로 발행',
+                    '초안의 오류나 누락 사항을 확인한 뒤 최종 답변 출력',
                     '각 에이전트 경계가 Event.author로 분리되어 디버깅이 명확함',
                   ],
                 ),
@@ -612,7 +612,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
           },
           beatNotes: const <int, String>{
             0: 'Step 1: scout_dash가 조사 결과를 Session State에 저장',
-            1: 'Step 2: writer_dash가 scout_dash의 컨텍스트와 State를 그대로 승계해 초안 작성',
+            1: 'Step 2: writer_dash가 scout_dash의 결과와 State를 그대로 받아 초안 작성',
             2: 'Step 3: reviewer_dash가 최종 검수 후 Stream<Event> 완료',
           },
         ),
@@ -670,13 +670,13 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
             FactFlow(
               [
                 FlowStep(
-                  '팬아웃',
+                  '동시 시작',
                   '요청 동시 분기',
                   DeckPalette.ink,
                   headline: '1단계 · 격리된 branch 컨텍스트로 동시 시작',
                   details: [
-                    'ParallelAgent가 하위 에이전트별 독립 InvocationContext 브랜치 생성',
-                    '서로 State가 충돌하지 않도록 분기별 실행 경로를 격리해 동시 호출',
+                    'ParallelAgent가 하위 에이전트마다 독립 실행 경로를 생성',
+                    '서로 상태(State)가 덮어쓰이지 않도록 분리해 동시에 실행',
                   ],
                 ),
                 FlowStep(
@@ -735,7 +735,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
             fly: 1.2,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(35.0, 3.6, -34.1), '1. Parallel 팬아웃', order: 1, color: DeckPalette.ink),
+              TalkPin(vm.Vector3(35.0, 3.6, -34.1), '1. 동시 실행 시작', order: 1, color: DeckPalette.ink),
             ],
           ),
           TalkBeat(
@@ -880,32 +880,32 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
         label: 'ADK 1.x vs 2.0',
         card: const TalkCard(
           'ADK 2.0, 기존 ADK와 무엇이 달라졌나요?',
-          '모든 흐름을 LLM 판단에 맡기지 않고, 순서·분기·승인은 코드 그래프로 강제하고 추론만 LLM에 맡기는 Workflow 런타임이 도입되었습니다.',
+          '모든 흐름을 LLM 판단에만 맡기지 않고, 순서와 분기, 승인은 코드 그래프로 고정하고 추론만 LLM에 맡기는 Workflow 런타임이 추가되었습니다.',
           [
             FactFlow(
               [
                 FlowStep(
                   '1. 1.x vs 2.0',
-                  '패러다임 전환',
+                  '설계 방식 변화',
                   DeckPalette.indigo,
-                  headline: '1단계 · 트리 조합(1.x)에서 그래프 워크플로우(2.0)로 전환',
+                  headline: '1단계: 트리 조합(1.x)에서 그래프 워크플로우(2.0)로 전환',
                   dataFlow: '핵심 철학: 예측 가능한 제어 흐름은 코드(Graph), 유연한 판단만 LLM(AgentNode)',
                   details: [
-                    'ADK 1.x: Sequential·Parallel·Loop 트리 조합 중심 -> 조건 분기·중단 복원에 한계',
-                    'ADK 2.0: Workflow DAG로 실행 경로를 명시해 지연 시간·토큰 비용 절감 및 안정성 확보',
-                    '단순 검증·API 호출은 LLM 없이 FunctionNode/ToolNode로 직접 실행',
+                    'ADK 1.x: Sequential, Parallel, Loop 중심 -> 조건 분기와 중단 후 재개에 한계',
+                    'ADK 2.0: Workflow DAG(방향성 비순환 그래프)로 실행 경로를 고정해 지연 시간과 토큰 비용 절감',
+                    '단순 검증이나 API 호출은 LLM 없이 FunctionNode/ToolNode로 직접 실행',
                   ],
                 ),
                 FlowStep(
                   '2. 2.0 신규 기능',
                   '핵심 빌딩 블록',
                   DeckPalette.emerald,
-                  headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
-                  dataFlow: 'adk-python 2.16.0 패리티 기준 (adk_dart 2026.12.4) v2 Workflow · ManagedAgent · 평가 · 순수 Dart 클라우드 클라이언트',
+                  headline: '2단계: 실서비스를 위한 ADK 2.0 주요 신기능',
+                  dataFlow: 'adk-python 2.16.0 호환 기준 (adk_dart 2026.12.4) Workflow DAG, ManagedAgent, 자동 평가',
                   details: [
-                    '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
-                    '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
-                    '확장 & 자동 평가: WorkflowTool 중첩 · ManagedAgent(+RemoteMcpServer) · adk eval 다중 집계',
+                    '역할 분리 노드와 조건 분기: FunctionNode, ToolNode, AgentNode, JoinNode + RouteMap',
+                    '실패 재시도와 중단 지점 재개: RetryConfig, Timeout, ReplayManager로 멈춘 단계부터 재개',
+                    '확장과 자동 평가: WorkflowTool 재사용, ManagedAgent(+RemoteMcpServer), adk eval 반복 평가',
                   ],
                 ),
               ],
@@ -934,7 +934,7 @@ final workflow = Workflow(
           },
           beatNotes: {
             0: 'ADK 2.0은 정해진 흐름은 코드(FunctionNode)로, 판단이 필요한 곳만 LLM(AgentNode)으로 분리합니다',
-            1: '조건 분기(RouteMap), 중단 복원(ReplayManager), WorkflowTool, ManagedAgent, 다중 실행 평가가 추가되었습니다',
+            1: '조건 분기(RouteMap), 중단 재개(ReplayManager), WorkflowTool, ManagedAgent, 자동 평가가 추가되었습니다',
           },
         ),
         beats: [
@@ -982,14 +982,14 @@ final workflow = Workflow(
                   headline: '1단계 · 선행 조건이 없는 감사 노드 동시 실행',
                   details: [
                     'securityDash(보안 키 노출)와 perfDash(프레임 타임) 노드가 병렬로 감사 수행',
-                    '각 노드는 선언된 Edge 그래프 위상 정렬 순서에 따라 스케줄링',
+                    '각 노드는 선언된 연결(Edge) 순서에 따라 자동으로 스케줄링',
                   ],
                 ),
                 FlowStep(
                   'join_dash',
                   'JoinNode 합류',
                   DeckPalette.emerald,
-                  headline: '2단계 · 모든 선행 노드 완료를 기다리는 동기화 게이트',
+                  headline: '2단계: 선행 작업이 모두 끝날 때까지 기다리는 결과 합류 지점',
                   details: [
                     'JoinNode는 들어오는 Edge들의 결과가 모두 도착할 때까지 다음 단계를 보류',
                     '두 점검 리포트를 단일 승인 컨텍스트로 병합해 HITL 단계에 전달',
@@ -1368,63 +1368,63 @@ final workflow = Workflow(
         label: '에이전트 평가',
         card: const TalkCard(
           'ADK로 에이전트 자동 평가하기: adk eval',
-          'ADK에 내장된 평가 엔진으로, 프롬프트·모델·도구를 바꿀 때마다 18종 채점 메트릭과 6종 다중 실행 집계로 품질 회귀를 자동 검증합니다.',
+          '프롬프트나 모델, 도구를 바꿀 때마다 감으로 확인하지 않고, 내장 평가 지표와 반복 테스트로 품질 저하를 자동으로 점검합니다.',
           [
             FactFlow(
               [
                 FlowStep(
-                  '1. 무엇을 · 언제 평가하나?',
-                  '18종 메트릭 · 실전 활용',
+                  '1. 평가 항목과 활용',
+                  '18개 지표 / 실무 사례',
                   DeckPalette.cyan,
-                  headline: '1단계 · ADK 내장 18종 메트릭(+커스텀)으로 4개 영역을 채점하고 실무에 활용합니다',
+                  headline: 'ADK 기본 평가 지표 18개(+직접 정의)와 실무 활용 사례',
                   dataFlow:
-                      '① 도구 궤적·인자  ② 답변 품질·환각·안전  ③ 멀티턴 시뮬레이터  ④ 토큰·속도 효율 (+커스텀)',
+                      '① 도구 호출 순서와 인자  ② 답변 정확도와 환각  ③ 멀티턴 대화  ④ 토큰과 응답 속도',
                   details: [
-                    '프롬프트 수정 회귀 검증: 지시문을 고쳤을 때 기존 핵심 질문과 도구 호출이 깨지지 않았는지 차단',
-                    '모델 교체 · 경량화 비교: Pro -> Flash 또는 로컬 Gemma 4 전환 시 정답률·환각·토큰 비용을 점수로 비교',
-                    '도구(Tool/MCP) 확장 검증: 도구가 늘어나도 엉뚱한 도구 선택이나 파라미터 오류(궤적)가 없는지 확인',
+                    '프롬프트 수정 점검: 프롬프트를 고쳐도 기존 핵심 질문과 도구 호출이 그대로 동작하는지 확인',
+                    '모델 교체 비교: Pro에서 Flash나 로컬 Gemma 4로 바꿀 때 정확도와 토큰 비용을 수치로 비교',
+                    '도구 추가 점검: Tool이나 MCP가 늘어나도 알맞은 도구와 인자를 고르는지 확인',
                   ],
                 ),
                 FlowStep(
-                  '2. 다중 실행 집계 & CI',
-                  '6종 집계 · 3가지 실행법',
+                  '2. 반복 평가와 CI 연동',
+                  '집계 6가지 / 실행 방법',
                   DeckPalette.emerald,
-                  headline: '2단계 · 여러 번 실행한 결과를 6종 집계(기본 평균~선택 신뢰도)로 합산해 CI로 검증합니다',
+                  headline: '같은 테스트를 여러 번 실행해 결과를 집계하고 CI로 자동 검증',
                   dataFlow:
-                      '점수(평균·최저)  |  통과율(pass_rate)  |  선택 옵션: pass@k(1회↑) · pass^k(연속 통과)',
+                      '점수 집계(평균, 최저) / 통과율(pass_rate) / 추가 옵션(pass@k, pass^k)',
                   details: [
-                    '기본 집계(4종): mean_over_invocations(기본 평균) · mean_of_runs · min_over_runs(최저) · pass_rate(통과율)',
-                    '선택 옵션(2종): 1회 성공률 80%일 때 5회 중 1회 성공(pass@5)은 ~100%, 5회 연속(pass^5)은 33%(0.8^5)',
-                    '3가지 실행법: adk web Evals 탭 클릭 · 터미널 adk eval · dart test 내 AgentEvaluator CI 자동화',
+                    '기본 집계: 평균 점수(mean_over_invocations, mean_of_runs), 최저 점수(min_over_runs), 통과율(pass_rate)',
+                    '추가 옵션: 1회 성공률 80%일 때 5회 중 1회 성공(pass@5)은 약 100%, 5회 연속 성공(pass^5)은 33%(0.8^5)',
+                    '실행 방법: adk web(Evals 탭), 터미널 adk eval 명령어, dart test(AgentEvaluator) CI 연동',
                   ],
                 ),
               ],
               highlightActiveBeat: true,
             ),
             FactRow(
-              '핵심 한 줄',
-              'ADK는 개발(run)·디버깅(web)뿐 아니라 18종 메트릭·6종 다중 집계 평가(eval)까지 기본 내장 -> CI 품질 게이트로 바로 연결',
+              '핵심 요약',
+              '개발(run), 디버깅(web), 자동 평가(eval)를 한 번에 지원해 배포 전 품질 검증을 자동화합니다.',
               accent: true,
               accentColor: DeckPalette.emerald,
             ),
           ],
-          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.4)',
+          eyebrow: '품질 검증 · ADK EVAL (2026.12.4)',
           codeTitle: 'agent_eval_test.dart',
-          codeSnippet: '''// 1) Dart CI 테스트(dart test)로 프롬프트·모델 변경 회귀 자동 차단
+          codeSnippet: '''// 1) Dart CI 테스트(dart test)로 프롬프트·모델 변경 시 품질 저하 자동 차단
 final summaries = await AgentEvaluator.evaluate(
   rootAgent: devfestAgent,
   evalDatasetFilePathOrDir: 'test/evals/devfest.evalset.json',
-  numRuns: 5, // 기본 평균(mean)·최저(min)·pass_rate + 선택 pass@k/pass^k 집계
+  numRuns: 5, // 기본 평균(mean), 최저(min), 통과율(pass_rate) + 옵션(pass@k, pass^k)
 );
 // 2) CLI 실행: adk eval my_agent test/evals/devfest.evalset.json
-// 3) UI 실행: adk web -> Evals 탭에서 클릭 한 번으로 비교·채점''',
+// 3) 웹 UI 실행: adk web -> Evals 탭에서 클릭 한 번으로 비교 및 채점''',
           codeHighlights: <int, List<int>>{
             0: <int>[1, 2, 3, 4],
             1: <int>[4, 6, 7],
           },
           beatNotes: <int, String>{
-            0: 'Step 1: ADK 내장 18종 메트릭(궤적·품질·멀티턴·효율)과 실무 3가지 활용 상황',
-            1: 'Step 2: 6종 다중 실행 집계(기본 평균·최저·통과율 + pass@k/pass^k 옵션)와 3가지 실행법(web · CLI · dart test)',
+            0: '1단계: ADK 기본 평가 지표 18개(도구 순서, 정확도, 멀티턴, 속도)와 실무 활용 3가지',
+            1: '2단계: 반복 실행 집계 6가지(평균, 최저, 통과율, pass@k/pass^k)와 3가지 실행 방법',
           },
         ),
         beats: [
@@ -1438,8 +1438,8 @@ final summaries = await AgentEvaluator.evaluate(
             fly: 1.6,
             district: DistrictId.evalLab,
             pins: [
-              TalkPin(vm.Vector3(58.2, 4.4, 30.5), '1. 18종 메트릭 타워', order: 1, sub: '궤적 · 품질 · 환각 · 토큰', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(61.0, 6.7, 25.1), 'adk eval 실시간 채점판', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(58.2, 4.4, 30.5), '1. 평가 지표 (18개)', order: 1, sub: '도구 순서, 정확도, 환각, 토큰', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(61.0, 6.7, 25.1), 'adk eval 채점판', color: DeckPalette.emerald),
             ],
           ),
           TalkBeat(
@@ -1452,8 +1452,8 @@ final summaries = await AgentEvaluator.evaluate(
             fly: 1.1,
             district: DistrictId.evalLab,
             pins: [
-              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 실행 포드', order: 2, sub: '평균 · 통과율 · pass@k/pass^k', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(60.7, 3.2, 31.7), 'eval_dash (CI 판정)', color: DeckPalette.amber),
+              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 평가', order: 2, sub: '평균, 통과율, pass@k / pass^k', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(60.7, 3.2, 31.7), 'eval_dash (CI 검증)', color: DeckPalette.amber),
             ],
           ),
         ],
@@ -1477,9 +1477,9 @@ final summaries = await AgentEvaluator.evaluate(
           [
             FactRow('1) 설치 & 생성', 'dart pub global activate adk -> adk create my_agent', accent: true, accentColor: DeckPalette.cyan),
             FactRow('2) 실행 & 접속', 'adk web --port 8000 .  ->  http://127.0.0.1:8000/dev-ui', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('3) 2026.12.4 브리지', 'agent.dart(rootAgent / app export) 자동 탐색 · Events/Trace/Eval 통합 UI'),
+            FactRow('3) Dart 코드 직접 실행', 'agent.dart(rootAgent / app) 자동 인식, Events/Trace/Eval 통합 UI'),
           ],
-          eyebrow: 'ORBITAL DEV UI · ADK WEB (2026.12.4)',
+          eyebrow: 'ADK WEB 개발 UI (2026.12.4)',
           codeTitle: 'adk_web_quickstart.sh',
           codeSnippet: '''# 1) CLI 전역 설치 및 에이전트 프로젝트 생성 (Gemini 4 기본 템플릿)
 dart pub global activate adk
@@ -1576,7 +1576,7 @@ adk web --port 8000 .
           '단일 Dart·Flutter 코드베이스로 AI 에이전트부터 워크플로우·평가·UI까지 바로 시작해 보세요.',
           [
             FactRow('패키지 설치', 'dart pub add adk_dart   /   flutter pub add flutter_adk', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('CLI 빠른 시작', 'adk create my_agent  ->  cd my_agent  ->  adk run . / adk web . (agent.dart 브리지)'),
+            FactRow('CLI 빠른 시작', 'adk create my_agent -> cd my_agent -> adk run . / adk web . (agent.dart 자동 인식)'),
             FactRow('오픈소스', 'github.com/adk-labs/adk_dart   |   adk.dev', accent: true, accentColor: DeckPalette.emerald),
             FactRow('발표자', '박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul'),
           ],

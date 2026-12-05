@@ -126,7 +126,7 @@ class EvalBoardDisplay {
 
     _drawText(
       canvas,
-      'adk eval · devfest.evalset.json (18종 메트릭)',
+      'adk eval · devfest.evalset.json (평가 지표 18개)',
       const Offset(24, 15),
       const TextStyle(
         color: Color(0xFFF8FAFC),
@@ -174,7 +174,7 @@ class EvalBoardDisplay {
 
     _drawText(
       canvas,
-      '궤적 · 품질 · 환각 · 효율 메트릭',
+      '도구 순서 / 정확도 / 환각 / 토큰',
       const Offset(40, 92),
       const TextStyle(
         color: Color(0xFF38BDF8),
@@ -248,7 +248,7 @@ class EvalBoardDisplay {
 
     _drawText(
       canvas,
-      '다중 실행 집계 · 6종 내장 (numRuns: 5)',
+      '반복 실행 집계 6가지 (5회 실행)',
       const Offset(424, 92),
       const TextStyle(
         color: Color(0xFF34D399),
@@ -323,7 +323,7 @@ class EvalBoardDisplay {
       rect: const Rect.fromLTWH(leftX, topY, cardW, cardH),
       label: '기본 평균 (mean)',
       value: stage == 3 ? '0.96' : '0.91',
-      sub: '기본값 · min 지원',
+      sub: '기본값, 최저(min) 지원',
       accent: const Color(0xFF38BDF8),
     );
     _drawStatCard(
@@ -331,23 +331,23 @@ class EvalBoardDisplay {
       rect: const Rect.fromLTWH(rightX, topY, cardW, cardH),
       label: '통과율 (pass_rate)',
       value: stage == 3 ? '100%' : '80%',
-      sub: stage == 3 ? '5/5 통과' : '4/5 통과',
+      sub: stage == 3 ? '5회 모두 통과' : '5회 중 4회 통과',
       accent: const Color(0xFF34D399),
     );
     _drawStatCard(
       canvas,
       rect: const Rect.fromLTWH(leftX, bottomY, cardW, cardH),
-      label: 'pass@5 (탐색 옵션)',
+      label: 'pass@5 (추가 옵션)',
       value: '100%',
-      sub: '5회 중 1회↑ 성공',
+      sub: '5회 중 1회 이상 성공',
       accent: const Color(0xFF818CF8),
     );
     _drawStatCard(
       canvas,
       rect: const Rect.fromLTWH(rightX, bottomY, cardW, cardH),
-      label: 'pass^5 (연속 옵션)',
+      label: 'pass^5 (추가 옵션)',
       value: stage == 3 ? '100%' : '33%',
-      sub: stage == 3 ? '5/5 연속 통과' : '0.8^5 · 실서비스',
+      sub: stage == 3 ? '5회 연속 통과' : '0.8^5, 실서비스용',
       accent: stage == 3 ? const Color(0xFF34D399) : const Color(0xFFFBBF24),
     );
   }

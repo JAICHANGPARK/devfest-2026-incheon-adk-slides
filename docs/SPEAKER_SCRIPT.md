@@ -17,7 +17,7 @@
 | **02 기본 동작 원리** | `17–26` | 5단계 실행 루프 + 기본 코드 + 첫 데모 (`R`) + **로컬 LLM (LM Studio · Gemma 4)** | 6분 00초 | `18:00` |
 | **03 멀티 에이전트 · DAG** | `27–40` | Sequential · Parallel · Loop (**언제 쓰나요?**) · **ADK 1.x vs 2.0** · Workflow DAG | 7분 00초 | `25:00` |
 | **04 Tool · OpenAPI** | `41–43` | FunctionTool · OpenAPIToolset(`$ref`) · SkillToolset | 2분 30초 | `27:30` |
-| **05 MCP · A2A · 평가** | `44–49` | `adk_mcp` (HTTP/Stdio) · `RemoteA2aAgent` · **`adk eval` (18종 메트릭 · 6종 다중 집계)** | 4분 30초 | `32:00` |
+| **05 MCP · A2A · 평가** | `44–49` | `adk_mcp` (HTTP/Stdio) · `RemoteA2aAgent` · **`adk eval` (18개 지표, 6가지 집계)** | 4분 30초 | `32:00` |
 | **06 adk web · Flutter** | `50–52` | 우주선 관제실 `adk web` 라이브 · `flutter_adk` WASM · 저녁 드론쇼/폭죽 | 2분 40초 | `34:40` |
 | **07 마무리 · Q&A** | `53–54` | 패키지/CLI 정리 · 현장 Q&A · 노트북 클로징 | 5분 20초 | `40:00` |
 
@@ -238,11 +238,11 @@
   > 마지막 `reviewer_dash`가 기술적 오류나 누락 사항을 검수해 최종 응답을 발행합니다. 각 단계의 발화자가 `Event.author`(`scout_dash -> writer_dash -> reviewer_dash`)로 깔끔하게 분리되므로 어느 단계에서 문제가 생겼는지 바로 추적할 수 있습니다.
   > **SequentialAgent는 언제 쓰나요?** 자료 조사 -> 초안 작성 -> 검수, 주문 조회 -> 환불 승인 -> 안내 발송처럼 **앞 단계 결과가 다음 단계 입력이 되는 순서 고정 작업**에 적합합니다.
 
-#### [30/54] 2) ParallelAgent · 1단계 독립 브랜치 팬아웃 (30초)
+#### [30/54] 2) ParallelAgent · 1단계 독립 브랜치 동시 실행 (30초)
 - **화면/동작**: `Parallel` 구역 1번 게이트.
 - **멘트**:
-  > 두 번째 패턴은 `ParallelAgent`입니다. 서로 의존성이 없는 리서치 작업을 순차로 돌리면 응답 대기 시간(Latency)만 계속 늘어납니다.
-  > `ParallelAgent`는 각 `subAgent`마다 격리된 `InvocationContext` 브랜치를 열어 동시에 출발시키므로, 병렬 실행 중에도 서로의 `State`가 충돌하지 않습니다.
+  > 두 번째 패턴은 `ParallelAgent`입니다. 서로 의존성이 없는 리서치 작업을 순차로 돌리면 응답 대기 시간만 계속 늘어납니다.
+  > `ParallelAgent`는 각 `subAgent`마다 격리된 `InvocationContext` 브랜치를 열어 동시에 출발시키므로, 병렬 실행 중에도 서로의 `State`가 덮어쓰이지 않습니다.
 
 #### [31/54] ParallelAgent · 2단계 3갈래 동시 탐색 (`web` / `repo` / `docs`) (30초)
 - **화면/동작**: 나란히 선 `web_dash`, `repo_dash`, `docs_dash` 포커스.
@@ -274,7 +274,7 @@
   > 기준을 통과하면 `escalate: true`로 즉시 종료하고, 계속 미달이면 `maxIterations` 상한선으로 무한 루프를 막습니다.
   > **LoopAgent는 언제 쓰나요?** 코드 생성 -> 테스트 실패 시 수정 반복, 초안 작성 -> 품질·보안 정책 검수 반복처럼 **일정 품질 기준을 통과할 때까지 반복 개선해야 할 때** 사용합니다.
 
-#### [36/54] ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 패러다임 전환 (55초)
+#### [36/54] ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 설계 방식 변화 (55초)
 - **화면/동작**: `ADK 1.x vs 2.0` 스톱 Beat 1 (`1.x 트리 -> 2.0 DAG 그래프`).
 - **멘트**:
   > 여기서 한 단계 더 들어가 보겠습니다. 많이 궁금해하시는 **"ADK 2.0은 기존 ADK 1.x와 무엇이 달라졌는가?"**입니다.
@@ -288,18 +288,18 @@
   > 첫째, **`FunctionNode`·`ToolNode`·`AgentNode`·`JoinNode` 분리**로 불필요한 LLM 호출을 없애 비용과 지연을 확 줄입니다.
   > 둘째, **`EdgesBuilder`와 `RouteMap`**으로 결과 값에 따른 조건부 분기를 코드로 선언합니다.
   > 셋째, **`RetryConfig`와 `ReplayManager`**입니다. 사람 승인(HITL) 대기나 에러로 멈춰도 처음부터 다시 실행하지 않고, **중단된 노드 지점부터 상태를 복원해 재개**합니다.
-  > 넷째, 그래프를 통째로 도구화하는 **`WorkflowTool`**, 클라우드 관리형 런타임인 **`ManagedAgent`**, 그리고 18종 메트릭과 다중 실행 집계를 지원하는 **`adk eval` 평가**까지 추가되었습니다.
+  > 넷째, 그래프를 통째로 도구화하는 **`WorkflowTool`**, 클라우드 관리형 런타임인 **`ManagedAgent`**, 그리고 18개 평가 지표와 반복 실행 집계를 지원하는 **`adk eval` 평가**까지 추가되었습니다.
 
 #### [38/54] 4) Workflow 2.0 DAG · 1단계 병렬 검사 노드 (35초)
 - **화면/동작**: `Workflow 2.0 DAG` 구역 (`security_dash`, `perf_dash`).
 - **멘트**:
-  > 바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건(들어오는 `Edge`)이 없는 `security_dash`(보안 키 노출 검사)와 `perf_dash`(프레임 타임 점검) 두 노드가 위상 정렬 순서에 따라 병렬로 실행됩니다.
+  > 바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건(들어오는 `Edge`)이 없는 `security_dash`(보안 키 노출 검사)와 `perf_dash`(프레임 타임 점검) 두 노드가 연결된 순서에 따라 병렬로 실행됩니다.
   > 누가 먼저 실행될지 결정하기 위해 LLM 코디네이터를 부르지 않고 코드 그래프가 곧바로 스케줄링하므로 빠르고 결정론적입니다.
 
-#### [39/54] Workflow DAG · 2단계 `JoinNode` 합류 게이트 (35초)
+#### [39/54] Workflow DAG · 2단계 `JoinNode` 결과 합류 (35초)
 - **화면/동작**: 가운데 합류 허브 `join_dash` 포커스.
 - **멘트**:
-  > 두 화살표가 만나는 곳이 `JoinNode`입니다. 단순히 스트림만 합치는 `ParallelAgent`와 달리, `JoinNode`는 들어오는 모든 `Edge`의 결과가 도착할 때까지 다음 단계를 막아주는 명시적 동기화 게이트 역할을 합니다.
+  > 두 화살표가 만나는 곳이 `JoinNode`입니다. 단순히 스트림만 합치는 `ParallelAgent`와 달리, `JoinNode`는 들어오는 모든 `Edge`의 결과가 도착할 때까지 다음 단계를 막아주는 합류 지점 역할을 합니다.
   > 보안·성능 두 점검 리포트가 모두 모이면 이를 단일 승인 컨텍스트로 병합해 다음 HITL 단계로 안전하게 넘깁니다.
 
 #### [40/54] Workflow DAG · 3단계 HITL 승인 & 라이브 데모 (`R`) (55초)
@@ -354,19 +354,19 @@
   > 이렇게 호출된 Python의 데이터 분석 결과와 Go의 백엔드 검증 결과가 표준 ADK `Event`로 래핑되어 Dart 앱의 단일 `Stream<Event>`로 매끄럽게 합쳐집니다.
   > 덕분에 기존 팀의 백엔드 자산을 버리지 않고도 Flutter 클라이언트에서 통합된 AI UX를 빠르게 제공할 수 있습니다. `R` 키로 협업 데모를 실행해 보겠습니다.
 
-#### [48/54] ADK로 에이전트 자동 평가하기 · 언제, 무엇을 채점하나? (45초)
-- **화면/동작**: **ADK Eval Lab 전용 구역 (동쪽 평가 랩)**으로 이동. Beat 1 (`1. 18종 메트릭 타워` · `adk eval 실시간 채점판`).
+#### [48/54] ADK로 에이전트 자동 평가하기: 평가 항목과 활용 (45초)
+- **화면/동작**: **ADK Eval Lab 전용 구역**으로 이동. Beat 1 (`1. 평가 지표 18개`, `adk eval 채점판`).
 - **멘트**:
   > 그렇다면 ADK로 에이전트 평가도 직접 할 수 있을까요? 네, 개발(`run`)과 디버깅(`web`)뿐 아니라 자동 평가(`eval`) 기능까지 기본 내장되어 있습니다.
-  > ADK 평가는 크게 네 가지 영역(18종 내장 메트릭 + 커스텀 메트릭)을 채점합니다. 첫째 도구를 올바른 순서와 인자로 호출했는지(궤적), 둘째 답변이 정확하고 환각이나 유해성이 없는지(품질·안전), 셋째 멀티턴 대화를 사용자 시뮬레이터로 끝까지 완수했는지, 넷째 토큰과 응답 시간이 과하지 않은지(효율)입니다.
-  > 실무에서는 특히 세 가지 상황에서 유용합니다. 프롬프트를 고쳤을 때 기존 질문이 깨지지 않았는지 회귀 검증할 때, Pro에서 Flash나 로컬 Gemma 4로 모델을 경량화하며 비용 대비 품질을 비교할 때, 그리고 새 MCP나 Tool을 붙인 뒤 도구를 엉뚱하게 고르지 않는지 검증할 때 바로 쓸 수 있습니다.
+  > ADK 평가는 크게 네 가지 영역(기본 평가 지표 18개 + 직접 정의)을 채점합니다. 첫째 도구를 올바른 순서와 인자로 호출했는지, 둘째 답변이 정확하고 환각이나 유해성이 없는지, 셋째 멀티턴 대화를 사용자 시뮬레이터로 끝까지 완수했는지, 넷째 토큰과 응답 시간이 과하지 않은지입니다.
+  > 실무에서는 특히 세 가지 상황에서 유용합니다. 프롬프트를 고쳤을 때 기존 질문이 깨지지 않았는지 점검할 때, Pro에서 Flash나 로컬 Gemma 4로 모델을 바꾸면서 정확도와 비용을 비교할 때, 그리고 새 MCP나 Tool을 붙인 뒤 알맞은 도구와 인자를 고르는지 확인할 때 바로 쓸 수 있습니다.
 
-#### [49/54] 다중 실행 집계(6종) & 3가지 실행 방법 (45초)
-- **화면/동작**: ADK Eval Lab Beat 2 (`2. 5회 반복 실행 포드` · `평균·통과율·pass@k/pass^k`) 및 `agent_eval_test.dart` 코드 강조.
+#### [49/54] 반복 실행 집계 6가지와 실행 방법 (45초)
+- **화면/동작**: ADK Eval Lab Beat 2 (`2. 5회 반복 평가`, `agent_eval_test.dart` 코드 강조).
 - **멘트**:
-  > LLM은 같은 질문을 해도 답이 조금씩 달라지기 때문에, ADK는 여러 번 실행한 결과를 합산하는 6종 내장 집계(+커스텀)를 제공합니다. 기본값은 호출별 평균 점수(`mean_over_invocations`)이고, 실행별 평균(`mean_of_runs`), 최저 점수(`min_over_runs`), 단순 통과율(`pass_rate`)을 기본적으로 활용합니다.
-  > 여기에 필요할 때 선택 옵션으로 `pass@k`와 `pass^k`를 켤 수 있습니다. 예를 들어 1회 성공률이 80%일 때 5번 중 1번만 성공해도 OK인 탐색형 지표 `pass@5`는 ~100%지만, 5번 모두 연속 성공해야 하는 실서비스 일관성 지표 `pass^5`는 `0.8^5 = 33%`로 뚝 떨어집니다.
-  > 실행 방법은 세 가지입니다. `adk web`의 Evals 탭에서 클릭 한 번으로 돌리거나, 터미널에서 `adk eval` 명령을 쓰거나, 오른쪽 코드처럼 `AgentEvaluator.evaluate(...)`를 `dart test`에 넣어 PR마다 품질 게이트로 자동 차단할 수 있습니다.
+  > LLM은 같은 질문을 해도 답이 조금씩 달라지기 때문에, ADK는 여러 번 실행한 결과를 합산하는 6가지 기본 집계(+직접 정의)를 제공합니다. 기본값은 호출별 평균 점수(`mean_over_invocations`)이고, 실행별 평균(`mean_of_runs`), 최저 점수(`min_over_runs`), 단순 통과율(`pass_rate`)을 기본적으로 활용합니다.
+  > 여기에 필요할 때 추가 옵션으로 `pass@k`와 `pass^k`를 켤 수 있습니다. 예를 들어 1회 성공률이 80%일 때 5번 중 1번만 성공해도 되는 탐색형 지표 `pass@5`는 약 100%지만, 5번 모두 연속 성공해야 하는 실서비스 일관성 지표 `pass^5`는 `0.8^5 = 33%`로 뚝 떨어집니다.
+  > 실행 방법은 세 가지입니다. `adk web`의 Evals 탭에서 클릭 한 번으로 돌리거나, 터미널에서 `adk eval` 명령을 쓰거나, 오른쪽 코드처럼 `AgentEvaluator.evaluate(...)`를 `dart test`에 넣어 PR마다 품질 저하를 자동으로 차단할 수 있습니다.
 
 ---
 
@@ -376,7 +376,7 @@
 - **화면/동작**: 송도 도시에서 대기권을 뚫고 지구 상공 우주선 함교로 이륙. `Beat 1` (함교 전경 + `adk web` 실행법 카드).
 - **멘트**:
   > 평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.
-  > ADK의 공식 개발 웹 서버인 `adk web`을 실행하는 방법은 아주 간단합니다. `dart pub global activate adk`로 CLI를 설치하고, `adk create my_agent`로 프로젝트를 만든 뒤 `adk web --port 8000 .` 만 입력하면 됩니다. 최신 `2026.12.4`에서는 YAML(`root_agent.yaml`)뿐만 아니라 순수 Dart 코드로 작성한 `agent.dart`도 실행 브리지로 바로 띄울 수 있습니다.
+  > ADK의 공식 개발 웹 서버인 `adk web`을 실행하는 방법은 아주 간단합니다. `dart pub global activate adk`로 CLI를 설치하고, `adk create my_agent`로 프로젝트를 만든 뒤 `adk web --port 8000 .` 만 입력하면 됩니다. 최신 `2026.12.4`에서는 YAML(`root_agent.yaml`)뿐만 아니라 순수 Dart 코드로 작성한 `agent.dart`도 바로 인식해 띄울 수 있습니다.
 
 #### [51/54] 우주선 메인 모니터 · `adk web` 라이브 시연 (55초)
 - **화면/동작**: 우주선 함교 메인 모니터로 줌인. 실제 `adk web` (`http://127.0.0.1:8000/dev-ui`) 또는 내장 `adk_dart` 콘솔 시연.
@@ -421,7 +421,7 @@
 1. **Q. `Session`, `State`, `Memory`, `Runner` 한 번만 더 짧게 요약해 주실 수 있나요?**
    - **A.** `Agent`는 설계도, `Runner`는 그 설계도를 실제로 돌리는 실행 엔진입니다. 실행되는 동안 대화방 이력은 `Session.events`에, 에이전트 간 공유 변수는 `Session.state`에 쌓이고, 끝난 세션을 `memoryService.addSessionToMemory()`로 저장해 다음 대화에서 `searchMemory()`로 회상합니다.
 2. **Q. `adk_dart`와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?**
-   - **A.** `adk_dart 2026.12.4` 기준으로 공식 `adk-python 2.16.0` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `FunctionTool` VM 리플렉션 스키마 추론, `McpToolset`, 순수 Dart `HttpA2aClient`(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, `adk eval`(18종 메트릭 · 6종 다중 집계), `agent.dart` 실행 브리지(`adk run`/`web`), Web/WASM 호환 `adk_core`까지 동일 스펙으로 동작합니다.
+   - **A.** `adk_dart 2026.12.4` 기준으로 공식 `adk-python 2.16.0` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG, JoinNode, RouteMap, ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `FunctionTool` VM 리플렉션 스키마 추론, `McpToolset`, 순수 Dart `HttpA2aClient`(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, `adk eval`(평가 지표 18개, 반복 집계 6가지), `agent.dart` 직접 실행(`adk run`/`web`), Web/WASM 호환 `adk_core`까지 동일 스펙으로 동작합니다.
 3. **Q. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 넣지 않고 프록시 백엔드/Firebase AI Logic을 통하거나, 서버에는 `adk`(Dart VM)를 띄우고 앱은 `flutter_adk` UI나 `RemoteA2aAgent`·MCP로 연결하며, 민감한 작업은 `adk_litertlm` 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**

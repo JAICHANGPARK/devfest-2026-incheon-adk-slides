@@ -91,7 +91,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q2. adk_dart와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?',
     answer:
-        'adk_dart 2026.12.4 기준으로 공식 adk-python 2.16.0 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), FunctionTool VM 리플렉션 스키마 추론, McpToolset, 순수 Dart HttpA2aClient(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, adk eval(18종 메트릭 · 6종 다중 집계), agent.dart 실행 브리지(adk run/web), Web/WASM 호환 adk_core까지 동일 스펙으로 동작합니다.',
+        'adk_dart 2026.12.4 기준으로 공식 adk-python 2.16.0 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG, JoinNode, RouteMap, ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), FunctionTool VM 리플렉션 스키마 추론, McpToolset, 순수 Dart HttpA2aClient(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, adk eval(평가 지표 18개, 반복 집계 6가지), agent.dart 직접 실행(adk run/web), Web/WASM 호환 adk_core까지 동일 스펙으로 동작합니다.',
   ),
   QaItem(
     question: 'Q3. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?',
@@ -379,11 +379,11 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 30,
     sectionLabel: '03 멀티 에이전트 · DAG',
-    title: '2) ParallelAgent · 1단계 독립 브랜치 팬아웃',
+    title: '2) ParallelAgent · 1단계 독립 브랜치 동시 실행',
     durationLabel: '30초',
     cue: 'Parallel 구역 1번 게이트.',
     script:
-        '두 번째 패턴은 ParallelAgent입니다. 서로 의존성이 없는 리서치 작업을 순차로 돌리면 응답 대기 시간(Latency)만 계속 늘어납니다.\n\nParallelAgent는 각 subAgent마다 격리된 InvocationContext 브랜치를 열어 동시에 출발시키므로, 병렬 실행 중에도 서로의 State가 충돌하지 않습니다.',
+        '두 번째 패턴은 ParallelAgent입니다. 서로 의존성이 없는 리서치 작업을 순차로 돌리면 응답 대기 시간만 계속 늘어납니다.\n\nParallelAgent는 각 subAgent마다 격리된 InvocationContext 브랜치를 열어 동시에 출발시키므로, 병렬 실행 중에도 서로의 State가 덮어쓰이지 않습니다.',
   ),
   SpeakerNote(
     page: 31,
@@ -433,7 +433,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 36,
     sectionLabel: '03 멀티 에이전트 · DAG',
-    title: 'ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 패러다임 전환',
+    title: 'ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 설계 방식 변화',
     durationLabel: '55초',
     cue: 'ADK 1.x vs 2.0 스톱 Beat 1 (1.x 트리 -> 2.0 DAG 그래프).',
     script:
@@ -446,7 +446,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '55초',
     cue: 'Beat 2 (FunctionNode · RouteMap · ReplayManager).',
     script:
-        'ADK 2.0에 새로 추가되어 adk_dart에도 반영된 핵심 기능 네 가지는 꼭 기억하시면 좋습니다.\n\n첫째, FunctionNode·ToolNode·AgentNode·JoinNode 분리로 불필요한 LLM 호출을 없애 비용과 지연을 확 줄입니다.\n\n둘째, EdgesBuilder와 RouteMap으로 결과 값에 따른 조건부 분기를 코드로 선언합니다.\n\n셋째, RetryConfig와 ReplayManager입니다. 사람 승인(HITL) 대기나 에러로 멈춰도 처음부터 다시 실행하지 않고, 중단된 노드 지점부터 상태를 복원해 재개합니다.\n\n넷째, 그래프를 통째로 도구화하는 WorkflowTool, 클라우드 관리형 런타임인 ManagedAgent, 그리고 18종 메트릭과 다중 실행 집계를 지원하는 adk eval 평가까지 추가되었습니다.',
+        'ADK 2.0에 새로 추가되어 adk_dart에도 반영된 핵심 기능 네 가지는 꼭 기억하시면 좋습니다.\n\n첫째, FunctionNode·ToolNode·AgentNode·JoinNode 분리로 불필요한 LLM 호출을 없애 비용과 지연을 확 줄입니다.\n\n둘째, EdgesBuilder와 RouteMap으로 결과 값에 따른 조건부 분기를 코드로 선언합니다.\n\n셋째, RetryConfig와 ReplayManager입니다. 사람 승인(HITL) 대기나 에러로 멈춰도 처음부터 다시 실행하지 않고, 중단된 노드 지점부터 상태를 복원해 재개합니다.\n\n넷째, 그래프를 통째로 도구화하는 WorkflowTool, 클라우드 관리형 런타임인 ManagedAgent, 그리고 18개 평가 지표와 반복 실행 집계를 지원하는 adk eval 평가까지 추가되었습니다.',
   ),
   SpeakerNote(
     page: 38,
@@ -455,16 +455,16 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: 'Workflow 2.0 DAG 구역 (security_dash, perf_dash).',
     script:
-        '바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건(들어오는 Edge)이 없는 security_dash(보안 키 노출 검사)와 perf_dash(프레임 타임 점검) 두 노드가 위상 정렬 순서에 따라 병렬로 실행됩니다.\n\n누가 먼저 실행될지 결정하기 위해 LLM 코디네이터를 부르지 않고 코드 그래프가 곧바로 스케줄링하므로 빠르고 결정론적입니다.',
+        '바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건(들어오는 Edge)이 없는 security_dash(보안 키 노출 검사)와 perf_dash(프레임 타임 점검) 두 노드가 연결된 순서에 따라 병렬로 실행됩니다.\n\n누가 먼저 실행될지 결정하기 위해 LLM 코디네이터를 부르지 않고 코드 그래프가 곧바로 스케줄링하므로 빠르고 결정론적입니다.',
   ),
   SpeakerNote(
     page: 39,
     sectionLabel: '03 멀티 에이전트 · DAG',
-    title: 'Workflow DAG · 2단계 JoinNode 합류 게이트',
+    title: 'Workflow DAG · 2단계 JoinNode 결과 합류',
     durationLabel: '35초',
     cue: '가운데 합류 허브 join_dash 포커스.',
     script:
-        '두 화살표가 만나는 곳이 JoinNode입니다. 단순히 스트림만 합치는 ParallelAgent와 달리, JoinNode는 들어오는 모든 Edge의 결과가 도착할 때까지 다음 단계를 막아주는 명시적 동기화 게이트 역할을 합니다.\n\n보안·성능 두 점검 리포트가 모두 모이면 이를 단일 승인 컨텍스트로 병합해 다음 HITL 단계로 안전하게 넘깁니다.',
+        '두 화살표가 만나는 곳이 JoinNode입니다. 단순히 스트림만 합치는 ParallelAgent와 달리, JoinNode는 들어오는 모든 Edge의 결과가 도착할 때까지 다음 단계를 막아주는 합류 지점 역할을 합니다.\n\n보안·성능 두 점검 리포트가 모두 모이면 이를 단일 승인 컨텍스트로 병합해 다음 HITL 단계로 안전하게 넘깁니다.',
   ),
   SpeakerNote(
     page: 40,
@@ -542,21 +542,21 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 48,
     sectionLabel: '05 MCP · A2A · 평가',
-    title: 'ADK로 에이전트 자동 평가하기 · 언제, 무엇을 채점하나?',
+    title: 'ADK로 에이전트 자동 평가하기: 평가 항목과 활용',
     durationLabel: '45초',
-    cue: 'ADK Eval Lab 전용 구역 (동쪽 평가 랩) Beat 1 (1. 18종 메트릭 타워 · adk eval 실시간 채점판).',
+    cue: 'ADK Eval Lab 전용 구역 Beat 1 (1. 평가 지표 18개, adk eval 채점판).',
     script:
-        '그렇다면 ADK로 에이전트 평가도 직접 할 수 있을까요? 네, 개발(run)과 디버깅(web)뿐 아니라 자동 평가(eval) 기능까지 기본 내장되어 있습니다.\n\nADK 평가는 크게 네 가지 영역(18종 내장 메트릭 + 커스텀 메트릭)을 채점합니다. 첫째 도구를 올바른 순서와 인자로 호출했는지(궤적), 둘째 답변이 정확하고 환각이나 유해성이 없는지(품질·안전), 셋째 멀티턴 대화를 사용자 시뮬레이터로 끝까지 완수했는지, 넷째 토큰과 응답 시간이 과하지 않은지(효율)입니다.\n\n실무에서는 특히 세 가지 상황에서 유용합니다. 프롬프트를 고쳤을 때 기존 질문이 깨지지 않았는지 회귀 검증할 때, Pro에서 Flash나 로컬 Gemma 4로 모델을 경량화하며 비용 대비 품질을 비교할 때, 그리고 새 MCP나 Tool을 붙인 뒤 도구를 엉뚱하게 고르지 않는지 검증할 때 바로 쓸 수 있습니다.',
+        '그렇다면 ADK로 에이전트 평가도 직접 할 수 있을까요? 네, 개발(run)과 디버깅(web)뿐 아니라 자동 평가(eval) 기능까지 기본 내장되어 있습니다.\n\nADK 평가는 크게 네 가지 영역(기본 평가 지표 18개 + 직접 정의)을 채점합니다. 첫째 도구를 올바른 순서와 인자로 호출했는지, 둘째 답변이 정확하고 환각이나 유해성이 없는지, 셋째 멀티턴 대화를 사용자 시뮬레이터로 끝까지 완수했는지, 넷째 토큰과 응답 시간이 과하지 않은지입니다.\n\n실무에서는 특히 세 가지 상황에서 유용합니다. 프롬프트를 고쳤을 때 기존 질문이 깨지지 않았는지 점검할 때, Pro에서 Flash나 로컬 Gemma 4로 모델을 바꾸면서 정확도와 비용을 비교할 때, 그리고 새 MCP나 Tool을 붙인 뒤 알맞은 도구와 인자를 고르는지 확인할 때 바로 쓸 수 있습니다.',
   ),
   SpeakerNote(
     page: 49,
     sectionLabel: '05 MCP · A2A · 평가',
-    title: '다중 실행 집계(6종) & 3가지 실행 방법',
+    title: '반복 실행 집계 6가지와 실행 방법',
     durationLabel: '45초',
-    cue: 'ADK Eval Lab 전용 구역 Beat 2 (2. 5회 반복 실행 포드 · 평균·통과율·pass@k/pass^k) 및 agent_eval_test.dart 코드 강조.',
+    cue: 'ADK Eval Lab 전용 구역 Beat 2 (2. 5회 반복 평가, agent_eval_test.dart 코드 강조).',
     script:
-        'LLM은 같은 질문을 해도 답이 조금씩 달라지기 때문에, ADK는 여러 번 실행한 결과를 합산하는 6종 내장 집계(+커스텀)를 제공합니다. 기본값은 호출별 평균 점수(mean_over_invocations)이고, 실행별 평균(mean_of_runs), 최저 점수(min_over_runs), 단순 통과율(pass_rate)을 기본적으로 활용합니다.\n\n여기에 필요할 때 선택 옵션으로 pass@k와 pass^k를 켤 수 있습니다. 예를 들어 1회 성공률이 80%일 때 5번 중 1번만 성공해도 OK인 탐색형 지표 pass@5는 ~100%지만, 5번 모두 연속 성공해야 하는 실서비스 일관성 지표 pass^5는 0.8^5 = 33%로 뚝 떨어집니다.\n\n실행 방법은 세 가지입니다. adk web의 Evals 탭에서 클릭 한 번으로 돌리거나, 터미널에서 adk eval 명령을 쓰거나, 오른쪽 코드처럼 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 게이트로 자동 차단할 수 있습니다.',
-    demoTip: '3D 채점판의 기본 평균(mean)·통과율(pass_rate)과 선택 옵션 pass@5(100%)·pass^5(33%) 카드, 오른쪽 dart test CI 코드를 함께 짚어주세요.',
+        'LLM은 같은 질문을 해도 답이 조금씩 달라지기 때문에, ADK는 여러 번 실행한 결과를 합산하는 6가지 기본 집계(+직접 정의)를 제공합니다. 기본값은 호출별 평균 점수(mean_over_invocations)이고, 실행별 평균(mean_of_runs), 최저 점수(min_over_runs), 단순 통과율(pass_rate)을 기본적으로 활용합니다.\n\n여기에 필요할 때 추가 옵션으로 pass@k와 pass^k를 켤 수 있습니다. 예를 들어 1회 성공률이 80%일 때 5번 중 1번만 성공해도 되는 탐색형 지표 pass@5는 약 100%지만, 5번 모두 연속 성공해야 하는 실서비스 일관성 지표 pass^5는 0.8^5 = 33%로 뚝 떨어집니다.\n\n실행 방법은 세 가지입니다. adk web의 Evals 탭에서 클릭 한 번으로 돌리거나, 터미널에서 adk eval 명령을 쓰거나, 오른쪽 코드처럼 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 저하를 자동으로 차단할 수 있습니다.',
+    demoTip: '3D 채점판의 기본 평균(mean)·통과율(pass_rate)과 추가 옵션 pass@5(100%)·pass^5(33%) 카드, 오른쪽 dart test CI 코드를 함께 짚어주세요.',
   ),
   SpeakerNote(
     page: 50,
@@ -565,7 +565,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '45초',
     cue: '송도 도시에서 대기권을 뚫고 지구 상공 우주선 함교로 이륙. Beat 1 (함교 전경 + adk web 실행법).',
     script:
-        '평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.\n\nADK의 공식 개발 웹 서버인 adk web을 실행하는 방법은 아주 간단합니다. dart pub global activate adk로 CLI를 설치하고, adk create my_agent로 프로젝트를 만든 뒤 adk web --port 8000 . 만 입력하면 됩니다. 최신 2026.12.4에서는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 작성한 agent.dart도 실행 브리지로 바로 띄울 수 있습니다.',
+        '평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.\n\nADK의 공식 개발 웹 서버인 adk web을 실행하는 방법은 아주 간단합니다. dart pub global activate adk로 CLI를 설치하고, adk create my_agent로 프로젝트를 만든 뒤 adk web --port 8000 . 만 입력하면 됩니다. 최신 2026.12.4에서는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 작성한 agent.dart도 바로 인식해 띄울 수 있습니다.',
   ),
   SpeakerNote(
     page: 51,
