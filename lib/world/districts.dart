@@ -85,6 +85,9 @@ class CityAnimationHandles {
   final List<GlbPropPlacement> glbProps = <GlbPropPlacement>[];
   final List<PhysicallyBasedMaterial> nightGlowMaterials =
       <PhysicallyBasedMaterial>[];
+  final List<PhysicallyBasedMaterial> holidayTwinkleMaterials =
+      <PhysicallyBasedMaterial>[];
+  final List<Node> holidayStars = <Node>[];
 
   /// Every [DashInstance] placed anywhere inside the city (plaza, agents, village).
   Iterable<DashInstance> get allCityDashes sync* {

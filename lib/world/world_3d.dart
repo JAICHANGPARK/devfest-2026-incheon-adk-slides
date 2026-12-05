@@ -23,6 +23,7 @@ import 'glb_catalog.dart';
 import 'math_helpers.dart';
 import 'pbr_materials.dart';
 import 'shot.dart';
+import 'snowfall_system.dart';
 import 'space_station_scene.dart';
 
 /// Top-level 3D world state for ADK Runtime City, coordinating [Scene],
@@ -39,6 +40,7 @@ class World3D implements CameraFlightHost {
     scene.add(dayCycle.starsRoot);
     scene.add(droneShow.root);
     scene.add(fireworks.root);
+    scene.add(snowfall.root);
     desk = DeskScene(scene, pbrAssets);
     conferenceRoom = ConferenceRoomScene(scene, pbrAssets);
     dataCenterRoom = DataCenterRoomScene(scene, pbrAssets);
@@ -55,6 +57,7 @@ class World3D implements CameraFlightHost {
   final DayCycleController dayCycle = DayCycleController();
   final DroneShowSystem droneShow = DroneShowSystem();
   final FireworksSystem fireworks = FireworksSystem();
+  final SnowfallSystem snowfall = SnowfallSystem();
   late final CityAnimationHandles _handles;
   late final DashLifeSystem dashLife;
   late final DeskScene desk;
@@ -172,6 +175,7 @@ class World3D implements CameraFlightHost {
     dayCycle.initStars();
     droneShow.init();
     fireworks.init();
+    snowfall.init();
     await Future.wait<void>(<Future<void>>[
       _loadSkyEnvironment(),
       desk.bakeSlideTexture(),
@@ -422,6 +426,19 @@ class World3D implements CameraFlightHost {
     for (final mat in _handles.nightGlowMaterials) {
       mat.emissiveStrength = 0.35 + 2.8 * atmo.nightFactor;
     }
+    for (var i = 0; i < _handles.holidayTwinkleMaterials.length; i++) {
+      final twinkle = 0.68 + 0.32 * math.sin(_time * 2.8 + i * 1.45);
+      _handles.holidayTwinkleMaterials[i].emissiveStrength =
+          (0.7 + 2.6 * atmo.nightFactor) * twinkle;
+    }
+    for (var i = 0; i < _handles.holidayStars.length; i++) {
+      _handles.holidayStars[i].rotation = vm.Quaternion.euler(
+        _time * 0.9 + i * 0.7,
+        0,
+        0,
+      );
+    }
+    snowfall.update(clampedDt, spaceFactor: spaceFactor);
     droneShow.update(
       clampedDt,
       intensity: smoothstep(0.85, 0.94, _currentDayProgress) * (1.0 - spaceFactor),

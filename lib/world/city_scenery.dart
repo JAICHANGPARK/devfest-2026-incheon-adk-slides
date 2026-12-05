@@ -42,6 +42,7 @@ void buildAgentsCityScenery(
   _buildCoastalWindTurbines(root, handles);
   _buildLiveIncheonBillboard(root, pbr);
   _buildDevFestCartoonBanners(root);
+  _buildChristmasDecorations(root, handles);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2561,4 +2562,506 @@ void _buildDevFestCartoonBanners(Node root) {
       ),
     );
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Year-End Christmas Trees, Snowmen, Gift Stacks & Twinkling Fairy Lights
+// ─────────────────────────────────────────────────────────────────────────────
+
+void _buildChristmasDecorations(Node root, CityAnimationHandles handles) {
+  final holidayGroup = Node(name: 'christmas_decorations');
+  root.add(holidayGroup);
+
+  final goldTwinkle = WorldShapes.pbr(
+    const Color(0xFFFBBF24),
+    metallic: 0.35,
+    roughness: 0.20,
+    emissive: const Color(0xFFF59E0B),
+    emissiveStrength: 1.4,
+  );
+  final redTwinkle = WorldShapes.pbr(
+    const Color(0xFFEF4444),
+    metallic: 0.25,
+    roughness: 0.24,
+    emissive: const Color(0xFFDC2626),
+    emissiveStrength: 1.4,
+  );
+  final greenTwinkle = WorldShapes.pbr(
+    const Color(0xFF22C55E),
+    metallic: 0.25,
+    roughness: 0.26,
+    emissive: const Color(0xFF16A34A),
+    emissiveStrength: 1.35,
+  );
+  final iceTwinkle = WorldShapes.pbr(
+    const Color(0xFF38BDF8),
+    metallic: 0.30,
+    roughness: 0.20,
+    emissive: const Color(0xFF0EA5E9),
+    emissiveStrength: 1.4,
+  );
+  final twinkleMats = <PhysicallyBasedMaterial>[
+    goldTwinkle,
+    redTwinkle,
+    greenTwinkle,
+    iceTwinkle,
+  ];
+  handles.holidayTwinkleMaterials.addAll(twinkleMats);
+
+  // 5 Hero Songdo Christmas Trees (strictly inside plazas/parks, clear of roads)
+  _addChristmasTree(
+    holidayGroup,
+    handles,
+    name: 'xmas_tree_posco_west',
+    position: vm.Vector3(-9.2, 0.02, -53.8),
+    height: 10.2,
+    baseRadius: 2.35,
+    twinkleMats: twinkleMats,
+    seed: 1,
+  );
+  _addChristmasTree(
+    holidayGroup,
+    handles,
+    name: 'xmas_tree_posco_east',
+    position: vm.Vector3(9.2, 0.02, -53.8),
+    height: 10.2,
+    baseRadius: 2.35,
+    twinkleMats: twinkleMats,
+    seed: 2,
+  );
+  _addChristmasTree(
+    holidayGroup,
+    handles,
+    name: 'xmas_tree_cafe_courtyard',
+    position: vm.Vector3(6.8, 0.02, 26.2),
+    height: 7.6,
+    baseRadius: 1.85,
+    twinkleMats: twinkleMats,
+    seed: 3,
+  );
+  _addChristmasTree(
+    holidayGroup,
+    handles,
+    name: 'xmas_tree_waterfront_west',
+    position: vm.Vector3(-8.4, 0.05, 58.6),
+    height: 8.4,
+    baseRadius: 1.95,
+    twinkleMats: twinkleMats,
+    seed: 4,
+  );
+  _addChristmasTree(
+    holidayGroup,
+    handles,
+    name: 'xmas_tree_waterfront_east',
+    position: vm.Vector3(8.4, 0.05, 58.6),
+    height: 8.4,
+    baseRadius: 1.95,
+    twinkleMats: twinkleMats,
+    seed: 5,
+  );
+
+  // 3 Cartoon Snowmen welcoming attendees
+  _addCartoonSnowman(
+    holidayGroup,
+    name: 'snowman_central_park',
+    position: vm.Vector3(-7.1, 0.02, 6.8),
+    yaw: 0.45,
+    scale: 1.12,
+  );
+  _addCartoonSnowman(
+    holidayGroup,
+    name: 'snowman_waterfront_pool',
+    position: vm.Vector3(6.4, 0.05, 63.5),
+    yaw: -0.65,
+    scale: 1.10,
+  );
+  _addCartoonSnowman(
+    holidayGroup,
+    name: 'snowman_posco_plaza',
+    position: vm.Vector3(-8.8, 0.02, -49.8),
+    yaw: 0.22,
+    scale: 1.18,
+  );
+
+  // 16 Twinkling Holiday Bulbs around Central Park Plaza Rim (`r = 8.15m`)
+  for (var i = 0; i < 16; i++) {
+    final a = i * (math.pi * 2.0 / 16.0);
+    holidayGroup.add(
+      WorldShapes.meshNode(
+        name: 'plaza_fairy_bulb_$i',
+        geometry: SphereGeometry(radius: 0.16, segments: 8, rings: 6),
+        material: twinkleMats[i % twinkleMats.length],
+        position: vm.Vector3(math.cos(a) * 8.15, 0.68, math.sin(a) * 8.15),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
+  // Festive Gift Box Clusters tucked beside Central Park lawn corners
+  for (final (idx, gx, gz) in const <(int, double, double)>[
+    (0, 7.2, 6.8),
+    (1, -7.2, -6.8),
+    (2, 7.2, -6.8),
+  ]) {
+    _addGiftBox(
+      holidayGroup,
+      name: 'park_gift_${idx}_a',
+      position: vm.Vector3(gx, 0.02, gz),
+      size: 0.68,
+      boxColor: const Color(0xFFDC2626),
+      ribbonColor: const Color(0xFFFBBF24),
+      yaw: 0.25 + idx * 0.4,
+    );
+    _addGiftBox(
+      holidayGroup,
+      name: 'park_gift_${idx}_b',
+      position: vm.Vector3(gx + 0.65, 0.02, gz - 0.35),
+      size: 0.52,
+      boxColor: const Color(0xFF16A34A),
+      ribbonColor: const Color(0xFFEF4444),
+      yaw: -0.4 + idx * 0.3,
+    );
+  }
+
+  // Fairy-light Garlands across Songdo Canal Pedestrian Arch Bridge & South Overlook
+  const archPts = <(double z, double y)>[
+    (-26.8, 0.48),
+    (-25.8, 1.62),
+    (-24.2, 2.12),
+    (-22.6, 1.62),
+    (-21.6, 0.48),
+  ];
+  for (final xSide in [-1.42, 1.42]) {
+    for (var i = 0; i < archPts.length; i++) {
+      final (az, ay) = archPts[i];
+      holidayGroup.add(
+        WorldShapes.meshNode(
+          name: 'canal_arch_fairy_${xSide}_$i',
+          geometry: SphereGeometry(radius: 0.14, segments: 8, rings: 6),
+          material: twinkleMats[(i + (xSide > 0 ? 1 : 0)) % 2],
+          position: vm.Vector3(xSide, ay, az),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+  }
+  for (var i = 0; i <= 10; i++) {
+    final x = -9.0 + i * 1.8;
+    holidayGroup.add(
+      WorldShapes.meshNode(
+        name: 'canal_overlook_fairy_$i',
+        geometry: SphereGeometry(radius: 0.13, segments: 8, rings: 6),
+        material: twinkleMats[i % twinkleMats.length],
+        position: vm.Vector3(x, 0.72, -20.6),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+}
+
+void _addChristmasTree(
+  Node root,
+  CityAnimationHandles handles, {
+  required String name,
+  required vm.Vector3 position,
+  required double height,
+  required double baseRadius,
+  required List<PhysicallyBasedMaterial> twinkleMats,
+  required int seed,
+}) {
+  final tree = Node(name: name, localTransform: trs(position));
+  final trunkMat = WorldShapes.darkSlab(const Color(0xFF6B4226), roughness: 0.85);
+  final foliageMat = WorldShapes.pbr(const Color(0xFF14532D), roughness: 0.76);
+  final foliageLightMat = WorldShapes.pbr(const Color(0xFF166534), roughness: 0.72);
+  final snowTrimMat = WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.45);
+  final starMat = twinkleMats.first;
+
+  final trunkH = height * 0.16;
+  tree.add(
+    WorldShapes.meshNode(
+      name: '${name}_trunk',
+      geometry: CylinderGeometry(
+        bottomRadius: baseRadius * 0.22,
+        topRadius: baseRadius * 0.17,
+        height: trunkH,
+        radialSegments: 10,
+      ),
+      material: trunkMat,
+      position: vm.Vector3(0, trunkH * 0.5, 0),
+    ),
+  );
+
+  const tiers = 4;
+  final tierStart = trunkH * 0.82;
+  final foliageH = height - tierStart - 0.5;
+  for (var t = 0; t < tiers; t++) {
+    final frac = t / tiers;
+    final tierH = foliageH * (0.38 - frac * 0.04);
+    final tierR = baseRadius * (1.0 - frac * 0.72);
+    final tierY = tierStart + frac * (foliageH * 0.74) + tierH * 0.5;
+    tree.add(
+      WorldShapes.meshNode(
+        name: '${name}_tier_$t',
+        geometry: CylinderGeometry(
+          bottomRadius: tierR,
+          topRadius: tierR * 0.14,
+          height: tierH,
+          radialSegments: 16,
+        ),
+        material: t.isEven ? foliageMat : foliageLightMat,
+        position: vm.Vector3(0, tierY, 0),
+      ),
+    );
+    tree.add(
+      WorldShapes.meshNode(
+        name: '${name}_snow_rim_$t',
+        geometry: TorusGeometry(
+          radius: tierR * 0.94,
+          tubeRadius: baseRadius * 0.055,
+          radialSegments: 20,
+        ),
+        material: snowTrimMat,
+        position: vm.Vector3(0, tierY - tierH * 0.44, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
+  // 18 spiraled glowing ornaments across all 4 tiers
+  for (var b = 0; b < 18; b++) {
+    final u = (b + 0.5) / 18.0;
+    final y = tierStart + u * (foliageH * 0.88);
+    final r = baseRadius * (1.0 - u * 0.82) * 0.96;
+    final a = b * 1.85 + seed * 0.9;
+    tree.add(
+      WorldShapes.meshNode(
+        name: '${name}_ornament_$b',
+        geometry: SphereGeometry(radius: baseRadius * 0.095, segments: 8, rings: 6),
+        material: twinkleMats[(b + seed) % twinkleMats.length],
+        position: vm.Vector3(math.cos(a) * r, y, math.sin(a) * r),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
+  // Rotating golden star topper
+  final starNode = Node(
+    name: '${name}_star_topper',
+    localTransform: trs(vm.Vector3(0, height - 0.15, 0)),
+  );
+  final starS = baseRadius * 0.34;
+  starNode.add(
+    WorldShapes.meshNode(
+      name: '${name}_star_a',
+      geometry: CuboidGeometry(vm.Vector3(starS, starS, starS * 0.28)),
+      material: starMat,
+      position: vm.Vector3.zero(),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  starNode.add(
+    WorldShapes.meshNode(
+      name: '${name}_star_b',
+      geometry: CuboidGeometry(vm.Vector3(starS, starS, starS * 0.28)),
+      material: starMat,
+      position: vm.Vector3.zero(),
+      rotZ: math.pi * 0.25,
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  handles.holidayStars.add(starNode);
+  tree.add(starNode);
+
+  // 3 Gift Boxes tucked beneath the branches
+  const gifts = <(double, double, double, Color, Color)>[
+    (-0.72, 0.65, 0.72, Color(0xFFDC2626), Color(0xFFFBBF24)),
+    (0.75, 0.58, 0.62, Color(0xFF16A34A), Color(0xFFEF4444)),
+    (0.05, -0.82, 0.66, Color(0xFF2563EB), Color(0xFFFBBF24)),
+  ];
+  for (var g = 0; g < gifts.length; g++) {
+    final (dx, dz, sz, boxCol, ribCol) = gifts[g];
+    _addGiftBox(
+      tree,
+      name: '${name}_gift_$g',
+      position: vm.Vector3(dx * baseRadius * 0.68, 0.0, dz * baseRadius * 0.68),
+      size: sz * (baseRadius / 2.0),
+      boxColor: boxCol,
+      ribbonColor: ribCol,
+      yaw: g * 0.55 + seed * 0.2,
+    );
+  }
+
+  root.add(tree);
+}
+
+void _addGiftBox(
+  Node root, {
+  required String name,
+  required vm.Vector3 position,
+  required double size,
+  required Color boxColor,
+  required Color ribbonColor,
+  double yaw = 0.0,
+}) {
+  final boxNode = Node(
+    name: name,
+    localTransform: trs(position, rotY: yaw),
+  );
+  final boxMat = WorldShapes.pbr(boxColor, roughness: 0.42);
+  final ribMat = WorldShapes.pbr(ribbonColor, metallic: 0.25, roughness: 0.28);
+  final h = size * 0.82;
+  boxNode.add(
+    WorldShapes.meshNode(
+      name: '${name}_body',
+      geometry: CuboidGeometry(vm.Vector3(size, h, size)),
+      material: boxMat,
+      position: vm.Vector3(0, h * 0.5, 0),
+    ),
+  );
+  boxNode.add(
+    WorldShapes.meshNode(
+      name: '${name}_rib_x',
+      geometry: CuboidGeometry(vm.Vector3(size + 0.03, h + 0.03, size * 0.20)),
+      material: ribMat,
+      position: vm.Vector3(0, h * 0.5, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  boxNode.add(
+    WorldShapes.meshNode(
+      name: '${name}_rib_z',
+      geometry: CuboidGeometry(vm.Vector3(size * 0.20, h + 0.03, size + 0.03)),
+      material: ribMat,
+      position: vm.Vector3(0, h * 0.5, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  root.add(boxNode);
+}
+
+void _addCartoonSnowman(
+  Node root, {
+  required String name,
+  required vm.Vector3 position,
+  required double yaw,
+  double scale = 1.0,
+}) {
+  final sm = Node(
+    name: name,
+    localTransform: trs(position, rotY: yaw, scale: vm.Vector3.all(scale)),
+  );
+  final snowMat = WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.48);
+  final coalMat = WorldShapes.darkSlab(const Color(0xFF0F172A), roughness: 0.65);
+  final carrotMat = WorldShapes.pbr(const Color(0xFFF97316), roughness: 0.45);
+  final scarfMat = WorldShapes.pbr(const Color(0xFFDC2626), roughness: 0.55);
+  final hatMat = WorldShapes.darkSlab(const Color(0xFF1E293B), roughness: 0.52);
+
+  // Base, torso, head
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_base',
+      geometry: SphereGeometry(radius: 0.62, segments: 14, rings: 10),
+      material: snowMat,
+      position: vm.Vector3(0, 0.54, 0),
+    ),
+  );
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_torso',
+      geometry: SphereGeometry(radius: 0.46, segments: 14, rings: 10),
+      material: snowMat,
+      position: vm.Vector3(0, 1.36, 0),
+    ),
+  );
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_head',
+      geometry: SphereGeometry(radius: 0.34, segments: 14, rings: 10),
+      material: snowMat,
+      position: vm.Vector3(0, 1.98, 0),
+    ),
+  );
+
+  // Scarf + dangling tail
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_scarf',
+      geometry: TorusGeometry(radius: 0.31, tubeRadius: 0.085, radialSegments: 18),
+      material: scarfMat,
+      position: vm.Vector3(0, 1.72, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_scarf_tail',
+      geometry: CuboidGeometry(vm.Vector3(0.14, 0.42, 0.07)),
+      material: scarfMat,
+      position: vm.Vector3(0.22, 1.48, 0.24),
+      rotZ: 0.22,
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+
+  // Carrot nose & coal eyes + buttons
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_nose',
+      geometry: CylinderGeometry(bottomRadius: 0.065, topRadius: 0.01, height: 0.28, radialSegments: 8),
+      material: carrotMat,
+      position: vm.Vector3(0, 1.98, 0.42),
+      rotX: math.pi * 0.5,
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
+  for (final ex in [-0.11, 0.11]) {
+    sm.add(
+      WorldShapes.meshNode(
+        name: '${name}_eye_$ex',
+        geometry: SphereGeometry(radius: 0.042, segments: 6, rings: 5),
+        material: coalMat,
+        position: vm.Vector3(ex, 2.07, 0.31),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+  for (var b = 0; b < 3; b++) {
+    sm.add(
+      WorldShapes.meshNode(
+        name: '${name}_btn_$b',
+        geometry: SphereGeometry(radius: 0.045, segments: 6, rings: 5),
+        material: coalMat,
+        position: vm.Vector3(0, 1.52 - b * 0.17, 0.44 - b * 0.02),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
+  // Top hat with crimson ribbon band
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_hat_brim',
+      geometry: CylinderGeometry(bottomRadius: 0.40, topRadius: 0.40, height: 0.05, radialSegments: 14),
+      material: hatMat,
+      position: vm.Vector3(0, 2.26, 0),
+    ),
+  );
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_hat_band',
+      geometry: CylinderGeometry(bottomRadius: 0.25, topRadius: 0.25, height: 0.08, radialSegments: 14),
+      material: scarfMat,
+      position: vm.Vector3(0, 2.31, 0),
+    ),
+  );
+  sm.add(
+    WorldShapes.meshNode(
+      name: '${name}_hat_crown',
+      geometry: CylinderGeometry(bottomRadius: 0.24, topRadius: 0.26, height: 0.34, radialSegments: 14),
+      material: hatMat,
+      position: vm.Vector3(0, 2.50, 0),
+    ),
+  );
+
+  root.add(sm);
 }

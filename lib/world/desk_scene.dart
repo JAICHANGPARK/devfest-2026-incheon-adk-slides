@@ -124,6 +124,7 @@ class DeskScene {
     _buildPresenterTableAndLaptop(root);
     _buildCafePergolaAndLounge(root);
     _buildCafeDashes(root);
+    _buildHolidayCorner(root);
   }
 
   void _buildCafeBuildingShell(Node root, CityPbrAssets pbr) {
@@ -844,6 +845,145 @@ class DeskScene {
       root.add(d.root);
       cafeDashes.add(d);
     }
+  }
+
+  void _buildHolidayCorner(Node root) {
+    final trunkMat = WorldShapes.darkSlab(const Color(0xFF6B4226), roughness: 0.85);
+    final pineMat = WorldShapes.pbr(const Color(0xFF14532D), roughness: 0.76);
+    final snowMat = WorldShapes.pbr(const Color(0xFFF8FAFC), roughness: 0.45);
+    final goldGlow = WorldShapes.pbr(
+      const Color(0xFFFBBF24),
+      metallic: 0.35,
+      roughness: 0.22,
+      emissive: const Color(0xFFF59E0B),
+      emissiveStrength: 1.4,
+    );
+    final redGlow = WorldShapes.pbr(
+      const Color(0xFFEF4444),
+      metallic: 0.25,
+      roughness: 0.24,
+      emissive: const Color(0xFFDC2626),
+      emissiveStrength: 1.4,
+    );
+    final cyanGlow = WorldShapes.pbr(
+      const Color(0xFF38BDF8),
+      metallic: 0.28,
+      roughness: 0.22,
+      emissive: const Color(0xFF0EA5E9),
+      emissiveStrength: 1.4,
+    );
+    final greenMat = WorldShapes.pbr(const Color(0xFF16A34A), roughness: 0.42);
+    final baubles = <PhysicallyBasedMaterial>[goldGlow, redGlow, cyanGlow];
+
+    // 1. Cozy 1.75m rooftop terrace Christmas tree + gift boxes in front-east corner
+    final cornerTree = Node(
+      name: 'cafe_holiday_tree',
+      localTransform: trs(vm.Vector3(2.65, 0.0, 2.05)),
+    );
+    cornerTree.add(
+      WorldShapes.meshNode(
+        name: 'cafe_tree_trunk',
+        geometry: CylinderGeometry(bottomRadius: 0.11, topRadius: 0.09, height: 0.28, radialSegments: 10),
+        material: trunkMat,
+        position: vm.Vector3(0, 0.14, 0),
+      ),
+    );
+    for (var t = 0; t < 3; t++) {
+      final r = 0.56 - t * 0.14;
+      final h = 0.56 - t * 0.06;
+      final y = 0.48 + t * 0.40;
+      cornerTree.add(
+        WorldShapes.meshNode(
+          name: 'cafe_tree_tier_$t',
+          geometry: CylinderGeometry(bottomRadius: r, topRadius: r * 0.14, height: h, radialSegments: 14),
+          material: pineMat,
+          position: vm.Vector3(0, y, 0),
+        ),
+      );
+      cornerTree.add(
+        WorldShapes.meshNode(
+          name: 'cafe_tree_snow_$t',
+          geometry: TorusGeometry(radius: r * 0.92, tubeRadius: 0.025, radialSegments: 16),
+          material: snowMat,
+          position: vm.Vector3(0, y - h * 0.42, 0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    for (var b = 0; b < 9; b++) {
+      final u = (b + 0.5) / 9.0;
+      final a = b * 2.1;
+      final r = (0.50 * (1.0 - u * 0.72)).clamp(0.12, 0.52);
+      cornerTree.add(
+        WorldShapes.meshNode(
+          name: 'cafe_tree_bauble_$b',
+          geometry: SphereGeometry(radius: 0.045, segments: 6, rings: 5),
+          material: baubles[b % baubles.length],
+          position: vm.Vector3(math.cos(a) * r, 0.36 + u * 1.15, math.sin(a) * r),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    cornerTree.add(
+      WorldShapes.meshNode(
+        name: 'cafe_tree_star',
+        geometry: CuboidGeometry(vm.Vector3(0.18, 0.18, 0.06)),
+        material: goldGlow,
+        position: vm.Vector3(0, 1.72, 0),
+        rotZ: math.pi * 0.25,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final (idx, gx, gz, sz, mat) in <(int, double, double, double, PhysicallyBasedMaterial)>[
+      (0, -0.34, 0.30, 0.26, redGlow),
+      (1, 0.34, 0.26, 0.22, greenMat),
+      (2, 0.04, -0.38, 0.24, goldGlow),
+    ]) {
+      cornerTree.add(
+        WorldShapes.meshNode(
+          name: 'cafe_tree_gift_$idx',
+          geometry: CuboidGeometry(vm.Vector3(sz, sz * 0.8, sz)),
+          material: mat,
+          position: vm.Vector3(gx, sz * 0.4, gz),
+          rotY: idx * 0.5,
+        ),
+      );
+    }
+    root.add(cornerTree);
+
+    // 2. Tiny 0.26m desktop mini Christmas tree & miniature gift beside presenter laptop
+    final deskTree = Node(
+      name: 'desk_mini_xmas_tree',
+      localTransform: trs(vm.Vector3(0.84, _tableTopY, -0.32)),
+    );
+    deskTree.add(
+      WorldShapes.meshNode(
+        name: 'desk_tree_cone',
+        geometry: CylinderGeometry(bottomRadius: 0.085, topRadius: 0.012, height: 0.24, radialSegments: 12),
+        material: pineMat,
+        position: vm.Vector3(0, 0.12, 0),
+      ),
+    );
+    deskTree.add(
+      WorldShapes.meshNode(
+        name: 'desk_tree_star',
+        geometry: CuboidGeometry(vm.Vector3(0.045, 0.045, 0.02)),
+        material: goldGlow,
+        position: vm.Vector3(0, 0.26, 0),
+        rotZ: math.pi * 0.25,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    deskTree.add(
+      WorldShapes.meshNode(
+        name: 'desk_mini_gift',
+        geometry: CuboidGeometry(vm.Vector3(0.075, 0.06, 0.075)),
+        material: redGlow,
+        position: vm.Vector3(-0.10, 0.03, 0.06),
+        rotY: 0.35,
+      ),
+    );
+    root.add(deskTree);
   }
 
   /// Sets the target normalized closure (`0.0` open -> `1.0` flat closed) of

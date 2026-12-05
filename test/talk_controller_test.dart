@@ -33,6 +33,7 @@ import 'package:adk_dart_3d_slides/talk/talk_sections.dart';
 import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
 import 'package:adk_dart_3d_slides/world/conference_room.dart';
+import 'package:adk_dart_3d_slides/world/snowfall_system.dart';
 import 'package:adk_dart_3d_slides/world/dash_life.dart';
 import 'package:adk_dart_3d_slides/world/data_center_room.dart';
 import 'package:adk_dart_3d_slides/world/dash_mascot.dart';
@@ -2541,6 +2542,24 @@ final agent = Agent(name: 'dash');
       expect(talk.hudCardOpacity, equals(1.0));
 
       talk.dispose();
+    });
+
+    test('SnowfallSystem samples gently falling snowflakes inside Songdo bounds and hides in space', () {
+      final snow = SnowfallSystem();
+      snow.update(0.016, spaceFactor: 0.0);
+      expect(snow.root.visible, isTrue);
+
+      for (var i = 0; i < SnowfallSystem.flakeCount; i += 24) {
+        final p0 = SnowfallSystem.sampleFlakePosition(i, 0.0);
+        final p1 = SnowfallSystem.sampleFlakePosition(i, 0.5);
+        expect(p0.x.isFinite && p0.y.isFinite && p0.z.isFinite, isTrue);
+        expect(p0.y, inInclusiveRange(SnowfallSystem.minY, SnowfallSystem.maxY));
+        expect(p1.y, inInclusiveRange(SnowfallSystem.minY, SnowfallSystem.maxY));
+        expect(p1.distanceTo(p0), greaterThan(0.1));
+      }
+
+      snow.update(0.016, spaceFactor: 0.5);
+      expect(snow.root.visible, isFalse);
     });
   });
 }
