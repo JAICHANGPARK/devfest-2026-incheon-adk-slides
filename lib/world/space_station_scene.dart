@@ -50,8 +50,17 @@ class SpaceStationScene {
       SongdoPlan.launchStationCenter +
       vm.Vector3(0.0, launchPadTopY + rocketFootOffsetY, 0.0);
 
-  /// Orbital parking spot outside the Command Bridge panoramic window.
-  static final vm.Vector3 rocketOrbitPark = origin + vm.Vector3(-6.2, 3.0, -13.5);
+  /// Top surface height of the Alien Planet Landing Pad (`y = 0.45m`).
+  static const double alienPadTopY = 0.45;
+
+  /// Local offset of the Alien Planet Landing Pad relative to [origin].
+  static final vm.Vector3 alienPadLocalCenter = vm.Vector3(5.6, 0.0, -16.5);
+
+  /// World-space Alien Planet Landing Pad position where Dash's rocket lands.
+  static final vm.Vector3 rocketOrbitPark =
+      origin +
+      alienPadLocalCenter +
+      vm.Vector3(0.0, alienPadTopY + rocketFootOffsetY, 0.0);
 
   /// Hero camera shot framing the Songdo Rocket Launch Station, gantry tower, and rocket.
   static Shot get launchPadHeroShot => Shot(
@@ -92,12 +101,13 @@ class SpaceStationScene {
   }
 
   /// Computes the Dash Rocket Ship's world-space position, rotation, and thruster
-  /// intensity along the 4-stage launch (`!descending`) or pad-landing (`descending`) arc.
+  /// intensity along the Songdo -> Alien Planet Station (`!descending`) or
+  /// Alien Planet Station -> Songdo (`descending`) arc.
   static ({vm.Vector3 position, vm.Quaternion rotation, double thrust})
   computeRocketPose(double progress, {bool descending = false}) {
     final p = progress.clamp(0.0, 1.0);
     if (descending) {
-      final descentStart = origin + vm.Vector3(-2.0, 1.5, 6.5);
+      final alienDepart = rocketOrbitPark + vm.Vector3(-2.0, 34.0, 6.0);
       final descentMid = vm.Vector3(34.0, 265.0, 24.0);
       final landingHover = rocketLaunchStart + vm.Vector3(0.0, 34.6, 0.0);
 
@@ -107,28 +117,35 @@ class SpaceStationScene {
       double rotZ = 0.0;
       double thrust;
 
-      if (p <= 0.18) {
-        final u = smoothstep(0.0, 1.0, p / 0.18);
-        pos = vm.Vector3(
-          _lerp(rocketOrbitPark.x, descentStart.x, u),
-          _lerp(rocketOrbitPark.y, descentStart.y, u),
-          _lerp(rocketOrbitPark.z, descentStart.z, u),
-        );
-        rotX = _lerp(0.18, 0.42, u);
-        rotY = _lerp(0.50, -0.25, u);
-        rotZ = _lerp(-0.14, 0.08, u);
-        thrust = _lerp(0.25, 0.65, u);
+      if (p <= 0.22) {
+        if (p <= 0.10) {
+          pos = rocketOrbitPark.clone();
+          thrust = p < 0.04 ? 0.0 : smoothstep(0.04, 0.10, p) * 0.85;
+        } else {
+          final u = ((p - 0.10) / 0.12).clamp(0.0, 1.0);
+          final accel = u * u * (0.45 + 0.55 * u);
+          pos = vm.Vector3(
+            _lerp(rocketOrbitPark.x, alienDepart.x, accel),
+            _lerp(rocketOrbitPark.y, alienDepart.y, accel),
+            _lerp(rocketOrbitPark.z, alienDepart.z, accel),
+          );
+          final pitchT = smoothstep(0.35, 1.0, u);
+          rotX = 0.42 * pitchT;
+          rotY = -0.25 * pitchT;
+          rotZ = 0.08 * pitchT;
+          thrust = _lerp(0.85, 1.0, smoothstep(0.0, 0.30, u));
+        }
       } else if (p <= 0.64) {
-        final v = smoothstep(0.0, 1.0, (p - 0.18) / 0.46);
+        final v = smoothstep(0.0, 1.0, (p - 0.22) / 0.42);
         final omt = 1.0 - v;
-        pos = descentStart * (omt * omt) +
+        pos = alienDepart * (omt * omt) +
             descentMid * (2.0 * omt * v) +
             landingHover * (v * v);
-        final uprightT = smoothstep(0.35, 1.0, v);
+        final uprightT = smoothstep(0.45, 1.0, v);
         rotX = _lerp(0.42, 0.0, uprightT);
         rotY = _lerp(-0.25, 0.0, uprightT);
         rotZ = _lerp(0.08, 0.0, uprightT);
-        thrust = _lerp(0.65, 0.95, v);
+        thrust = _lerp(0.85, 0.95, v);
       } else if (p <= 0.84) {
         final v = ((p - 0.64) / 0.20).clamp(0.0, 1.0);
         final decel = 1.0 - math.pow(1.0 - v, 2.6).toDouble();
@@ -152,9 +169,9 @@ class SpaceStationScene {
       );
     }
 
-    final liftEnd = rocketLaunchStart + vm.Vector3(-1.5, 38.6, -2.5);
-    final midArc = vm.Vector3(28.0, 290.0, 8.0);
-    final approachPt = origin + vm.Vector3(3.2, 2.2, 6.5);
+    final liftEnd = rocketLaunchStart + vm.Vector3(-1.5, 40.6, -2.5);
+    final midArc = vm.Vector3(30.0, 310.0, 6.0);
+    final alienHover = rocketOrbitPark + vm.Vector3(1.5, 36.0, 2.0);
 
     vm.Vector3 pos;
     double rotX = 0.0;
@@ -162,11 +179,11 @@ class SpaceStationScene {
     double rotZ = 0.0;
     double thrust;
 
-    if (p <= 0.22) {
+    if (p <= 0.18) {
       pos = rocketLaunchStart.clone();
-      thrust = p < 0.13 ? 0.0 : smoothstep(0.13, 0.22, p) * 0.85;
-    } else if (p <= 0.42) {
-      final u = ((p - 0.22) / 0.20).clamp(0.0, 1.0);
+      thrust = p < 0.10 ? 0.0 : smoothstep(0.10, 0.18, p) * 0.85;
+    } else if (p <= 0.38) {
+      final u = ((p - 0.18) / 0.20).clamp(0.0, 1.0);
       final accel = u * u * (0.45 + 0.55 * u);
       pos = vm.Vector3(
         _lerp(rocketLaunchStart.x, liftEnd.x, accel),
@@ -178,27 +195,31 @@ class SpaceStationScene {
       rotY = 0.20 * pitchT;
       rotZ = 0.08 * pitchT;
       thrust = _lerp(0.85, 1.0, smoothstep(0.0, 0.35, u));
-    } else if (p <= 0.78) {
-      final u = smoothstep(0.0, 1.0, (p - 0.42) / 0.36);
+    } else if (p <= 0.64) {
+      final u = smoothstep(0.0, 1.0, (p - 0.38) / 0.26);
       final omt = 1.0 - u;
       pos = liftEnd * (omt * omt) +
           midArc * (2.0 * omt * u) +
-          approachPt * (u * u);
-      rotX = -0.18;
-      rotY = _lerp(0.20, 0.58, u);
-      rotZ = _lerp(0.08, -0.10, u);
+          alienHover * (u * u);
+      final uprightT = smoothstep(0.65, 1.0, u);
+      rotX = _lerp(-0.18, 0.0, uprightT);
+      rotY = _lerp(0.20, 0.0, uprightT);
+      rotZ = _lerp(0.08, 0.0, uprightT);
       thrust = 1.0;
-    } else {
-      final v = smoothstep(0.0, 1.0, (p - 0.78) / 0.22);
+    } else if (p <= 0.84) {
+      final v = ((p - 0.64) / 0.20).clamp(0.0, 1.0);
+      final decel = 1.0 - math.pow(1.0 - v, 2.6).toDouble();
       pos = vm.Vector3(
-        _lerp(approachPt.x, rocketOrbitPark.x, v),
-        _lerp(approachPt.y, rocketOrbitPark.y, v),
-        _lerp(approachPt.z, rocketOrbitPark.z, v),
+        _lerp(alienHover.x, rocketOrbitPark.x, decel),
+        _lerp(alienHover.y, rocketOrbitPark.y, decel),
+        _lerp(alienHover.z, rocketOrbitPark.z, decel),
       );
-      rotX = _lerp(-0.18, 0.18, v);
-      rotY = _lerp(0.58, 0.50, v);
-      rotZ = _lerp(-0.10, -0.14, v);
-      thrust = _lerp(1.0, 0.22, v);
+      thrust = v < 0.90
+          ? _lerp(0.95, 0.55, v / 0.90)
+          : _lerp(0.55, 0.0, (v - 0.90) / 0.10);
+    } else {
+      pos = rocketOrbitPark.clone();
+      thrust = 0.0;
     }
 
     return (
@@ -208,35 +229,37 @@ class SpaceStationScene {
     );
   }
 
-  /// Smooth orbital launch: Eval Lab -> Songdo Launch Station -> Liftoff -> Space Bridge.
+  /// Smooth orbital launch: Eval Lab -> Songdo Launch Station -> Spaceflight
+  /// -> Alien Planet Station Touchdown -> Outpost Command Bridge (`bridgeOverviewShot`).
   static Shot computeEntryShot(double progress, Shot fromShot) {
     final p = progress.clamp(0.0, 1.0);
     final padShot = launchPadHeroShot;
-    final portalEye = origin + vm.Vector3(0.8, 3.0, 15.5);
-    final portalTarget = origin + vm.Vector3(0.0, 2.2, -6.0);
+    final alienPadHeroEye = origin + vm.Vector3(15.5, 7.6, -2.5);
+    final portalEye = origin + vm.Vector3(2.2, 3.0, 11.2);
+    final portalTarget = origin + vm.Vector3(0.5, 2.3, -6.0);
     final endShot = bridgeOverviewShot;
 
     Shot chaseShotAt(double prog) {
       final r = computeRocketPose(prog).position;
-      final t = ((prog - 0.42) / 0.36).clamp(0.0, 1.0);
+      final t = ((prog - 0.38) / 0.26).clamp(0.0, 1.0);
       final offset = vm.Vector3(
-        _lerp(8.4, 6.2, t),
-        _lerp(-1.0, 1.8, t),
-        _lerp(13.2, 9.8, t),
+        _lerp(8.4, 9.6, t),
+        _lerp(-1.0, 2.8, t),
+        _lerp(13.2, 14.0, t),
       );
-      final fov = prog < 0.60
-          ? _lerp(46.0, 55.0, ((prog - 0.42) / 0.18).clamp(0.0, 1.0))
-          : _lerp(55.0, 49.0, ((prog - 0.60) / 0.18).clamp(0.0, 1.0));
+      final fov = prog < 0.51
+          ? _lerp(46.0, 54.0, ((prog - 0.38) / 0.13).clamp(0.0, 1.0))
+          : _lerp(54.0, 48.0, ((prog - 0.51) / 0.13).clamp(0.0, 1.0));
       return Shot(
         r + offset,
-        r + vm.Vector3(0.0, _lerp(0.6, 0.4, t), 0.0),
+        r + vm.Vector3(0.0, _lerp(0.6, 0.2, t), 0.0),
         fovDegrees: fov,
         drift: 0.0,
       );
     }
 
-    if (p <= 0.20) {
-      final u = smoothstep(0.0, 1.0, p / 0.20);
+    if (p <= 0.18) {
+      final u = smoothstep(0.0, 1.0, p / 0.18);
       return Shot(
         vm.Vector3(
           _lerp(fromShot.eye.x, padShot.eye.x, u),
@@ -253,10 +276,10 @@ class SpaceStationScene {
       );
     }
 
-    if (p <= 0.42) {
-      final u = ((p - 0.20) / 0.22).clamp(0.0, 1.0);
+    if (p <= 0.38) {
+      final u = ((p - 0.18) / 0.20).clamp(0.0, 1.0);
       final r = computeRocketPose(p).position;
-      final chaseEnd = chaseShotAt(0.42);
+      final chaseEnd = chaseShotAt(0.38);
       final eyeBlend = smoothstep(0.46, 1.0, u);
       final eye = padShot.eye * (1.0 - eyeBlend) + chaseEnd.eye * eyeBlend;
       final padLookTarget = vm.Vector3(
@@ -274,42 +297,45 @@ class SpaceStationScene {
       );
     }
 
-    if (p <= 0.78) {
+    if (p <= 0.64) {
       return chaseShotAt(p);
     }
 
-    if (p <= 0.90) {
-      final v = smoothstep(0.0, 1.0, (p - 0.78) / 0.12);
-      final startChase = chaseShotAt(0.78);
+    if (p <= 0.84) {
+      final v = smoothstep(0.0, 1.0, (p - 0.64) / 0.20);
+      final chaseEnd = chaseShotAt(0.64);
+      final r = computeRocketPose(p).position;
+      final eye = chaseEnd.eye * (1.0 - v) + alienPadHeroEye * v;
+      final padLook = vm.Vector3(r.x - 1.2 * v, math.max(origin.y + 3.2, r.y), r.z);
+      final target = chaseEnd.target * (1.0 - v) + padLook * v;
       return Shot(
-        vm.Vector3(
-          _lerp(startChase.eye.x, portalEye.x, v),
-          _lerp(startChase.eye.y, portalEye.y, v),
-          _lerp(startChase.eye.z, portalEye.z, v),
-        ),
-        vm.Vector3(
-          _lerp(startChase.target.x, portalTarget.x, v),
-          _lerp(startChase.target.y, portalTarget.y, v),
-          _lerp(startChase.target.z, portalTarget.z, v),
-        ),
-        fovDegrees: _lerp(startChase.fovDegrees, 48.0, v),
+        eye,
+        target,
+        fovDegrees: _lerp(48.0, 46.0, v),
         drift: 0.0,
       );
     }
 
-    final w = smoothstep(0.0, 1.0, (p - 0.90) / 0.10);
+    if (p <= 0.93) {
+      final v = smoothstep(0.0, 1.0, (p - 0.84) / 0.09);
+      final alienPadLookEnd = vm.Vector3(
+        rocketOrbitPark.x - 1.2,
+        origin.y + 3.2,
+        rocketOrbitPark.z,
+      );
+      return Shot(
+        alienPadHeroEye * (1.0 - v) + portalEye * v,
+        alienPadLookEnd * (1.0 - v) + portalTarget * v,
+        fovDegrees: _lerp(46.0, 47.0, v),
+        drift: 0.0,
+      );
+    }
+
+    final w = smoothstep(0.0, 1.0, (p - 0.93) / 0.07);
     return Shot(
-      vm.Vector3(
-        _lerp(portalEye.x, endShot.eye.x, w),
-        _lerp(portalEye.y, endShot.eye.y, w),
-        _lerp(portalEye.z, endShot.eye.z, w),
-      ),
-      vm.Vector3(
-        _lerp(portalTarget.x, endShot.target.x, w),
-        _lerp(portalTarget.y, endShot.target.y, w),
-        _lerp(portalTarget.z, endShot.target.z, w),
-      ),
-      fovDegrees: _lerp(48.0, endShot.fovDegrees, w),
+      portalEye * (1.0 - w) + endShot.eye * w,
+      portalTarget * (1.0 - w) + endShot.target * w,
+      fovDegrees: _lerp(47.0, endShot.fovDegrees, w),
       drift: 0.0,
     );
   }
@@ -327,26 +353,27 @@ class SpaceStationScene {
     );
   }
 
-  /// Smooth orbital descent synchronized with the Dash Rocket Ship's retro-burn
-  /// landing back onto the Songdo Launch Station pad before sweeping to [nextShot].
+  /// Smooth return flight: Bridge Monitor -> Alien Planet Liftoff -> Spaceflight
+  /// -> Songdo Launch Station Touchdown -> Songdo Evening Overview ([nextShot]).
   static Shot computeExitShot(double progress, Shot nextShot) {
     final p = progress.clamp(0.0, 1.0);
     final start = monitorLockShot;
-    final portalEye = origin + vm.Vector3(0.8, 3.0, 15.5);
-    final portalTarget = origin + vm.Vector3(-0.8, 2.0, -2.0);
-    final landingPadEye = SongdoPlan.launchStationCenter + vm.Vector3(10.5, 5.2, 16.0);
+    final portalEye = origin + vm.Vector3(2.2, 3.0, 11.2);
+    final alienPadHeroEye = origin + vm.Vector3(15.5, 7.6, -2.5);
+    final landingPadEye =
+        SongdoPlan.launchStationCenter + vm.Vector3(12.5, 5.4, 22.0);
 
     Shot reEntryChaseAt(double prog) {
       final r = computeRocketPose(prog, descending: true).position;
-      final u = ((prog - 0.18) / 0.46).clamp(0.0, 1.0);
+      final u = ((prog - 0.22) / 0.42).clamp(0.0, 1.0);
       final offset = vm.Vector3(
-        _lerp(6.8, 9.8, u),
-        _lerp(3.2, 4.2, u),
-        _lerp(11.0, 14.8, u),
+        _lerp(8.2, 10.6, u),
+        _lerp(3.0, 4.4, u),
+        _lerp(13.0, 16.5, u),
       );
-      final fov = prog < 0.42
-          ? _lerp(50.0, 54.0, ((prog - 0.18) / 0.24).clamp(0.0, 1.0))
-          : _lerp(54.0, 46.0, ((prog - 0.42) / 0.22).clamp(0.0, 1.0));
+      final fov = prog < 0.43
+          ? _lerp(48.0, 54.0, ((prog - 0.22) / 0.21).clamp(0.0, 1.0))
+          : _lerp(54.0, 48.0, ((prog - 0.43) / 0.21).clamp(0.0, 1.0));
       return Shot(
         r + offset,
         r + vm.Vector3(0.0, -0.4, 0.0),
@@ -355,15 +382,23 @@ class SpaceStationScene {
       );
     }
 
-    if (p <= 0.18) {
-      final u = smoothstep(0.0, 1.0, p / 0.18);
-      final endStart = reEntryChaseAt(0.18);
-      final midEye = portalEye * 0.55 + endStart.eye * 0.45;
-      final midTarget = portalTarget * 0.55 + endStart.target * 0.45;
+    if (p <= 0.22) {
+      final u = smoothstep(0.0, 1.0, p / 0.22);
+      final r = computeRocketPose(p, descending: true).position;
+      final chaseStart = reEntryChaseAt(0.22);
+      final eye = u < 0.55
+          ? start.eye * (1.0 - u / 0.55) +
+              (portalEye * 0.45 + alienPadHeroEye * 0.55) * (u / 0.55)
+          : (portalEye * 0.45 + alienPadHeroEye * 0.55) *
+                  (1.0 - (u - 0.55) / 0.45) +
+              chaseStart.eye * ((u - 0.55) / 0.45);
+      final look = vm.Vector3(r.x - 0.4 * (1.0 - u), r.y + 0.4, r.z);
+      final target = start.target * (1.0 - smoothstep(0.0, 0.45, u)) +
+          look * smoothstep(0.0, 0.45, u);
       return Shot(
-        start.eye * (1.0 - u) + midEye * u,
-        start.target * (1.0 - u) + midTarget * u,
-        fovDegrees: _lerp(start.fovDegrees, 50.0, u),
+        eye,
+        target,
+        fovDegrees: _lerp(start.fovDegrees, 48.0, u),
         drift: 0.0,
       );
     }
@@ -377,22 +412,23 @@ class SpaceStationScene {
       final chaseEnd = reEntryChaseAt(0.64);
       final r = computeRocketPose(p, descending: true).position;
       final eye = chaseEnd.eye * (1.0 - v) + landingPadEye * v;
-      final padTarget = vm.Vector3(r.x - 0.4, math.max(3.6, r.y + 0.4), r.z);
+      final padTarget = vm.Vector3(r.x - 0.4, math.max(3.8, r.y + 0.4), r.z);
       final target = chaseEnd.target * (1.0 - v) + padTarget * v;
       return Shot(
         eye,
         target,
-        fovDegrees: _lerp(46.0, 44.0, v),
+        fovDegrees: _lerp(48.0, 46.0, v),
         drift: 0.0,
       );
     }
 
     final w = smoothstep(0.0, 1.0, (p - 0.84) / 0.16);
-    final padTargetEnd = SongdoPlan.launchStationCenter + vm.Vector3(-0.4, 4.0, 0.0);
+    final padTargetEnd =
+        SongdoPlan.launchStationCenter + vm.Vector3(-0.4, 4.0, 0.0);
     return Shot(
       landingPadEye * (1.0 - w) + nextShot.eye * w,
       padTargetEnd * (1.0 - w) + nextShot.target * w,
-      fovDegrees: _lerp(44.0, nextShot.fovDegrees, w),
+      fovDegrees: _lerp(46.0, nextShot.fovDegrees, w),
       drift: 0.0,
     );
   }
@@ -445,6 +481,18 @@ class SpaceStationScene {
         double phase,
         int tier,
       })> _padCloudUnits = [];
+  final List<
+      ({
+        Node node,
+        double dirX,
+        double dirZ,
+        double maxReachX,
+        double maxReachZ,
+        double peakY,
+        double baseScale,
+        double phase,
+        int tier,
+      })> _alienPadCloudUnits = [];
 
   late final Node _root;
   late final Node _launchStationRoot;
@@ -475,11 +523,11 @@ class SpaceStationScene {
     _buildComicSparklesAndNebula();
     _buildShootingStars();
 
-    // 2. Cartoon Cel-Shaded Planet Earth (4 layered spheres).
-    final earthCenter = vm.Vector3(0.0, -24.0, -48.0);
+    // 2. Cartoon Cel-Shaded Planet Earth (rising above Alien Planet horizon).
+    final earthCenter = vm.Vector3(14.0, 14.0, -68.0);
     _earthNode = WorldShapes.meshNode(
       name: 'orbital_cartoon_earth',
-      geometry: SphereGeometry(radius: 22.0, segments: 36, rings: 26),
+      geometry: SphereGeometry(radius: 12.5, segments: 36, rings: 26),
       material: _earthMaterial,
       position: earthCenter,
       shadowMode: ShadowCastingMode.off,
@@ -488,7 +536,7 @@ class SpaceStationScene {
 
     _earthCloudsNode = WorldShapes.meshNode(
       name: 'orbital_cartoon_earth_clouds',
-      geometry: SphereGeometry(radius: 22.55, segments: 36, rings: 26),
+      geometry: SphereGeometry(radius: 12.85, segments: 36, rings: 26),
       material: _earthCloudsMaterial,
       position: earthCenter,
       shadowMode: ShadowCastingMode.off,
@@ -498,7 +546,7 @@ class SpaceStationScene {
     _root.add(
       WorldShapes.meshNode(
         name: 'orbital_cartoon_earth_halo',
-        geometry: SphereGeometry(radius: 23.15, segments: 32, rings: 22),
+        geometry: SphereGeometry(radius: 13.25, segments: 32, rings: 22),
         material: atmoCyanHalo,
         position: earthCenter,
         scale: vm.Vector3.all(-1.0),
@@ -508,7 +556,7 @@ class SpaceStationScene {
     _root.add(
       WorldShapes.meshNode(
         name: 'orbital_cartoon_earth_ink',
-        geometry: SphereGeometry(radius: 23.65, segments: 32, rings: 22),
+        geometry: SphereGeometry(radius: 13.60, segments: 32, rings: 22),
         material: inkMat,
         position: earthCenter,
         scale: vm.Vector3.all(-1.0),
@@ -517,7 +565,7 @@ class SpaceStationScene {
     );
 
     // 3. Cartoon Cel-Shaded Moon + Black Ink Outline.
-    final moonCenter = vm.Vector3(22.0, 9.5, -42.0);
+    final moonCenter = vm.Vector3(32.0, 20.0, -62.0);
     _moonNode = WorldShapes.meshNode(
       name: 'orbital_cartoon_moon',
       geometry: SphereGeometry(radius: 3.1, segments: 24, rings: 18),
@@ -538,7 +586,7 @@ class SpaceStationScene {
     );
 
     // 4. Stylized Cartoon Ringed Planet on the opposite side of the viewport.
-    final planetCenter = vm.Vector3(-27.0, 12.5, -52.0);
+    final planetCenter = vm.Vector3(-18.0, 15.0, -64.0);
     _ringedPlanetNode = WorldShapes.meshNode(
       name: 'orbital_cartoon_ringed_planet',
       geometry: SphereGeometry(radius: 3.6, segments: 24, rings: 18),
@@ -754,14 +802,14 @@ class SpaceStationScene {
       ),
     );
 
-    // Flanking holographic telemetry wings with comic ink frames.
+    // Flanking holographic telemetry wings with comic ink frames (clear of right-side pad view).
     for (final side in [-1.0, 1.0]) {
       _root.add(
         WorldShapes.meshNode(
           name: 'bridge_holo_wing_ink_$side',
-          geometry: CuboidGeometry(vm.Vector3(1.65, 1.02, 0.07)),
+          geometry: CuboidGeometry(vm.Vector3(1.55, 0.96, 0.07)),
           material: inkMat,
-          position: vm.Vector3(side * 3.15, 2.15, -2.16),
+          position: vm.Vector3(side * 3.55, 2.15, -2.16),
           rotY: -side * 0.34,
           shadowMode: ShadowCastingMode.off,
         ),
@@ -769,9 +817,9 @@ class SpaceStationScene {
       _root.add(
         WorldShapes.meshNode(
           name: 'bridge_holo_wing_$side',
-          geometry: CuboidGeometry(vm.Vector3(1.55, 0.92, 0.06)),
+          geometry: CuboidGeometry(vm.Vector3(1.45, 0.86, 0.06)),
           material: side < 0 ? cyanGlow : emeraldGlow,
-          position: vm.Vector3(side * 3.15, 2.15, -2.15),
+          position: vm.Vector3(side * 3.55, 2.15, -2.15),
           rotY: -side * 0.34,
           shadowMode: ShadowCastingMode.off,
         ),
@@ -779,9 +827,9 @@ class SpaceStationScene {
       _root.add(
         WorldShapes.meshNode(
           name: 'bridge_side_console_$side',
-          geometry: CuboidGeometry(vm.Vector3(1.45, 0.96, 0.85)),
+          geometry: CuboidGeometry(vm.Vector3(1.35, 0.96, 0.85)),
           material: consoleSlate,
-          position: vm.Vector3(side * 3.2, 0.48, -1.75),
+          position: vm.Vector3(side * 3.60, 0.48, -1.75),
           rotY: -side * 0.28,
           shadowMode: ShadowCastingMode.off,
         ),
@@ -832,6 +880,363 @@ class SpaceStationScene {
     );
     _root.add(captainDash.root);
     _root.add(pilotDash.root);
+    _buildAlienPlanetOutpost();
+  }
+
+  void _buildAlienPlanetOutpost() {
+    final planetMat = WorldShapes.pbr(
+      const Color(0xFF37306B),
+      metallic: 0.04,
+      roughness: 0.88,
+      emissive: const Color(0xFF4C3D86),
+      emissiveStrength: 0.22,
+    );
+    final craterRimMat = WorldShapes.pbr(
+      const Color(0xFF5B4B9A),
+      metallic: 0.05,
+      roughness: 0.82,
+      emissive: const Color(0xFF5B4B9A),
+      emissiveStrength: 0.16,
+    );
+    final craterPitMat = WorldShapes.pbr(
+      const Color(0xFF261F4D),
+      metallic: 0.02,
+      roughness: 0.92,
+    );
+    final crystalCyanMat = WorldShapes.pbr(
+      const Color(0xFF22D3EE),
+      metallic: 0.15,
+      roughness: 0.18,
+      emissive: const Color(0xFF22D3EE),
+      emissiveStrength: 1.4,
+    );
+    final crystalMagentaMat = WorldShapes.pbr(
+      const Color(0xFFE879F9),
+      metallic: 0.15,
+      roughness: 0.18,
+      emissive: const Color(0xFFE879F9),
+      emissiveStrength: 1.2,
+    );
+    final habitatWhite = WorldShapes.pbr(
+      const Color(0xFFF1F5F9),
+      metallic: 0.18,
+      roughness: 0.34,
+      emissive: const Color(0xFFF1F5F9),
+      emissiveStrength: 0.10,
+    );
+    final habitatSlate = WorldShapes.pbr(
+      const Color(0xFF1E293B),
+      metallic: 0.48,
+      roughness: 0.38,
+    );
+    final padCyanGlow = WorldShapes.pbr(
+      const Color(0xFF38BDF8),
+      emissive: const Color(0xFF38BDF8),
+      emissiveStrength: 1.8,
+      roughness: 0.2,
+    );
+    final padAmberGlow = WorldShapes.pbr(
+      const Color(0xFFF59E0B),
+      emissive: const Color(0xFFF59E0B),
+      emissiveStrength: 1.4,
+      roughness: 0.25,
+    );
+
+    // 1. Curved Cartoon Alien Planet Ground Dome (flat top at y = -0.25).
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_planet_surface_dome',
+        geometry: SphereGeometry(radius: 68.0, segments: 42, rings: 24),
+        material: planetMat,
+        position: vm.Vector3(0.0, -68.25, -8.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 2. Stylized Alien Craters & Glowing Crystal Spires.
+    const craters = <(double x, double z, double r)>[
+      (-18.0, -14.0, 3.2),
+      (-14.5, -27.5, 4.4),
+      (-2.5, -29.0, 2.8),
+      (16.5, -24.5, 3.8),
+      (21.0, -13.0, 3.0),
+      (-24.0, -21.0, 3.6),
+      (12.0, -33.0, 4.2),
+    ];
+    for (var i = 0; i < craters.length; i++) {
+      final (cx, cz, cr) = craters[i];
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'alien_crater_rim_$i',
+          geometry: TorusGeometry(radius: cr, tubeRadius: 0.24, radialSegments: 22),
+          material: craterRimMat,
+          position: vm.Vector3(cx, -0.35, cz),
+          rotX: math.pi / 2.0,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'alien_crater_pit_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: cr * 0.85,
+            topRadius: cr * 0.85,
+            height: 0.14,
+            radialSegments: 18,
+          ),
+          material: craterPitMat,
+          position: vm.Vector3(cx, -0.42, cz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+
+    const crystals = <(double x, double z, double h, bool cyan)>[
+      (-11.5, -15.5, 2.2, true),
+      (-12.4, -16.2, 1.5, false),
+      (-8.5, -23.0, 2.6, false),
+      (14.0, -12.0, 2.4, true),
+      (14.8, -12.8, 1.6, true),
+      (17.5, -20.5, 2.8, false),
+      (-19.0, -26.0, 2.1, true),
+      (0.5, -24.0, 1.7, true),
+    ];
+    for (var i = 0; i < crystals.length; i++) {
+      final (cx, cz, ch, isCyan) = crystals[i];
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'alien_crystal_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.34,
+            topRadius: 0.03,
+            height: ch,
+            radialSegments: 6,
+          ),
+          material: isCyan ? crystalCyanMat : crystalMagentaMat,
+          position: vm.Vector3(cx, ch * 0.5 - 0.45, cz),
+          rotZ: (i.isEven ? 0.14 : -0.14),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+
+    // 3. Outpost Habitat Exterior Shell wrapping the Command Bridge (open rear +Z).
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'outpost_roof_cowling',
+        geometry: CuboidGeometry(vm.Vector3(14.6, 1.4, 12.6)),
+        material: habitatWhite,
+        position: vm.Vector3(0.0, 6.2, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'outpost_roof_trim',
+        geometry: CuboidGeometry(vm.Vector3(15.0, 0.16, 13.0)),
+        material: padCyanGlow,
+        position: vm.Vector3(0.0, 5.55, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'outpost_comm_dome',
+        geometry: SphereGeometry(radius: 1.65, segments: 18, rings: 12),
+        material: habitatWhite,
+        position: vm.Vector3(0.0, 7.2, -1.5),
+        scale: vm.Vector3(1.2, 0.75, 1.2),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'outpost_comm_spire',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.12,
+          topRadius: 0.03,
+          height: 3.2,
+          radialSegments: 10,
+        ),
+        material: padCyanGlow,
+        position: vm.Vector3(0.0, 9.4, -1.5),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final (lx, lz) in <(double, double)>[
+      (-7.2, -5.8),
+      (7.2, -5.8),
+      (-7.2, 5.8),
+      (7.2, 5.8),
+    ]) {
+      _root.add(
+        WorldShapes.beam(
+          name: 'outpost_leg_${lx}_$lz',
+          start: vm.Vector3(lx * 0.92, 0.4, lz * 0.92),
+          end: vm.Vector3(lx * 1.18, -1.35, lz * 1.12),
+          thickness: 0.48,
+          material: habitatSlate,
+        ),
+      );
+    }
+
+    // 4. Right-Side Alien Planet Landing Pad at alienPadLocalCenter (5.6, 0, -16.5).
+    final px = alienPadLocalCenter.x;
+    final pz = alienPadLocalCenter.z;
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_landing_pad',
+        geometry: CylinderGeometry(
+          bottomRadius: 4.3,
+          topRadius: 3.9,
+          height: 0.70,
+          radialSegments: 20,
+        ),
+        material: habitatSlate,
+        position: vm.Vector3(px, 0.10, pz),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_pad_outer_ring',
+        geometry: TorusGeometry(radius: 3.65, tubeRadius: 0.09, radialSegments: 28),
+        material: padCyanGlow,
+        position: vm.Vector3(px, 0.47, pz),
+        rotX: math.pi / 2.0,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_pad_inner_ring',
+        geometry: TorusGeometry(radius: 1.75, tubeRadius: 0.07, radialSegments: 24),
+        material: padAmberGlow,
+        position: vm.Vector3(px, 0.47, pz),
+        rotX: math.pi / 2.0,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      final a = i * math.pi * 0.5 + math.pi * 0.25;
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'alien_pad_bollard_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.16,
+            topRadius: 0.12,
+            height: 0.55,
+            radialSegments: 10,
+          ),
+          material: padCyanGlow,
+          position: vm.Vector3(px + math.cos(a) * 4.0, 0.72, pz + math.sin(a) * 4.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+
+    // Alien Outpost Comm/Gantry Mast beside the pad.
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_pad_mast',
+        geometry: CuboidGeometry(vm.Vector3(0.55, 8.5, 0.55)),
+        material: habitatWhite,
+        position: vm.Vector3(px + 4.2, 4.0, pz - 1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_pad_mast_beacon',
+        geometry: SphereGeometry(radius: 0.26, segments: 10, rings: 8),
+        material: padCyanGlow,
+        position: vm.Vector3(px + 4.2, 8.45, pz - 1.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // Illuminated walkway lights connecting Alien Landing Pad back to Bridge Habitat.
+    for (var w = 0; w < 6; w++) {
+      final t = w / 5.0;
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'alien_walkway_dot_$w',
+          geometry: SphereGeometry(radius: 0.15, segments: 8, rings: 6),
+          material: padCyanGlow,
+          position: vm.Vector3(_lerp(px - 1.2, 2.2, t), 0.12, _lerp(pz + 3.6, -6.2, t)),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+
+    // 5. 24 Chunky Cel-Shaded Alien Pad Landing/Liftoff Smoke Units.
+    final alienCloudWhite = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.961, 0.953, 1.0, 1.0);
+    final alienCloudShadow = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.647, 0.706, 0.988, 1.0);
+    final alienCloudCore = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.992, 0.902, 0.541, 1.0);
+    final cloudGeoMain = SphereGeometry(radius: 1.0, segments: 12, rings: 10);
+    final cloudGeoShade = SphereGeometry(radius: 0.85, segments: 10, rings: 8);
+    final rng = math.Random(20261206);
+
+    for (var i = 0; i < 24; i++) {
+      final int tier = i < 12 ? 0 : (i < 18 ? 1 : 2);
+      final double angle = tier == 2
+          ? (i - 18) * (math.pi * 2.0 / 6.0) + rng.nextDouble() * 0.3
+          : ((i.isEven ? 0.0 : math.pi) + (rng.nextDouble() - 0.5) * 1.2);
+      final dirX = math.cos(angle);
+      final dirZ = math.sin(angle);
+      final maxReachX = tier == 2 ? 1.0 + rng.nextDouble() * 2.4 : 4.2 + rng.nextDouble() * 6.5;
+      final maxReachZ = tier == 2 ? 1.0 + rng.nextDouble() * 2.4 : 2.2 + rng.nextDouble() * 3.4;
+      final peakY = tier == 1 ? 0.8 + rng.nextDouble() * 1.4 : 1.4 + rng.nextDouble() * 2.8;
+      final baseScale = tier == 2 ? 0.85 + rng.nextDouble() * 0.5 : 1.1 + rng.nextDouble() * 0.75;
+
+      final unit = Node(name: 'alien_pad_cloud_$i')..visible = false;
+      if (tier == 2) {
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'alien_cloud_core_$i',
+            geometry: cloudGeoMain,
+            material: alienCloudCore,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      } else {
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'alien_cloud_main_$i',
+            geometry: cloudGeoMain,
+            material: tier == 0 ? alienCloudWhite : alienCloudShadow,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'alien_cloud_shade_$i',
+            geometry: cloudGeoShade,
+            material: tier == 0 ? alienCloudShadow : alienCloudWhite,
+            position: vm.Vector3(-0.14, tier == 0 ? -0.24 : 0.24, -0.10),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+      _root.add(unit);
+      _alienPadCloudUnits.add((
+        node: unit,
+        dirX: dirX,
+        dirZ: dirZ,
+        maxReachX: maxReachX,
+        maxReachZ: maxReachZ,
+        peakY: peakY,
+        baseScale: baseScale,
+        phase: rng.nextDouble(),
+        tier: tier,
+      ));
+    }
   }
 
   void _buildLaunchStation(Scene scene) {
@@ -1960,6 +2365,11 @@ class SpaceStationScene {
       flightMode: flightMode,
       flightProgress: flightProgress,
     );
+    _updateAlienPadSmoke(
+      time: time,
+      flightMode: flightMode,
+      flightProgress: flightProgress,
+    );
     _updateRocket(
       dt,
       time: time,
@@ -1981,7 +2391,7 @@ class SpaceStationScene {
     if (flightMode == SpaceFlightMode.orbitDocked) {
       armAngle = -1.35;
     } else if (flightMode == SpaceFlightMode.ascending) {
-      armAngle = -1.35 * smoothstep(0.13, 0.24, p);
+      armAngle = -1.35 * smoothstep(0.10, 0.20, p);
     } else if (flightMode == SpaceFlightMode.descending) {
       armAngle = -1.35 * (1.0 - smoothstep(0.86, 0.98, p));
     }
@@ -1992,7 +2402,7 @@ class SpaceStationScene {
 
     // Dramatic cartoon/anime ground smoke wall erupting outward across the launch pad.
     final activeAscentSmoke =
-        flightMode == SpaceFlightMode.ascending && p >= 0.12 && p <= 0.56;
+        flightMode == SpaceFlightMode.ascending && p >= 0.10 && p <= 0.50;
     final activeLandingSmoke =
         flightMode == SpaceFlightMode.descending && p >= 0.68 && p <= 0.94;
     if (activeAscentSmoke || activeLandingSmoke) {
@@ -2000,9 +2410,9 @@ class SpaceStationScene {
       final double inflate;
       final double fadeOut;
       if (activeAscentSmoke) {
-        surge = smoothstep(0.12, 0.36, p);
-        inflate = smoothstep(0.12, 0.25, p);
-        fadeOut = 1.0 - smoothstep(0.42, 0.56, p);
+        surge = smoothstep(0.10, 0.34, p);
+        inflate = smoothstep(0.10, 0.22, p);
+        fadeOut = 1.0 - smoothstep(0.38, 0.50, p);
       } else {
         surge = smoothstep(0.68, 0.84, p);
         inflate = smoothstep(0.68, 0.76, p);
@@ -2060,6 +2470,59 @@ class SpaceStationScene {
     }
   }
 
+  void _updateAlienPadSmoke({
+    required double time,
+    required SpaceFlightMode flightMode,
+    required double flightProgress,
+  }) {
+    final p = flightProgress.clamp(0.0, 1.0);
+    final activeLanding =
+        flightMode == SpaceFlightMode.ascending && p >= 0.70 && p <= 0.92;
+    final activeLiftoff =
+        flightMode == SpaceFlightMode.descending && p >= 0.04 && p <= 0.28;
+    if (!activeLanding && !activeLiftoff) {
+      for (final unit in _alienPadCloudUnits) {
+        unit.node.visible = false;
+      }
+      return;
+    }
+
+    final double surge;
+    final double inflate;
+    final double fadeOut;
+    if (activeLanding) {
+      surge = smoothstep(0.70, 0.85, p);
+      inflate = smoothstep(0.70, 0.78, p);
+      fadeOut = 1.0 - smoothstep(0.86, 0.92, p);
+    } else {
+      surge = smoothstep(0.04, 0.20, p);
+      inflate = smoothstep(0.04, 0.11, p);
+      fadeOut = 1.0 - smoothstep(0.20, 0.28, p);
+    }
+    final envelope = inflate * fadeOut;
+    final px = alienPadLocalCenter.x;
+    final pz = alienPadLocalCenter.z;
+    for (final unit in _alienPadCloudUnits) {
+      final roll = (time * 0.75 + unit.phase) % 1.0;
+      final reachFrac = (0.25 + 0.75 * surge) * (0.75 + 0.25 * roll);
+      final sc = unit.baseScale *
+          envelope *
+          (0.82 + 0.32 * math.sin(time * 4.5 + unit.phase * 6.28));
+      if (sc <= 0.04) {
+        unit.node.visible = false;
+        continue;
+      }
+      unit.node
+        ..visible = true
+        ..position = vm.Vector3(
+          px + unit.dirX * unit.maxReachX * reachFrac,
+          alienPadTopY + unit.peakY * (0.25 + 0.75 * surge),
+          pz + unit.dirZ * unit.maxReachZ * reachFrac,
+        )
+        ..scale = vm.Vector3.all(sc);
+    }
+  }
+
   void _updateRocket(
     double dt, {
     required double time,
@@ -2085,17 +2548,10 @@ class SpaceStationScene {
     }
 
     if (flightMode == SpaceFlightMode.orbitDocked) {
-      final bob = math.sin(time * 1.4) * 0.28;
       _rocketRoot
-        ..position = rocketOrbitPark + vm.Vector3(0.0, bob, 0.0)
-        ..rotation = vm.Quaternion.euler(
-          0.50 + math.sin(time * 0.7) * 0.05,
-          0.18,
-          -0.14 + math.cos(time * 0.8) * 0.04,
-        );
-      _rocketFlameNode.visible = true;
-      final idlePulse = 0.24 + 0.06 * math.sin(time * 9.0);
-      _rocketFlameNode.scale = vm.Vector3(0.60, idlePulse, 0.60);
+        ..position = rocketOrbitPark.clone()
+        ..rotation = vm.Quaternion.identity();
+      _rocketFlameNode.visible = false;
       for (final puff in _rocketExhaustPuffs) {
         puff.visible = false;
       }
@@ -2107,7 +2563,7 @@ class SpaceStationScene {
     final pose = computeRocketPose(p, descending: descending);
 
     var pos = pose.position;
-    if (!descending && p >= 0.13 && p <= 0.22) {
+    if (!descending && p >= 0.10 && p <= 0.18) {
       pos = pos +
           vm.Vector3(
             math.sin(time * 48.0) * 0.035,
@@ -2129,7 +2585,11 @@ class SpaceStationScene {
     }
 
     _rocketFlameNode.visible = true;
-    final altitudeAbovePad = (pos.y - rocketLaunchStart.y).clamp(0.0, 12.0);
+    final nearAlienPad = pos.y >= 260.0;
+    final activePadBaseY = nearAlienPad ? rocketOrbitPark.y : rocketLaunchStart.y;
+    final activePadTopY =
+        nearAlienPad ? (origin.y + alienPadTopY) : launchPadTopY;
+    final altitudeAbovePad = (pos.y - activePadBaseY).clamp(0.0, 12.0);
     final padClearScale = _lerp(0.32, 1.42, smoothstep(0.0, 9.0, altitudeAbovePad));
     final flicker = 0.90 + 0.20 * math.sin(time * 32.0);
     final flameLen = padClearScale * (0.45 + pose.thrust * 0.55) * flicker;
@@ -2155,7 +2615,7 @@ class SpaceStationScene {
       final cycle = (time * 3.1 + i / _rocketExhaustPuffs.length) % 1.0;
       final localY = -4.6 - cycle * 10.9;
       final puff = _rocketExhaustPuffs[i];
-      if (pos.y + localY < launchPadTopY + 0.4) {
+      if (pos.y + localY < activePadTopY + 0.4) {
         puff.visible = false;
         continue;
       }

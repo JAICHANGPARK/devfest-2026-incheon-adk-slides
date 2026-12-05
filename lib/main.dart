@@ -185,8 +185,10 @@ class _SlidesStageState extends State<_SlidesStage> {
         }
       }
       _talk.settleForCapture();
-      for (var step = 0; step < 75; step++) {
+      var steps = 0;
+      while ((_world.director.inFlight || steps < 45) && steps < 220) {
         _world.update(0.05);
+        steps++;
       }
       await _pumpFrames(6);
       await Future<void>.delayed(const Duration(milliseconds: 600));
@@ -211,8 +213,10 @@ class _SlidesStageState extends State<_SlidesStage> {
       if (!mounted) return;
       if (i > 0) _talk.next();
       _talk.settleForCapture();
-      for (var step = 0; step < 75; step++) {
+      var steps = 0;
+      while ((_world.director.inFlight || steps < 45) && steps < 220) {
         _world.update(0.05);
+        steps++;
       }
       if (mounted) setState(() {});
       await _pumpFrames(2);

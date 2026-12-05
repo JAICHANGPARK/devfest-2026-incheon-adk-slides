@@ -520,11 +520,11 @@ class TalkController extends ChangeNotifier {
         duration: active.fly,
       );
     } else if (leavingSpaceStation) {
-      _hudFadeStart = 5.05;
-      _hudFadeEnd = 5.75;
+      _hudFadeStart = 5.65;
+      _hudFadeEnd = 6.35;
       host.flyCurve(
         (p) => SpaceStationScene.computeExitShot(p, active.shot),
-        duration: 5.8,
+        duration: 6.4,
       );
     } else {
       final instant =
