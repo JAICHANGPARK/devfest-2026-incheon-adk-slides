@@ -1493,14 +1493,14 @@ adk web --port 8000 .
             1: <int>[5, 6, 7],
           },
           beatNotes: <int, String>{
-            0: '1단계: 송도 우주선 발사 스테이션에서 이륙해 외계 행성 스테이션에 착륙한 뒤 관제실로 이동합니다.',
+            0: '1단계: 송도 발사 스테이션에서 이륙해 1단·2단 발사체 분리 후 외계 행성 기지에 착륙하고 관제실로 이동합니다.',
             1: '2단계: 함교 메인 모니터로 줌인해 실제 adk web(/dev-ui) 또는 내장 adk_dart 콘솔을 시연합니다.',
           },
         ),
         beats: [
           TalkBeat(
             shot: SpaceStationScene.bridgeOverviewShot,
-            fly: 7.4,
+            fly: 8.6,
             chapter: true,
             district: DistrictId.spaceStation,
             useSpaceEntryFlight: true,

@@ -42,13 +42,24 @@ class SpaceStationScene {
   /// Top surface height of the Songdo Launch Station blast pad (`y = 0.55m`).
   static const double launchPadTopY = 0.55;
 
-  /// Vertical offset from the rocket origin to the bottom of its 4 landing feet.
-  static const double rocketFootOffsetY = 2.85;
+  /// Vertical offset from the Crew Spacecraft origin to its 4 lander feet.
+  static const double crewFootOffsetY = 1.45;
 
-  /// World-space launch pad position where Dash's rocket stands and blasts off.
+  /// Vertical offset from the stacked 3-stage rocket origin to Stage 1's 4 feet.
+  static const double stage1FootOffsetY = 7.85;
+
+  /// Backwards-compatible alias for the upper Crew Spacecraft foot offset.
+  static const double rocketFootOffsetY = crewFootOffsetY;
+
+  /// World-space launch pad position where the full 3-stage rocket blasts off.
   static final vm.Vector3 rocketLaunchStart =
       SongdoPlan.launchStationCenter +
-      vm.Vector3(0.0, launchPadTopY + rocketFootOffsetY, 0.0);
+      vm.Vector3(0.0, launchPadTopY + stage1FootOffsetY, 0.0);
+
+  /// World-space Songdo pad touchdown position for the returning Crew Spacecraft.
+  static final vm.Vector3 rocketReturnLandPos =
+      SongdoPlan.launchStationCenter +
+      vm.Vector3(0.0, launchPadTopY + crewFootOffsetY, 0.0);
 
   /// Top surface height of the Alien Planet Landing Pad (`y = 0.45m`).
   static const double alienPadTopY = 0.45;
@@ -56,16 +67,16 @@ class SpaceStationScene {
   /// Local offset of the Alien Planet Landing Pad relative to [origin].
   static final vm.Vector3 alienPadLocalCenter = vm.Vector3(5.6, 0.0, -16.5);
 
-  /// World-space Alien Planet Landing Pad position where Dash's rocket lands.
+  /// World-space Alien Planet Landing Pad position where the Crew Spacecraft lands.
   static final vm.Vector3 rocketOrbitPark =
       origin +
       alienPadLocalCenter +
-      vm.Vector3(0.0, alienPadTopY + rocketFootOffsetY, 0.0);
+      vm.Vector3(0.0, alienPadTopY + crewFootOffsetY, 0.0);
 
-  /// Hero camera shot framing the Songdo Rocket Launch Station, gantry tower, and rocket.
+  /// Hero camera shot framing the Songdo Rocket Launch Station, gantry tower, and 3-stage rocket.
   static Shot get launchPadHeroShot => Shot(
-    SongdoPlan.launchStationCenter + vm.Vector3(12.5, 5.4, 22.0),
-    SongdoPlan.launchStationCenter + vm.Vector3(-0.5, 5.5, 0.0),
+    SongdoPlan.launchStationCenter + vm.Vector3(14.0, 6.8, 25.0),
+    SongdoPlan.launchStationCenter + vm.Vector3(-0.5, 7.2, 0.0),
     fovDegrees: 48.0,
     drift: 0.0,
   );
@@ -100,16 +111,34 @@ class SpaceStationScene {
     );
   }
 
+  /// Computes active rocket stage (`1`, `2`, or `3` Crew Spacecraft) and
+  /// normalized detachment progress (`0.0..1.0`) for Stage 1 and Stage 2.
+  static ({int activeStage, double stage1Sep, double stage2Sep})
+  computeStageSeparation(double progress, {bool descending = false}) {
+    if (descending) {
+      return (activeStage: 3, stage1Sep: 1.0, stage2Sep: 1.0);
+    }
+    final p = progress.clamp(0.0, 1.0);
+    final stage1Sep = p < 0.34 ? 0.0 : ((p - 0.34) / 0.16).clamp(0.0, 1.0);
+    final stage2Sep = p < 0.50 ? 0.0 : ((p - 0.50) / 0.16).clamp(0.0, 1.0);
+    final activeStage = p < 0.34 ? 1 : (p < 0.50 ? 2 : 3);
+    return (
+      activeStage: activeStage,
+      stage1Sep: stage1Sep,
+      stage2Sep: stage2Sep,
+    );
+  }
+
   /// Computes the Dash Rocket Ship's world-space position, rotation, and thruster
-  /// intensity along the Songdo -> Alien Planet Station (`!descending`) or
-  /// Alien Planet Station -> Songdo (`descending`) arc.
+  /// intensity along the multi-stage Songdo -> Alien Planet Station (`!descending`)
+  /// or Crew Spacecraft return (`descending`) arc.
   static ({vm.Vector3 position, vm.Quaternion rotation, double thrust})
   computeRocketPose(double progress, {bool descending = false}) {
     final p = progress.clamp(0.0, 1.0);
     if (descending) {
       final alienDepart = rocketOrbitPark + vm.Vector3(-2.0, 34.0, 6.0);
       final descentMid = vm.Vector3(34.0, 265.0, 24.0);
-      final landingHover = rocketLaunchStart + vm.Vector3(0.0, 34.6, 0.0);
+      final landingHover = rocketReturnLandPos + vm.Vector3(0.0, 36.0, 0.0);
 
       vm.Vector3 pos;
       double rotX = 0.0;
@@ -150,15 +179,15 @@ class SpaceStationScene {
         final v = ((p - 0.64) / 0.20).clamp(0.0, 1.0);
         final decel = 1.0 - math.pow(1.0 - v, 2.6).toDouble();
         pos = vm.Vector3(
-          rocketLaunchStart.x,
-          _lerp(landingHover.y, rocketLaunchStart.y, decel),
-          rocketLaunchStart.z,
+          rocketReturnLandPos.x,
+          _lerp(landingHover.y, rocketReturnLandPos.y, decel),
+          rocketReturnLandPos.z,
         );
         thrust = v < 0.90
             ? _lerp(0.95, 0.55, v / 0.90)
             : _lerp(0.55, 0.0, (v - 0.90) / 0.10);
       } else {
-        pos = rocketLaunchStart.clone();
+        pos = rocketReturnLandPos.clone();
         thrust = 0.0;
       }
 
@@ -169,8 +198,8 @@ class SpaceStationScene {
       );
     }
 
-    final liftEnd = rocketLaunchStart + vm.Vector3(-1.5, 40.6, -2.5);
-    final midArc = vm.Vector3(30.0, 310.0, 6.0);
+    final liftEnd = rocketLaunchStart + vm.Vector3(-1.5, 54.0, -2.5);
+    final midArc = vm.Vector3(30.0, 315.0, 6.0);
     final alienHover = rocketOrbitPark + vm.Vector3(1.5, 36.0, 2.0);
 
     vm.Vector3 pos;
@@ -179,11 +208,11 @@ class SpaceStationScene {
     double rotZ = 0.0;
     double thrust;
 
-    if (p <= 0.18) {
+    if (p <= 0.15) {
       pos = rocketLaunchStart.clone();
-      thrust = p < 0.10 ? 0.0 : smoothstep(0.10, 0.18, p) * 0.85;
-    } else if (p <= 0.38) {
-      final u = ((p - 0.18) / 0.20).clamp(0.0, 1.0);
+      thrust = p < 0.08 ? 0.0 : smoothstep(0.08, 0.15, p) * 0.85;
+    } else if (p <= 0.32) {
+      final u = ((p - 0.15) / 0.17).clamp(0.0, 1.0);
       final accel = u * u * (0.45 + 0.55 * u);
       pos = vm.Vector3(
         _lerp(rocketLaunchStart.x, liftEnd.x, accel),
@@ -196,16 +225,21 @@ class SpaceStationScene {
       rotZ = 0.08 * pitchT;
       thrust = _lerp(0.85, 1.0, smoothstep(0.0, 0.35, u));
     } else if (p <= 0.64) {
-      final u = smoothstep(0.0, 1.0, (p - 0.38) / 0.26);
+      final u = smoothstep(0.0, 1.0, (p - 0.32) / 0.32);
       final omt = 1.0 - u;
       pos = liftEnd * (omt * omt) +
           midArc * (2.0 * omt * u) +
           alienHover * (u * u);
-      final uprightT = smoothstep(0.65, 1.0, u);
+      final uprightT = smoothstep(0.68, 1.0, u);
       rotX = _lerp(-0.18, 0.0, uprightT);
       rotY = _lerp(0.20, 0.0, uprightT);
       rotZ = _lerp(0.08, 0.0, uprightT);
-      thrust = 1.0;
+      if (p < 0.35 || (p >= 0.48 && p < 0.51)) {
+        // MECO & SECO thrust cutoff right at Stage 1 and Stage 2 separation
+        thrust = 0.0;
+      } else {
+        thrust = 1.0;
+      }
     } else if (p <= 0.84) {
       final v = ((p - 0.64) / 0.20).clamp(0.0, 1.0);
       final decel = 1.0 - math.pow(1.0 - v, 2.6).toDouble();
@@ -229,7 +263,7 @@ class SpaceStationScene {
     );
   }
 
-  /// Smooth orbital launch: Eval Lab -> Songdo Launch Station -> Spaceflight
+  /// Smooth orbital launch: Eval Lab -> Songdo Launch Station -> Stage 1/2 Separation
   /// -> Alien Planet Station Touchdown -> Outpost Command Bridge (`bridgeOverviewShot`).
   static Shot computeEntryShot(double progress, Shot fromShot) {
     final p = progress.clamp(0.0, 1.0);
@@ -241,25 +275,25 @@ class SpaceStationScene {
 
     Shot chaseShotAt(double prog) {
       final r = computeRocketPose(prog).position;
-      final t = ((prog - 0.38) / 0.26).clamp(0.0, 1.0);
+      final t = ((prog - 0.32) / 0.32).clamp(0.0, 1.0);
       final offset = vm.Vector3(
-        _lerp(8.4, 9.6, t),
-        _lerp(-1.0, 2.8, t),
-        _lerp(13.2, 14.0, t),
+        _lerp(9.2, 9.6, t),
+        _lerp(-2.0, 2.8, t),
+        _lerp(14.5, 14.0, t),
       );
-      final fov = prog < 0.51
-          ? _lerp(46.0, 54.0, ((prog - 0.38) / 0.13).clamp(0.0, 1.0))
-          : _lerp(54.0, 48.0, ((prog - 0.51) / 0.13).clamp(0.0, 1.0));
+      final fov = prog < 0.48
+          ? _lerp(48.0, 56.0, ((prog - 0.32) / 0.16).clamp(0.0, 1.0))
+          : _lerp(56.0, 48.0, ((prog - 0.48) / 0.16).clamp(0.0, 1.0));
       return Shot(
         r + offset,
-        r + vm.Vector3(0.0, _lerp(0.6, 0.2, t), 0.0),
+        r + vm.Vector3(0.0, _lerp(-2.6, 0.0, t), 0.0),
         fovDegrees: fov,
         drift: 0.0,
       );
     }
 
-    if (p <= 0.18) {
-      final u = smoothstep(0.0, 1.0, p / 0.18);
+    if (p <= 0.15) {
+      final u = smoothstep(0.0, 1.0, p / 0.15);
       return Shot(
         vm.Vector3(
           _lerp(fromShot.eye.x, padShot.eye.x, u),
@@ -276,15 +310,15 @@ class SpaceStationScene {
       );
     }
 
-    if (p <= 0.38) {
-      final u = ((p - 0.18) / 0.20).clamp(0.0, 1.0);
+    if (p <= 0.32) {
+      final u = ((p - 0.15) / 0.17).clamp(0.0, 1.0);
       final r = computeRocketPose(p).position;
-      final chaseEnd = chaseShotAt(0.38);
+      final chaseEnd = chaseShotAt(0.32);
       final eyeBlend = smoothstep(0.46, 1.0, u);
       final eye = padShot.eye * (1.0 - eyeBlend) + chaseEnd.eye * eyeBlend;
       final padLookTarget = vm.Vector3(
         r.x - 0.3 * (1.0 - eyeBlend),
-        math.max(padShot.target.y, r.y + 0.5),
+        math.max(padShot.target.y, r.y - 1.0),
         r.z,
       );
       final target =
@@ -292,7 +326,7 @@ class SpaceStationScene {
       return Shot(
         eye,
         target,
-        fovDegrees: _lerp(padShot.fovDegrees, 46.0, eyeBlend),
+        fovDegrees: _lerp(padShot.fovDegrees, 48.0, eyeBlend),
         drift: 0.0,
       );
     }
@@ -468,6 +502,7 @@ class SpaceStationScene {
   final List<Node> _sparkleStars = <Node>[];
   final List<Node> _shootingStars = <Node>[];
   final List<Node> _rocketExhaustPuffs = <Node>[];
+  final List<Node> _sepBurstPuffs = <Node>[];
   final List<Node> _flameBulges = <Node>[];
   final List<
       ({
@@ -499,7 +534,11 @@ class SpaceStationScene {
   late final Node _umbilicalArmNode;
   late final PhysicallyBasedMaterial _towerBeaconMat;
   late final Node _rocketRoot;
-  late final Node _rocketFlameNode;
+  late final Node _stage1Node;
+  late final Node _stage2Node;
+  late final Node _stage1FlameNode;
+  late final Node _stage2FlameNode;
+  late final Node _crewFlameNode;
   late final Node _earthNode;
   late final Node _earthCloudsNode;
   late final Node _moonNode;
@@ -1387,7 +1426,7 @@ class SpaceStationScene {
       ),
     );
     const colOff = 0.78;
-    const towerH = 9.2;
+    const towerH = 12.2;
     for (final sx in [-colOff, colOff]) {
       for (final sz in [-colOff, colOff]) {
         towerNode.add(
@@ -1401,7 +1440,7 @@ class SpaceStationScene {
         );
       }
     }
-    const deckYs = <double>[2.0, 3.8, 5.6, 7.4, 9.0];
+    const deckYs = <double>[2.0, 4.0, 6.0, 8.0, 10.0, 12.0];
     for (var d = 0; d < deckYs.length; d++) {
       final dy = deckYs[d];
       towerNode.add(
@@ -1454,7 +1493,7 @@ class SpaceStationScene {
           radialSegments: 10,
         ),
         material: steelWhiteMat,
-        position: vm.Vector3(0.0, 10.1, 0.0),
+        position: vm.Vector3(0.0, 13.1, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -1463,14 +1502,14 @@ class SpaceStationScene {
         name: 'gantry_beacon',
         geometry: SphereGeometry(radius: 0.20, segments: 12, rings: 8),
         material: _towerBeaconMat,
-        position: vm.Vector3(0.0, 11.3, 0.0),
+        position: vm.Vector3(0.0, 14.3, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
 
     // Animated swing-away umbilical arm anchored on the east face of the tower.
     _umbilicalArmNode = Node(name: 'gantry_umbilical_arm')
-      ..position = vm.Vector3(towerX + 0.95, 5.2, towerZ);
+      ..position = vm.Vector3(towerX + 0.95, 8.6, towerZ);
     _umbilicalArmNode.add(
       WorldShapes.meshNode(
         name: 'umbilical_truss',
@@ -1879,18 +1918,18 @@ class SpaceStationScene {
       ),
     );
 
-    // 2. Cylindrical Multi-Stage Main Fuselage (y = -2.44..2.05).
+    // 2. Crew Spacecraft / Lander Cabin (always attached to _rocketRoot, y = -1.45..2.05).
     _rocketRoot.add(
       WorldShapes.meshNode(
         name: 'rocket_crew_module',
         geometry: CylinderGeometry(
           bottomRadius: 0.92,
           topRadius: 0.90,
-          height: 1.80,
+          height: 2.30,
           radialSegments: 28,
         ),
         material: hullWhite,
-        position: vm.Vector3(0.0, 1.15, 0.0),
+        position: vm.Vector3(0.0, 0.90, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -1924,60 +1963,141 @@ class SpaceStationScene {
     );
     _rocketRoot.add(
       WorldShapes.meshNode(
-        name: 'rocket_booster_body',
+        name: 'rocket_crew_boattail',
         geometry: CylinderGeometry(
-          bottomRadius: 0.94,
+          bottomRadius: 0.66,
           topRadius: 0.92,
-          height: 1.65,
-          radialSegments: 28,
-        ),
-        material: hullWhite,
-        position: vm.Vector3(0.0, -0.925, 0.0),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    _rocketRoot.add(
-      WorldShapes.meshNode(
-        name: 'rocket_interstage_ring',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.955,
-          topRadius: 0.955,
-          height: 0.10,
-          radialSegments: 28,
-        ),
-        material: hullSilver,
-        position: vm.Vector3(0.0, -0.92, 0.0),
-        shadowMode: ShadowCastingMode.off,
-      ),
-    );
-    _rocketRoot.add(
-      WorldShapes.meshNode(
-        name: 'rocket_boattail_skirt',
-        geometry: CylinderGeometry(
-          bottomRadius: 0.74,
-          topRadius: 0.94,
-          height: 0.55,
+          height: 0.70,
           radialSegments: 28,
         ),
         material: coralRed,
-        position: vm.Vector3(0.0, -2.025, 0.0),
+        position: vm.Vector3(0.0, -0.60, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
     _rocketRoot.add(
       WorldShapes.meshNode(
-        name: 'rocket_heatshield_collar',
+        name: 'rocket_crew_heatshield',
         geometry: CylinderGeometry(
-          bottomRadius: 0.68,
-          topRadius: 0.74,
+          bottomRadius: 0.60,
+          topRadius: 0.66,
           height: 0.14,
           radialSegments: 24,
         ),
         material: navyDark,
-        position: vm.Vector3(0.0, -2.37, 0.0),
+        position: vm.Vector3(0.0, -1.02, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_crew_nozzle',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.42,
+          topRadius: 0.24,
+          height: 0.34,
+          radialSegments: 20,
+        ),
+        material: navyDark,
+        position: vm.Vector3(0.0, -1.24, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(
+      WorldShapes.meshNode(
+        name: 'rocket_crew_nozzle_throat',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.34,
+          topRadius: 0.20,
+          height: 0.08,
+          radialSegments: 18,
+        ),
+        material: throatGlow,
+        position: vm.Vector3(0.0, -1.38, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 4 compact Crew Lander Legs (feet flush at y = -1.45).
+    for (var i = 0; i < 4; i++) {
+      final legArm = Node(name: 'rocket_crew_leg_arm_$i')
+        ..rotation = vm.Quaternion.axisAngle(
+          vm.Vector3(0.0, 1.0, 0.0),
+          i * math.pi * 0.5 + math.pi * 0.25,
+        );
+      legArm.add(
+        WorldShapes.beam(
+          name: 'rocket_crew_leg_strut_$i',
+          start: vm.Vector3(0.76, -0.45, 0.0),
+          end: vm.Vector3(1.16, -1.42, 0.0),
+          thickness: 0.10,
+          material: hullSilver,
+        ),
+      );
+      legArm.add(
+        WorldShapes.meshNode(
+          name: 'rocket_crew_foot_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.15,
+            topRadius: 0.10,
+            height: 0.08,
+            radialSegments: 12,
+          ),
+          material: navyDark,
+          position: vm.Vector3(1.18, -1.41, 0.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _rocketRoot.add(legArm);
+    }
+
+    // Crew Spacecraft Stage 3 Plume (mounted at y = -1.38).
+    _crewFlameNode = Node(name: 'rocket_crew_flame')
+      ..position = vm.Vector3(0.0, -1.38, 0.0)
+      ..visible = false;
+    _crewFlameNode.add(
+      WorldShapes.meshNode(
+        name: 'crew_flame_outer',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.06,
+          topRadius: 0.42,
+          height: 3.40,
+          radialSegments: 16,
+        ),
+        material: flameOuter,
+        position: vm.Vector3(0.0, -1.70, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _crewFlameNode.add(
+      WorldShapes.meshNode(
+        name: 'crew_flame_mid',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.04,
+          topRadius: 0.28,
+          height: 2.50,
+          radialSegments: 14,
+        ),
+        material: flameMid,
+        position: vm.Vector3(0.0, -1.25, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _crewFlameNode.add(
+      WorldShapes.meshNode(
+        name: 'crew_flame_core',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.02,
+          topRadius: 0.16,
+          height: 1.50,
+          radialSegments: 12,
+        ),
+        material: flameCore,
+        position: vm.Vector3(0.0, -0.75, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _rocketRoot.add(_crewFlameNode);
 
     // 3. Clean Symmetrical Spacecraft Porthole Windows on +Z and -Z.
     for (final side in [1.0, -1.0]) {
@@ -2029,43 +2149,82 @@ class SpaceStationScene {
       );
     }
 
-    // 4. 4 Strictly Symmetrical Swept Delta Tail Fins + Landing Foot Pads.
-    final finGeo = _buildSweptRocketFinGeometry();
-    for (var i = 0; i < 4; i++) {
-      final finArm = Node(name: 'rocket_fin_arm_$i')
-        ..rotation = vm.Quaternion.axisAngle(
-          vm.Vector3(0.0, 1.0, 0.0),
-          i * math.pi * 0.5,
-        );
-      finArm.add(
-        WorldShapes.meshNode(
-          name: 'rocket_fin_$i',
-          geometry: finGeo,
-          material: coralRed,
-          shadowMode: ShadowCastingMode.off,
-        ),
-      );
-      finArm.add(
-        WorldShapes.meshNode(
-          name: 'rocket_foot_pad_$i',
-          geometry: CylinderGeometry(
-            bottomRadius: 0.14,
-            topRadius: 0.10,
-            height: 0.12,
-            radialSegments: 14,
-          ),
-          material: navyDark,
-          position: vm.Vector3(1.42, -2.84, 0.0),
-          shadowMode: ShadowCastingMode.off,
-        ),
-      );
-      _rocketRoot.add(finArm);
-    }
-
-    // 5. Flared Engine Bell + Sharp Conical Multi-Layer Exhaust Plume.
-    _rocketRoot.add(
+    // 4. Stage 2 Upper Sustainer Stage (_stage2Node, spans y = -4.25..-1.05).
+    _stage2Node = Node(name: 'rocket_stage_2');
+    _rocketRoot.add(_stage2Node);
+    _stage2Node.add(
       WorldShapes.meshNode(
-        name: 'rocket_nozzle',
+        name: 'stage2_interstage_shroud',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.96,
+          topRadius: 0.94,
+          height: 0.48,
+          radialSegments: 28,
+        ),
+        material: navyDark,
+        position: vm.Vector3(0.0, -1.27, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2Node.add(
+      WorldShapes.meshNode(
+        name: 'stage2_tank',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.94,
+          topRadius: 0.94,
+          height: 2.18,
+          radialSegments: 28,
+        ),
+        material: hullWhite,
+        position: vm.Vector3(0.0, -2.58, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2Node.add(
+      WorldShapes.meshNode(
+        name: 'stage2_navy_band',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.955,
+          topRadius: 0.955,
+          height: 0.22,
+          radialSegments: 28,
+        ),
+        material: navyDark,
+        position: vm.Vector3(0.0, -2.25, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2Node.add(
+      WorldShapes.meshNode(
+        name: 'stage2_cyan_band',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.955,
+          topRadius: 0.955,
+          height: 0.14,
+          radialSegments: 28,
+        ),
+        material: flutterCyan,
+        position: vm.Vector3(0.0, -2.55, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2Node.add(
+      WorldShapes.meshNode(
+        name: 'stage2_aft_ring',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.95,
+          topRadius: 0.95,
+          height: 0.12,
+          radialSegments: 28,
+        ),
+        material: hullSilver,
+        position: vm.Vector3(0.0, -3.62, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2Node.add(
+      WorldShapes.meshNode(
+        name: 'stage2_nozzle',
         geometry: CylinderGeometry(
           bottomRadius: 0.56,
           topRadius: 0.34,
@@ -2073,13 +2232,13 @@ class SpaceStationScene {
           radialSegments: 22,
         ),
         material: navyDark,
-        position: vm.Vector3(0.0, -2.62, 0.0),
+        position: vm.Vector3(0.0, -3.96, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
-    _rocketRoot.add(
+    _stage2Node.add(
       WorldShapes.meshNode(
-        name: 'rocket_nozzle_throat',
+        name: 'stage2_nozzle_throat',
         geometry: CylinderGeometry(
           bottomRadius: 0.46,
           topRadius: 0.28,
@@ -2087,15 +2246,223 @@ class SpaceStationScene {
           radialSegments: 20,
         ),
         material: throatGlow,
-        position: vm.Vector3(0.0, -2.84, 0.0),
+        position: vm.Vector3(0.0, -4.20, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
 
-    _rocketFlameNode = Node(name: 'rocket_thruster_flame')
-      ..position = vm.Vector3(0.0, -2.86, 0.0)
+    _stage2FlameNode = Node(name: 'rocket_stage2_flame')
+      ..position = vm.Vector3(0.0, -4.22, 0.0)
       ..visible = false;
-    _rocketFlameNode.add(
+    _stage2FlameNode.add(
+      WorldShapes.meshNode(
+        name: 'stage2_flame_outer',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.07,
+          topRadius: 0.52,
+          height: 4.80,
+          radialSegments: 18,
+        ),
+        material: flutterCyan,
+        position: vm.Vector3(0.0, -2.40, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2FlameNode.add(
+      WorldShapes.meshNode(
+        name: 'stage2_flame_mid',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.05,
+          topRadius: 0.36,
+          height: 3.60,
+          radialSegments: 16,
+        ),
+        material: flameMid,
+        position: vm.Vector3(0.0, -1.80, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2FlameNode.add(
+      WorldShapes.meshNode(
+        name: 'stage2_flame_core',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.03,
+          topRadius: 0.22,
+          height: 2.40,
+          radialSegments: 14,
+        ),
+        material: flameCore,
+        position: vm.Vector3(0.0, -1.20, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage2Node.add(_stage2FlameNode);
+
+    // 5. Stage 1 Heavy First-Stage Booster (_stage1Node, spans y = -7.85..-4.05).
+    _stage1Node = Node(name: 'rocket_stage_1');
+    _rocketRoot.add(_stage1Node);
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_interstage_collar',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.99,
+          topRadius: 0.96,
+          height: 0.46,
+          radialSegments: 28,
+        ),
+        material: navyDark,
+        position: vm.Vector3(0.0, -4.26, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_booster_tank',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.98,
+          topRadius: 0.98,
+          height: 2.52,
+          radialSegments: 28,
+        ),
+        material: hullWhite,
+        position: vm.Vector3(0.0, -5.72, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_coral_band',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.995,
+          topRadius: 0.995,
+          height: 0.26,
+          radialSegments: 28,
+        ),
+        material: coralRed,
+        position: vm.Vector3(0.0, -5.20, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_navy_band',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.995,
+          topRadius: 0.995,
+          height: 0.16,
+          radialSegments: 28,
+        ),
+        material: navyDark,
+        position: vm.Vector3(0.0, -5.45, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_boattail_skirt',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.76,
+          topRadius: 0.98,
+          height: 0.56,
+          radialSegments: 28,
+        ),
+        material: coralRed,
+        position: vm.Vector3(0.0, -7.20, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_heatshield_ring',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.70,
+          topRadius: 0.76,
+          height: 0.14,
+          radialSegments: 24,
+        ),
+        material: navyDark,
+        position: vm.Vector3(0.0, -7.52, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    // 4 upper Grid Fins + 4 large Swept Delta Booster Fins (feet flush at y = -7.85).
+    final finGeo = _buildSweptRocketFinGeometry();
+    for (var i = 0; i < 4; i++) {
+      final finArm = Node(name: 'stage1_fin_arm_$i')
+        ..rotation = vm.Quaternion.axisAngle(
+          vm.Vector3(0.0, 1.0, 0.0),
+          i * math.pi * 0.5,
+        );
+      finArm.add(
+        WorldShapes.meshNode(
+          name: 'stage1_grid_fin_$i',
+          geometry: CuboidGeometry(vm.Vector3(0.42, 0.08, 0.34)),
+          material: hullSilver,
+          position: vm.Vector3(1.18, -4.62, 0.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      finArm.add(
+        WorldShapes.meshNode(
+          name: 'stage1_fin_$i',
+          geometry: finGeo,
+          material: coralRed,
+          position: vm.Vector3(0.0, -5.00, 0.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      finArm.add(
+        WorldShapes.meshNode(
+          name: 'stage1_foot_pad_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.16,
+            topRadius: 0.11,
+            height: 0.12,
+            radialSegments: 14,
+          ),
+          material: navyDark,
+          position: vm.Vector3(1.42, -7.84, 0.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _stage1Node.add(finArm);
+    }
+
+    // Stage 1 Engine Bell + 6.6m Blazing Flame Pillar + 3 Shock-Diamond Bulges.
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_nozzle',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.58,
+          topRadius: 0.36,
+          height: 0.50,
+          radialSegments: 22,
+        ),
+        material: navyDark,
+        position: vm.Vector3(0.0, -7.66, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _stage1Node.add(
+      WorldShapes.meshNode(
+        name: 'stage1_nozzle_throat',
+        geometry: CylinderGeometry(
+          bottomRadius: 0.48,
+          topRadius: 0.30,
+          height: 0.10,
+          radialSegments: 20,
+        ),
+        material: throatGlow,
+        position: vm.Vector3(0.0, -7.84, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    _stage1FlameNode = Node(name: 'rocket_stage1_flame')
+      ..position = vm.Vector3(0.0, -7.86, 0.0)
+      ..visible = false;
+    _stage1FlameNode.add(
       WorldShapes.meshNode(
         name: 'rocket_flame_outer',
         geometry: CylinderGeometry(
@@ -2109,7 +2476,7 @@ class SpaceStationScene {
         shadowMode: ShadowCastingMode.off,
       ),
     );
-    _rocketFlameNode.add(
+    _stage1FlameNode.add(
       WorldShapes.meshNode(
         name: 'rocket_flame_mid',
         geometry: CylinderGeometry(
@@ -2123,7 +2490,7 @@ class SpaceStationScene {
         shadowMode: ShadowCastingMode.off,
       ),
     );
-    _rocketFlameNode.add(
+    _stage1FlameNode.add(
       WorldShapes.meshNode(
         name: 'rocket_flame_inner',
         geometry: CylinderGeometry(
@@ -2146,12 +2513,12 @@ class SpaceStationScene {
         scale: vm.Vector3(0.95, 1.75, 0.95),
         shadowMode: ShadowCastingMode.off,
       );
-      _rocketFlameNode.add(bulge);
+      _stage1FlameNode.add(bulge);
       _flameBulges.add(bulge);
     }
-    _rocketRoot.add(_rocketFlameNode);
+    _stage1Node.add(_stage1FlameNode);
 
-    // 6. 18 Chunky Cartoon Exhaust Cloud Puffs trailing behind -Y.
+    // 6. 18 Chunky Cartoon Exhaust Cloud Puffs + 10 Stage Separation Burst Puffs.
     final puffWhite = UnlitMaterial()
       ..displayReferred = true
       ..baseColorFactor = vm.Vector4(1.0, 0.992, 0.976, 1.0);
@@ -2167,11 +2534,23 @@ class SpaceStationScene {
         name: 'rocket_exhaust_puff_$i',
         geometry: SphereGeometry(radius: 0.56, segments: 10, rings: 8),
         material: mat,
-        position: vm.Vector3(0.0, -4.6 - i * 0.62, 0.0),
+        position: vm.Vector3(0.0, -9.5 - i * 0.62, 0.0),
         shadowMode: ShadowCastingMode.off,
       )..visible = false;
       _rocketRoot.add(puff);
       _rocketExhaustPuffs.add(puff);
+    }
+
+    for (var i = 0; i < 10; i++) {
+      final burst = WorldShapes.meshNode(
+        name: 'rocket_sep_burst_$i',
+        geometry: SphereGeometry(radius: 0.42, segments: 10, rings: 8),
+        material: i.isEven ? puffWhite : flutterCyan,
+        position: vm.Vector3(0.0, -4.25, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      )..visible = false;
+      _rocketRoot.add(burst);
+      _sepBurstPuffs.add(burst);
     }
   }
 
@@ -2391,7 +2770,7 @@ class SpaceStationScene {
     if (flightMode == SpaceFlightMode.orbitDocked) {
       armAngle = -1.35;
     } else if (flightMode == SpaceFlightMode.ascending) {
-      armAngle = -1.35 * smoothstep(0.10, 0.20, p);
+      armAngle = -1.35 * smoothstep(0.08, 0.18, p);
     } else if (flightMode == SpaceFlightMode.descending) {
       armAngle = -1.35 * (1.0 - smoothstep(0.86, 0.98, p));
     }
@@ -2402,7 +2781,7 @@ class SpaceStationScene {
 
     // Dramatic cartoon/anime ground smoke wall erupting outward across the launch pad.
     final activeAscentSmoke =
-        flightMode == SpaceFlightMode.ascending && p >= 0.10 && p <= 0.50;
+        flightMode == SpaceFlightMode.ascending && p >= 0.08 && p <= 0.46;
     final activeLandingSmoke =
         flightMode == SpaceFlightMode.descending && p >= 0.68 && p <= 0.94;
     if (activeAscentSmoke || activeLandingSmoke) {
@@ -2410,9 +2789,9 @@ class SpaceStationScene {
       final double inflate;
       final double fadeOut;
       if (activeAscentSmoke) {
-        surge = smoothstep(0.10, 0.34, p);
-        inflate = smoothstep(0.10, 0.22, p);
-        fadeOut = 1.0 - smoothstep(0.38, 0.50, p);
+        surge = smoothstep(0.08, 0.30, p);
+        inflate = smoothstep(0.08, 0.19, p);
+        fadeOut = 1.0 - smoothstep(0.35, 0.46, p);
       } else {
         surge = smoothstep(0.68, 0.84, p);
         inflate = smoothstep(0.68, 0.76, p);
@@ -2540,9 +2919,22 @@ class SpaceStationScene {
       _rocketRoot
         ..position = rocketLaunchStart.clone()
         ..rotation = vm.Quaternion.identity();
-      _rocketFlameNode.visible = false;
+      _stage1Node
+        ..visible = true
+        ..position = vm.Vector3.zero()
+        ..rotation = vm.Quaternion.identity();
+      _stage2Node
+        ..visible = true
+        ..position = vm.Vector3.zero()
+        ..rotation = vm.Quaternion.identity();
+      _stage1FlameNode.visible = false;
+      _stage2FlameNode.visible = false;
+      _crewFlameNode.visible = false;
       for (final puff in _rocketExhaustPuffs) {
         puff.visible = false;
+      }
+      for (final burst in _sepBurstPuffs) {
+        burst.visible = false;
       }
       return;
     }
@@ -2551,9 +2943,16 @@ class SpaceStationScene {
       _rocketRoot
         ..position = rocketOrbitPark.clone()
         ..rotation = vm.Quaternion.identity();
-      _rocketFlameNode.visible = false;
+      _stage1Node.visible = false;
+      _stage2Node.visible = false;
+      _stage1FlameNode.visible = false;
+      _stage2FlameNode.visible = false;
+      _crewFlameNode.visible = false;
       for (final puff in _rocketExhaustPuffs) {
         puff.visible = false;
+      }
+      for (final burst in _sepBurstPuffs) {
+        burst.visible = false;
       }
       return;
     }
@@ -2561,9 +2960,10 @@ class SpaceStationScene {
     final descending = flightMode == SpaceFlightMode.descending;
     final p = flightProgress.clamp(0.0, 1.0);
     final pose = computeRocketPose(p, descending: descending);
+    final sep = computeStageSeparation(p, descending: descending);
 
     var pos = pose.position;
-    if (!descending && p >= 0.10 && p <= 0.18) {
+    if (!descending && p >= 0.08 && p <= 0.15) {
       pos = pos +
           vm.Vector3(
             math.sin(time * 48.0) * 0.035,
@@ -2576,44 +2976,113 @@ class SpaceStationScene {
       ..position = pos
       ..rotation = pose.rotation;
 
+    // 1st Stage Booster Separation & Tumble.
+    if (sep.stage1Sep <= 0.0) {
+      _stage1Node
+        ..visible = true
+        ..position = vm.Vector3.zero()
+        ..rotation = vm.Quaternion.identity();
+    } else if (sep.stage1Sep < 1.0) {
+      final s1 = sep.stage1Sep;
+      _stage1Node
+        ..visible = true
+        ..position = vm.Vector3(s1 * 7.5, -s1 * s1 * 48.0, -s1 * 3.5)
+        ..rotation = vm.Quaternion.euler(s1 * 0.6, s1 * 1.1, s1 * 1.65);
+    } else {
+      _stage1Node.visible = false;
+    }
+
+    // 2nd Stage Sustainer Separation & Tumble.
+    if (sep.stage2Sep <= 0.0) {
+      _stage2Node
+        ..visible = true
+        ..position = vm.Vector3.zero()
+        ..rotation = vm.Quaternion.identity();
+    } else if (sep.stage2Sep < 1.0) {
+      final s2 = sep.stage2Sep;
+      _stage2Node
+        ..visible = true
+        ..position = vm.Vector3(-s2 * 6.5, -s2 * s2 * 44.0, s2 * 2.5)
+        ..rotation = vm.Quaternion.euler(-s2 * 0.5, -s2 * 0.9, -s2 * 1.45);
+    } else {
+      _stage2Node.visible = false;
+    }
+
+    // Radial Cartoon Separation Burst Ring at Stage 1 (0.34..0.41) & Stage 2 (0.50..0.57).
+    final sep1Burst = !descending && p >= 0.34 && p <= 0.41;
+    final sep2Burst = !descending && p >= 0.50 && p <= 0.57;
+    if (sep1Burst || sep2Burst) {
+      final u = sep1Burst ? (p - 0.34) / 0.07 : (p - 0.50) / 0.07;
+      final seamY = sep1Burst ? -4.25 : -1.35;
+      final r = 1.1 + u * 2.8;
+      final sc = math.sin(u * math.pi) * 1.15;
+      for (var i = 0; i < _sepBurstPuffs.length; i++) {
+        final a = i * (math.pi * 2.0 / _sepBurstPuffs.length);
+        _sepBurstPuffs[i]
+          ..visible = sc > 0.04
+          ..position = vm.Vector3(math.cos(a) * r, seamY - u * 0.8, math.sin(a) * r)
+          ..scale = vm.Vector3.all(sc);
+      }
+    } else {
+      for (final burst in _sepBurstPuffs) {
+        burst.visible = false;
+      }
+    }
+
     if (pose.thrust <= 0.02) {
-      _rocketFlameNode.visible = false;
+      _stage1FlameNode.visible = false;
+      _stage2FlameNode.visible = false;
+      _crewFlameNode.visible = false;
       for (final puff in _rocketExhaustPuffs) {
         puff.visible = false;
       }
       return;
     }
 
-    _rocketFlameNode.visible = true;
+    _stage1FlameNode.visible = sep.activeStage == 1;
+    _stage2FlameNode.visible = sep.activeStage == 2;
+    _crewFlameNode.visible = sep.activeStage == 3;
+
     final nearAlienPad = pos.y >= 260.0;
-    final activePadBaseY = nearAlienPad ? rocketOrbitPark.y : rocketLaunchStart.y;
+    final activePadBaseY = nearAlienPad
+        ? rocketOrbitPark.y
+        : (descending ? rocketReturnLandPos.y : rocketLaunchStart.y);
     final activePadTopY =
         nearAlienPad ? (origin.y + alienPadTopY) : launchPadTopY;
     final altitudeAbovePad = (pos.y - activePadBaseY).clamp(0.0, 12.0);
     final padClearScale = _lerp(0.32, 1.42, smoothstep(0.0, 9.0, altitudeAbovePad));
     final flicker = 0.90 + 0.20 * math.sin(time * 32.0);
     final flameLen = padClearScale * (0.45 + pose.thrust * 0.55) * flicker;
-    _rocketFlameNode.scale = vm.Vector3(
+    final flameScale = vm.Vector3(
       0.88 + 0.22 * pose.thrust,
       flameLen,
       0.88 + 0.22 * pose.thrust,
     );
 
-    for (var b = 0; b < _flameBulges.length; b++) {
-      final cycle = (time * 4.8 + b / _flameBulges.length) % 1.0;
-      final bulge = _flameBulges[b];
-      bulge
-        ..position = vm.Vector3(0.0, -1.0 - cycle * 4.4, 0.0)
-        ..scale = vm.Vector3(
-          0.95 - cycle * 0.35,
-          (1.6 + 0.4 * math.sin(time * 22.0 + b)) * (1.0 - cycle * 0.25),
-          0.95 - cycle * 0.35,
-        );
+    if (sep.activeStage == 1) {
+      _stage1FlameNode.scale = flameScale;
+      for (var b = 0; b < _flameBulges.length; b++) {
+        final cycle = (time * 4.8 + b / _flameBulges.length) % 1.0;
+        final bulge = _flameBulges[b];
+        bulge
+          ..position = vm.Vector3(0.0, -1.0 - cycle * 4.4, 0.0)
+          ..scale = vm.Vector3(
+            0.95 - cycle * 0.35,
+            (1.6 + 0.4 * math.sin(time * 22.0 + b)) * (1.0 - cycle * 0.25),
+            0.95 - cycle * 0.35,
+          );
+      }
+    } else if (sep.activeStage == 2) {
+      _stage2FlameNode.scale = flameScale;
+    } else {
+      _crewFlameNode.scale = flameScale;
     }
 
+    final activeNozzleY =
+        sep.activeStage == 1 ? -9.5 : (sep.activeStage == 2 ? -5.8 : -2.8);
     for (var i = 0; i < _rocketExhaustPuffs.length; i++) {
       final cycle = (time * 3.1 + i / _rocketExhaustPuffs.length) % 1.0;
-      final localY = -4.6 - cycle * 10.9;
+      final localY = activeNozzleY - cycle * 9.5;
       final puff = _rocketExhaustPuffs[i];
       if (pos.y + localY < activePadTopY + 0.4) {
         puff.visible = false;

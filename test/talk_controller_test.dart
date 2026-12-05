@@ -2252,25 +2252,44 @@ final agent = Agent(name: 'dash');
       }
 
       final rPad = SpaceStationScene.computeRocketPose(0.0);
-      final rIgnite = SpaceStationScene.computeRocketPose(0.14);
-      final rLiftoff = SpaceStationScene.computeRocketPose(0.34);
-      final rClimb = SpaceStationScene.computeRocketPose(0.54);
+      final rIgnite = SpaceStationScene.computeRocketPose(0.12);
+      final rLiftoff = SpaceStationScene.computeRocketPose(0.28);
+      final rMeco = SpaceStationScene.computeRocketPose(0.33);
+      final rSeco = SpaceStationScene.computeRocketPose(0.49);
+      final rClimb = SpaceStationScene.computeRocketPose(0.56);
       final rAlien = SpaceStationScene.computeRocketPose(0.85);
       final rEnd = SpaceStationScene.computeRocketPose(1.0);
       expect(rPad.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
       expect(rPad.thrust, equals(0.0));
       expect(rIgnite.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
       expect(rIgnite.thrust, greaterThan(0.0));
-      expect(rLiftoff.position.y, greaterThan(10.0));
+      expect(rLiftoff.position.y, greaterThan(15.0));
+      expect(rMeco.thrust, equals(0.0));
+      expect(rSeco.thrust, equals(0.0));
       expect(rClimb.position.y, greaterThan(180.0));
+      expect(rClimb.thrust, greaterThan(0.5));
       expect(rAlien.position.x, closeTo(SpaceStationScene.rocketOrbitPark.x, 0.01));
       expect(rAlien.position.y, closeTo(SpaceStationScene.rocketOrbitPark.y, 0.01));
       expect(rAlien.thrust, equals(0.0));
       expect(rEnd.position.y, closeTo(SpaceStationScene.rocketOrbitPark.y, 0.01));
 
+      final sep1 = SpaceStationScene.computeStageSeparation(0.25);
+      final sep2 = SpaceStationScene.computeStageSeparation(0.40);
+      final sep3 = SpaceStationScene.computeStageSeparation(0.56);
+      final sepDesc = SpaceStationScene.computeStageSeparation(0.5, descending: true);
+      expect(sep1.activeStage, equals(1));
+      expect(sep1.stage1Sep, equals(0.0));
+      expect(sep2.activeStage, equals(2));
+      expect(sep2.stage1Sep, greaterThan(0.0));
+      expect(sep2.stage2Sep, equals(0.0));
+      expect(sep3.activeStage, equals(3));
+      expect(sep3.stage1Sep, equals(1.0));
+      expect(sep3.stage2Sep, greaterThan(0.0));
+      expect(sepDesc.activeStage, equals(3));
+
       final fromSongdo = Shot.at(56.5, 9.4, 45.0, 61.0, 2.9, 28.5, fov: 42.0);
-      final atPad = SpaceStationScene.computeEntryShot(0.18, fromSongdo);
-      final climb = SpaceStationScene.computeEntryShot(0.54, fromSongdo);
+      final atPad = SpaceStationScene.computeEntryShot(0.15, fromSongdo);
+      final climb = SpaceStationScene.computeEntryShot(0.56, fromSongdo);
       final atAlien = SpaceStationScene.computeEntryShot(0.80, fromSongdo);
       final arrived = SpaceStationScene.computeEntryShot(1.0, fromSongdo);
       expect(atPad.eye.x, closeTo(SpaceStationScene.launchPadHeroShot.eye.x, 0.05));
@@ -2296,11 +2315,11 @@ final agent = Agent(name: 'dash');
       expect(dStart.position.x, closeTo(SpaceStationScene.rocketOrbitPark.x, 0.01));
       expect(dStart.position.y, closeTo(SpaceStationScene.rocketOrbitPark.y, 0.01));
       expect(dMid.position.y, inInclusiveRange(100.0, 420.0));
-      expect(dLanded.position.x, closeTo(SpaceStationScene.rocketLaunchStart.x, 0.01));
-      expect(dLanded.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
-      expect(dLanded.position.z, closeTo(SpaceStationScene.rocketLaunchStart.z, 0.01));
+      expect(dLanded.position.x, closeTo(SpaceStationScene.rocketReturnLandPos.x, 0.01));
+      expect(dLanded.position.y, closeTo(SpaceStationScene.rocketReturnLandPos.y, 0.01));
+      expect(dLanded.position.z, closeTo(SpaceStationScene.rocketReturnLandPos.z, 0.01));
       expect(dLanded.thrust, equals(0.0));
-      expect(dEnd.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
+      expect(dEnd.position.y, closeTo(SpaceStationScene.rocketReturnLandPos.y, 0.01));
 
       final sample = DayCycleController.sample(0.90);
       expect(sample.nightFactor, greaterThan(0.5));
@@ -2314,9 +2333,9 @@ final agent = Agent(name: 'dash');
       }
       expect(talk.beat.useSpaceEntryFlight, isTrue);
       expect(talk.hudCardOpacity, equals(0.0));
-      talk.tick(5.5);
+      talk.tick(6.5);
       expect(talk.hudCardOpacity, equals(0.0));
-      talk.tick(2.2);
+      talk.tick(2.4);
       expect(talk.hudCardOpacity, equals(1.0));
       talk.dispose();
 
