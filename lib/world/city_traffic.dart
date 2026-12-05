@@ -132,6 +132,21 @@ class TrafficSimulation {
   final List<SimulatedVehicle> vehicles;
 
   static const double cycleSeconds = 16.0;
+  static const double stopLineOffsetFromCenter = 6.4;
+
+  /// Canonical 8 signalized Songdo intersections matching `city_scenery.dart`
+  /// crosswalks and stop bars.
+  static const List<(double ix, double iz)> signalizedJunctions =
+      <(double, double)>[
+        (SongdoPlan.innerWestX, SongdoPlan.innerNorthZ),
+        (SongdoPlan.innerEastX, SongdoPlan.innerNorthZ),
+        (SongdoPlan.innerEastX, SongdoPlan.innerSouthZ),
+        (SongdoPlan.innerWestX, SongdoPlan.innerSouthZ),
+        (SongdoPlan.innerWestX, SongdoPlan.outerNorthZ),
+        (SongdoPlan.innerEastX, SongdoPlan.outerNorthZ),
+        (SongdoPlan.innerWestX, SongdoPlan.outerSouthZ),
+        (SongdoPlan.innerEastX, SongdoPlan.outerSouthZ),
+      ];
 
   /// Evaluates deterministic East-West and North-South traffic light aspects at [time].
   static TrafficSignalState signalStateAt(double time) {
@@ -158,7 +173,6 @@ class TrafficSimulation {
     required double z0,
     required double z1,
     required bool clockwise,
-    double stopSetback = 0.0,
   }) {
     final pts = clockwise
         ? <vm.Vector2>[
@@ -174,21 +188,39 @@ class TrafficSimulation {
             vm.Vector2(x1, z0),
           ];
     final stopLines = <TrafficStopLine>[];
-    if (stopSetback > 0.0) {
-      var cum = 0.0;
-      for (var i = 0; i < pts.length; i++) {
-        final a = pts[i];
-        final b = pts[(i + 1) % pts.length];
-        final len = (b - a).length;
-        final isEw = (b.x - a.x).abs() > (b.y - a.y).abs();
-        if (len > stopSetback + 2.0) {
-          stopLines.add(
-            TrafficStopLine(stopDist: cum + len - stopSetback, isEastWest: isEw),
-          );
+    var cum = 0.0;
+    for (var i = 0; i < pts.length; i++) {
+      final a = pts[i];
+      final b = pts[(i + 1) % pts.length];
+      final len = (b - a).length;
+      if (len > 1e-4) {
+        final dir = (b - a) / len;
+        final isEw = dir.x.abs() > dir.y.abs();
+        for (final (ix, iz) in signalizedJunctions) {
+          if (isEw) {
+            if ((a.y - iz).abs() > SongdoPlan.roadHalf) continue;
+            final stopX = ix - dir.x * stopLineOffsetFromCenter;
+            final s = (stopX - a.x) * dir.x;
+            if (s >= 1.0 && s <= len - 1.0) {
+              stopLines.add(
+                TrafficStopLine(stopDist: cum + s, isEastWest: true),
+              );
+            }
+          } else {
+            if ((a.x - ix).abs() > SongdoPlan.roadHalf) continue;
+            final stopZ = iz - dir.y * stopLineOffsetFromCenter;
+            final s = (stopZ - a.y) * dir.y;
+            if (s >= 1.0 && s <= len - 1.0) {
+              stopLines.add(
+                TrafficStopLine(stopDist: cum + s, isEastWest: false),
+              );
+            }
+          }
         }
-        cum += len;
       }
+      cum += len;
     }
+    stopLines.sort((a, b) => a.stopDist.compareTo(b.stopDist));
     return TrafficTrack(id: id, waypoints: pts, stopLines: stopLines);
   }
 
@@ -206,7 +238,6 @@ class TrafficSimulation {
         z0: SongdoPlan.innerNorthZ + lane,
         z1: SongdoPlan.innerSouthZ - lane,
         clockwise: true,
-        stopSetback: 4.9,
       ),
       _makeRectTrack(
         id: 'inner_ccw',
@@ -215,7 +246,6 @@ class TrafficSimulation {
         z0: SongdoPlan.innerNorthZ - lane,
         z1: SongdoPlan.innerSouthZ + lane,
         clockwise: false,
-        stopSetback: 8.1,
       ),
       _makeRectTrack(
         id: 'outer_cw',
@@ -224,7 +254,6 @@ class TrafficSimulation {
         z0: SongdoPlan.outerNorthZ + lane,
         z1: SongdoPlan.outerSouthZ - lane,
         clockwise: true,
-        stopSetback: 4.9,
       ),
       _makeRectTrack(
         id: 'outer_ccw',
@@ -233,7 +262,6 @@ class TrafficSimulation {
         z0: SongdoPlan.outerNorthZ - lane,
         z1: SongdoPlan.outerSouthZ + lane,
         clockwise: false,
-        stopSetback: 8.1,
       ),
     ];
   }
@@ -436,12 +464,20 @@ class TrafficSimulation {
           final aspect = sl.isEastWest ? signals.ew : signals.ns;
           if (aspect == SignalAspect.green) continue;
           var toLine = (sl.stopDist - v.halfLength) - curDist;
-          if (toLine < -perim * 0.5) toLine += perim;
-          if (toLine >= -0.35 && toLine <= 5.5) {
-            if (toLine <= 0.6) {
+          if (toLine <= -perim * 0.5) toLine += perim;
+          if (toLine > perim * 0.5) toLine -= perim;
+
+          final shouldStopOnAspect =
+              aspect == SignalAspect.red ||
+              (aspect == SignalAspect.yellow &&
+                  (toLine >= 0.8 || v.speed <= 2.2));
+          if (!shouldStopOnAspect) continue;
+
+          if (toLine >= 0.0 && toLine <= 8.5) {
+            if (toLine <= 0.8) {
               targetSpeed = 0.0;
             } else {
-              final brakeRatio = ((toLine - 0.6) / 4.9).clamp(0.0, 1.0);
+              final brakeRatio = ((toLine - 0.8) / 7.7).clamp(0.0, 1.0);
               targetSpeed = math.min(targetSpeed, v.maxSpeed * brakeRatio);
             }
           }
@@ -450,7 +486,29 @@ class TrafficSimulation {
         if (dt > 0.0) {
           final accel = targetSpeed < v.speed ? 14.0 : 5.5;
           v.speed = approach(v.speed, targetSpeed, accel, dt);
-          v.dist = (curDist + v.speed * dt) % perim;
+          var stepDelta = v.speed * dt;
+
+          // Hard barrier clamp: never allow a vehicle behind a red (or stoppable yellow)
+          // stop line to cross the stop bar within this frame.
+          for (final sl in track.stopLines) {
+            final aspect = sl.isEastWest ? signals.ew : signals.ns;
+            if (aspect == SignalAspect.green) continue;
+            var toLine = (sl.stopDist - v.halfLength) - curDist;
+            if (toLine <= -perim * 0.5) toLine += perim;
+            if (toLine > perim * 0.5) toLine -= perim;
+
+            final hardBarrier =
+                aspect == SignalAspect.red ||
+                (aspect == SignalAspect.yellow && toLine >= 0.8);
+            if (!hardBarrier) continue;
+
+            if (toLine >= -0.05 && stepDelta > math.max(0.0, toLine)) {
+              stepDelta = math.max(0.0, toLine);
+              v.speed = 0.0;
+            }
+          }
+
+          v.dist = (curDist + stepDelta) % perim;
         }
       }
 
@@ -486,6 +544,23 @@ class _VehicleBinding {
 
   final SimulatedVehicle sim;
   final Node node;
+}
+
+/// Placement specification for one 3D Korean cantilever traffic signal gantry.
+class TrafficGantrySpec {
+  const TrafficGantrySpec({
+    required this.id,
+    required this.x,
+    required this.z,
+    required this.yaw,
+    required this.isEastWest,
+  });
+
+  final String id;
+  final double x;
+  final double z;
+  final double yaw;
+  final bool isEastWest;
 }
 
 /// Manages 3D Korean cantilever traffic signals and 15 collision-free city
@@ -616,6 +691,102 @@ class CityTrafficSystem {
     update(0.0, 0.0);
   }
 
+  static const double _cOff = SongdoPlan.roadHalf + 0.9; // 4.1m
+
+  /// All 12 Korean cantilever traffic lights at Songdo's 8 signalized junctions.
+  ///
+  /// Local gantry arm extends along `+X` and signal faces point along `±Z`:
+  /// - `yaw = 0.0` / `math.pi` -> arm spans X over a North-South road (`isEastWest: false`)
+  /// - `yaw = ±math.pi * 0.5` -> arm spans Z over an East-West road (`isEastWest: true`)
+  static const List<TrafficGantrySpec> gantrySpecs = <TrafficGantrySpec>[
+    // 4 Central Park Ring junctions (EW + NS each)
+    TrafficGantrySpec(
+      id: 'nw_ns',
+      x: SongdoPlan.innerWestX - _cOff,
+      z: SongdoPlan.innerNorthZ - _cOff,
+      yaw: 0.0,
+      isEastWest: false,
+    ),
+    TrafficGantrySpec(
+      id: 'nw_ew',
+      x: SongdoPlan.innerWestX - _cOff,
+      z: SongdoPlan.innerNorthZ - _cOff,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    ),
+    TrafficGantrySpec(
+      id: 'ne_ns',
+      x: SongdoPlan.innerEastX + _cOff,
+      z: SongdoPlan.innerNorthZ - _cOff,
+      yaw: math.pi,
+      isEastWest: false,
+    ),
+    TrafficGantrySpec(
+      id: 'ne_ew',
+      x: SongdoPlan.innerEastX + _cOff,
+      z: SongdoPlan.innerNorthZ - _cOff,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    ),
+    TrafficGantrySpec(
+      id: 'se_ns',
+      x: SongdoPlan.innerEastX + _cOff,
+      z: SongdoPlan.innerSouthZ + _cOff,
+      yaw: math.pi,
+      isEastWest: false,
+    ),
+    TrafficGantrySpec(
+      id: 'se_ew',
+      x: SongdoPlan.innerEastX + _cOff,
+      z: SongdoPlan.innerSouthZ + _cOff,
+      yaw: math.pi * 0.5,
+      isEastWest: true,
+    ),
+    TrafficGantrySpec(
+      id: 'sw_ns',
+      x: SongdoPlan.innerWestX - _cOff,
+      z: SongdoPlan.innerSouthZ + _cOff,
+      yaw: 0.0,
+      isEastWest: false,
+    ),
+    TrafficGantrySpec(
+      id: 'sw_ew',
+      x: SongdoPlan.innerWestX - _cOff,
+      z: SongdoPlan.innerSouthZ + _cOff,
+      yaw: math.pi * 0.5,
+      isEastWest: true,
+    ),
+    // 4 Outer North & South Boulevard signalized junctions (`(±16, ±44)`)
+    TrafficGantrySpec(
+      id: 'outer_nw_ew',
+      x: SongdoPlan.innerWestX - _cOff,
+      z: SongdoPlan.outerNorthZ - _cOff,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    ),
+    TrafficGantrySpec(
+      id: 'outer_ne_ew',
+      x: SongdoPlan.innerEastX + _cOff,
+      z: SongdoPlan.outerNorthZ - _cOff,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    ),
+    TrafficGantrySpec(
+      id: 'outer_sw_ew',
+      x: SongdoPlan.innerWestX - _cOff,
+      z: SongdoPlan.outerSouthZ - _cOff,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    ),
+    TrafficGantrySpec(
+      id: 'outer_se_ew',
+      x: SongdoPlan.innerEastX + _cOff,
+      z: SongdoPlan.outerSouthZ - _cOff,
+      yaw: -math.pi * 0.5,
+      isEastWest: true,
+    ),
+  ];
+
   void _buildTrafficSignalGantries() {
     final steelMat = WorldShapes.pbr(
       const Color(0xFF94A3B8),
@@ -623,23 +794,12 @@ class CityTrafficSystem {
       roughness: 0.35,
     );
     final housingMat = WorldShapes.darkSlab(const Color(0xFF1E293B), roughness: 0.45);
-    final pedGreen = WorldShapes.pbr(
-      const Color(0xFF22C55E),
-      emissive: const Color(0xFF22C55E),
-      emissiveStrength: 0.9,
-      roughness: 0.3,
-    );
 
-    void addGantry({
-      required String id,
-      required double x,
-      required double z,
-      required double yaw,
-      required bool isEastWest,
-    }) {
+    void addGantry(TrafficGantrySpec spec) {
+      final id = spec.id;
       final g = Node(
         name: 'gantry_$id',
-        localTransform: trs(vm.Vector3(x, 0, z), rotY: yaw),
+        localTransform: trs(vm.Vector3(spec.x, 0, spec.z), rotY: spec.yaw),
       );
       // Tall galvanized vertical post
       g.add(
@@ -672,9 +832,9 @@ class CityTrafficSystem {
           shadowMode: ShadowCastingMode.off,
         ),
       );
-      final rMat = isEastWest ? _ewRed : _nsRed;
-      final yMat = isEastWest ? _ewYellow : _nsYellow;
-      final gMat = isEastWest ? _ewGreen : _nsGreen;
+      final rMat = spec.isEastWest ? _ewRed : _nsRed;
+      final yMat = spec.isEastWest ? _ewYellow : _nsYellow;
+      final gMat = spec.isEastWest ? _ewGreen : _nsGreen;
       for (final (lx, mat, suffix) in [
         (1.80, rMat, 'r'),
         (2.25, yMat, 'y'),
@@ -692,7 +852,7 @@ class CityTrafficSystem {
           );
         }
       }
-      // Sidewalk pedestrian signal box halfway up the pole
+      // Sidewalk pedestrian signal box halfway up the pole (cross-street green phase)
       g.add(
         WorldShapes.meshNode(
           name: '${id}_ped',
@@ -706,7 +866,7 @@ class CityTrafficSystem {
         WorldShapes.meshNode(
           name: '${id}_ped_lamp',
           geometry: SphereGeometry(radius: 0.07, segments: 8, rings: 6),
-          material: isEastWest ? pedGreen : housingMat,
+          material: spec.isEastWest ? _nsGreen : _ewGreen,
           position: vm.Vector3(0.28, 2.24, 0),
           shadowMode: ShadowCastingMode.off,
         ),
@@ -715,49 +875,9 @@ class CityTrafficSystem {
       root.add(g);
     }
 
-    // 8 Korean cantilever traffic lights at the 4 Central Park Ring junctions (EW + NS each),
-    // anchored cleanly on the outer granite sidewalk corners (`±4.1m` from road centers).
-    const cOffX = SongdoPlan.roadHalf + 0.9; // 4.1
-    const cOffZ = SongdoPlan.roadHalf + 0.9; // 4.1
-    const parkCorners = <(String, double, double, double, double)>[
-      ('nw', SongdoPlan.innerWestX - cOffX, SongdoPlan.innerNorthZ - cOffZ, 0.0, math.pi * 0.5),
-      ('ne', SongdoPlan.innerEastX + cOffX, SongdoPlan.innerNorthZ - cOffZ, math.pi, -math.pi * 0.5),
-      ('se', SongdoPlan.innerEastX + cOffX, SongdoPlan.innerSouthZ + cOffZ, math.pi, math.pi * 0.5),
-      ('sw', SongdoPlan.innerWestX - cOffX, SongdoPlan.innerSouthZ + cOffZ, 0.0, -math.pi * 0.5),
-    ];
-    for (final (name, cx, cz, ewYaw, nsYaw) in parkCorners) {
-      addGantry(id: '${name}_ew', x: cx, z: cz, yaw: ewYaw, isEastWest: true);
-      addGantry(id: '${name}_ns', x: cx, z: cz, yaw: nsYaw, isEastWest: false);
+    for (final spec in gantrySpecs) {
+      addGantry(spec);
     }
-    // 4 Outer North & South Boulevard signalized junctions (`(±16, ±44)`)
-    addGantry(
-      id: 'outer_nw_ew',
-      x: SongdoPlan.innerWestX - cOffX,
-      z: SongdoPlan.outerNorthZ - cOffZ,
-      yaw: 0.0,
-      isEastWest: true,
-    );
-    addGantry(
-      id: 'outer_ne_ew',
-      x: SongdoPlan.innerEastX + cOffX,
-      z: SongdoPlan.outerNorthZ - cOffZ,
-      yaw: math.pi,
-      isEastWest: true,
-    );
-    addGantry(
-      id: 'outer_sw_ew',
-      x: SongdoPlan.innerWestX - cOffX,
-      z: SongdoPlan.outerSouthZ - cOffZ,
-      yaw: -math.pi * 0.5,
-      isEastWest: true,
-    );
-    addGantry(
-      id: 'outer_se_ew',
-      x: SongdoPlan.innerEastX + cOffX,
-      z: SongdoPlan.outerSouthZ - cOffZ,
-      yaw: -math.pi * 0.5,
-      isEastWest: true,
-    );
   }
 
   static void _applyLampAxis(

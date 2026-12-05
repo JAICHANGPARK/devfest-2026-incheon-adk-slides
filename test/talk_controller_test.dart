@@ -448,6 +448,101 @@ void main() {
       expect(minPairDist, greaterThan(2.4));
     });
 
+    test('CityTrafficSystem stops at every red light across all 4 tracks and aligns 3D gantries with controlled axes', () {
+      // 1. Every gantry arm must hang over its controlled road and its lamps must face that axis.
+      expect(CityTrafficSystem.gantrySpecs.length, 12);
+      for (final spec in CityTrafficSystem.gantrySpecs) {
+        final xform = trs(vm.Vector3(spec.x, 0.0, spec.z), rotY: spec.yaw);
+        final headPos = xform.transform3(vm.Vector3(2.25, 0.0, 0.0));
+        final faceNormal = xform.transformed3(vm.Vector3(0.0, 0.0, 1.0)) -
+            xform.transformed3(vm.Vector3.zero());
+
+        if (spec.isEastWest) {
+          expect(
+            faceNormal.x.abs(),
+            greaterThan(0.99),
+            reason: 'EW gantry ${spec.id} lamp normal must face +-X (got $faceNormal)',
+          );
+          final overEwRoad = SongdoPlan.ewZs.any(
+            (z) => (headPos.z - z).abs() <= SongdoPlan.roadHalf,
+          );
+          expect(
+            overEwRoad,
+            isTrue,
+            reason: 'EW gantry ${spec.id} signal head $headPos must overhang an EW road',
+          );
+        } else {
+          expect(
+            faceNormal.z.abs(),
+            greaterThan(0.99),
+            reason: 'NS gantry ${spec.id} lamp normal must face +-Z (got $faceNormal)',
+          );
+          final overNsRoad = SongdoPlan.nsXs.any(
+            (x) => (headPos.x - x).abs() <= SongdoPlan.roadHalf,
+          );
+          expect(
+            overNsRoad,
+            isTrue,
+            reason: 'NS gantry ${spec.id} signal head $headPos must overhang an NS road',
+          );
+        }
+      }
+
+      // 2. Over 60s at 30fps, zero vehicles may cross a red stop line on any track,
+      // and outer boulevard vehicles must also stop at outer signalized junctions.
+      final sim = TrafficSimulation();
+      for (final track in sim.tracks) {
+        expect(track.stopLines.length, 4, reason: 'Track ${track.id} must have 4 signalized stop lines');
+      }
+
+      var sawOuterStop = false;
+      const dt = 1.0 / 30.0;
+      for (var frame = 0; frame < 1800; frame++) {
+        final time = frame * dt;
+        final signals = TrafficSimulation.signalStateAt(time);
+        final prevFronts = <String, double>{
+          for (final v in sim.vehicles)
+            v.id: ((v.dist + v.halfLength) % sim.tracks[v.trackIndex].totalLength),
+        };
+
+        sim.step(dt, time);
+
+        for (final v in sim.vehicles) {
+          final track = sim.tracks[v.trackIndex];
+          final perim = track.totalLength;
+          final prevFront = prevFronts[v.id]!;
+          final curFront = (v.dist + v.halfLength) % perim;
+          if (v.trackIndex >= 2 && v.speed < 0.08) {
+            sawOuterStop = true;
+          }
+
+          for (final sl in track.stopLines) {
+            final aspect = sl.isEastWest ? signals.ew : signals.ns;
+            if (aspect != SignalAspect.red) continue;
+
+            var prevDelta = sl.stopDist - prevFront;
+            if (prevDelta <= -perim * 0.5) prevDelta += perim;
+            if (prevDelta > perim * 0.5) prevDelta -= perim;
+
+            var curDelta = sl.stopDist - curFront;
+            if (curDelta <= -perim * 0.5) curDelta += perim;
+            if (curDelta > perim * 0.5) curDelta -= perim;
+
+            if (prevDelta >= -0.05 && prevDelta < 10.0) {
+              expect(
+                curDelta,
+                greaterThanOrEqualTo(-0.06),
+                reason:
+                    'Vehicle ${v.id} on ${track.id} ran red light at stopDist=${sl.stopDist} (t=$time)',
+              );
+            }
+          }
+        }
+      }
+
+      expect(sawOuterStop, isTrue);
+    });
+
     test('buildCuratedTreeSpots places trees inside park lawns and never on roads or buildings', () {
       final spots = buildCuratedTreeSpots();
       expect(spots.length, greaterThanOrEqualTo(40));
