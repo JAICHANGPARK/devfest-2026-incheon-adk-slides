@@ -55,9 +55,9 @@ class SpaceStationScene {
 
   /// Hero camera shot framing the Songdo Rocket Launch Station, gantry tower, and rocket.
   static Shot get launchPadHeroShot => Shot(
-    SongdoPlan.launchStationCenter + vm.Vector3(10.5, 4.6, 15.8),
-    SongdoPlan.launchStationCenter + vm.Vector3(-0.6, 4.4, 0.0),
-    fovDegrees: 44.0,
+    SongdoPlan.launchStationCenter + vm.Vector3(12.5, 5.4, 22.0),
+    SongdoPlan.launchStationCenter + vm.Vector3(-0.5, 5.5, 0.0),
+    fovDegrees: 48.0,
     drift: 0.0,
   );
 
@@ -257,7 +257,7 @@ class SpaceStationScene {
       final u = ((p - 0.20) / 0.22).clamp(0.0, 1.0);
       final r = computeRocketPose(p).position;
       final chaseEnd = chaseShotAt(0.42);
-      final eyeBlend = smoothstep(0.35, 1.0, u);
+      final eyeBlend = smoothstep(0.46, 1.0, u);
       final eye = padShot.eye * (1.0 - eyeBlend) + chaseEnd.eye * eyeBlend;
       final padLookTarget = vm.Vector3(
         r.x - 0.3 * (1.0 - eyeBlend),
@@ -432,7 +432,19 @@ class SpaceStationScene {
   final List<Node> _sparkleStars = <Node>[];
   final List<Node> _shootingStars = <Node>[];
   final List<Node> _rocketExhaustPuffs = <Node>[];
-  final List<Node> _padSteamPuffs = <Node>[];
+  final List<Node> _flameBulges = <Node>[];
+  final List<
+      ({
+        Node node,
+        double dirX,
+        double dirZ,
+        double maxReachX,
+        double maxReachZ,
+        double peakY,
+        double baseScale,
+        double phase,
+        int tier,
+      })> _padCloudUnits = [];
 
   late final Node _root;
   late final Node _launchStationRoot;
@@ -1141,20 +1153,110 @@ class SpaceStationScene {
     );
     _launchStationRoot.add(kiosk);
 
-    // 6. 12 billowing ground deluge/exhaust steam spheres on the blast pad.
-    final steamMat = UnlitMaterial()
-      ..alphaMode = AlphaMode.blend
-      ..baseColorFactor = vm.Vector4(0.96, 0.98, 1.0, 0.78);
-    for (var i = 0; i < 12; i++) {
-      final puff = WorldShapes.meshNode(
-        name: 'pad_steam_puff_$i',
-        geometry: SphereGeometry(radius: 0.55, segments: 10, rings: 8),
-        material: steamMat,
-        position: vm.Vector3(0.0, 0.8, 0.0),
-        shadowMode: ShadowCastingMode.off,
-      )..visible = false;
-      _launchStationRoot.add(puff);
-      _padSteamPuffs.add(puff);
+    // 6. 36 chunky 2-tone cel-shaded cartoon smoke billows erupting across the pad.
+    final cloudWhite = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1.0, 0.992, 0.976, 1.0);
+    final cloudShadow = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.769, 0.843, 0.961, 1.0);
+    final cloudWarmCore = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.996, 0.875, 0.678, 1.0);
+
+    final cloudGeoMain = SphereGeometry(radius: 1.0, segments: 12, rings: 10);
+    final cloudGeoShadow = SphereGeometry(radius: 0.86, segments: 10, rings: 8);
+    final rng = math.Random(20261205);
+
+    for (var i = 0; i < 36; i++) {
+      final int tier = i < 18 ? 0 : (i < 28 ? 1 : 2);
+      final double angle = tier == 2
+          ? (i - 28) * (math.pi * 2.0 / 8.0) + rng.nextDouble() * 0.3
+          : ((i.isEven ? 0.0 : math.pi) + (rng.nextDouble() - 0.5) * 1.15);
+      final dirX = math.cos(angle);
+      final dirZ = math.sin(angle);
+
+      final double maxReachX;
+      final double maxReachZ;
+      final double peakY;
+      final double baseScale;
+      if (tier == 0) {
+        maxReachX = 5.5 + rng.nextDouble() * 8.0; // up to 13.5m
+        maxReachZ = 2.8 + rng.nextDouble() * 3.7; // up to 6.5m
+        peakY = 1.8 + rng.nextDouble() * 3.4;
+        baseScale = 1.25 + rng.nextDouble() * 0.85;
+      } else if (tier == 1) {
+        maxReachX = 8.5 + rng.nextDouble() * 6.5; // up to 15.0m
+        maxReachZ = 3.2 + rng.nextDouble() * 4.2;
+        peakY = 0.9 + rng.nextDouble() * 1.6;
+        baseScale = 1.40 + rng.nextDouble() * 0.95;
+      } else {
+        maxReachX = 1.2 + rng.nextDouble() * 3.3;
+        maxReachZ = 1.2 + rng.nextDouble() * 3.3;
+        peakY = 1.0 + rng.nextDouble() * 2.4;
+        baseScale = 0.95 + rng.nextDouble() * 0.60;
+      }
+
+      final unit = Node(name: 'pad_cloud_unit_$i')..visible = false;
+      if (tier == 0) {
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'pad_cloud_main_$i',
+            geometry: cloudGeoMain,
+            material: cloudWhite,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'pad_cloud_shade_$i',
+            geometry: cloudGeoShadow,
+            material: cloudShadow,
+            position: vm.Vector3(-0.14, -0.26, -0.10),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      } else if (tier == 1) {
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'pad_cloud_wave_$i',
+            geometry: cloudGeoMain,
+            material: cloudShadow,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'pad_cloud_cap_$i',
+            geometry: cloudGeoShadow,
+            material: cloudWhite,
+            position: vm.Vector3(0.08, 0.28, 0.08),
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      } else {
+        unit.add(
+          WorldShapes.meshNode(
+            name: 'pad_cloud_core_$i',
+            geometry: cloudGeoMain,
+            material: cloudWarmCore,
+            shadowMode: ShadowCastingMode.off,
+          ),
+        );
+      }
+
+      _launchStationRoot.add(unit);
+      _padCloudUnits.add((
+        node: unit,
+        dirX: dirX,
+        dirZ: dirZ,
+        maxReachX: maxReachX,
+        maxReachZ: maxReachZ,
+        peakY: peakY,
+        baseScale: baseScale,
+        phase: rng.nextDouble(),
+        tier: tier,
+      ));
     }
 
     // 7. Ground Launch Director Dash cheering beside the kiosk.
@@ -1298,11 +1400,14 @@ class SpaceStationScene {
     );
     final flameOuter = UnlitMaterial()
       ..displayReferred = true
-      ..baseColorFactor = vm.Vector4(0.976, 0.451, 0.086, 1.0);
+      ..baseColorFactor = vm.Vector4(0.984, 0.573, 0.235, 1.0);
     final flameMid = UnlitMaterial()
       ..displayReferred = true
-      ..baseColorFactor = vm.Vector4(0.984, 0.749, 0.141, 1.0);
+      ..baseColorFactor = vm.Vector4(0.996, 0.941, 0.541, 1.0);
     final flameCore = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1.0, 1.0, 1.0, 1.0);
+    final bulgeMat = UnlitMaterial()
       ..displayReferred = true
       ..baseColorFactor = vm.Vector4(1.0, 0.984, 0.922, 1.0);
 
@@ -1589,13 +1694,13 @@ class SpaceStationScene {
       WorldShapes.meshNode(
         name: 'rocket_flame_outer',
         geometry: CylinderGeometry(
-          bottomRadius: 0.04,
-          topRadius: 0.52,
-          height: 2.60,
+          bottomRadius: 0.08,
+          topRadius: 0.62,
+          height: 6.60,
           radialSegments: 18,
         ),
         material: flameOuter,
-        position: vm.Vector3(0.0, -1.30, 0.0),
+        position: vm.Vector3(0.0, -3.30, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -1603,13 +1708,13 @@ class SpaceStationScene {
       WorldShapes.meshNode(
         name: 'rocket_flame_mid',
         geometry: CylinderGeometry(
-          bottomRadius: 0.03,
-          topRadius: 0.36,
-          height: 1.95,
+          bottomRadius: 0.06,
+          topRadius: 0.44,
+          height: 5.20,
           radialSegments: 16,
         ),
         material: flameMid,
-        position: vm.Vector3(0.0, -0.975, 0.0),
+        position: vm.Vector3(0.0, -2.60, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -1617,31 +1722,47 @@ class SpaceStationScene {
       WorldShapes.meshNode(
         name: 'rocket_flame_inner',
         geometry: CylinderGeometry(
-          bottomRadius: 0.02,
-          topRadius: 0.20,
-          height: 1.15,
+          bottomRadius: 0.04,
+          topRadius: 0.28,
+          height: 3.60,
           radialSegments: 14,
         ),
         material: flameCore,
-        position: vm.Vector3(0.0, -0.575, 0.0),
+        position: vm.Vector3(0.0, -1.80, 0.0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
+    for (var b = 0; b < 3; b++) {
+      final bulge = WorldShapes.meshNode(
+        name: 'rocket_flame_bulge_$b',
+        geometry: SphereGeometry(radius: 0.46, segments: 12, rings: 10),
+        material: bulgeMat,
+        position: vm.Vector3(0.0, -1.2 - b * 1.4, 0.0),
+        scale: vm.Vector3(0.95, 1.75, 0.95),
+        shadowMode: ShadowCastingMode.off,
+      );
+      _rocketFlameNode.add(bulge);
+      _flameBulges.add(bulge);
+    }
     _rocketRoot.add(_rocketFlameNode);
 
-    // 6. 10 Soft Exhaust Smoke Puffs trailing behind -Y.
+    // 6. 18 Chunky Cartoon Exhaust Cloud Puffs trailing behind -Y.
     final puffWhite = UnlitMaterial()
-      ..alphaMode = AlphaMode.blend
-      ..baseColorFactor = vm.Vector4(0.97, 0.98, 1.0, 0.85);
-    final puffCyan = UnlitMaterial()
-      ..alphaMode = AlphaMode.blend
-      ..baseColorFactor = vm.Vector4(0.68, 0.92, 1.0, 0.72);
-    for (var i = 0; i < 10; i++) {
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1.0, 0.992, 0.976, 1.0);
+    final puffShade = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.859, 0.918, 0.996, 1.0);
+    final puffWarm = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.996, 0.941, 0.541, 1.0);
+    for (var i = 0; i < 18; i++) {
+      final mat = i < 3 ? puffWarm : (i.isEven ? puffWhite : puffShade);
       final puff = WorldShapes.meshNode(
         name: 'rocket_exhaust_puff_$i',
-        geometry: SphereGeometry(radius: 0.44, segments: 10, rings: 8),
-        material: i.isEven ? puffWhite : puffCyan,
-        position: vm.Vector3(0.0, -3.5 - i * 0.65, 0.0),
+        geometry: SphereGeometry(radius: 0.56, segments: 10, rings: 8),
+        material: mat,
+        position: vm.Vector3(0.0, -4.6 - i * 0.62, 0.0),
         shadowMode: ShadowCastingMode.off,
       )..visible = false;
       _rocketRoot.add(puff);
@@ -1869,33 +1990,50 @@ class SpaceStationScene {
       armAngle,
     );
 
-    // Deluge & exhaust steam billowing radially across the blast pad.
-    final activeAscentSteam =
-        flightMode == SpaceFlightMode.ascending && p >= 0.13 && p <= 0.42;
-    final activeLandingSteam =
-        flightMode == SpaceFlightMode.descending && p >= 0.68 && p <= 0.90;
-    if (activeAscentSteam || activeLandingSteam) {
-      final envelope = activeAscentSteam
-          ? math.sin(((p - 0.13) / 0.29).clamp(0.0, 1.0) * math.pi)
-          : math.sin(((p - 0.68) / 0.22).clamp(0.0, 1.0) * math.pi);
-      for (var i = 0; i < _padSteamPuffs.length; i++) {
-        final cycle = (time * 1.9 + i / _padSteamPuffs.length) % 1.0;
-        final angle = i * (math.pi * 2.0 / _padSteamPuffs.length) +
-            math.sin(time * 2.0 + i) * 0.12;
-        final radius = 1.2 + cycle * 4.2;
-        final sc = (0.45 + cycle * 1.15) * (0.35 + 0.65 * envelope);
-        _padSteamPuffs[i]
+    // Dramatic cartoon/anime ground smoke wall erupting outward across the launch pad.
+    final activeAscentSmoke =
+        flightMode == SpaceFlightMode.ascending && p >= 0.12 && p <= 0.56;
+    final activeLandingSmoke =
+        flightMode == SpaceFlightMode.descending && p >= 0.68 && p <= 0.94;
+    if (activeAscentSmoke || activeLandingSmoke) {
+      final double surge;
+      final double inflate;
+      final double fadeOut;
+      if (activeAscentSmoke) {
+        surge = smoothstep(0.12, 0.36, p);
+        inflate = smoothstep(0.12, 0.25, p);
+        fadeOut = 1.0 - smoothstep(0.42, 0.56, p);
+      } else {
+        surge = smoothstep(0.68, 0.84, p);
+        inflate = smoothstep(0.68, 0.76, p);
+        fadeOut = 1.0 - smoothstep(0.85, 0.94, p);
+      }
+      final envelope = inflate * fadeOut;
+      for (final unit in _padCloudUnits) {
+        final roll = (time * 0.72 + unit.phase) % 1.0;
+        final reachFrac = (0.28 + 0.72 * surge) * (0.72 + 0.28 * roll);
+        final liftFrac = unit.tier == 1
+            ? (0.35 + 0.65 * math.sin(roll * math.pi))
+            : (0.25 + 0.75 * surge);
+        final sc = unit.baseScale *
+            envelope *
+            (0.80 + 0.35 * math.sin(time * 4.5 + unit.phase * 6.28));
+        if (sc <= 0.04) {
+          unit.node.visible = false;
+          continue;
+        }
+        unit.node
           ..visible = true
           ..position = vm.Vector3(
-            math.cos(angle) * radius,
-            0.70 + cycle * 0.95,
-            math.sin(angle) * radius,
+            unit.dirX * unit.maxReachX * reachFrac,
+            0.55 + unit.peakY * liftFrac,
+            unit.dirZ * unit.maxReachZ * reachFrac,
           )
           ..scale = vm.Vector3.all(sc);
       }
     } else {
-      for (final puff in _padSteamPuffs) {
-        puff.visible = false;
+      for (final unit in _padCloudUnits) {
+        unit.node.visible = false;
       }
     }
 
@@ -1991,26 +2129,45 @@ class SpaceStationScene {
     }
 
     _rocketFlameNode.visible = true;
-    final flicker = 0.86 + 0.28 * math.sin(time * 28.0);
-    final flameLen = (0.38 + pose.thrust * 0.92) * flicker;
+    final altitudeAbovePad = (pos.y - rocketLaunchStart.y).clamp(0.0, 12.0);
+    final padClearScale = _lerp(0.32, 1.42, smoothstep(0.0, 9.0, altitudeAbovePad));
+    final flicker = 0.90 + 0.20 * math.sin(time * 32.0);
+    final flameLen = padClearScale * (0.45 + pose.thrust * 0.55) * flicker;
     _rocketFlameNode.scale = vm.Vector3(
-      0.80 + 0.20 * pose.thrust,
+      0.88 + 0.22 * pose.thrust,
       flameLen,
-      0.80 + 0.20 * pose.thrust,
+      0.88 + 0.22 * pose.thrust,
     );
 
+    for (var b = 0; b < _flameBulges.length; b++) {
+      final cycle = (time * 4.8 + b / _flameBulges.length) % 1.0;
+      final bulge = _flameBulges[b];
+      bulge
+        ..position = vm.Vector3(0.0, -1.0 - cycle * 4.4, 0.0)
+        ..scale = vm.Vector3(
+          0.95 - cycle * 0.35,
+          (1.6 + 0.4 * math.sin(time * 22.0 + b)) * (1.0 - cycle * 0.25),
+          0.95 - cycle * 0.35,
+        );
+    }
+
     for (var i = 0; i < _rocketExhaustPuffs.length; i++) {
-      final cycle = (time * 2.8 + i / _rocketExhaustPuffs.length) % 1.0;
+      final cycle = (time * 3.1 + i / _rocketExhaustPuffs.length) % 1.0;
+      final localY = -4.6 - cycle * 10.9;
       final puff = _rocketExhaustPuffs[i];
+      if (pos.y + localY < launchPadTopY + 0.4) {
+        puff.visible = false;
+        continue;
+      }
       puff
         ..visible = true
         ..position = vm.Vector3(
-          math.sin(time * 7.0 + i * 1.7) * 0.22 * cycle,
-          -3.4 - cycle * 5.0,
-          math.cos(time * 6.0 + i * 1.3) * 0.22 * cycle,
+          math.sin(time * 8.5 + i * 1.9) * (0.28 + cycle * 0.45),
+          localY,
+          math.cos(time * 7.5 + i * 1.4) * (0.28 + cycle * 0.45),
         )
         ..scale = vm.Vector3.all(
-          (0.45 + cycle * 0.85) * (1.0 - cycle * 0.35) * pose.thrust,
+          (0.65 + cycle * 1.15) * (1.0 - cycle * 0.28) * pose.thrust,
         );
     }
   }
