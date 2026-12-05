@@ -287,12 +287,16 @@ abstract final class SongdoPlan {
       if (rect.contains(x, z, pad: pad)) return true;
     }
 
-    // 4. Outer infill tower blocks (`63..114` East/West and `-96..-65` North)
+    // 4. Outer infill tower blocks (East/West, multi-row North skyline, and SW/SE waterfront bays)
     if ((x.abs() >= 62.5 - pad && x.abs() <= 116.0 + pad) &&
-        (z >= -92.0 - pad && z <= 64.0 + pad)) {
+        (z >= -124.0 - pad && z <= 82.0 + pad)) {
       return true;
     }
-    if (z <= -64.0 + pad && z >= -100.0 - pad && x.abs() <= 63.0 + pad) {
+    if (z <= -64.0 + pad && z >= -124.0 - pad && x.abs() <= 116.0 + pad) {
+      return true;
+    }
+    if ((x.abs() >= 21.0 - pad && x.abs() <= 44.5 + pad) &&
+        (z >= 65.0 - pad && z <= 80.5 + pad)) {
       return true;
     }
 

@@ -638,13 +638,36 @@ void main() {
       }
 
       final infill = buildUrbanInfillPlacements();
-      expect(infill.length, greaterThanOrEqualTo(30));
+      expect(infill.length, greaterThanOrEqualTo(60));
+      expect(infill.where((s) => s.z < -95.0).length, greaterThanOrEqualTo(15));
+      expect(infill.where((s) => s.z > 65.0).length, greaterThanOrEqualTo(6));
       for (final spec in infill) {
         final r = spec.footprintRect;
         expect(
           SongdoPlan.rectOverlapsRoadOrSidewalk(r.x0, r.z0, r.x1, r.z1, pad: 0.25),
           isFalse,
           reason: 'Infill seed=${spec.seed} (${r.x0},${r.z0})..(${r.x1},${r.z1}) overlaps road or sidewalk',
+        );
+        expect(
+          r.overlaps(SongdoPlan.launchStationRect, pad: 0.35),
+          isFalse,
+          reason: 'Infill seed=${spec.seed} overlaps Launch Station',
+        );
+        expect(
+          r.overlaps(SongdoPlan.boosterRecoveryRect, pad: 0.35),
+          isFalse,
+          reason: 'Infill seed=${spec.seed} overlaps LZ-1 Booster Recovery Pad',
+        );
+        // Keep central southern camera corridor and Launch Station sightline clear.
+        expect(
+          spec.x.abs() < 18.0 && spec.z > 44.0,
+          isFalse,
+          reason: 'Infill seed=${spec.seed} intrudes on South central camera corridor',
+        );
+        expect(
+          spec.x > 50.0 && spec.x < 84.5 && spec.z > 48.0,
+          isFalse,
+          reason: 'Infill seed=${spec.seed} intrudes on Launch Station southern sightline',
         );
       }
     });
