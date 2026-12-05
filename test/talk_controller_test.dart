@@ -315,6 +315,25 @@ void main() {
         expect(ndcY.abs(), lessThan(0.85));
         expect(ndcX.abs(), lessThan(0.85));
       }
+
+      // Verify Eval Lab, Launch Station, and LZ-1 Recovery Pad all stay inside overviewCityShot.
+      final ovFwd = (overviewCityShot.target - overviewCityShot.eye).normalized();
+      final ovRight = ovFwd.cross(vm.Vector3(0, 1, 0)).normalized();
+      final ovUp = ovRight.cross(ovFwd).normalized();
+      final ovHalfV = math.tan(overviewCityShot.fovRadians * 0.5);
+      for (final pt in [
+        SongdoPlan.evalLabCenter + vm.Vector3(0, 6, 0),
+        SongdoPlan.launchStationCenter + vm.Vector3(0, 8, 0),
+        SongdoPlan.boosterRecoveryCenter + vm.Vector3(0, 4, 0),
+      ]) {
+        final v = pt - overviewCityShot.eye;
+        final d = v.dot(ovFwd);
+        final nx = v.dot(ovRight) / (d * ovHalfV * (16.0 / 9.0));
+        final ny = v.dot(ovUp) / (d * ovHalfV);
+        expect(d, greaterThan(5.0));
+        expect(nx.abs(), lessThan(0.90));
+        expect(ny.abs(), lessThan(0.85));
+      }
     });
 
     test('provides Dash guide perches for every district', () {

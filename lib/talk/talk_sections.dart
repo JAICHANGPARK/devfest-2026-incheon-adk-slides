@@ -12,7 +12,7 @@ import 'intro_slides.dart';
 import 'talk_models.dart';
 
 /// Panoramic aerial framing of the entire ADK Agents City.
-final Shot overviewCityShot = Shot.at(0, 40, 58, 0, 2, -4, fov: 46, drift: 0.35);
+final Shot overviewCityShot = Shot.at(12.0, 80.0, 124.0, 10.0, 2.0, 12.0, fov: 48.0, drift: 0.35);
 
 /// World-space 3D pins for the aerial overview map.
 final List<TalkPin> _cityOverviewPins = <TalkPin>[
@@ -53,9 +53,15 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   ),
   TalkPin(
     vm.Vector3(61.0, 7.6, 29.5),
-    '05-2 Eval Lab',
-    sub: 'adk eval 자동 평가',
+    'adk eval 평가 구역',
+    sub: '18개 지표 · 반복 검증',
     color: DeckPalette.emerald,
+  ),
+  TalkPin(
+    vm.Vector3(61.5, 14.5, 57.5),
+    '우주선 발사 스테이션',
+    sub: 'Pad 01 · LZ-1 회수 패드',
+    color: DeckPalette.coral,
   ),
   TalkPin(
     vm.Vector3(0, 7.6, 0),

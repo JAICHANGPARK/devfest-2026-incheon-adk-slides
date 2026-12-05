@@ -3148,7 +3148,7 @@ class SpaceStationScene {
     double flightProgress = 0.0,
     double cameraY = 0.0,
   }) {
-    _root.visible = cameraY > 75.0 || flightMode == SpaceFlightMode.orbitDocked;
+    _root.visible = cameraY > 110.0;
     _launchStationRoot.visible = cameraY < 320.0;
     _recoveryStationRoot.visible = cameraY < 320.0;
     _towerBeaconMat.emissiveStrength =
