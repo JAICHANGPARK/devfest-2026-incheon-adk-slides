@@ -984,6 +984,57 @@ class DeskScene {
       ),
     );
     root.add(deskTree);
+
+    // 3. Snow ledges along rooftop coping edges, planter snow caps & corner snowdrifts
+    for (final sx in [-4.12, 4.12]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'cafe_coping_snow_x_$sx',
+          geometry: CuboidGeometry(vm.Vector3(0.22, 0.10, _buildingD - 0.12)),
+          material: snowMat,
+          position: vm.Vector3(sx, 0.04, 0.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    root.add(
+      WorldShapes.meshNode(
+        name: 'cafe_coping_snow_z_north',
+        geometry: CuboidGeometry(vm.Vector3(_buildingW - 0.12, 0.10, 0.22)),
+        material: snowMat,
+        position: vm.Vector3(0.0, 0.04, -3.32),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final (idx, px, pz) in const <(int, double, double)>[
+      (0, -3.55, -2.75),
+      (1, -1.95, -2.85),
+      (2, -3.55, 2.65),
+      (3, 1.65, -2.85),
+    ]) {
+      root.add(
+        WorldShapes.meshNode(
+          name: 'cafe_planter_snow_$idx',
+          geometry: CuboidGeometry(vm.Vector3(0.88, 0.08, 0.48)),
+          material: snowMat,
+          position: vm.Vector3(px, 0.46, pz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    for (final (idx, dx, dz, rx, rz) in const <(int, double, double, double, double)>[
+      (0, 2.20, 2.35, 0.48, 0.36),
+      (1, 3.10, 1.75, 0.44, 0.34),
+    ]) {
+      final drift = WorldShapes.meshNode(
+        name: 'cafe_snow_drift_$idx',
+        geometry: SphereGeometry(radius: 1.0, segments: 10, rings: 7),
+        material: snowMat,
+        position: vm.Vector3(dx, 0.02, dz),
+        shadowMode: ShadowCastingMode.off,
+      )..scale = vm.Vector3(rx, 0.14, rz);
+      root.add(drift);
+    }
   }
 
   /// Sets the target normalized closure (`0.0` open -> `1.0` flat closed) of

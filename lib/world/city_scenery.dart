@@ -735,7 +735,7 @@ void _buildSouthCoastalPromenade(
 ) {
   final timberDeck = WorldShapes.darkSlab(const Color(0xFFB38659), roughness: 0.72);
   final seawallStone = WorldShapes.darkSlab(const Color(0xFF8B95A5), roughness: 0.78);
-  final lawnMat = WorldShapes.pbr(const Color(0xFF2D6A4F), roughness: 0.90);
+  final lawnMat = WorldShapes.pbr(const Color(0xFFEBF4FC), roughness: 0.62);
   final poolRimMat = WorldShapes.darkSlab(const Color(0xFFE2E8F0), roughness: 0.65);
   final amberGlow = UnlitMaterial()
     ..displayReferred = true
@@ -1351,6 +1351,7 @@ void _buildUrbanInfill(
 ) {
   final capMat = WorldShapes.darkSlab(const Color(0xFFEADAC2), roughness: 0.72);
   final roofHouseMat = WorldShapes.darkSlab(const Color(0xFFD6C8B6), roughness: 0.78);
+  final snowMat = WorldShapes.pbr(const Color(0xFFF6FAFF), roughness: 0.56);
 
   const villageAssets = <String>[
     'assets/models/bldg_suburban_a.glb',
@@ -1424,6 +1425,15 @@ void _buildUrbanInfill(
         shadowMode: ShadowCastingMode.off,
       ),
     );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'infill_snow_$c',
+        geometry: CuboidGeometry(vm.Vector3(topW + 0.16, 0.36, topD + 0.16)),
+        material: snowMat,
+        position: vm.Vector3(x, y + 0.62, z),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
     if (s % 2 == 0) {
       root.add(
         WorldShapes.meshNode(
@@ -1431,6 +1441,15 @@ void _buildUrbanInfill(
           geometry: CuboidGeometry(vm.Vector3(topW * 0.34, 1.5, topD * 0.34)),
           material: roofHouseMat,
           position: vm.Vector3(x - topW * 0.18, y + 1.15, z + topD * 0.16),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      root.add(
+        WorldShapes.meshNode(
+          name: 'infill_pent_snow_$c',
+          geometry: CuboidGeometry(vm.Vector3(topW * 0.35, 0.24, topD * 0.35)),
+          material: snowMat,
+          position: vm.Vector3(x - topW * 0.18, y + 2.00, z + topD * 0.16),
           shadowMode: ShadowCastingMode.off,
         ),
       );
@@ -1650,7 +1669,8 @@ void _addRealisticBuilding(
     roughness: 0.78,
   );
   final shopGlassMat = WorldShapes.pbr(const Color(0xFF33495E), metallic: 0.18, roughness: 0.22);
-  final gravelMat = WorldShapes.darkSlab(const Color(0xFF77746E), roughness: 0.92);
+  final gravelMat = WorldShapes.pbr(const Color(0xFFF3F8FD), roughness: 0.56);
+  final snowCapMat = WorldShapes.pbr(const Color(0xFFFAFDFF), roughness: 0.52);
   final hvacMat = WorldShapes.darkSlab(const Color(0xFFA3A5A6), roughness: 0.65);
   final darkMetalMat = WorldShapes.darkSlab(const Color(0xFF2E3236), roughness: 0.45);
 
@@ -1766,9 +1786,9 @@ void _addRealisticBuilding(
   bldg.add(
     WorldShapes.meshNode(
       name: '${name}_gravel',
-      geometry: CuboidGeometry(vm.Vector3(w - 0.1, 0.14, d - 0.1)),
+      geometry: CuboidGeometry(vm.Vector3(w - 0.1, 0.26, d - 0.1)),
       material: gravelMat,
-      position: vm.Vector3(0, roofY + 0.39, 0),
+      position: vm.Vector3(0, roofY + 0.45, 0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
@@ -1784,10 +1804,28 @@ void _addRealisticBuilding(
     );
     bldg.add(
       WorldShapes.meshNode(
+        name: '${name}_parapet_snow_z_$s',
+        geometry: CuboidGeometry(vm.Vector3(w + 0.46, 0.14, 0.24)),
+        material: snowCapMat,
+        position: vm.Vector3(0, roofY + 0.90, s * (d * 0.5 + 0.1)),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    bldg.add(
+      WorldShapes.meshNode(
         name: '${name}_parapet_x_$s',
         geometry: CuboidGeometry(vm.Vector3(0.2, 0.54, d)),
         material: trimMat,
         position: vm.Vector3(s * (w * 0.5 + 0.1), roofY + 0.59, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    bldg.add(
+      WorldShapes.meshNode(
+        name: '${name}_parapet_snow_x_$s',
+        geometry: CuboidGeometry(vm.Vector3(0.24, 0.14, d)),
+        material: snowCapMat,
+        position: vm.Vector3(s * (w * 0.5 + 0.1), roofY + 0.90, 0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -1805,6 +1843,15 @@ void _addRealisticBuilding(
         geometry: CuboidGeometry(vm.Vector3(1.8, 0.95, 1.2)),
         material: hvacMat,
         position: vm.Vector3(hx, roofTop + 0.475, hz),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    bldg.add(
+      WorldShapes.meshNode(
+        name: '${name}_hvac_snow',
+        geometry: CuboidGeometry(vm.Vector3(1.84, 0.16, 1.24)),
+        material: snowCapMat,
+        position: vm.Vector3(hx, roofTop + 1.00, hz),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -2042,11 +2089,11 @@ void _buildIncheonMountainRing(Node root) {
     for (final (r, k) in rings) {
       final y = k == 0.0 ? -1.5 : peak * k + 1.8 * math.sin(a * 19.0 + r * 0.04);
       pos.addAll([math.sin(a) * r, y, math.cos(a) * r - 18.0]);
-      final color = y < 12.0
-          ? const Color(0xFF4F6B54)
-          : y < 26.0
-          ? const Color(0xFF566E6B)
-          : const Color(0xFF5C7285);
+      final color = y < 10.0
+          ? const Color(0xFF60777B)
+          : y < 19.0
+          ? const Color(0xFFA7BCCB)
+          : const Color(0xFFF0F7FE);
       final lin = linColor(color, 1.0);
       col.addAll([lin.x, lin.y, lin.z, 1.0]);
     }
@@ -2757,6 +2804,80 @@ void _buildChristmasDecorations(Node root, CityAnimationHandles handles) {
       ),
     );
   }
+
+  // GPU-instanced 3D sculpted snowdrift mounds across parks, canal banks, trees & plazas
+  final driftMat = WorldShapes.pbr(const Color(0xFFF7FBFF), roughness: 0.58);
+  final drifts = InstancedMesh(
+    geometry: SphereGeometry(radius: 1.0, segments: 12, rings: 8),
+    material: driftMat,
+  );
+  const snowSpots = <(double x, double z, double rx, double ry, double rz, double y)>[
+    // Central Park 4 corners
+    (-8.8, -7.6, 1.9, 0.38, 1.4, 0.01),
+    (8.8, -7.6, 1.8, 0.36, 1.5, 0.01),
+    (-8.8, 7.6, 2.0, 0.40, 1.4, 0.01),
+    (8.8, 7.6, 1.8, 0.38, 1.5, 0.01),
+    (-7.4, 8.2, 1.4, 0.30, 1.2, 0.01),
+    (7.4, 8.2, 1.5, 0.32, 1.2, 0.01),
+    (-7.4, -8.2, 1.4, 0.30, 1.2, 0.01),
+    (7.4, -8.2, 1.5, 0.32, 1.2, 0.01),
+    // Songdo Canal north & south embankments
+    (-8.5, -27.4, 1.7, 0.34, 1.2, 0.01),
+    (-4.5, -27.4, 1.6, 0.32, 1.1, 0.01),
+    (4.5, -27.4, 1.6, 0.32, 1.1, 0.01),
+    (8.5, -27.4, 1.7, 0.34, 1.2, 0.01),
+    (-8.5, -20.5, 1.5, 0.28, 0.9, 0.01),
+    (8.5, -20.5, 1.5, 0.28, 0.9, 0.01),
+    // Around hero Christmas trees & snowmen
+    (-9.2, -53.8, 2.8, 0.44, 2.8, 0.01),
+    (9.2, -53.8, 2.8, 0.44, 2.8, 0.01),
+    (-8.8, -49.8, 1.5, 0.32, 1.5, 0.01),
+    (6.8, 26.2, 2.2, 0.38, 2.2, 0.01),
+    (-8.4, 58.6, 2.3, 0.40, 2.3, 0.04),
+    (8.4, 58.6, 2.3, 0.40, 2.3, 0.04),
+    (6.4, 63.5, 1.5, 0.32, 1.5, 0.04),
+    // South Waterfront Park snowbeds
+    (-8.8, 53.0, 1.8, 0.36, 1.6, 0.04),
+    (-8.8, 62.0, 1.9, 0.40, 1.8, 0.04),
+    (-8.8, 69.0, 1.8, 0.38, 1.6, 0.04),
+    (-8.8, 74.0, 1.7, 0.34, 1.5, 0.04),
+    (8.8, 53.0, 1.8, 0.36, 1.6, 0.04),
+    (8.8, 62.0, 1.9, 0.40, 1.8, 0.04),
+    (8.8, 69.0, 1.8, 0.38, 1.6, 0.04),
+    (8.8, 74.0, 1.7, 0.34, 1.5, 0.04),
+    // POSCO / G-Tower / Convensia northern plaza snowbanks
+    (-5.5, -49.5, 2.1, 0.38, 1.5, 0.01),
+    (5.5, -49.5, 2.1, 0.38, 1.5, 0.01),
+    (-32.5, -49.5, 2.4, 0.42, 1.5, 0.01),
+    (32.5, -49.5, 2.4, 0.42, 1.5, 0.01),
+    (-24.0, -62.5, 2.0, 0.36, 1.6, 0.01),
+    (24.0, -62.5, 2.0, 0.36, 1.6, 0.01),
+    // Outer East & West park pockets
+    (-41.2, 22.8, 1.8, 0.36, 1.5, 0.01),
+    (-23.8, 22.8, 1.8, 0.36, 1.5, 0.01),
+    (-41.2, 36.2, 1.8, 0.36, 1.5, 0.01),
+    (-23.8, 36.2, 1.8, 0.36, 1.5, 0.01),
+    (-41.2, -7.0, 1.8, 0.34, 1.5, 0.01),
+    (-41.2, 7.0, 1.8, 0.34, 1.5, 0.01),
+    (-39.5, -23.2, 2.1, 0.36, 1.4, 0.01),
+    (-24.5, -23.2, 2.1, 0.36, 1.4, 0.01),
+    (7.6, 34.4, 1.7, 0.34, 1.4, 0.01),
+  ];
+  for (var i = 0; i < snowSpots.length; i++) {
+    final (sx, sz, rx, ry, rz, sy) = snowSpots[i];
+    drifts.addInstance(
+      trs(
+        vm.Vector3(sx, sy, sz),
+        rotY: i * 0.45,
+        scale: vm.Vector3(rx, ry, rz),
+      ),
+    );
+  }
+  holidayGroup.add(
+    Node(name: 'snow_drifts')
+      ..shadowCastingMode = ShadowCastingMode.off
+      ..addComponent(InstancedMeshComponent(drifts)),
+  );
 }
 
 void _addChristmasTree(

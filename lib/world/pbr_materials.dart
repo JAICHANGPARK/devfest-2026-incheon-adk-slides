@@ -250,7 +250,7 @@ class CityPbrAssets {
     roughness: 0.76,
   );
   final PhysicallyBasedMaterial grass = _fallback(
-    const Color(0xFF76C82B),
+    const Color(0xFFE8F1FA),
     metallic: 0.02,
     roughness: 0.88,
   );
@@ -619,18 +619,18 @@ class CityPbrAssets {
     }
   }
 
-  /// Paints chunky patchwork lime and emerald cartoon turf blocks.
+  /// Paints snowy winter turf with soft glacial-blue snowbanks and frosted pine peeking through.
   static void paintCartoonGrass(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF74C927));
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFEDF4FC));
     const cols = 4;
     const rows = 4;
     final cw = size.width / cols;
     final ch = size.height / rows;
     const palette = <Color>[
-      Color(0xFF84CC16),
-      Color(0xFF65A30D),
-      Color(0xFFA3E635),
-      Color(0xFF4D7C0F),
+      Color(0xFFF3F8FD),
+      Color(0xFFE8F2FA),
+      Color(0xFFDFEBF6),
+      Color(0xFFCDE2E0),
     ];
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
@@ -641,13 +641,23 @@ class CityPbrAssets {
         );
       }
     }
+    final driftPaint = Paint()..color = const Color(0xCCFAFDFF);
+    for (final rect in <Rect>[
+      Rect.fromLTWH(size.width * 0.06, size.height * 0.12, cw * 1.4, ch * 1.1),
+      Rect.fromLTWH(size.width * 0.48, size.height * 0.08, cw * 1.5, ch * 1.2),
+      Rect.fromLTWH(size.width * 0.18, size.height * 0.56, cw * 1.6, ch * 1.1),
+      Rect.fromLTWH(size.width * 0.56, size.height * 0.60, cw * 1.4, ch * 1.2),
+    ]) {
+      canvas.drawOval(rect, driftPaint);
+    }
   }
 
-  /// Paints warm cream cartoon plaza/sidewalk tiles with crisp graphic grout lines.
+  /// Paints crisp winter frost-stone plaza/sidewalk tiles with subtle snow dusting.
   static void paintCartoonPlaza(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF6EBD8));
-    final alt = Paint()..color = const Color(0xFFEFE0C6);
-    final grout = Paint()..color = const Color(0xFFCBB89D);
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF2F6FA));
+    final alt = Paint()..color = const Color(0xFFE7EEF6);
+    final grout = Paint()..color = const Color(0xFFC5D1DE);
+    final snowDust = Paint()..color = const Color(0xA6FAFDFF);
     const cols = 4;
     const rows = 4;
     final cw = size.width / cols;
@@ -656,6 +666,12 @@ class CityPbrAssets {
       for (var c = 0; c < cols; c++) {
         if ((r + c).isOdd) {
           canvas.drawRect(Rect.fromLTWH(c * cw, r * ch, cw, ch), alt);
+        }
+        if ((r + c) % 3 == 0) {
+          canvas.drawOval(
+            Rect.fromLTWH(c * cw + 4, r * ch + 4, cw * 0.55, ch * 0.45),
+            snowDust,
+          );
         }
         canvas.drawRect(Rect.fromLTWH(0, r * ch, size.width, 2.0), grout);
       }
