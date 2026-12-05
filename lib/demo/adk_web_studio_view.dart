@@ -1040,7 +1040,7 @@ dart pub global activate adk
 adk create my_agent && cd my_agent && dart pub get
 adk web --port 8000 .
 
-// 2) agent.dart (adk 2026.12.3 브리지 자동 인식)
+// 2) agent.dart (adk 2026.12.4 브리지 자동 인식)
 final rootAgent = Agent(
   name: 'my_agent',
   model: Gemini(model: 'gemini-4-hydrogen'),

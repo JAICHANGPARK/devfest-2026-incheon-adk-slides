@@ -38,79 +38,88 @@
 
 ---
 
-## 페이지별 상세 발표 스크립트 (1/52 ~ 52/52)
+### 40분 시간 조절 가이드 (Pacing Tips)
+- **총 분량**: 전 54페이지 + 라이브 데모 4~5회 구성으로 **본 발표 34~35분 + 현장 Q&A 5~6분**에 딱 맞게 설계되어 있습니다.
+- **중간 체크포인트**: 섹션 01 종료 시 **`12:00`** · 섹션 03 종료 시 **`25:00`** · 섹션 06 종료 시 **`34:40`**
+- **시간이 2~3분 부족할 때의 단축 팁**:
+  - `27~35`페이지(`Sequential`·`Parallel`·`Loop`)는 화면 핀을 짚으며 각 20~25초씩 템포감 있게 넘깁니다.
+  - `40`페이지(`Workflow DAG`)와 `47`페이지(`A2A`)의 `R` 라이브 데모는 시간 여유가 있을 때만 실행하고, 기본은 **핵심 데모 4종(`14` 3D 폰 · `24` stream_dash · `26` Gemma 4 · `51` adk web)**에 집중합니다.
 
 ---
 
-### 섹션 00 · 시작하며 (`1/52 ~ 9/52`, 약 5분 00초)
+## 페이지별 상세 발표 스크립트 (1/54 ~ 54/54)
 
-#### [1/52] 타이틀: Dart와 Flutter로 끝내는 AI 에이전트 개발 (20초)
+---
+
+### 섹션 00 · 시작하며 (`1/54 ~ 9/54`, 약 5분 00초)
+
+#### [1/54] 타이틀: Dart와 Flutter로 끝내는 AI 에이전트 개발 (20초)
 - **화면/동작**: DevFest 2026 공식 발표 템플릿(7번 표지 레이아웃: `Incheon · 2026` + Google Developer Groups 프레임) 첫 화면. 청중 착석 대기.
 - **멘트**:
   > 안녕하세요. 오늘 GDG DevFest 인천에서 **"Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기"**를 발표할 박제창입니다. 반갑습니다.
   > 지금까지 AI 에이전트 하면 Python 서버부터 띄우는 그림을 먼저 떠올리셨을 텐데요. 오늘은 Dart와 Flutter만으로 에이전트를 처음부터 끝까지 만들고 실행하는 방법을 실제 동작하는 발표 앱 위에서 보여드리겠습니다.
 
-#### [2/52] 연사자 소개 (20초)
+#### [2/54] 연사자 소개 (20초)
 - **화면/동작**: 사진·약력·LinkedIn QR 순차 등장.
 - **멘트**:
   > 제 소개를 짧게 드리겠습니다. 저는 Dart와 Flutter 분야 Google Developer Expert(GDE)로 활동하고 있고, GDG Golang Korea와 Flutter Seoul 운영진으로 커뮤니티 활동을 하고 있습니다. 세션 관련 질문이나 네트워킹은 오른쪽 LinkedIn QR로 편하게 연결해 주세요.
 
-#### [3/52] AI Agent란? 일반 LLM과 무엇이 다를까요? (40초)
+#### [3/54] AI Agent란? 일반 LLM과 무엇이 다를까요? (40초)
 - **화면/동작**: 왼쪽 `일반 LLM (단발성 응답)` vs 오른쪽 `AI Agent (목표 달성 루프)` 비교 카드.
 - **멘트**:
   > 먼저 개념부터 짚고 넘어가겠습니다. 우리가 흔히 쓰는 일반 LLM은 질문을 넣으면 텍스트를 한 번 생성하고 끝나는 단발성 구조입니다. 학습 시점 이후의 최신 사내 데이터도 모르고, 외부 API를 직접 실행하지도 못합니다.
   > 반면 AI 에이전트는 목표를 주면 LLM이 스스로 판단해서 필요한 Tool(함수나 API)을 호출하고, 그 결과를 받아 관찰한 뒤, 목표가 끝날 때까지 루프를 돕니다. 한 줄로 요약하면 LLM은 똑똑한 조언자고, Agent는 도구를 들고 직접 일하는 실행자입니다.
 
-#### [4/52] 나만의 에이전트, 왜 Agent SDK가 필요할까요? (35초)
+#### [4/54] 나만의 에이전트, 왜 Agent SDK가 필요할까요? (35초)
 - **화면/동작**: 상단 3개 도메인 카드 -> 중간 브릿지 -> 하단 SDK 3종 비교.
 - **멘트**:
   > 실무에서는 도메인 특화 CS 에이전트, 코딩 에이전트, 리서치 워크플로우 에이전트 등 다양한 형태를 만들게 됩니다. 그런데 어떤 에이전트를 만들든 생각 -> 도구 실행 -> 세션 상태 -> 스트리밍 -> 에러 처리 루프는 매번 공통으로 들어갑니다.
   > 그래서 바닥부터 직접 짜지 않고 OpenAI Agents SDK, Claude Agent SDK, 그리고 오늘 다룰 Google의 ADK 같은 검증된 Agent SDK를 사용하게 됩니다.
 
-#### [5/52] 그런데 왜 ADK가 필요할까요? (40초)
+#### [5/54] 그런데 왜 ADK가 필요할까요? (40초)
 - **화면/동작**: 왼쪽 `직접 LLM API를 호출할 때` vs 오른쪽 `ADK를 사용하면 (Code-First)`.
 - **멘트**:
   > 처음에는 REST API나 모델 SDK만 직접 호출해서 시작하지만, 프로덕션에 들어가면 네 가지 벽에 부딪힙니다. Function Call 파싱과 무한 루프 방지를 매번 구현해야 하고, 대화 기록과 상태가 흩어지고, 프롬프트가 수백 줄로 비대해져 테스트가 어려워집니다.
   > ADK는 검증된 Runner 실행 엔진, 스코프별 Session/State, 멀티 에이전트 분리 설계, 그리고 OpenAPI·MCP·A2A·`adk eval` 평가까지 코드 중심으로 한 번에 해결해 줍니다.
 
-#### [6/52] ADK (Agent Development Kit)란? (30초)
+#### [6/54] ADK (Agent Development Kit)란? (30초)
 - **화면/동작**: 4개 박스(`Agent -> Tool -> Session·State -> Runner·Event`) 순차 등장.
 - **멘트**:
   > 정리하면 ADK는 Code-First 오픈소스 AI 에이전트 프레임워크입니다. 거대한 프롬프트 한 덩어리에 모든 규칙을 넣는 대신, `Agent`, `Tool`, `Session·State`, `Runner·Event`라는 네 가지 코드 블록으로 조립해 테스트·평가·배포할 수 있습니다.
 
-#### [7/52] 왜 adk_dart를 직접 만들었나요? (35초)
+#### [7/54] 왜 adk_dart를 직접 만들었나요? (35초)
 - **화면/동작**: Python, JS/TS, Java, Kotlin, Go 공식 로고(공식 지원) vs Dart/Flutter 로고(미지원 물결선).
 - **멘트**:
   > 그런데 ADK 공식 사이트에 가보면 Python, JS/TS, Java, Kotlin, Go SDK는 공식 지원하는데, Dart와 Flutter용 패키지만 빠져 있었습니다.
   > 그래서 ADK 스펙과 아키텍처를 그대로 따르는 Dart 버전을 직접 구현한 것이 바로 `adk_dart`입니다.
 
-#### [8/52] 오늘 살펴볼 내용 (20초)
+#### [8/54] 오늘 살펴볼 내용 (20초)
 - **화면/동작**: 3개 요약 카드 (`01 핵심 아키텍처`, `02 멀티 에이전트`, `03 연동 · 평가 · Flutter`).
 - **멘트**:
   > 오늘 순서는 크게 세 파트입니다. 먼저 핵심 아키텍처와 5개 패키지 구성, 두 번째로 순차·병렬·루프와 ADK 2.0 워크플로우, 마지막으로 Tool·MCP·A2A 연동, `adk eval` 정량 평가, 그리고 Flutter 멀티플랫폼 전략을 살펴보겠습니다.
 
-#### [9/52] 3D 노트북 줌아웃 & 송도 ADK 시티 전경 공개 (20초)
+#### [9/54] 3D 노트북 줌아웃 & 송도 ADK 시티 전경 공개 (20초)
 - **화면/동작**: 카메라가 노트북 화면에서 빠져나와 루프탑 카페와 도시 전경이 펼쳐짐 (`3.2초` 비행).
 - **멘트**:
   > 사실 지금 보고 계신 이 발표 앱 자체가 Flutter 3D와 실제 `adk_dart` 런타임 위에서 돌아가고 있습니다. 이제 도시 안의 ADK 회의실로 들어가서 핵심 블록 네 가지를 아주 쉽게 풀어서 살펴보겠습니다.
 
 ---
 
-### 섹션 00 · ADK 핵심 구조 딥다이브 (`10/52 ~ 13/52`, 약 4분 00초)
+### 섹션 00 · ADK 핵심 구조 딥다이브 (`10/54 ~ 13/54`, 약 4분 00초)
 
-#### [10/52] 01 Agent · LLM 판단과 실행 흐름의 기본 단위 (50초)
+#### [10/54] 01 Agent · LLM 판단과 실행 흐름의 기본 단위 (50초)
 - **화면/동작**: 회의실 모니터 `01 Agent`.
 - **멘트**:
   > 첫 번째는 `Agent`입니다. ADK에서는 모든 에이전트가 `BaseAgent`라는 공통 인터페이스를 구현합니다.
   > 그 아래 두 갈래가 있는데, 모델이 문맥을 보고 판단해 도구를 부르는 `LlmAgent`, 그리고 정해진 순서대로 흐름을 제어하는 `Sequential`, `Parallel`, `Loop`, `Workflow DAG`가 있습니다. 즉 Agent는 "누가 어떤 지시문과 도구를 갖고 일할지"를 선언한 단위입니다.
 
-#### [11/52] 02 Tool · 외부 함수 · API · MCP 연결 인터페이스 (50초)
+#### [11/54] 02 Tool · 외부 함수 · API · MCP 연결 인터페이스 (50초)
 - **화면/동작**: 모니터 전환 `02 Tool`.
 - **멘트**:
   > 두 번째는 `Tool`입니다. 핵심 원칙은 **LLM이 함수를 직접 실행하지 않는다**는 점입니다.
   > Dart VM에서는 `FunctionTool(func: ...)`만으로 조건부 리플렉션이 파라미터 스키마를 자동 추론하고, Flutter·Web에서는 `FunctionDeclaration` 스키마를 명시하거나 OpenAPI YAML의 `$ref`까지 자동 파싱하는 `OpenAPIToolset`, 또는 `McpToolset`을 등록해 파라미터 JSON Schema만 모델에게 보여줍니다. 모델이 `"이 인자로 함수 불러줘"` 하고 요청(`FunctionCall`)을 내면 실제 실행은 우리 Dart 코드가 처리해 안전하게 결과만 돌려줍니다.
 
-#### [12/52] 03 Session · State · Memory · 기억의 3단계 구조 (1분 15초)
+#### [12/54] 03 Session · State · Memory · 기억의 3단계 구조 (1분 15초)
 - **화면/동작**: 모니터 전환 `03 Session · Memory`. 왼쪽 3계층 다이어그램 + 오른쪽 예시 코드(`adk_session_memory.dart`) 짚어주기.
 - **멘트**:
   > 여기서 처음 ADK를 접할 때 가장 많이 헷갈리시는 부분이 **Session, State, Memory 차이**입니다. 일상 비유로 3가지를 딱 구분해 드리겠습니다.
@@ -118,7 +127,7 @@
   > 둘째, **State는 에이전트끼리 함께 쓰는 "공용 메모장"**입니다. 장바구니 목록이나 `outputKey` 결과 같은 작업 변수를 담는데, 키 접두사로 수명을 나눕니다. 접두사가 없으면 이번 채팅방 전용, `user:`를 붙이면 같은 사용자의 모든 채팅방에서 유지, `app:`은 앱 전체 설정, `temp:`는 이번 턴만 쓰고 버립니다.
   > 셋째, **Memory는 과거 채팅방까지 찾아보는 "장기 기억 서랍"**입니다. 채팅이 끝나면 `memoryService.addSessionToMemory(session)`으로 넣어두고, 다음 날 새 채팅방에서 `"이 사람 저번에 무슨 트랙 관심 있었지?"` 할 때 `searchMemory()`로 꺼내 씁니다.
 
-#### [13/52] 04 Runner · Event · 설계도(Agent)를 돌리는 실행 엔진 (1분 05초)
+#### [13/54] 04 Runner · Event · 설계도(Agent)를 돌리는 실행 엔진 (1분 05초)
 - **화면/동작**: 모니터 전환 `04 Runner · Event`. 다이어그램(`Agent(설계도) + Services(저장소) -> Runner(실행 엔진) -> Stream<Event>`) 짚어주기.
 - **멘트**:
   > 그렇다면 **Runner는 도대체 왜 따로 있고 어떻게 쓸까요?**
@@ -128,78 +137,80 @@
 
 ---
 
-### 섹션 01 · 왜 Dart인가 (`14/52 ~ 16/52`, 약 3분 00초)
+### 섹션 01 · 왜 Dart인가 (`14/54 ~ 16/54`, 약 3분 00초)
 
-#### [14/52] Flutter 앱에 AI 에이전트 붙이기: Before & After (1분 10초)
-- **화면/동작**: 회의실 밖으로 나와 `why_adk_dart` 3D 게이트 앞 이동. 우측 3D 공간에 직접 배치된 **3D 스마트폰 위젯(`WidgetComponent` · `카운터 앱` / `ADK 챗봇`)** 시연. 필요 시 우측 하단 **`3D 폰 가까이 보기`** 버튼을 눌러 클로즈업한 뒤 `+` 버튼 클릭(3D 폰·Dash 실시간 동기화), `ADK 챗봇` 탭 질문, 텍스트 드래그 복사 시연.
+#### [14/54] Flutter 앱에 AI 에이전트 붙이기: Before & After (1분 10초)
+- **화면/동작**: 회의실 밖으로 나와 `why_adk_dart` 3D 게이트 앞 이동. 우측 3D 공간에 직접 배치된 **3D 스마트폰 위젯(`WidgetComponent` · `카운터 앱` / `ADK 챗봇`)** 시연. 필요 시 우측 하단 **`Before 폰 가까이 보기`**와 **`3D 폰 가까이 보기`** 버튼을 눌러 REST 왕복 vs 인앱 `+` 버튼 클릭(3D 폰·Dash 실시간 동기화), `ADK 챗봇` 탭 질문, 텍스트 드래그 복사 시연.
 - **멘트**:
   > 이제 회의실 밖으로 나와 왜 Dart에서 ADK를 쓰는지 Before & After로 보겠습니다.
-  > 왼쪽 Before처럼 기존에는 Flutter UI 뒤에 Python이나 Node 서버를 따로 띄워야 했고, 그 사이 HTTP 직렬화와 스트리밍 프록시를 매번 맞춰야 했습니다.
-  > 반면 오른쪽 After를 보시면, 3D 공간 안에 실제 클릭 가능한 **Flutter 스마트폰 위젯**이 들어가 있습니다. 우측 하단 **3D 폰 가까이 보기**로 당겨서 제가 직접 `+` 버튼을 누르면 3D 씬 안의 스마트폰과 Dash가 같이 반응하고, 하단 **ADK 챗봇** 탭에서 `"현재 카운터 몇 번 눌렀어?"`나 `"세션 3 요약해줘"`라고 물으면 별도 서버 없이 앱 내부 `adk_dart`가 바로 응답하며 3D 화면 안의 텍스트도 그대로 드래그해 복사할 수 있습니다.
+  > 왼쪽 Before처럼 기존에는 Flutter UI 뒤에 Python이나 Node 서버를 따로 띄워야 했고, 그 사이 HTTP 직렬화와 스트리밍 프록시를 매번 맞춰야 했습니다. 우측 하단 **Before 폰 가까이 보기**로 당겨 보면 실제 REST 요청·응답 왕복 지연을 확인할 수 있습니다.
+  > 반면 오른쪽 After를 보시면, 3D 공간 안에 실제 클릭 가능한 **Flutter 스마트폰 위젯**이 들어가 있습니다. **3D 폰 가까이 보기**로 당겨서 제가 직접 `+` 버튼을 누르면 3D 씬 안의 스마트폰과 Dash가 같이 반응하고, 하단 **ADK 챗봇** 탭에서 `"현재 카운터 몇 번 눌렀어?"`나 `"세션 3 요약해줘"`라고 물으면 별도 서버 없이 앱 내부 `adk_dart`가 바로 응답하며 3D 화면 안의 텍스트도 그대로 드래그해 복사할 수 있습니다.
 
-#### [15/52] ADK Dart 패키지 구성 · 의존성 구조 (45초)
+#### [15/54] ADK Dart 패키지 구성 · 의존성 구조 (45초)
 - **화면/동작**: 5개 패키지 파빌리온 광장 (`Beat 1`).
 - **멘트**:
   > 생태계는 역할별로 5개 패키지로 모듈화되어 있습니다. 가운데 `adk_dart` 코어 엔진이 MCP 트랜스포트 패키지인 `adk_mcp`를 내장하고, 그 위에서 `agent.dart` 직접 실행 브리지와 Gemini 4 템플릿을 제공하는 CLI 도구 `adk`, `material_ui`·Web/WASM 호환 `adk_core` 기반 Flutter 키트 `flutter_adk`, 순수 Dart `litertlm_dart` 기반으로 Flutter 의존성을 제거한 온디바이스 패키지 `adk_litertlm`이 올라가는 구조입니다.
 
-#### [16/52] 패키지별 선택 기준 & 설치 명령 (35초)
+#### [16/54] 패키지별 선택 기준 & 설치 명령 (35초)
 - **화면/동작**: 5개 패키지 클로즈업 (`Beat 2`).
 - **멘트**:
-  > 터미널 CLI(`adk create`, `adk run`, `adk web`, `adk api_server`, `adk eval`, `adk deploy`)나 서버 백엔드면 `adk`·`adk_dart`, Flutter 앱이면 `flutter_adk`, MCP 클라이언트/서버만 따로 쓰실 땐 `adk_mcp`만 선택해 바로 `pub add` 하시면 됩니다.
+  > 터미널 CLI(`adk create`, `adk run`, `adk web`, `adk api_server`, `adk eval`, `adk deploy`)나 서버 백엔드면 `adk`·`adk_dart`, Flutter 앱이면 `flutter_adk`, MCP 클라이언트(`Streamable HTTP` · VM `Stdio`)만 독립으로 쓰실 땐 `adk_mcp`만 선택해 바로 `pub add` 하시면 됩니다.
 
 ---
 
-### 섹션 02 · 기본 동작 원리 & 첫 번째 코드 (`17/52 ~ 26/52`, 약 6분 00초)
+### 섹션 02 · 기본 동작 원리 & 첫 번째 코드 (`17/54 ~ 26/54`, 약 6분 00초)
 
-#### [17/52] ADK 실행 루프 · 1단계 User 입력 (`"세션 3 알려줘"`) (40초)
+#### [17/54] ADK 실행 루프 · 1단계 User 입력 (`"세션 3 알려줘"`) (40초)
 - **화면/동작**: Event Highway 1번 게이트. 파란 데이터 흐름 배너와 코드 확인.
 - **멘트**:
   > 실제로 사용자가 `"세션 3 알려줘"`라고 입력했을 때 내부 5단계가 어떻게 도는지 보겠습니다.
   > 1단계는 User 입력을 `Content.userText('세션 3 알려줘')` 객체로 감싸 `runner.runAsync()` 스트림을 여는 단계입니다. 아직 LLM을 부르기 전이고 Runner에게 실행 요청을 전달한 상태입니다.
 
-#### [18/52] ADK 실행 루프 · 2단계 Runner 세션 복원 (35초)
+#### [18/54] ADK 실행 루프 · 2단계 Runner 세션 복원 (35초)
 - **화면/동작**: Beat 2 (`2. Runner · 세션 복원`).
 - **멘트**:
-  > 2단계에서 Runner가 `sessionService.getSession()`으로 이전 대화 `events`와 `user:lang` 같은 상태를 복원하고, 새 메시지를 기록한 뒤 `InvocationContext`를 만들어 에이전트 루프에 진입합니다.
+  > 2단계에서는 Runner가 `sessionService.getSession()`을 호출해 이전 대화 `events`와 `user:lang` 같은 스코프별 상태(`state`)를 복원합니다.
+  > 이어서 새 사용자 메시지를 `appendEvent()`로 세션에 기록한 뒤, 에이전트 트리·`Session`·`Memory`·`Artifact` 서비스·플러그인을 하나의 `InvocationContext`로 묶어 전달하므로 문자열을 수동으로 이어 붙이지 않아도 멀티턴 맥락이 그대로 유지됩니다.
 
-#### [19/52] ADK 실행 루프 · 3단계 Agent LLM 추론 (40초)
+#### [19/54] ADK 실행 루프 · 3단계 Agent LLM 추론 (40초)
 - **화면/동작**: Beat 3 (`3. Agent · LLM 추론`).
 - **멘트**:
   > 3단계에서는 `LlmAgent`가 `beforeModelCallback` 가드레일을 거쳐 지시문·대화 이력·Tool 스키마를 `LlmRequest`로 조립해 모델을 호출합니다. 모델은 세션 3 정보를 지어내는 대신 `FunctionCall("get_session_info", {"id": 3})`을 반환합니다.
 
-#### [20/52] ADK 실행 루프 · 4단계 Tool 직접 실행 & 재루프 (45초)
+#### [20/54] ADK 실행 루프 · 4단계 Tool 직접 실행 & 재루프 (45초)
 - **화면/동작**: Beat 4 (`4. Tool · 실행 · 재루프`).
 - **멘트**:
   > 4단계에서 `beforeToolCallback` 검증 후 실제 Dart 함수 `tool.run(args: call.args, toolContext: toolCtx)`가 실행됩니다. 반환된 `{"room": "104호", "time": "15:10"}` 데이터를 `Part.fromFunctionResponse`로 기록한 뒤, 다시 **3단계 LLM으로 루프**를 돌아 최신 데이터 기반의 최종 답변을 생성합니다.
 
-#### [21/52] ADK 실행 루프 · 5단계 Event 커밋 & UI 스트림 (35초)
+#### [21/54] ADK 실행 루프 · 5단계 Event 커밋 & UI 스트림 (35초)
 - **화면/동작**: Beat 5 (`5. Event · 커밋 · 스트림`).
 - **멘트**:
   > 마지막 5단계에서는 생각(`Thought`), 툴 호출(`FunctionCall`), 결과(`FunctionResponse`), 최종 텍스트(`FinalText`)가 실시간 `Stream<Event>`로 Flutter UI에 흘러가고, 확정된 `actions.stateDelta`는 세션 저장소에 커밋됩니다.
 
-#### [22/52] 가장 기본적인 에이전트 코드 · Agent 선언 (40초)
+#### [22/54] 가장 기본적인 에이전트 코드 · Agent 선언 (40초)
 - **화면/동작**: `first_agent.dart` 1~6줄 강조 (`model`, 도메인 맞춤 `instruction`, `FunctionTool`).
 - **멘트**:
-  > 이 전체 흐름을 코드로 보면 15줄 남짓입니다. 위쪽 1~6줄에서 `Agent`에 모델과 우리 도메인에 맞는 `instruction` 프롬프트를 적고, 호출할 Dart 함수 `getSessionInfo`를 `FunctionTool`로 등록하면 끝입니다.
+  > 이 전체 흐름을 코드로 보면 15줄 남짓입니다. 위쪽 1~6줄에서 `Agent`를 선언할 때는 딱 세 가지만 적으면 됩니다.
+  > 첫째 `model`에 `Gemini(...)`를 넣고, 둘째 `instruction`에 도메인 규칙과 한국어 출력 지침을 적고, 셋째 `tools`에 Dart 함수 `getSessionInfo`를 `FunctionTool`로 감싸 등록하면 선언이 끝납니다.
 
-#### [23/52] 가장 기본적인 에이전트 코드 · Runner 구독 (30초)
+#### [23/54] 가장 기본적인 에이전트 코드 · Runner 구독 (30초)
 - **화면/동작**: `first_agent.dart` 7~15줄 강조 (`InMemoryRunner(..., autoCreateSession: true)`, `await for`).
 - **멘트**:
   > 그 아래에서 `InMemoryRunner(agent: agent, autoCreateSession: true)`를 만들고 `await for (final event in runner.runAsync(...))`로 스트림을 구독하기만 하면 됩니다. (최신 `adk_dart`에서는 `autoCreateSession` 기본값이 `false`이므로 간단 데모에서는 `true`를 명시합니다.)
 
-#### [24/52] 라이브 데모 1 · `stream_dash` 실시간 실행 (`R` / `L`) (1분 00초)
+#### [24/54] 라이브 데모 1 · `stream_dash` 실시간 실행 (`R` / `L`) (1분 00초)
 - **화면/동작**: 우측 `flutter_adk 라이브 러너` 패널 열림. `▶ 실행` 클릭해 `Thought -> FunctionCall -> FunctionResponse -> Markdown 최종 응답` 스트리밍 및 3D `stream_dash` 반응 확인.
 - **멘트**:
   > 바로 실행해 보겠습니다. 오른쪽 라이브 러너에서 사용자 입력을 받아 추론하고, `get_devfest_session_info` 툴을 호출해 실제 JSON을 받은 뒤 아래 **Markdown 최종 응답**까지 실시간으로 그려집니다.
   > 입력창에 `"너는 누구인가요?"`처럼 다른 질문을 넣으면 불필요하게 세션 툴을 부르지 않고 질문 의도에 맞춰 응답을 Markdown으로 돌려줍니다.
 
-#### [25/52] 로컬 LLM · 온프레미스 데이터 센터 진입 & 모델 교체 (40초)
+#### [25/54] 로컬 LLM · 온프레미스 데이터 센터 진입 & 모델 교체 (40초)
 - **화면/동작**: 카메라가 ADK City 서쪽 **3D 데이터 센터 서버실** 내부로 진입하며 중앙 워크스테이션 노트북이 물리적으로 열림 (`lm_studio_gemma4.dart` 1~10줄 강조).
 - **멘트**:
   > 이번에는 사내 온프레미스 **데이터 센터 서버실** 안으로 들어가 보겠습니다. 많이 묻는 질문이 **"클라우드 API 키 없이 로컬 Gemma 4를 쓰면서 웹 검색 같은 도구도 붙일 수 있나요?"**입니다.
   > 코드 변화는 단 1줄입니다. `Gemini(...)` 대신 `LiteLlm(model: 'google/gemma-4-e4b-it', baseUrl: 'http://localhost:1234/v1')`로 교체하고, ADK의 내장 `GoogleSearchTool`은 Gemini 전용이므로 Dart `FunctionTool(name: 'web_search')`를 그대로 붙여 주면 됩니다.
 
-#### [26/52] 로컬 LLM · 전체화면 LM Studio + Gemma 4 + 웹 검색 라이브 데모 (55초)
+#### [26/54] 로컬 LLM · 전체화면 LM Studio + Gemma 4 + 웹 검색 라이브 데모 (55초)
 - **화면/동작**: 열려 있는 데이터 센터 노트북 화면 전체로 줌인되며 **전체 화면 Local ADK Studio (`LocalLlmStudioView`)** 전환. `서버 확인`으로 LM Studio 상태 점검 후, 상단 2개 프리셋(`"이름이 무엇인가요?"` vs `"인천 송도 근처 맛있는 젤라또 집 찾아줘"`)을 순서대로 실행해 도구 미호출 직답 vs `web_search` 자율 호출 비교 시연.
 - **멘트**:
   > 방금 열린 데이터 센터 노트북 화면 전체로 들어가 실제 앱을 실행해 보겠습니다. 왼쪽에서 LM Studio(`:1234`)와 `google/gemma-4-e4b-it`를 선택하고 **서버 확인**을 누르면 현재 로드된 로컬 모델을 바로 인식합니다.
@@ -207,64 +218,70 @@
 
 ---
 
-### 섹션 03 · 멀티 에이전트 & ADK 2.0 Workflow DAG (`27/52 ~ 40/52`, 약 7분 00초)
+### 섹션 03 · 멀티 에이전트 & ADK 2.0 Workflow DAG (`27/54 ~ 40/54`, 약 7분 00초)
 
-#### [27/52] 1) SequentialAgent · 1단계 조사 (`scout_dash`) (35초)
+#### [27/54] 1) SequentialAgent · 1단계 조사 (`scout_dash`) (35초)
 - **화면/동작**: `Sequential` 구역 1번 Dash (`scout_dash`).
 - **멘트**:
-  > 기능이 많아지면 프롬프트 하나에 다 넣기 어렵습니다. 역할별 에이전트로 나누는 첫 번째 패턴은 `SequentialAgent`입니다. 먼저 `scout_dash`가 자료와 핵심 키워드를 조사해 Session State에 저장합니다.
+  > 기능이 많아지면 프롬프트 하나에 다 넣기 어렵습니다. 정확도와 테스트 가능성을 높이기 위해 역할별로 쪼개는 첫 번째 패턴은 `SequentialAgent`입니다.
+  > 먼저 `scout_dash`가 `Tool`을 호출해 도메인 자료와 핵심 키워드를 조사하고, `outputKey`를 통해 결과를 `Session State`에 자동으로 기록합니다.
 
-#### [28/52] SequentialAgent · 2단계 작성 (`writer_dash`) (30초)
+#### [28/54] SequentialAgent · 2단계 작성 (`writer_dash`) (30초)
 - **화면/동작**: 2번 Dash (`writer_dash`) 이동.
 - **멘트**:
-  > 두 번째 `writer_dash`는 앞 단계의 출력과 `State`를 그대로 이어받아 별도 파싱 없이 초안을 작성합니다.
+  > 두 번째 `writer_dash`는 별도 JSON 파싱이나 HTTP 왕복 없이 동일한 `Session` 히스토리와 `State`를 그대로 이어받습니다.
+  > `instruction` 템플릿에 앞 단계의 `outputKey` 변수를 바로 주입할 수 있어서, `writer_dash`는 오직 초안 작성에만 집중하면 됩니다.
 
-#### [29/52] SequentialAgent · 3단계 검수 & 언제 쓰나요? (50초)
+#### [29/54] SequentialAgent · 3단계 검수 & 언제 쓰나요? (50초)
 - **화면/동작**: 3번 Dash (`reviewer_dash`) 이동. 카드 하단 `언제 쓰나요?` 확인. (선택: `R` 실행)
 - **멘트**:
-  > 마지막 `reviewer_dash`가 검수해 최종 결과를 발행합니다.
+  > 마지막 `reviewer_dash`가 기술적 오류나 누락 사항을 검수해 최종 응답을 발행합니다. 각 단계의 발화자가 `Event.author`(`scout_dash -> writer_dash -> reviewer_dash`)로 깔끔하게 분리되므로 어느 단계에서 문제가 생겼는지 바로 추적할 수 있습니다.
   > **SequentialAgent는 언제 쓰나요?** 자료 조사 -> 초안 작성 -> 검수, 주문 조회 -> 환불 승인 -> 안내 발송처럼 **앞 단계 결과가 다음 단계 입력이 되는 순서 고정 작업**에 적합합니다.
 
-#### [30/52] 2) ParallelAgent · 1단계 독립 브랜치 팬아웃 (30초)
+#### [30/54] 2) ParallelAgent · 1단계 독립 브랜치 팬아웃 (30초)
 - **화면/동작**: `Parallel` 구역 1번 게이트.
 - **멘트**:
-  > 두 번째 패턴은 `ParallelAgent`입니다. 서로 의존성이 없는 작업을 순차로 돌리면 대기 시간만 늘어납니다. `ParallelAgent`는 하위 에이전트마다 충돌하지 않는 독립 실행 브랜치를 열어 동시에 출발시킵니다.
+  > 두 번째 패턴은 `ParallelAgent`입니다. 서로 의존성이 없는 리서치 작업을 순차로 돌리면 응답 대기 시간(Latency)만 계속 늘어납니다.
+  > `ParallelAgent`는 각 `subAgent`마다 격리된 `InvocationContext` 브랜치를 열어 동시에 출발시키므로, 병렬 실행 중에도 서로의 `State`가 충돌하지 않습니다.
 
-#### [31/52] ParallelAgent · 2단계 3갈래 동시 탐색 (`web` / `repo` / `docs`) (30초)
+#### [31/54] ParallelAgent · 2단계 3갈래 동시 탐색 (`web` / `repo` / `docs`) (30초)
 - **화면/동작**: 나란히 선 `web_dash`, `repo_dash`, `docs_dash` 포커스.
 - **멘트**:
-  > `web_dash`, `repo_dash`, `docs_dash`가 각자 웹, 저장소, 문서를 동시에 조회하기 때문에 가장 오래 걸리는 브랜치 시간만큼만 기다리면 됩니다.
+  > `web_dash`, `repo_dash`, `docs_dash`가 각자 웹, 저장소, 문서를 동시에 조회하며 독립적으로 `Tool`을 호출하고 중간 `Event`를 만듭니다.
+  > 세 작업을 합산한 시간이 아니라 가장 오래 걸리는 브랜치 하나의 시간만큼만 기다리면 되므로 체감 속도가 크게 빨라집니다.
 
-#### [32/52] ParallelAgent · 3단계 스트림 병합 & 언제 쓰나요? (45초)
+#### [32/54] ParallelAgent · 3단계 스트림 병합 & 언제 쓰나요? (45초)
 - **화면/동작**: 합류 게이트 이동. `언제 쓰나요?` 강조.
 - **멘트**:
-  > 도착하는 이벤트는 하나의 `Stream<Event>`로 병합됩니다.
-  > **ParallelAgent는 언제 쓰나요?** 웹·DB·문서 동시 검색, 다국어 동시 번역, 여러 후보안을 한꺼번에 생성해 비교하는 등 **서로 독립적인 작업의 응답 속도를 단축하고 싶을 때** 쓰시면 좋습니다.
+  > 각 브랜치에서 도착하는 이벤트는 순서대로 하나의 `Stream<Event>`로 병합되어 UI로 바로 스트리밍되고, 실무에서는 이 `ParallelAgent`를 `SequentialAgent` 안에 넣어 다음 에이전트가 3갈래 결과를 종합 리포트로 묶도록 구성합니다.
+  > **ParallelAgent는 언제 쓰나요?** 웹·DB·문서 동시 검색, 다국어 동시 번역, 여러 후보안을 한꺼번에 생성해 비교하는 등 **서로 독립적인 작업의 응답 속도를 줄일 때** 유용합니다.
 
-#### [33/52] 3) LoopAgent · 1단계 초안 생성 (`drafter_dash`) (30초)
+#### [33/54] 3) LoopAgent · 1단계 초안 생성 (`drafter_dash`) (30초)
 - **화면/동작**: `Loop` 아레나 `drafter_dash`.
 - **멘트**:
-  > 세 번째는 `LoopAgent`입니다. 코딩이나 카피라이팅처럼 한 번에 완벽한 결과가 나오기 어려운 작업에 씁니다. 먼저 `drafter_dash`가 초안을 만듭니다.
+  > 세 번째는 `LoopAgent`입니다. 코딩이나 정책 검수가 필요한 글쓰기처럼 한 번에 완벽한 결과가 나오기 어려운 작업에 씁니다.
+  > 1회차에는 `drafter_dash`가 초기 초안을 만들고, 2회차부터는 같은 `Session` 안에 쌓인 Critic 피드백을 참조해 결과를 점진적으로 다듬습니다.
 
-#### [34/52] LoopAgent · 2단계 기준 평가 (`critic_dash`) (30초)
+#### [34/54] LoopAgent · 2단계 기준 평가 (`critic_dash`) (30초)
 - **화면/동작**: 반대편 `critic_dash`.
 - **멘트**:
-  > 그러면 `critic_dash`가 품질 기준을 심사해 부족한 부분을 지적하고 다시 돌려보냅니다.
+  > 그러면 `critic_dash`가 코드·규칙 기준이나 테스트 통과 여부를 심사해, 부족한 경우 구체적인 개선 포인트를 반환해 다음 반복으로 넘깁니다.
+  > 반대로 모든 조건을 통과하면 `EventActions(escalate: true)` 플래그를 발행해 루프 종료 신호를 보냅니다.
 
-#### [35/52] LoopAgent · 3단계 종료 조건 & 언제 쓰나요? (45초)
+#### [35/54] LoopAgent · 3단계 종료 조건 & 언제 쓰나요? (45초)
 - **화면/동작**: 두 Dash 조망 (`escalate / maxIterations`), `언제 쓰나요?` 확인.
 - **멘트**:
   > 기준을 통과하면 `escalate: true`로 즉시 종료하고, 계속 미달이면 `maxIterations` 상한선으로 무한 루프를 막습니다.
   > **LoopAgent는 언제 쓰나요?** 코드 생성 -> 테스트 실패 시 수정 반복, 초안 작성 -> 품질·보안 정책 검수 반복처럼 **일정 품질 기준을 통과할 때까지 반복 개선해야 할 때** 사용합니다.
 
-#### [36/52] ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 패러다임 전환 (55초)
+#### [36/54] ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 패러다임 전환 (55초)
 - **화면/동작**: `ADK 1.x vs 2.0` 스톱 Beat 1 (`1.x 트리 -> 2.0 DAG 그래프`).
 - **멘트**:
   > 여기서 한 단계 더 들어가 보겠습니다. 많이 궁금해하시는 **"ADK 2.0은 기존 ADK 1.x와 무엇이 달라졌는가?"**입니다.
   > ADK 1.x는 방금 보신 `Sequential`, `Parallel`, `Loop`를 트리 형태로 조합하고, 라우팅도 상당 부분 LLM 판단에 맡겼습니다. 단순한 흐름엔 좋지만, 복잡한 분기·합류나 장애·승인 후 복원에는 한계가 있고 단순 검사 단계에도 LLM 토큰을 쓰게 됩니다.
   > 그래서 ADK 2.0의 핵심 철학은 명확합니다. **"예측 가능해야 하는 실행 흐름과 분기는 코드 그래프(`Workflow`)로 강제하고, 추론이 필요한 단계만 LLM(`AgentNode`)에 맡긴다"**입니다.
 
-#### [37/52] ADK 2.0 (2/2) · 새로 추가된 핵심 기능 4가지 (55초)
+#### [37/54] ADK 2.0 (2/2) · 새로 추가된 핵심 기능 4가지 (55초)
 - **화면/동작**: Beat 2 (`FunctionNode · RouteMap · ReplayManager`).
 - **멘트**:
   > ADK 2.0에 새로 추가되어 `adk_dart`에도 반영된 핵심 기능 네 가지는 꼭 기억하시면 좋습니다.
@@ -273,63 +290,69 @@
   > 셋째, **`RetryConfig`와 `ReplayManager`**입니다. 사람 승인(HITL) 대기나 에러로 멈춰도 처음부터 다시 실행하지 않고, **중단된 노드 지점부터 상태를 복원해 재개**합니다.
   > 넷째, 그래프를 통째로 도구화하는 **`WorkflowTool`**, 클라우드 관리형 런타임인 **`ManagedAgent`**, 그리고 18종 메트릭과 다중 실행 집계를 지원하는 **`adk eval` 평가**까지 추가되었습니다.
 
-#### [38/52] 4) Workflow 2.0 DAG · 1단계 병렬 검사 노드 (35초)
+#### [38/54] 4) Workflow 2.0 DAG · 1단계 병렬 검사 노드 (35초)
 - **화면/동작**: `Workflow 2.0 DAG` 구역 (`security_dash`, `perf_dash`).
 - **멘트**:
-  > 바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건이 없는 `security_dash`와 `perf_dash` 두 노드가 동시에 보안·성능 점검을 돌립니다.
+  > 바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건(들어오는 `Edge`)이 없는 `security_dash`(보안 키 노출 검사)와 `perf_dash`(프레임 타임 점검) 두 노드가 위상 정렬 순서에 따라 병렬로 실행됩니다.
+  > 누가 먼저 실행될지 결정하기 위해 LLM 코디네이터를 부르지 않고 코드 그래프가 곧바로 스케줄링하므로 빠르고 결정론적입니다.
 
-#### [39/52] Workflow DAG · 2단계 `JoinNode` 합류 게이트 (35초)
+#### [39/54] Workflow DAG · 2단계 `JoinNode` 합류 게이트 (35초)
 - **화면/동작**: 가운데 합류 허브 `join_dash` 포커스.
 - **멘트**:
-  > 두 화살표가 만나는 곳이 `JoinNode`입니다. 두 점검 결과가 모두 도착할 때까지 다음 단계를 안전하게 보류했다가, 하나의 승인 컨텍스트로 병합합니다.
+  > 두 화살표가 만나는 곳이 `JoinNode`입니다. 단순히 스트림만 합치는 `ParallelAgent`와 달리, `JoinNode`는 들어오는 모든 `Edge`의 결과가 도착할 때까지 다음 단계를 막아주는 명시적 동기화 게이트 역할을 합니다.
+  > 보안·성능 두 점검 리포트가 모두 모이면 이를 단일 승인 컨텍스트로 병합해 다음 HITL 단계로 안전하게 넘깁니다.
 
-#### [40/52] Workflow DAG · 3단계 HITL 승인 & 라이브 데모 (`R`) (55초)
+#### [40/54] Workflow DAG · 3단계 HITL 승인 & 라이브 데모 (`R`) (55초)
 - **화면/동작**: 마지막 `approval_dash` 이동. `R` 키로 Workflow DAG 실시간 실행.
 - **멘트**:
   > 마지막 `approval_dash`는 사람 승인(Human-in-the-Loop) 게이트입니다. 프로덕션 배포 전 실행을 일시 중지(Pause)했다가 승인이 떨어지면 `ReplayManager`로 그 지점부터 재개해 배포를 마칩니다. (`R` 실행 결과 Markdown 확인)
 
 ---
 
-### 섹션 04 · Tool · OpenAPI (`41/52 ~ 43/52`, 약 2분 30초)
+### 섹션 04 · Tool · OpenAPI (`41/54 ~ 43/54`, 약 2분 30초)
 
-#### [41/52] 에이전트에 Tool 연동하기 · 1단계 등록 (`FunctionTool · OpenAPI · Skill`) (50초)
+#### [41/54] 에이전트에 Tool 연동하기 · 1단계 등록 (`FunctionTool · OpenAPI · Skill`) (50초)
 - **화면/동작**: Tools Foundry 구역, 코드 1~5줄 강조, 오른쪽 3D 스테이션 + 전광판.
 - **멘트**:
   > 툴 연동을 코드로 보겠습니다. `Agent`의 `tools` 배열에는 일반 Dart 함수를 감싼 `FunctionTool`(VM에서는 조건부 리플렉션으로 시그니처와 혼합 파라미터를 자동 추론), OpenAPI YAML을 바로 툴로 바꾸는 `OpenAPIToolset`, `Skill` 객체를 주입하는 `SkillToolset(skills: [devfestSkill])`을 동일하게 넣습니다. `OpenAPIToolset`은 외부 `$ref` 스키마 참조와 순환 참조 방지까지 자동 처리합니다. (디렉터리 기반 로드 시에는 `environment`와 절대 경로를 함께 지정합니다.)
 
-#### [42/52] Tool 연동 · 2단계 Runner 실행 (`FunctionCall`) (50초)
+#### [42/54] Tool 연동 · 2단계 Runner 실행 (`FunctionCall`) (50초)
 - **화면/동작**: Beat 2, 공중 호출 오브 애니메이션, 코드 7~8줄 강조.
 - **멘트**:
-  > LLM이 `"get_weather 호출해 줘"`라는 `FunctionCall` 요청을 보내면 실제 HTTP 호출과 함수 실행은 Runner가 처리하므로, API 키나 DB 접속 정보를 프롬프트에 노출하지 않아도 됩니다.
+  > LLM이 `"get_weather 호출해 줘"`라는 `FunctionCall` 요청을 보내면 실제 HTTP 호출과 함수 실행은 `InMemoryRunner`가 처리합니다.
+  > Runner가 `beforeToolCallback` 검증을 거쳐 등록된 Dart 함수나 OpenAPI REST 엔드포인트(`$ref` 참조 해석 포함)를 대신 실행하므로, API 키나 DB 접속 정보를 프롬프트에 전혀 노출하지 않고 안전하게 연동할 수 있습니다.
 
-#### [43/52] Tool 연동 · 3단계 결과 반영 & 최종 답변 생성 (50초)
+#### [43/54] Tool 연동 · 3단계 결과 반영 & 최종 답변 생성 (50초)
 - **화면/동작**: Beat 3, `FunctionResponse` 완료 핀 및 전광판 3단계 점등.
 - **멘트**:
-  > Runner가 받아온 실제 응답은 `FunctionResponse` 이벤트로 세션에 기록되고, 모델이 이 데이터를 근거로 최종 답변을 완성합니다.
+  > Runner가 받아온 실제 함수 반환값과 HTTP 응답은 `FunctionResponse` 이벤트로 세션에 기록되고, 코드에서는 `event.getFunctionResponses()`로 꺼내 UI 툴 카드나 로그에 바로 활용할 수 있습니다.
+  > 그리고 모델은 추측이 아니라 이 실제 반환 데이터를 근거로 최신 정보 기반의 최종 답변을 완성합니다.
 
 ---
 
-### 섹션 05 · MCP · A2A · 평가 (`44/52 ~ 49/52`, 약 4분 30초)
+### 섹션 05 · MCP · A2A · 평가 (`44/54 ~ 49/54`, 약 4분 30초)
 
-#### [44/52] MCP 외부 도구 연동 (`adk_mcp`) (55초)
+#### [44/54] MCP 외부 도구 연동 (`adk_mcp`) (55초)
 - **화면/동작**: Protocol Bridges 구역 `coordinator_dash <-> mcp_dash`.
 - **멘트**:
   > 표준 프로토콜 두 가지를 보겠습니다. 먼저 MCP는 `adk_mcp` 기반의 `McpToolset`에 서버 URL만 넣으면 원격 도구를 로컬 툴처럼 씁니다. 모바일·데스크톱·Flutter Web 전 플랫폼은 `StreamableHTTP`, 로컬 CLI 프로세스를 띄우는 `Stdio`는 데스크톱·VM에서 지원합니다.
 
-#### [45/52] A2A (Agent-to-Agent) · 1단계 Dart 코디네이터 위임 (40초)
+#### [45/54] A2A (Agent-to-Agent) · 1단계 Dart 코디네이터 위임 (40초)
 - **화면/동작**: A2A 브리지 (`1. coordinator_dash`).
 - **멘트**:
-  > 두 번째는 A2A입니다. 이미 Python이나 Go로 운영 중인 사내 에이전트가 있다면 Dart로 다시 짤 필요 없이 `RemoteA2aAgent`로 감싸 `subAgents` 목록에 그대로 넣어 위임할 수 있습니다.
+  > 두 번째는 A2A(Agent-to-Agent)입니다. 실무에서는 이미 Python(ML·데이터)이나 Go(고성능 백엔드)로 운영 중인 사내 에이전트가 있는 경우가 많습니다.
+  > 이를 Dart로 다시 짤 필요 없이 `RemoteA2aAgent`로 감싸 `subAgents` 목록에 그대로 넣으면, 로컬 Dart 에이전트와 똑같은 방식으로 작업을 위임하고 대화 컨텍스트를 넘길 수 있습니다.
 
-#### [46/52] A2A · 2단계 `AgentCard` 조회 & JSON-RPC / SSE (40초)
+#### [46/54] A2A · 2단계 `AgentCard` 조회 & JSON-RPC / SSE (40초)
 - **화면/동작**: Beat 2 (`AgentCard / SSE`).
 - **멘트**:
   > `RemoteA2aAgent`는 표준 경로 `/.well-known/agent.json`에서 상대 에이전트의 능력 명세(`AgentCard`)를 자동 탐색하고, 내장된 순수 Dart `HttpA2aClient`(VM·Web 분기 지원)가 JSON-RPC 2.0(`message/send`)과 SSE(`message/stream`)로 진행 상태를 실시간 수신합니다.
 
-#### [47/52] A2A · 3단계 Python · Go 결과 통합 (`R` 데모) (45초)
+#### [47/54] A2A · 3단계 Python · Go 결과 통합 (`R` 데모) (45초)
 - **화면/동작**: Beat 3 (`python_dash`, `go_dash`). 필요 시 `R` 키로 협업 데모 실행.
 - **멘트**:
-  > Python의 데이터 분석과 Go의 백엔드 검증 결과가 Dart 앱의 단일 `Stream<Event>`로 매끄럽게 합쳐집니다. 기존 백엔드 자산을 유지하면서 Flutter 클라이언트 UX를 빠르게 통합할 수 있습니다.
+  > 이렇게 호출된 Python의 데이터 분석 결과와 Go의 백엔드 검증 결과가 표준 ADK `Event`로 래핑되어 Dart 앱의 단일 `Stream<Event>`로 매끄럽게 합쳐집니다.
+  > 덕분에 기존 팀의 백엔드 자산을 버리지 않고도 Flutter 클라이언트에서 통합된 AI UX를 빠르게 제공할 수 있습니다. `R` 키로 협업 데모를 실행해 보겠습니다.
 
 #### [48/54] ADK로 에이전트 자동 평가하기 · 언제, 무엇을 채점하나? (45초)
 - **화면/동작**: **ADK Eval Lab 전용 구역 (동쪽 평가 랩)**으로 이동. Beat 1 (`1. 18종 메트릭 타워` · `adk eval 실시간 채점판`).
@@ -353,7 +376,7 @@
 - **화면/동작**: 송도 도시에서 대기권을 뚫고 지구 상공 우주선 함교로 이륙. `Beat 1` (함교 전경 + `adk web` 실행법 카드).
 - **멘트**:
   > 평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.
-  > ADK의 공식 개발 웹 서버인 `adk web`을 실행하는 방법은 아주 간단합니다. `dart pub global activate adk`로 CLI를 설치하고, `adk create my_agent`로 프로젝트를 만든 뒤 `adk web --port 8000 .` 만 입력하면 됩니다. `2026.12.3`부터는 YAML(`root_agent.yaml`)뿐만 아니라 순수 Dart 코드로 작성한 `agent.dart`도 실행 브리지로 바로 띄울 수 있습니다.
+  > ADK의 공식 개발 웹 서버인 `adk web`을 실행하는 방법은 아주 간단합니다. `dart pub global activate adk`로 CLI를 설치하고, `adk create my_agent`로 프로젝트를 만든 뒤 `adk web --port 8000 .` 만 입력하면 됩니다. 최신 `2026.12.4`에서는 YAML(`root_agent.yaml`)뿐만 아니라 순수 Dart 코드로 작성한 `agent.dart`도 실행 브리지로 바로 띄울 수 있습니다.
 
 #### [51/54] 우주선 메인 모니터 · `adk web` 라이브 시연 (55초)
 - **화면/동작**: 우주선 함교 메인 모니터로 줌인. 실제 `adk web` (`http://127.0.0.1:8000/dev-ui`) 또는 내장 `adk_dart` 콘솔 시연.
@@ -372,10 +395,10 @@
 ### 섹션 07 · 마무리 · Q&A (`53/54 ~ 54/54`, 약 5분 20초)
 
 #### [53/54] 지금 바로 시작하기 · Q&A (1분 00초 정리 + 4분 20초 Q&A)
-- **화면/동작**: 야경 도시 + `dart pub add adk_dart` / `flutter pub add flutter_adk`, `adk create -> adk run -> adk web`, `github.com/adk-labs/adk_dart`.
+- **화면/동작**: 야경 도시 + `dart pub add adk_dart` / `flutter pub add flutter_adk`, `adk create my_agent -> cd my_agent -> adk run . / adk web .`, `github.com/adk-labs/adk_dart`.
 - **멘트**:
   > 정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, `adk eval` 정량 평가, `adk web` 디버깅, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.
-  > 관심 있으신 분은 `dart pub add adk_dart` 또는 `flutter pub add flutter_adk`로 프로젝트에 추가하고, CLI는 `dart pub global activate adk`로 설치해 `adk create -> adk run -> adk web`으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!
+  > 관심 있으신 분은 `dart pub add adk_dart` 또는 `flutter pub add flutter_adk`로 프로젝트에 추가하고, CLI는 `dart pub global activate adk`로 설치해 `adk create my_agent -> cd my_agent -> adk run . / adk web .` 으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!
 
 #### [54/54] 감사합니다 (노트북 클로징) (15초)
 - **화면/동작**: Q&A 종료 후 마지막 키(`→`)로 루프탑 카페 노트북 덮개가 닫히며 마무리.
@@ -398,7 +421,7 @@
 1. **Q. `Session`, `State`, `Memory`, `Runner` 한 번만 더 짧게 요약해 주실 수 있나요?**
    - **A.** `Agent`는 설계도, `Runner`는 그 설계도를 실제로 돌리는 실행 엔진입니다. 실행되는 동안 대화방 이력은 `Session.events`에, 에이전트 간 공유 변수는 `Session.state`에 쌓이고, 끝난 세션을 `memoryService.addSessionToMemory()`로 저장해 다음 대화에서 `searchMemory()`로 회상합니다.
 2. **Q. `adk_dart`와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?**
-   - **A.** `adk_dart 2026.12.3` 기준으로 공식 `adk-python 2.15.1` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `FunctionTool` VM 리플렉션 스키마 추론, `McpToolset`, 순수 Dart `HttpA2aClient`(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, `adk eval`(18종 메트릭 · 6종 다중 집계), `agent.dart` 실행 브리지(`adk run`/`web`), Web/WASM 호환 `adk_core`까지 동일 스펙으로 동작합니다.
+   - **A.** `adk_dart 2026.12.4` 기준으로 공식 `adk-python 2.16.0` 스펙에 맞춰 포팅되어 있습니다. `LlmAgent`, `Sequential/Parallel/LoopAgent`, ADK 2.0 `Workflow(DAG · JoinNode · RouteMap · ReplayManager)`, `ManagedAgent`, `OpenAPIToolset($ref)`, `FunctionTool` VM 리플렉션 스키마 추론, `McpToolset`, 순수 Dart `HttpA2aClient`(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, `adk eval`(18종 메트릭 · 6종 다중 집계), `agent.dart` 실행 브리지(`adk run`/`web`), Web/WASM 호환 `adk_core`까지 동일 스펙으로 동작합니다.
 3. **Q. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 넣지 않고 프록시 백엔드/Firebase AI Logic을 통하거나, 서버에는 `adk`(Dart VM)를 띄우고 앱은 `flutter_adk` UI나 `RemoteA2aAgent`·MCP로 연결하며, 민감한 작업은 `adk_litertlm` 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**

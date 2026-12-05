@@ -15,7 +15,7 @@ class SpeakerNote {
     this.demoTip,
   });
 
-  /// 1-based global slide page (`1..52`).
+  /// 1-based global slide page (`1..54`).
   final int page;
 
   /// Section label shown in the presenter header.
@@ -66,7 +66,7 @@ class QaItem {
   };
 }
 
-/// Returns the [SpeakerNote] for a 0-based global beat index (`0..51`),
+/// Returns the [SpeakerNote] for a 0-based global beat index (`0..53`),
 /// clamped safely within range.
 SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
   final clamped = globalBeatIndex.clamp(0, kSpeakerNotes.length - 1);
@@ -91,7 +91,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q2. adk_dart와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?',
     answer:
-        'adk_dart 2026.12.3 기준으로 공식 adk-python 2.15.1 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), FunctionTool VM 리플렉션 스키마 추론, McpToolset, 순수 Dart HttpA2aClient(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, adk eval(18종 메트릭 · 6종 다중 집계), agent.dart 실행 브리지(adk run/web), Web/WASM 호환 adk_core까지 동일 스펙으로 동작합니다.',
+        'adk_dart 2026.12.4 기준으로 공식 adk-python 2.16.0 스펙에 맞춰 포팅되어 있습니다. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG · JoinNode · RouteMap · ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), FunctionTool VM 리플렉션 스키마 추론, McpToolset, 순수 Dart HttpA2aClient(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 등 순수 Dart 클라우드 클라이언트, adk eval(18종 메트릭 · 6종 다중 집계), agent.dart 실행 브리지(adk run/web), Web/WASM 호환 adk_core까지 동일 스펙으로 동작합니다.',
   ),
   QaItem(
     question: 'Q3. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?',
@@ -236,8 +236,8 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '1분 10초',
     cue: '회의실 밖으로 나와 why_adk_dart 3D 게이트 앞 이동. 우측 3D 공간에 직접 배치된 3D 스마트폰 위젯(WidgetComponent · 카운터 앱 / ADK 챗봇) 시연.',
     script:
-        '이제 회의실 밖으로 나와 왜 Dart에서 ADK를 쓰는지 Before & After로 보겠습니다.\n\n왼쪽 Before처럼 기존에는 Flutter UI 뒤에 Python이나 Node 서버를 따로 띄워야 했고, 그 사이 HTTP 직렬화와 스트리밍 프록시를 매번 맞춰야 했습니다.\n\n반면 오른쪽 After를 보시면, 3D 공간 안에 실제 클릭 가능한 Flutter 스마트폰 위젯이 들어가 있습니다. 우측 하단 "3D 폰 가까이 보기"로 당겨서 제가 직접 + 버튼을 누르면 3D 씬 안의 스마트폰과 Dash가 같이 반응하고, 하단 ADK 챗봇 탭에서 "현재 카운터 몇 번 눌렀어?"나 "세션 3 요약해줘"라고 물으면 별도 서버 없이 앱 내부 adk_dart가 바로 응답하며 3D 화면 안의 텍스트도 그대로 드래그해 복사할 수 있습니다.',
-    demoTip: '우측 하단 [3D 폰 가까이 보기] 클릭 -> 카운터 + 버튼 2번 클릭 -> [ADK 챗봇] 탭 프리셋 클릭 -> 완료 후 Esc로 입력 포커스 해제!',
+        '이제 회의실 밖으로 나와 왜 Dart에서 ADK를 쓰는지 Before & After로 보겠습니다.\n\n왼쪽 Before처럼 기존에는 Flutter UI 뒤에 Python이나 Node 서버를 따로 띄워야 했고, 그 사이 HTTP 직렬화와 스트리밍 프록시를 매번 맞춰야 했습니다. 우측 하단 "Before 폰 가까이 보기"로 당겨 보면 실제 REST 요청·응답 왕복 지연을 확인할 수 있습니다.\n\n반면 오른쪽 After를 보시면, 3D 공간 안에 실제 클릭 가능한 Flutter 스마트폰 위젯이 들어가 있습니다. "3D 폰 가까이 보기"로 당겨서 제가 직접 + 버튼을 누르면 3D 씬 안의 스마트폰과 Dash가 같이 반응하고, 하단 ADK 챗봇 탭에서 "현재 카운터 몇 번 눌렀어?"나 "세션 3 요약해줘"라고 물으면 별도 서버 없이 앱 내부 adk_dart가 바로 응답하며 3D 화면 안의 텍스트도 그대로 드래그해 복사할 수 있습니다.',
+    demoTip: '우측 하단 [Before 폰 가까이 보기]로 REST 왕복 확인 -> [3D 폰 가까이 보기] 클릭 -> 카운터 + 버튼 2번 클릭 -> [ADK 챗봇] 탭 프리셋 클릭 -> 완료 후 Esc로 입력 포커스 해제!',
   ),
   SpeakerNote(
     page: 15,
@@ -255,7 +255,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: '5개 패키지 클로즈업 (Beat 2).',
     script:
-        '터미널 CLI(adk create, adk run, adk web, adk api_server, adk eval, adk deploy)나 서버 백엔드면 adk·adk_dart, Flutter 앱이면 flutter_adk, MCP 클라이언트/서버만 따로 쓰실 땐 adk_mcp만 선택해 바로 pub add 하시면 됩니다.',
+        '터미널 CLI(adk create, adk run, adk web, adk api_server, adk eval, adk deploy)나 서버 백엔드면 adk·adk_dart, Flutter 앱이면 flutter_adk, MCP 클라이언트(Streamable HTTP · VM Stdio)만 독립으로 쓰실 땐 adk_mcp만 선택해 바로 pub add 하시면 됩니다.',
   ),
   SpeakerNote(
     page: 17,
@@ -273,7 +273,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: 'Beat 2 (2. Runner · 세션 복원).',
     script:
-        '2단계에서 Runner가 sessionService.getSession()으로 이전 대화 events와 user:lang 같은 상태를 복원하고, 새 메시지를 기록한 뒤 InvocationContext를 만들어 에이전트 루프에 진입합니다.',
+        '2단계에서는 Runner가 sessionService.getSession()을 호출해 이전 대화 events와 user:lang 같은 스코프별 상태(state)를 복원합니다.\n\n이어서 새 사용자 메시지를 appendEvent()로 세션에 기록한 뒤, 에이전트 트리·Session·Memory·Artifact 서비스·플러그인을 하나의 InvocationContext로 묶어 전달하므로 문자열을 수동으로 이어 붙이지 않아도 멀티턴 맥락이 그대로 유지됩니다.',
   ),
   SpeakerNote(
     page: 19,
@@ -309,7 +309,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '40초',
     cue: 'first_agent.dart 1~6줄 강조 (model, 도메인 맞춤 instruction, FunctionTool).',
     script:
-        '이 전체 흐름을 코드로 보면 15줄 남짓입니다. 위쪽 1~6줄에서 Agent에 모델과 우리 도메인에 맞는 instruction 프롬프트를 적고, 호출할 Dart 함수 getSessionInfo를 FunctionTool로 등록하면 끝입니다.',
+        '이 전체 흐름을 코드로 보면 15줄 남짓입니다. 위쪽 1~6줄에서 Agent를 선언할 때는 딱 세 가지만 적으면 됩니다.\n\n첫째 model에 Gemini(...)를 넣고, 둘째 instruction에 도메인 규칙과 한국어 출력 지침을 적고, 셋째 tools에 Dart 함수 getSessionInfo를 FunctionTool로 감싸 등록하면 선언이 끝납니다.',
   ),
   SpeakerNote(
     page: 23,
@@ -356,7 +356,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: 'Sequential 구역 1번 Dash (scout_dash).',
     script:
-        '기능이 많아지면 프롬프트 하나에 다 넣기 어렵습니다. 역할별 에이전트로 나누는 첫 번째 패턴은 SequentialAgent입니다. 먼저 scout_dash가 자료와 핵심 키워드를 조사해 Session State에 저장합니다.',
+        '기능이 많아지면 프롬프트 하나에 다 넣기 어렵습니다. 정확도와 테스트 가능성을 높이기 위해 역할별로 쪼개는 첫 번째 패턴은 SequentialAgent입니다.\n\n먼저 scout_dash가 Tool을 호출해 도메인 자료와 핵심 키워드를 조사하고, outputKey를 통해 결과를 Session State에 자동으로 기록합니다.',
   ),
   SpeakerNote(
     page: 28,
@@ -365,7 +365,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '30초',
     cue: '2번 Dash (writer_dash) 이동.',
     script:
-        '두 번째 writer_dash는 앞 단계의 출력과 State를 그대로 이어받아 별도 파싱 없이 초안을 작성합니다.',
+        '두 번째 writer_dash는 별도 JSON 파싱이나 HTTP 왕복 없이 동일한 Session 히스토리와 State를 그대로 이어받습니다.\n\ninstruction 템플릿에 앞 단계의 outputKey 변수를 바로 주입할 수 있어서, writer_dash는 오직 초안 작성에만 집중하면 됩니다.',
   ),
   SpeakerNote(
     page: 29,
@@ -374,7 +374,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '50초',
     cue: '3번 Dash (reviewer_dash) 이동. 카드 하단 "언제 쓰나요?" 확인. (선택: R 실행)',
     script:
-        '마지막 reviewer_dash가 검수해 최종 결과를 발행합니다.\n\nSequentialAgent는 언제 쓰나요? 자료 조사 -> 초안 작성 -> 검수, 주문 조회 -> 환불 승인 -> 안내 발송처럼 앞 단계 결과가 다음 단계 입력이 되는 순서 고정 작업에 적합합니다.',
+        '마지막 reviewer_dash가 기술적 오류나 누락 사항을 검수해 최종 응답을 발행합니다. 각 단계의 발화자가 Event.author(scout_dash -> writer_dash -> reviewer_dash)로 깔끔하게 분리되므로 어느 단계에서 문제가 생겼는지 바로 추적할 수 있습니다.\n\nSequentialAgent는 언제 쓰나요? 자료 조사 -> 초안 작성 -> 검수, 주문 조회 -> 환불 승인 -> 안내 발송처럼 앞 단계 결과가 다음 단계 입력이 되는 순서 고정 작업에 적합합니다.',
   ),
   SpeakerNote(
     page: 30,
@@ -383,7 +383,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '30초',
     cue: 'Parallel 구역 1번 게이트.',
     script:
-        '두 번째 패턴은 ParallelAgent입니다. 서로 의존성이 없는 작업을 순차로 돌리면 대기 시간만 늘어납니다. ParallelAgent는 하위 에이전트마다 충돌하지 않는 독립 실행 브랜치를 열어 동시에 출발시킵니다.',
+        '두 번째 패턴은 ParallelAgent입니다. 서로 의존성이 없는 리서치 작업을 순차로 돌리면 응답 대기 시간(Latency)만 계속 늘어납니다.\n\nParallelAgent는 각 subAgent마다 격리된 InvocationContext 브랜치를 열어 동시에 출발시키므로, 병렬 실행 중에도 서로의 State가 충돌하지 않습니다.',
   ),
   SpeakerNote(
     page: 31,
@@ -392,7 +392,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '30초',
     cue: '나란히 선 web_dash, repo_dash, docs_dash 포커스.',
     script:
-        'web_dash, repo_dash, docs_dash가 각자 웹, 저장소, 문서를 동시에 조회하기 때문에 가장 오래 걸리는 브랜치 시간만큼만 기다리면 됩니다.',
+        'web_dash, repo_dash, docs_dash가 각자 웹, 저장소, 문서를 동시에 조회하며 독립적으로 Tool을 호출하고 중간 Event를 만듭니다.\n\n세 작업을 합산한 시간이 아니라 가장 오래 걸리는 브랜치 하나의 시간만큼만 기다리면 되므로 체감 속도가 크게 빨라집니다.',
   ),
   SpeakerNote(
     page: 32,
@@ -401,7 +401,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '45초',
     cue: '합류 게이트 이동. "언제 쓰나요?" 강조.',
     script:
-        '도착하는 이벤트는 하나의 Stream<Event>로 병합됩니다.\n\nParallelAgent는 언제 쓰나요? 웹·DB·문서 동시 검색, 다국어 동시 번역, 여러 후보안을 한꺼번에 생성해 비교하는 등 서로 독립적인 작업의 응답 속도를 단축하고 싶을 때 쓰시면 좋습니다.',
+        '각 브랜치에서 도착하는 이벤트는 순서대로 하나의 Stream<Event>로 병합되어 UI로 바로 스트리밍되고, 실무에서는 이 ParallelAgent를 SequentialAgent 안에 넣어 다음 에이전트가 3갈래 결과를 종합 리포트로 묶도록 구성합니다.\n\nParallelAgent는 언제 쓰나요? 웹·DB·문서 동시 검색, 다국어 동시 번역, 여러 후보안을 한꺼번에 생성해 비교하는 등 독립 작업의 응답 속도를 줄일 때 유용합니다.',
   ),
   SpeakerNote(
     page: 33,
@@ -410,7 +410,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '30초',
     cue: 'Loop 아레나 drafter_dash.',
     script:
-        '세 번째는 LoopAgent입니다. 코딩이나 카피라이팅처럼 한 번에 완벽한 결과가 나오기 어려운 작업에 씁니다. 먼저 drafter_dash가 초안을 만듭니다.',
+        '세 번째는 LoopAgent입니다. 코딩이나 정책 검수가 필요한 글쓰기처럼 한 번에 완벽한 결과가 나오기 어려운 작업에 씁니다.\n\n1회차에는 drafter_dash가 초기 초안을 만들고, 2회차부터는 같은 Session 안에 쌓인 Critic 피드백을 참조해 결과를 점진적으로 다듬습니다.',
   ),
   SpeakerNote(
     page: 34,
@@ -419,7 +419,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '30초',
     cue: '반대편 critic_dash.',
     script:
-        '그러면 critic_dash가 품질 기준을 심사해 부족한 부분을 지적하고 다시 돌려보냅니다.',
+        '그러면 critic_dash가 코드·규칙 기준이나 테스트 통과 여부를 심사해, 부족한 경우 구체적인 개선 포인트를 반환해 다음 반복으로 넘깁니다.\n\n반대로 모든 조건을 통과하면 EventActions(escalate: true) 플래그를 발행해 루프 종료 신호를 보냅니다.',
   ),
   SpeakerNote(
     page: 35,
@@ -455,7 +455,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: 'Workflow 2.0 DAG 구역 (security_dash, perf_dash).',
     script:
-        '바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건이 없는 security_dash와 perf_dash 두 노드가 동시에 보안·성능 점검을 돌립니다.',
+        '바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건(들어오는 Edge)이 없는 security_dash(보안 키 노출 검사)와 perf_dash(프레임 타임 점검) 두 노드가 위상 정렬 순서에 따라 병렬로 실행됩니다.\n\n누가 먼저 실행될지 결정하기 위해 LLM 코디네이터를 부르지 않고 코드 그래프가 곧바로 스케줄링하므로 빠르고 결정론적입니다.',
   ),
   SpeakerNote(
     page: 39,
@@ -464,7 +464,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: '가운데 합류 허브 join_dash 포커스.',
     script:
-        '두 화살표가 만나는 곳이 JoinNode입니다. 두 점검 결과가 모두 도착할 때까지 다음 단계를 안전하게 보류했다가, 하나의 승인 컨텍스트로 병합합니다.',
+        '두 화살표가 만나는 곳이 JoinNode입니다. 단순히 스트림만 합치는 ParallelAgent와 달리, JoinNode는 들어오는 모든 Edge의 결과가 도착할 때까지 다음 단계를 막아주는 명시적 동기화 게이트 역할을 합니다.\n\n보안·성능 두 점검 리포트가 모두 모이면 이를 단일 승인 컨텍스트로 병합해 다음 HITL 단계로 안전하게 넘깁니다.',
   ),
   SpeakerNote(
     page: 40,
@@ -492,7 +492,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '50초',
     cue: 'Beat 2, 공중 호출 오브 애니메이션, 코드 7~8줄 강조.',
     script:
-        'LLM이 "get_weather 호출해 줘"라는 FunctionCall 요청을 보내면 실제 HTTP 호출과 함수 실행은 Runner가 처리하므로, API 키나 DB 접속 정보를 프롬프트에 노출하지 않아도 됩니다.',
+        'LLM이 "get_weather 호출해 줘"라는 FunctionCall 요청을 보내면 실제 HTTP 호출과 함수 실행은 InMemoryRunner가 처리합니다.\n\nRunner가 beforeToolCallback 검증을 거쳐 등록된 Dart 함수나 OpenAPI REST 엔드포인트(\$ref 참조 해석 포함)를 대신 실행하므로, API 키나 DB 접속 정보를 프롬프트에 전혀 노출하지 않고 안전하게 연동할 수 있습니다.',
   ),
   SpeakerNote(
     page: 43,
@@ -501,11 +501,11 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '50초',
     cue: 'Beat 3, FunctionResponse 완료 핀 및 전광판 3단계 점등.',
     script:
-        'Runner가 받아온 실제 응답은 FunctionResponse 이벤트로 세션에 기록되고, 모델이 이 데이터를 근거로 최종 답변을 완성합니다.',
+        'Runner가 받아온 실제 함수 반환값과 HTTP 응답은 FunctionResponse 이벤트로 세션에 기록되고, 코드에서는 event.getFunctionResponses()로 꺼내 UI 툴 카드나 로그에 바로 활용할 수 있습니다.\n\n그리고 모델은 추측이 아니라 이 실제 반환 데이터를 근거로 최신 정보 기반의 최종 답변을 완성합니다.',
   ),
   SpeakerNote(
     page: 44,
-    sectionLabel: '05 MCP · A2A 연동',
+    sectionLabel: '05 MCP · A2A · 평가',
     title: 'MCP 외부 도구 연동 (adk_mcp)',
     durationLabel: '55초',
     cue: 'Protocol Bridges 구역 coordinator_dash <-> mcp_dash.',
@@ -514,16 +514,16 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   ),
   SpeakerNote(
     page: 45,
-    sectionLabel: '05 MCP · A2A 연동',
+    sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A (Agent-to-Agent) · 1단계 Dart 코디네이터 위임',
     durationLabel: '40초',
     cue: 'A2A 브리지 (1. coordinator_dash).',
     script:
-        '두 번째는 A2A입니다. 이미 Python이나 Go로 운영 중인 사내 에이전트가 있다면 Dart로 다시 짤 필요 없이 RemoteA2aAgent로 감싸 subAgents 목록에 그대로 넣어 위임할 수 있습니다.',
+        '두 번째는 A2A(Agent-to-Agent)입니다. 실무에서는 이미 Python(ML·데이터)이나 Go(고성능 백엔드)로 운영 중인 사내 에이전트가 있는 경우가 많습니다.\n\n이를 Dart로 다시 짤 필요 없이 RemoteA2aAgent로 감싸 subAgents 목록에 그대로 넣으면, 로컬 Dart 에이전트와 똑같은 방식으로 작업을 위임하고 대화 컨텍스트를 넘길 수 있습니다.',
   ),
   SpeakerNote(
     page: 46,
-    sectionLabel: '05 MCP · A2A 연동',
+    sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 2단계 AgentCard 조회 & JSON-RPC / SSE',
     durationLabel: '40초',
     cue: 'Beat 2 (AgentCard / SSE).',
@@ -532,12 +532,12 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   ),
   SpeakerNote(
     page: 47,
-    sectionLabel: '05 MCP · A2A 연동',
+    sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 3단계 Python · Go 결과 통합 (R 데모)',
     durationLabel: '45초',
     cue: 'Beat 3 (python_dash, go_dash). 필요 시 R 키로 협업 데모 실행.',
     script:
-        'Python의 데이터 분석과 Go의 백엔드 검증 결과가 Dart 앱의 단일 Stream<Event>로 매끄럽게 합쳐집니다. 기존 백엔드 자산을 유지하면서 Flutter 클라이언트 UX를 빠르게 통합할 수 있습니다.',
+        '이렇게 호출된 Python의 데이터 분석 결과와 Go의 백엔드 검증 결과가 표준 ADK Event로 래핑되어 Dart 앱의 단일 Stream<Event>로 매끄럽게 합쳐집니다.\n\n덕분에 기존 팀의 백엔드 자산을 버리지 않고도 Flutter 클라이언트에서 통합된 AI UX를 빠르게 제공할 수 있습니다. R 키로 협업 데모를 실행해 보겠습니다.',
   ),
   SpeakerNote(
     page: 48,
@@ -565,7 +565,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '45초',
     cue: '송도 도시에서 대기권을 뚫고 지구 상공 우주선 함교로 이륙. Beat 1 (함교 전경 + adk web 실행법).',
     script:
-        '평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.\n\nADK의 공식 개발 웹 서버인 adk web을 실행하는 방법은 아주 간단합니다. dart pub global activate adk로 CLI를 설치하고, adk create my_agent로 프로젝트를 만든 뒤 adk web --port 8000 . 만 입력하면 됩니다. 2026.12.3부터는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 작성한 agent.dart도 실행 브리지로 바로 띄울 수 있습니다.',
+        '평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.\n\nADK의 공식 개발 웹 서버인 adk web을 실행하는 방법은 아주 간단합니다. dart pub global activate adk로 CLI를 설치하고, adk create my_agent로 프로젝트를 만든 뒤 adk web --port 8000 . 만 입력하면 됩니다. 최신 2026.12.4에서는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 작성한 agent.dart도 실행 브리지로 바로 띄울 수 있습니다.',
   ),
   SpeakerNote(
     page: 51,
@@ -593,7 +593,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '1분 00초 + Q&A 5분',
     cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
     script:
-        '정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.\n\n관심 있으신 분은 dart pub add adk_dart 또는 flutter pub add flutter_adk로 프로젝트에 추가하고, CLI는 dart pub global activate adk로 설치해 adk create -> adk run -> adk web으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!',
+        '정리하겠습니다. 이제 Dart와 Flutter 개발자도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 구축할 수 있습니다.\n\n관심 있으신 분은 dart pub add adk_dart 또는 flutter pub add flutter_adk로 프로젝트에 추가하고, CLI는 dart pub global activate adk로 설치해 adk create my_agent -> cd my_agent -> adk run . / adk web . 으로 바로 실행해 보시기 바랍니다. 질문 있으시면 편하게 손 들어 주세요!',
     demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 5를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
   ),
   SpeakerNote(

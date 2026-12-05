@@ -201,7 +201,7 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
             FactRow('adk', 'CLI(create·run·web·eval·deploy) · agent.dart 직접 실행 브리지', accent: true, accentColor: DeckPalette.amber),
             FactRow('adk_dart', '핵심 런타임 SDK (Agent·Runner·Workflow·HttpA2aClient·adk_core)', accent: true, accentColor: DeckPalette.cyan),
             FactRow('flutter_adk', 'material_ui 기반 멀티플랫폼(WASM 포함) · 43개 UI 위젯 · 7개 컨트롤러', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('adk_mcp', '독립 MCP Streamable HTTP · SSE 클라이언트 코어 (Stdio는 adk_dart VM 지원)', accent: true, accentColor: DeckPalette.magenta),
+            FactRow('adk_mcp', '독립 MCP 클라이언트 코어 (Streamable HTTP 전 플랫폼 · Stdio VM 지원)', accent: true, accentColor: DeckPalette.magenta),
             FactRow('adk_litertlm', '순수 Dart(litertlm_dart) 온디바이스 LiteRT-LM · Gemma 4 추론', accent: true, accentColor: DeckPalette.indigo),
           ],
           eyebrow: 'ADK DART ECOSYSTEM · 5개 패키지',
@@ -901,7 +901,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   '핵심 빌딩 블록',
                   DeckPalette.emerald,
                   headline: '2단계 · 프로덕션 에이전트를 위한 ADK 2.0 신규 기능 4가지',
-                  dataFlow: 'adk-python 2.15.1 패리티 기준 (adk_dart 2026.12.3) v2 Workflow · ManagedAgent · 평가 · 순수 Dart 클라우드 클라이언트',
+                  dataFlow: 'adk-python 2.16.0 패리티 기준 (adk_dart 2026.12.4) v2 Workflow · ManagedAgent · 평가 · 순수 Dart 클라우드 클라이언트',
                   details: [
                     '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
                     '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
@@ -1408,7 +1408,7 @@ final workflow = Workflow(
               accentColor: DeckPalette.emerald,
             ),
           ],
-          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.3)',
+          eyebrow: '품질 검증 · ADK EVALUATION (2026.12.4)',
           codeTitle: 'agent_eval_test.dart',
           codeSnippet: '''// 1) Dart CI 테스트(dart test)로 프롬프트·모델 변경 회귀 자동 차단
 final summaries = await AgentEvaluator.evaluate(
@@ -1477,9 +1477,9 @@ final summaries = await AgentEvaluator.evaluate(
           [
             FactRow('1) 설치 & 생성', 'dart pub global activate adk -> adk create my_agent', accent: true, accentColor: DeckPalette.cyan),
             FactRow('2) 실행 & 접속', 'adk web --port 8000 .  ->  http://127.0.0.1:8000/dev-ui', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('3) 2026.12.3 브리지', 'agent.dart(rootAgent / app export) 자동 탐색 · Events/Trace/Eval 통합 UI'),
+            FactRow('3) 2026.12.4 브리지', 'agent.dart(rootAgent / app export) 자동 탐색 · Events/Trace/Eval 통합 UI'),
           ],
-          eyebrow: 'ORBITAL DEV UI · ADK WEB (2026.12.3)',
+          eyebrow: 'ORBITAL DEV UI · ADK WEB (2026.12.4)',
           codeTitle: 'adk_web_quickstart.sh',
           codeSnippet: '''# 1) CLI 전역 설치 및 에이전트 프로젝트 생성 (Gemini 4 기본 템플릿)
 dart pub global activate adk
@@ -1576,7 +1576,7 @@ adk web --port 8000 .
           '단일 Dart·Flutter 코드베이스로 AI 에이전트부터 워크플로우·평가·UI까지 바로 시작해 보세요.',
           [
             FactRow('패키지 설치', 'dart pub add adk_dart   /   flutter pub add flutter_adk', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('CLI 빠른 시작', 'adk create my_agent  ->  adk run .  ->  adk web . (agent.dart 브리지 · Gemini 4)'),
+            FactRow('CLI 빠른 시작', 'adk create my_agent  ->  cd my_agent  ->  adk run . / adk web . (agent.dart 브리지)'),
             FactRow('오픈소스', 'github.com/adk-labs/adk_dart   |   adk.dev', accent: true, accentColor: DeckPalette.emerald),
             FactRow('발표자', '박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul'),
           ],
