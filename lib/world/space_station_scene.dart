@@ -284,21 +284,66 @@ class SpaceStationScene {
     );
   }
 
+  static vm.Vector3 _cubicBezier(
+    vm.Vector3 p0,
+    vm.Vector3 p1,
+    vm.Vector3 p2,
+    vm.Vector3 p3,
+    double t,
+  ) {
+    final u = 1.0 - t;
+    final uu = u * u;
+    final tt = t * t;
+    return p0 * (uu * u) +
+        p1 * (3.0 * uu * t) +
+        p2 * (3.0 * u * tt) +
+        p3 * (tt * t);
+  }
+
+  static vm.Vector3 _cubicBezierTangent(
+    vm.Vector3 p0,
+    vm.Vector3 p1,
+    vm.Vector3 p2,
+    vm.Vector3 p3,
+    double t,
+  ) {
+    final u = 1.0 - t;
+    return (p1 - p0) * (3.0 * u * u) +
+        (p2 - p1) * (6.0 * u * t) +
+        (p3 - p2) * (3.0 * t * t);
+  }
+
+  static vm.Quaternion _nlerpQuat(
+    vm.Quaternion a,
+    vm.Quaternion b,
+    double t,
+  ) {
+    final dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+    final sign = dot < 0.0 ? -1.0 : 1.0;
+    final omt = 1.0 - t;
+    return vm.Quaternion(
+      a.x * omt + b.x * sign * t,
+      a.y * omt + b.y * sign * t,
+      a.z * omt + b.z * sign * t,
+      a.w * omt + b.w * sign * t,
+    ).normalized();
+  }
+
   /// Computes the Dash Rocket Ship's world-space position, rotation, and thruster
-  /// intensity along the multi-stage Songdo -> Alien Planet Station (`!descending`)
-  /// or Crew Spacecraft return (`descending`) arc.
+  /// intensity along the parabolic gravity-turn Songdo -> Alien Planet Station
+  /// (`!descending`) or Crew Spacecraft return (`descending`) arc.
   static ({vm.Vector3 position, vm.Quaternion rotation, double thrust})
   computeRocketPose(double progress, {bool descending = false}) {
     final p = progress.clamp(0.0, 1.0);
+    final up = vm.Vector3(0.0, 1.0, 0.0);
     if (descending) {
       final alienDepart = rocketOrbitPark + vm.Vector3(-2.0, 34.0, 6.0);
-      final descentMid = vm.Vector3(34.0, 265.0, 24.0);
+      final descP1 = vm.Vector3(-90.0, 410.0, 12.0);
+      final descP2 = vm.Vector3(10.0, 185.0, 52.0);
       final landingHover = rocketReturnLandPos + vm.Vector3(0.0, 36.0, 0.0);
 
       vm.Vector3 pos;
-      double rotX = 0.0;
-      double rotY = 0.0;
-      double rotZ = 0.0;
+      vm.Quaternion rot = vm.Quaternion.identity();
       double thrust;
 
       if (p <= 0.22) {
@@ -314,21 +359,15 @@ class SpaceStationScene {
             _lerp(rocketOrbitPark.z, alienDepart.z, accel),
           );
           final pitchT = smoothstep(0.35, 1.0, u);
-          rotX = 0.42 * pitchT;
-          rotY = -0.25 * pitchT;
-          rotZ = 0.08 * pitchT;
+          rot = vm.Quaternion.euler(-0.25 * pitchT, 0.42 * pitchT, 0.08 * pitchT);
           thrust = _lerp(0.85, 1.0, smoothstep(0.0, 0.30, u));
         }
       } else if (p <= 0.64) {
         final v = smoothstep(0.0, 1.0, (p - 0.22) / 0.42);
-        final omt = 1.0 - v;
-        pos = alienDepart * (omt * omt) +
-            descentMid * (2.0 * omt * v) +
-            landingHover * (v * v);
-        final uprightT = smoothstep(0.45, 1.0, v);
-        rotX = _lerp(0.42, 0.0, uprightT);
-        rotY = _lerp(-0.25, 0.0, uprightT);
-        rotZ = _lerp(0.08, 0.0, uprightT);
+        pos = _cubicBezier(alienDepart, descP1, descP2, landingHover, v);
+        final uprightT = smoothstep(0.65, 1.0, v);
+        final glideRot = vm.Quaternion.euler(-0.25, 0.42, 0.08);
+        rot = _nlerpQuat(glideRot, vm.Quaternion.identity(), uprightT);
         thrust = _lerp(0.85, 0.95, v);
       } else if (p <= 0.84) {
         final v = ((p - 0.64) / 0.20).clamp(0.0, 1.0);
@@ -348,48 +387,43 @@ class SpaceStationScene {
 
       return (
         position: pos,
-        rotation: vm.Quaternion.euler(rotY, rotX, rotZ),
+        rotation: rot,
         thrust: thrust,
       );
     }
 
-    final liftEnd = rocketLaunchStart + vm.Vector3(-1.5, 54.0, -2.5);
-    final midArc = vm.Vector3(30.0, 315.0, 6.0);
+    final p0 = rocketLaunchStart;
+    final p1 = rocketLaunchStart + vm.Vector3(0.0, 86.6, 0.0);
+    final p2 = vm.Vector3(-210.0, 340.0, -35.0);
     final alienHover = rocketOrbitPark + vm.Vector3(1.5, 36.0, 2.0);
 
     vm.Vector3 pos;
-    double rotX = 0.0;
-    double rotY = 0.0;
-    double rotZ = 0.0;
+    vm.Quaternion rot = vm.Quaternion.identity();
     double thrust;
 
     if (p <= 0.15) {
       pos = rocketLaunchStart.clone();
       thrust = p < 0.08 ? 0.0 : smoothstep(0.08, 0.15, p) * 0.85;
-    } else if (p <= 0.32) {
-      final u = ((p - 0.15) / 0.17).clamp(0.0, 1.0);
-      final accel = u * u * (0.45 + 0.55 * u);
-      pos = vm.Vector3(
-        _lerp(rocketLaunchStart.x, liftEnd.x, accel),
-        _lerp(rocketLaunchStart.y, liftEnd.y, accel),
-        _lerp(rocketLaunchStart.z, liftEnd.z, accel),
-      );
-      final pitchT = smoothstep(0.40, 1.0, u);
-      rotX = -0.18 * pitchT;
-      rotY = 0.20 * pitchT;
-      rotZ = 0.08 * pitchT;
-      thrust = _lerp(0.85, 1.0, smoothstep(0.0, 0.35, u));
     } else if (p <= 0.64) {
-      final u = smoothstep(0.0, 1.0, (p - 0.32) / 0.32);
-      final omt = 1.0 - u;
-      pos = liftEnd * (omt * omt) +
-          midArc * (2.0 * omt * u) +
-          alienHover * (u * u);
-      final uprightT = smoothstep(0.68, 1.0, u);
-      rotX = _lerp(-0.18, 0.0, uprightT);
-      rotY = _lerp(0.20, 0.0, uprightT);
-      rotZ = _lerp(0.08, 0.0, uprightT);
-      if (p < 0.35 || (p >= 0.48 && p < 0.51)) {
+      final s = ((p - 0.15) / 0.49).clamp(0.0, 1.0);
+      final t = s * (0.35 + 0.65 * s);
+      pos = _cubicBezier(p0, p1, p2, alienHover, t);
+      final vel = _cubicBezierTangent(p0, p1, p2, alienHover, t).normalized();
+      final tangentRot = vm.Quaternion.fromTwoVectors(up, vel);
+
+      if (t < 0.04) {
+        rot = vm.Quaternion.identity();
+      } else if (s < 0.78) {
+        final blendIn = smoothstep(0.04, 0.12, t);
+        rot = _nlerpQuat(vm.Quaternion.identity(), tangentRot, blendIn);
+      } else {
+        final uprightT = smoothstep(0.78, 1.0, s);
+        rot = _nlerpQuat(tangentRot, vm.Quaternion.identity(), uprightT);
+      }
+
+      if (p <= 0.32) {
+        thrust = _lerp(0.85, 1.0, smoothstep(0.15, 0.22, p));
+      } else if (p < 0.35 || (p >= 0.48 && p < 0.51)) {
         // MECO & SECO thrust cutoff right at Stage 1 and Stage 2 separation
         thrust = 0.0;
       } else {
@@ -413,13 +447,13 @@ class SpaceStationScene {
 
     return (
       position: pos,
-      rotation: vm.Quaternion.euler(rotY, rotX, rotZ),
+      rotation: rot,
       thrust: thrust,
     );
   }
 
-  /// Smooth orbital launch: Eval Lab -> Songdo Launch Station -> Stage 1/2 Separation
-  /// -> Alien Planet Station Touchdown -> Outpost Command Bridge (`bridgeOverviewShot`).
+  /// Smooth orbital launch: Eval Lab -> Songdo Launch Station -> Parabolic Gravity Turn
+  /// & Stage 1/2 Separation -> Alien Planet Station Touchdown -> Command Bridge.
   static Shot computeEntryShot(double progress, Shot fromShot) {
     final p = progress.clamp(0.0, 1.0);
     final padShot = launchPadHeroShot;
@@ -432,9 +466,15 @@ class SpaceStationScene {
       final r = computeRocketPose(prog).position;
       final t = ((prog - 0.32) / 0.32).clamp(0.0, 1.0);
       final offset = vm.Vector3(
-        _lerp(9.2, 9.6, t),
-        _lerp(-2.0, 2.8, t),
-        _lerp(14.5, 14.0, t),
+        prog < 0.48
+            ? _lerp(14.0, 22.0, ((prog - 0.32) / 0.16).clamp(0.0, 1.0))
+            : _lerp(22.0, 12.0, ((prog - 0.48) / 0.16).clamp(0.0, 1.0)),
+        prog < 0.48
+            ? _lerp(-1.8, 3.0, ((prog - 0.32) / 0.16).clamp(0.0, 1.0))
+            : _lerp(3.0, 3.2, ((prog - 0.48) / 0.16).clamp(0.0, 1.0)),
+        prog < 0.48
+            ? _lerp(22.0, 26.0, ((prog - 0.32) / 0.16).clamp(0.0, 1.0))
+            : _lerp(26.0, 16.0, ((prog - 0.48) / 0.16).clamp(0.0, 1.0)),
       );
       final fov = prog < 0.48
           ? _lerp(48.0, 56.0, ((prog - 0.32) / 0.16).clamp(0.0, 1.0))

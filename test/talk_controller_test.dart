@@ -2273,6 +2273,14 @@ final agent = Agent(name: 'dash');
       expect(rAlien.thrust, equals(0.0));
       expect(rEnd.position.y, closeTo(SpaceStationScene.rocketOrbitPark.y, 0.01));
 
+      final worldUp = vm.Vector3(0.0, 1.0, 0.0);
+      final rClear = SpaceStationScene.computeRocketPose(0.16);
+      final rTurn = SpaceStationScene.computeRocketPose(0.36);
+      expect(rClear.rotation.rotated(worldUp).dot(worldUp), greaterThan(0.96));
+      expect((rTurn.position.x - SpaceStationScene.rocketLaunchStart.x).abs(), greaterThan(25.0));
+      expect(rTurn.rotation.rotated(worldUp).dot(worldUp), lessThan(0.92));
+      expect(rAlien.rotation.rotated(worldUp).dot(worldUp), greaterThan(0.999));
+
       final sep1 = SpaceStationScene.computeStageSeparation(0.25);
       final sep2 = SpaceStationScene.computeStageSeparation(0.40);
       final sep3 = SpaceStationScene.computeStageSeparation(0.56);
