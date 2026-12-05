@@ -61,17 +61,37 @@ class SpaceStationScene {
       SongdoPlan.launchStationCenter +
       vm.Vector3(0.0, launchPadTopY + crewFootOffsetY, 0.0);
 
+  /// Top surface height of the Songdo LZ-1 Booster Recovery Pad (`y = 0.36m`).
+  static const double recoveryPadTopY = 0.36;
+
+  /// Vertical offset from Stage 2 origin to its 4 landing foot pads (`y = -4.30m`).
+  static const double stage2FootOffsetY = 4.30;
+
+  /// World-space Songdo LZ-1 landing position for the reusable Stage 1 booster.
+  static final vm.Vector3 boosterRecoveryLandPos =
+      SongdoPlan.boosterRecoveryCenter +
+      vm.Vector3(0.0, recoveryPadTopY + stage1FootOffsetY, 0.0);
+
   /// Top surface height of the Alien Planet Landing Pad (`y = 0.45m`).
   static const double alienPadTopY = 0.45;
 
   /// Local offset of the Alien Planet Landing Pad relative to [origin].
   static final vm.Vector3 alienPadLocalCenter = vm.Vector3(5.6, 0.0, -16.5);
 
+  /// Local offset of the Alien Planet LZ-2 Stage 2 Recovery Pad relative to [origin].
+  static final vm.Vector3 alienStage2PadLocalCenter = vm.Vector3(13.8, 0.0, -21.0);
+
   /// World-space Alien Planet Landing Pad position where the Crew Spacecraft lands.
   static final vm.Vector3 rocketOrbitPark =
       origin +
       alienPadLocalCenter +
       vm.Vector3(0.0, alienPadTopY + crewFootOffsetY, 0.0);
+
+  /// World-space Alien Planet LZ-2 position where the reusable Stage 2 booster lands.
+  static final vm.Vector3 stage2OrbitPark =
+      origin +
+      alienStage2PadLocalCenter +
+      vm.Vector3(0.0, alienPadTopY + stage2FootOffsetY, 0.0);
 
   /// Hero camera shot framing the Songdo Rocket Launch Station, gantry tower, and 3-stage rocket.
   static Shot get launchPadHeroShot => Shot(
@@ -126,6 +146,141 @@ class SpaceStationScene {
       activeStage: activeStage,
       stage1Sep: stage1Sep,
       stage2Sep: stage2Sep,
+    );
+  }
+
+  /// Computes the reusable Stage 1 Booster's world-space pose and landing burn thrust
+  /// as it separates at `p = 0.34`, flips, glides back, and lands upright on Songdo `LZ-1`.
+  static ({vm.Vector3 position, vm.Quaternion rotation, double thrust})
+  computeStage1BoosterPose(double progress, {bool descending = false}) {
+    if (descending) {
+      return (
+        position: boosterRecoveryLandPos.clone(),
+        rotation: vm.Quaternion.identity(),
+        thrust: 0.0,
+      );
+    }
+    final p = progress.clamp(0.0, 1.0);
+    if (p < 0.34) {
+      return computeRocketPose(p);
+    }
+
+    final sepPose = computeRocketPose(0.34);
+    final flipPeak = vm.Vector3(68.0, 72.0, 56.0);
+    final lzHover = boosterRecoveryLandPos + vm.Vector3(0.0, 24.0, 0.0);
+
+    if (p <= 0.44) {
+      final u = smoothstep(0.0, 1.0, (p - 0.34) / 0.10);
+      final pos = vm.Vector3(
+        _lerp(sepPose.position.x, flipPeak.x, u),
+        _lerp(sepPose.position.y, flipPeak.y, u),
+        _lerp(sepPose.position.z, flipPeak.z, u),
+      );
+      final rotX = _lerp(-0.18, 0.0, u);
+      final rotZ = math.sin(u * math.pi) * 0.55;
+      return (
+        position: pos,
+        rotation: vm.Quaternion.euler(0.0, rotX, rotZ),
+        thrust: 0.0,
+      );
+    }
+
+    if (p <= 0.68) {
+      final v = smoothstep(0.0, 1.0, (p - 0.44) / 0.24);
+      final pos = vm.Vector3(
+        _lerp(flipPeak.x, lzHover.x, v),
+        _lerp(flipPeak.y, lzHover.y, v),
+        _lerp(flipPeak.z, lzHover.z, v),
+      );
+      return (
+        position: pos,
+        rotation: vm.Quaternion.identity(),
+        thrust: 0.0,
+      );
+    }
+
+    if (p <= 0.82) {
+      final v = ((p - 0.68) / 0.14).clamp(0.0, 1.0);
+      final decel = 1.0 - math.pow(1.0 - v, 2.6).toDouble();
+      final pos = vm.Vector3(
+        boosterRecoveryLandPos.x,
+        _lerp(lzHover.y, boosterRecoveryLandPos.y, decel),
+        boosterRecoveryLandPos.z,
+      );
+      final thrust = v < 0.90
+          ? _lerp(0.90, 0.50, v / 0.90)
+          : _lerp(0.50, 0.0, (v - 0.90) / 0.10);
+      return (
+        position: pos,
+        rotation: vm.Quaternion.identity(),
+        thrust: thrust,
+      );
+    }
+
+    return (
+      position: boosterRecoveryLandPos.clone(),
+      rotation: vm.Quaternion.identity(),
+      thrust: 0.0,
+    );
+  }
+
+  /// Computes the reusable Stage 2 Booster's world-space pose and landing burn thrust
+  /// as it separates at `p = 0.50` and lands upright on Alien Planet `LZ-2`.
+  static ({vm.Vector3 position, vm.Quaternion rotation, double thrust})
+  computeStage2BoosterPose(double progress, {bool descending = false}) {
+    if (descending) {
+      return (
+        position: stage2OrbitPark.clone(),
+        rotation: vm.Quaternion.identity(),
+        thrust: 0.0,
+      );
+    }
+    final p = progress.clamp(0.0, 1.0);
+    if (p < 0.50) {
+      return computeRocketPose(p);
+    }
+
+    final sep2Pose = computeRocketPose(0.50);
+    final alienS2Hover = stage2OrbitPark + vm.Vector3(2.5, 30.0, 2.0);
+
+    if (p <= 0.68) {
+      final u = smoothstep(0.0, 1.0, (p - 0.50) / 0.18);
+      final pos = vm.Vector3(
+        _lerp(sep2Pose.position.x, alienS2Hover.x, u),
+        _lerp(sep2Pose.position.y, alienS2Hover.y, u),
+        _lerp(sep2Pose.position.z, alienS2Hover.z, u),
+      );
+      final rotX = _lerp(-0.10, 0.0, u);
+      final rotY = _lerp(0.10, 0.0, u);
+      return (
+        position: pos,
+        rotation: vm.Quaternion.euler(rotY, rotX, 0.0),
+        thrust: p < 0.55 ? 0.0 : 0.45,
+      );
+    }
+
+    if (p <= 0.84) {
+      final v = ((p - 0.68) / 0.16).clamp(0.0, 1.0);
+      final decel = 1.0 - math.pow(1.0 - v, 2.6).toDouble();
+      final pos = vm.Vector3(
+        stage2OrbitPark.x,
+        _lerp(alienS2Hover.y, stage2OrbitPark.y, decel),
+        stage2OrbitPark.z,
+      );
+      final thrust = v < 0.90
+          ? _lerp(0.85, 0.45, v / 0.90)
+          : _lerp(0.45, 0.0, (v - 0.90) / 0.10);
+      return (
+        position: pos,
+        rotation: vm.Quaternion.identity(),
+        thrust: thrust,
+      );
+    }
+
+    return (
+      position: stage2OrbitPark.clone(),
+      rotation: vm.Quaternion.identity(),
+      thrust: 0.0,
     );
   }
 
@@ -395,7 +550,7 @@ class SpaceStationScene {
     final portalEye = origin + vm.Vector3(2.2, 3.0, 11.2);
     final alienPadHeroEye = origin + vm.Vector3(15.5, 7.6, -2.5);
     final landingPadEye =
-        SongdoPlan.launchStationCenter + vm.Vector3(12.5, 5.4, 22.0);
+        SongdoPlan.launchStationCenter + vm.Vector3(16.0, 7.2, 26.5);
 
     Shot reEntryChaseAt(double prog) {
       final r = computeRocketPose(prog, descending: true).position;
@@ -446,23 +601,23 @@ class SpaceStationScene {
       final chaseEnd = reEntryChaseAt(0.64);
       final r = computeRocketPose(p, descending: true).position;
       final eye = chaseEnd.eye * (1.0 - v) + landingPadEye * v;
-      final padTarget = vm.Vector3(r.x - 0.4, math.max(3.8, r.y + 0.4), r.z);
+      final padTarget = vm.Vector3(r.x + 4.0 * v, math.max(4.4, r.y + 0.6), r.z);
       final target = chaseEnd.target * (1.0 - v) + padTarget * v;
       return Shot(
         eye,
         target,
-        fovDegrees: _lerp(48.0, 46.0, v),
+        fovDegrees: _lerp(48.0, 48.0, v),
         drift: 0.0,
       );
     }
 
     final w = smoothstep(0.0, 1.0, (p - 0.84) / 0.16);
     final padTargetEnd =
-        SongdoPlan.launchStationCenter + vm.Vector3(-0.4, 4.0, 0.0);
+        SongdoPlan.launchStationCenter + vm.Vector3(4.0, 4.4, 0.0);
     return Shot(
       landingPadEye * (1.0 - w) + nextShot.eye * w,
       padTargetEnd * (1.0 - w) + nextShot.target * w,
-      fovDegrees: _lerp(46.0, nextShot.fovDegrees, w),
+      fovDegrees: _lerp(48.0, nextShot.fovDegrees, w),
       drift: 0.0,
     );
   }
@@ -497,6 +652,10 @@ class SpaceStationScene {
     ..displayReferred = true
     ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
 
+  final UnlitMaterial _recoverySignMaterial = UnlitMaterial()
+    ..displayReferred = true
+    ..baseColorFactor = vm.Vector4(1, 1, 1, 1);
+
   final List<PhysicallyBasedMaterial> _pulseLedMats =
       <PhysicallyBasedMaterial>[];
   final List<Node> _sparkleStars = <Node>[];
@@ -528,9 +687,22 @@ class SpaceStationScene {
         double phase,
         int tier,
       })> _alienPadCloudUnits = [];
+  final List<
+      ({
+        Node node,
+        double dirX,
+        double dirZ,
+        double maxReachX,
+        double maxReachZ,
+        double peakY,
+        double baseScale,
+        double phase,
+        int tier,
+      })> _recoveryPadCloudUnits = [];
 
   late final Node _root;
   late final Node _launchStationRoot;
+  late final Node _recoveryStationRoot;
   late final Node _umbilicalArmNode;
   late final PhysicallyBasedMaterial _towerBeaconMat;
   late final Node _rocketRoot;
@@ -552,6 +724,7 @@ class SpaceStationScene {
     _root = Node(name: 'orbital_space_station')..position = origin;
     scene.add(_root);
     _buildLaunchStation(scene);
+    _buildBoosterRecoveryStation(scene);
     _buildDashRocket(scene);
 
     final inkMat = _ToonOutlineMaterial(_comicInk);
@@ -997,7 +1170,7 @@ class SpaceStationScene {
       (-18.0, -14.0, 3.2),
       (-14.5, -27.5, 4.4),
       (-2.5, -29.0, 2.8),
-      (16.5, -24.5, 3.8),
+      (22.5, -26.5, 3.8),
       (21.0, -13.0, 3.0),
       (-24.0, -21.0, 3.6),
       (12.0, -33.0, 4.2),
@@ -1036,7 +1209,7 @@ class SpaceStationScene {
       (-8.5, -23.0, 2.6, false),
       (14.0, -12.0, 2.4, true),
       (14.8, -12.8, 1.6, true),
-      (17.5, -20.5, 2.8, false),
+      (21.5, -18.5, 2.8, false),
       (-19.0, -26.0, 2.1, true),
       (0.5, -24.0, 1.7, true),
     ];
@@ -1274,6 +1447,218 @@ class SpaceStationScene {
         baseScale: baseScale,
         phase: rng.nextDouble(),
         tier: tier,
+      ));
+    }
+
+    // 6. Secondary Alien Stage 2 Recovery Pad (LZ-2) beside the Crew Pad.
+    final s2x = alienStage2PadLocalCenter.x;
+    final s2z = alienStage2PadLocalCenter.z;
+    final emeraldGlow = WorldShapes.pbr(
+      const Color(0xFF10B981),
+      emissive: const Color(0xFF10B981),
+      emissiveStrength: 1.6,
+      roughness: 0.25,
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_lz2_pad',
+        geometry: CylinderGeometry(
+          bottomRadius: 3.4,
+          topRadius: 3.1,
+          height: 0.70,
+          radialSegments: 20,
+        ),
+        material: habitatSlate,
+        position: vm.Vector3(s2x, 0.10, s2z),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _root.add(
+      WorldShapes.meshNode(
+        name: 'alien_lz2_ring',
+        geometry: TorusGeometry(radius: 2.85, tubeRadius: 0.08, radialSegments: 24),
+        material: emeraldGlow,
+        position: vm.Vector3(s2x, 0.47, s2z),
+        rotX: math.pi / 2.0,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final rz in [0.0, math.pi * 0.5]) {
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'alien_lz2_x_$rz',
+          geometry: CuboidGeometry(vm.Vector3(3.6, 0.04, 0.44)),
+          material: habitatWhite,
+          position: vm.Vector3(s2x, 0.46, s2z),
+          rotY: rz + math.pi * 0.25,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    for (var i = 0; i < 4; i++) {
+      final a = i * math.pi * 0.5 + math.pi * 0.25;
+      _root.add(
+        WorldShapes.meshNode(
+          name: 'alien_lz2_bollard_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.14,
+            topRadius: 0.10,
+            height: 0.48,
+            radialSegments: 10,
+          ),
+          material: emeraldGlow,
+          position: vm.Vector3(s2x + math.cos(a) * 3.1, 0.68, s2z + math.sin(a) * 3.1),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+  }
+
+  void _buildBoosterRecoveryStation(Scene scene) {
+    _recoveryStationRoot = Node(name: 'songdo_booster_recovery_station')
+      ..position = SongdoPlan.boosterRecoveryCenter;
+    scene.add(_recoveryStationRoot);
+
+    final concreteMat = WorldShapes.darkSlab(const Color(0xFF94A3B8), roughness: 0.88);
+    final padMat = WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.3, roughness: 0.62);
+    final markWhite = WorldShapes.pbr(
+      const Color(0xFFF8FAFC),
+      emissive: const Color(0xFFF8FAFC),
+      emissiveStrength: 0.18,
+      roughness: 0.35,
+    );
+    final ringCyan = WorldShapes.pbr(
+      const Color(0xFF38BDF8),
+      emissive: const Color(0xFF38BDF8),
+      emissiveStrength: 1.8,
+      roughness: 0.2,
+    );
+
+    _recoveryStationRoot.add(
+      WorldShapes.meshNode(
+        name: 'lz1_apron',
+        geometry: CuboidGeometry(vm.Vector3(10.6, 0.16, 10.6)),
+        material: concreteMat,
+        position: vm.Vector3(0.0, 0.08, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    _recoveryStationRoot.add(
+      WorldShapes.meshNode(
+        name: 'lz1_pad',
+        geometry: CylinderGeometry(
+          bottomRadius: 4.6,
+          topRadius: 4.4,
+          height: 0.28,
+          radialSegments: 24,
+        ),
+        material: padMat,
+        position: vm.Vector3(0.0, 0.22, 0.0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final rz in [0.0, math.pi * 0.5]) {
+      _recoveryStationRoot.add(
+        WorldShapes.meshNode(
+          name: 'lz1_x_mark_$rz',
+          geometry: CuboidGeometry(vm.Vector3(5.6, 0.04, 0.62)),
+          material: markWhite,
+          position: vm.Vector3(0.0, 0.37, 0.0),
+          rotY: rz + math.pi * 0.25,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    _recoveryStationRoot.add(
+      WorldShapes.meshNode(
+        name: 'lz1_outer_ring',
+        geometry: TorusGeometry(radius: 4.05, tubeRadius: 0.09, radialSegments: 28),
+        material: ringCyan,
+        position: vm.Vector3(0.0, 0.38, 0.0),
+        rotX: math.pi / 2.0,
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    for (final (lx, lz) in <(double, double)>[
+      (-4.6, -4.6),
+      (4.6, -4.6),
+      (-4.6, 4.6),
+      (4.6, 4.6),
+    ]) {
+      _recoveryStationRoot.add(
+        WorldShapes.meshNode(
+          name: 'lz1_beacon_post_${lx}_$lz',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.14,
+            topRadius: 0.10,
+            height: 1.4,
+            radialSegments: 10,
+          ),
+          material: padMat,
+          position: vm.Vector3(lx, 0.70, lz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _recoveryStationRoot.add(
+        WorldShapes.meshNode(
+          name: 'lz1_beacon_head_${lx}_$lz',
+          geometry: SphereGeometry(radius: 0.18, segments: 10, rings: 8),
+          material: ringCyan,
+          position: vm.Vector3(lx, 1.46, lz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    _recoveryStationRoot.add(
+      WorldShapes.meshNode(
+        name: 'lz1_signboard',
+        geometry: CuboidGeometry(vm.Vector3(3.0, 1.15, 0.14)),
+        material: _recoverySignMaterial,
+        position: vm.Vector3(0.0, 1.35, 4.9),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+
+    final cloudWhite = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1.0, 0.992, 0.976, 1.0);
+    final cloudShadow = UnlitMaterial()
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(0.769, 0.843, 0.961, 1.0);
+    final cloudGeoMain = SphereGeometry(radius: 1.0, segments: 12, rings: 10);
+    final cloudGeoShade = SphereGeometry(radius: 0.85, segments: 10, rings: 8);
+    final rng = math.Random(20261207);
+    for (var i = 0; i < 18; i++) {
+      final angle = (i.isEven ? 0.0 : math.pi) + (rng.nextDouble() - 0.5) * 1.4;
+      final unit = Node(name: 'lz1_cloud_$i')..visible = false;
+      unit.add(
+        WorldShapes.meshNode(
+          name: 'lz1_cloud_main_$i',
+          geometry: cloudGeoMain,
+          material: cloudWhite,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      unit.add(
+        WorldShapes.meshNode(
+          name: 'lz1_cloud_shade_$i',
+          geometry: cloudGeoShade,
+          material: cloudShadow,
+          position: vm.Vector3(-0.14, -0.24, -0.10),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _recoveryStationRoot.add(unit);
+      _recoveryPadCloudUnits.add((
+        node: unit,
+        dirX: math.cos(angle),
+        dirZ: math.sin(angle),
+        maxReachX: 3.8 + rng.nextDouble() * 5.8,
+        maxReachZ: 2.4 + rng.nextDouble() * 3.8,
+        peakY: 1.2 + rng.nextDouble() * 2.4,
+        baseScale: 1.0 + rng.nextDouble() * 0.7,
+        phase: rng.nextDouble(),
+        tier: i % 2,
       ));
     }
   }
@@ -2149,9 +2534,10 @@ class SpaceStationScene {
       );
     }
 
-    // 4. Stage 2 Upper Sustainer Stage (_stage2Node, spans y = -4.25..-1.05).
-    _stage2Node = Node(name: 'rocket_stage_2');
-    _rocketRoot.add(_stage2Node);
+    // 4. Stage 2 Upper Sustainer Stage (_stage2Node, spans y = -4.30..-1.05).
+    _stage2Node = Node(name: 'rocket_stage_2')
+      ..position = rocketLaunchStart;
+    scene.add(_stage2Node);
     _stage2Node.add(
       WorldShapes.meshNode(
         name: 'stage2_interstage_shroud',
@@ -2298,9 +2684,43 @@ class SpaceStationScene {
     );
     _stage2Node.add(_stage2FlameNode);
 
+    // 4 compact landing legs on Stage 2 for vertical landing on Alien LZ-2 (feet at y = -4.30).
+    for (var i = 0; i < 4; i++) {
+      final s2Leg = Node(name: 'stage2_leg_arm_$i')
+        ..rotation = vm.Quaternion.axisAngle(
+          vm.Vector3(0.0, 1.0, 0.0),
+          i * math.pi * 0.5 + math.pi * 0.25,
+        );
+      s2Leg.add(
+        WorldShapes.beam(
+          name: 'stage2_leg_strut_$i',
+          start: vm.Vector3(0.84, -3.45, 0.0),
+          end: vm.Vector3(1.22, -4.28, 0.0),
+          thickness: 0.09,
+          material: hullSilver,
+        ),
+      );
+      s2Leg.add(
+        WorldShapes.meshNode(
+          name: 'stage2_foot_pad_$i',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.14,
+            topRadius: 0.10,
+            height: 0.08,
+            radialSegments: 12,
+          ),
+          material: navyDark,
+          position: vm.Vector3(1.24, -4.26, 0.0),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      _stage2Node.add(s2Leg);
+    }
+
     // 5. Stage 1 Heavy First-Stage Booster (_stage1Node, spans y = -7.85..-4.05).
-    _stage1Node = Node(name: 'rocket_stage_1');
-    _rocketRoot.add(_stage1Node);
+    _stage1Node = Node(name: 'rocket_stage_1')
+      ..position = rocketLaunchStart;
+    scene.add(_stage1Node);
     _stage1Node.add(
       WorldShapes.meshNode(
         name: 'stage1_interstage_collar',
@@ -2690,6 +3110,7 @@ class SpaceStationScene {
   }) {
     _root.visible = cameraY > 75.0 || flightMode == SpaceFlightMode.orbitDocked;
     _launchStationRoot.visible = cameraY < 320.0;
+    _recoveryStationRoot.visible = cameraY < 320.0;
     _towerBeaconMat.emissiveStrength =
         1.2 + 1.4 * (0.5 + 0.5 * math.sin(time * 4.5));
 
@@ -2744,6 +3165,11 @@ class SpaceStationScene {
       flightMode: flightMode,
       flightProgress: flightProgress,
     );
+    _updateRecoveryStation(
+      time: time,
+      flightMode: flightMode,
+      flightProgress: flightProgress,
+    );
     _updateAlienPadSmoke(
       time: time,
       flightMode: flightMode,
@@ -2755,6 +3181,46 @@ class SpaceStationScene {
       flightMode: flightMode,
       flightProgress: flightProgress,
     );
+  }
+
+  void _updateRecoveryStation({
+    required double time,
+    required SpaceFlightMode flightMode,
+    required double flightProgress,
+  }) {
+    final p = flightProgress.clamp(0.0, 1.0);
+    final activeRecoverySmoke =
+        flightMode == SpaceFlightMode.ascending && p >= 0.70 && p <= 0.90;
+    if (!activeRecoverySmoke) {
+      for (final unit in _recoveryPadCloudUnits) {
+        unit.node.visible = false;
+      }
+      return;
+    }
+
+    final surge = smoothstep(0.70, 0.84, p);
+    final inflate = smoothstep(0.70, 0.76, p);
+    final fadeOut = 1.0 - smoothstep(0.84, 0.90, p);
+    final envelope = inflate * fadeOut;
+    for (final unit in _recoveryPadCloudUnits) {
+      final roll = (time * 0.75 + unit.phase) % 1.0;
+      final reachFrac = (0.25 + 0.75 * surge) * (0.75 + 0.25 * roll);
+      final sc = unit.baseScale *
+          envelope *
+          (0.82 + 0.32 * math.sin(time * 4.5 + unit.phase * 6.28));
+      if (sc <= 0.04) {
+        unit.node.visible = false;
+        continue;
+      }
+      unit.node
+        ..visible = true
+        ..position = vm.Vector3(
+          unit.dirX * unit.maxReachX * reachFrac,
+          recoveryPadTopY + unit.peakY * (0.25 + 0.75 * surge),
+          unit.dirZ * unit.maxReachZ * reachFrac,
+        )
+        ..scale = vm.Vector3.all(sc);
+    }
   }
 
   void _updateLaunchStation(
@@ -2910,6 +3376,8 @@ class SpaceStationScene {
   }) {
     if (flightMode == SpaceFlightMode.hidden) {
       _rocketRoot.visible = false;
+      _stage1Node.visible = false;
+      _stage2Node.visible = false;
       return;
     }
 
@@ -2921,11 +3389,11 @@ class SpaceStationScene {
         ..rotation = vm.Quaternion.identity();
       _stage1Node
         ..visible = true
-        ..position = vm.Vector3.zero()
+        ..position = rocketLaunchStart.clone()
         ..rotation = vm.Quaternion.identity();
       _stage2Node
         ..visible = true
-        ..position = vm.Vector3.zero()
+        ..position = rocketLaunchStart.clone()
         ..rotation = vm.Quaternion.identity();
       _stage1FlameNode.visible = false;
       _stage2FlameNode.visible = false;
@@ -2943,8 +3411,14 @@ class SpaceStationScene {
       _rocketRoot
         ..position = rocketOrbitPark.clone()
         ..rotation = vm.Quaternion.identity();
-      _stage1Node.visible = false;
-      _stage2Node.visible = false;
+      _stage1Node
+        ..visible = true
+        ..position = boosterRecoveryLandPos.clone()
+        ..rotation = vm.Quaternion.identity();
+      _stage2Node
+        ..visible = true
+        ..position = stage2OrbitPark.clone()
+        ..rotation = vm.Quaternion.identity();
       _stage1FlameNode.visible = false;
       _stage2FlameNode.visible = false;
       _crewFlameNode.visible = false;
@@ -2961,52 +3435,34 @@ class SpaceStationScene {
     final p = flightProgress.clamp(0.0, 1.0);
     final pose = computeRocketPose(p, descending: descending);
     final sep = computeStageSeparation(p, descending: descending);
+    final stage1Pose = computeStage1BoosterPose(p, descending: descending);
+    final stage2Pose = computeStage2BoosterPose(p, descending: descending);
 
     var pos = pose.position;
+    var s1Pos = stage1Pose.position;
+    var s2Pos = stage2Pose.position;
     if (!descending && p >= 0.08 && p <= 0.15) {
-      pos = pos +
-          vm.Vector3(
-            math.sin(time * 48.0) * 0.035,
-            0.0,
-            math.cos(time * 53.0) * 0.035,
-          );
+      final shake = vm.Vector3(
+        math.sin(time * 48.0) * 0.035,
+        0.0,
+        math.cos(time * 53.0) * 0.035,
+      );
+      pos = pos + shake;
+      s1Pos = s1Pos + shake;
+      s2Pos = s2Pos + shake;
     }
 
     _rocketRoot
       ..position = pos
       ..rotation = pose.rotation;
-
-    // 1st Stage Booster Separation & Tumble.
-    if (sep.stage1Sep <= 0.0) {
-      _stage1Node
-        ..visible = true
-        ..position = vm.Vector3.zero()
-        ..rotation = vm.Quaternion.identity();
-    } else if (sep.stage1Sep < 1.0) {
-      final s1 = sep.stage1Sep;
-      _stage1Node
-        ..visible = true
-        ..position = vm.Vector3(s1 * 7.5, -s1 * s1 * 48.0, -s1 * 3.5)
-        ..rotation = vm.Quaternion.euler(s1 * 0.6, s1 * 1.1, s1 * 1.65);
-    } else {
-      _stage1Node.visible = false;
-    }
-
-    // 2nd Stage Sustainer Separation & Tumble.
-    if (sep.stage2Sep <= 0.0) {
-      _stage2Node
-        ..visible = true
-        ..position = vm.Vector3.zero()
-        ..rotation = vm.Quaternion.identity();
-    } else if (sep.stage2Sep < 1.0) {
-      final s2 = sep.stage2Sep;
-      _stage2Node
-        ..visible = true
-        ..position = vm.Vector3(-s2 * 6.5, -s2 * s2 * 44.0, s2 * 2.5)
-        ..rotation = vm.Quaternion.euler(-s2 * 0.5, -s2 * 0.9, -s2 * 1.45);
-    } else {
-      _stage2Node.visible = false;
-    }
+    _stage1Node
+      ..visible = true
+      ..position = s1Pos
+      ..rotation = stage1Pose.rotation;
+    _stage2Node
+      ..visible = true
+      ..position = s2Pos
+      ..rotation = stage2Pose.rotation;
 
     // Radial Cartoon Separation Burst Ring at Stage 1 (0.34..0.41) & Stage 2 (0.50..0.57).
     final sep1Burst = !descending && p >= 0.34 && p <= 0.41;
@@ -3029,38 +3485,19 @@ class SpaceStationScene {
       }
     }
 
-    if (pose.thrust <= 0.02) {
-      _stage1FlameNode.visible = false;
-      _stage2FlameNode.visible = false;
-      _crewFlameNode.visible = false;
-      for (final puff in _rocketExhaustPuffs) {
-        puff.visible = false;
-      }
-      return;
+    final flicker = 0.90 + 0.20 * math.sin(time * 32.0);
+    vm.Vector3 flameScaleFor(double thrust, double altAbovePad) {
+      final padClearScale = _lerp(0.32, 1.42, smoothstep(0.0, 9.0, altAbovePad));
+      final flameLen = padClearScale * (0.45 + thrust * 0.55) * flicker;
+      return vm.Vector3(0.88 + 0.22 * thrust, flameLen, 0.88 + 0.22 * thrust);
     }
 
-    _stage1FlameNode.visible = sep.activeStage == 1;
-    _stage2FlameNode.visible = sep.activeStage == 2;
-    _crewFlameNode.visible = sep.activeStage == 3;
-
-    final nearAlienPad = pos.y >= 260.0;
-    final activePadBaseY = nearAlienPad
-        ? rocketOrbitPark.y
-        : (descending ? rocketReturnLandPos.y : rocketLaunchStart.y);
-    final activePadTopY =
-        nearAlienPad ? (origin.y + alienPadTopY) : launchPadTopY;
-    final altitudeAbovePad = (pos.y - activePadBaseY).clamp(0.0, 12.0);
-    final padClearScale = _lerp(0.32, 1.42, smoothstep(0.0, 9.0, altitudeAbovePad));
-    final flicker = 0.90 + 0.20 * math.sin(time * 32.0);
-    final flameLen = padClearScale * (0.45 + pose.thrust * 0.55) * flicker;
-    final flameScale = vm.Vector3(
-      0.88 + 0.22 * pose.thrust,
-      flameLen,
-      0.88 + 0.22 * pose.thrust,
-    );
-
-    if (sep.activeStage == 1) {
-      _stage1FlameNode.scale = flameScale;
+    // Drive Stage 1 flame independently (Launch Pad 01 ascent + LZ-1 SpaceX landing burn).
+    if (stage1Pose.thrust > 0.02) {
+      _stage1FlameNode.visible = true;
+      final s1BaseY = p < 0.34 ? rocketLaunchStart.y : boosterRecoveryLandPos.y;
+      final s1Alt = (s1Pos.y - s1BaseY).clamp(0.0, 12.0);
+      _stage1FlameNode.scale = flameScaleFor(stage1Pose.thrust, s1Alt);
       for (var b = 0; b < _flameBulges.length; b++) {
         final cycle = (time * 4.8 + b / _flameBulges.length) % 1.0;
         final bulge = _flameBulges[b];
@@ -3072,12 +3509,41 @@ class SpaceStationScene {
             0.95 - cycle * 0.35,
           );
       }
-    } else if (sep.activeStage == 2) {
-      _stage2FlameNode.scale = flameScale;
     } else {
-      _crewFlameNode.scale = flameScale;
+      _stage1FlameNode.visible = false;
     }
 
+    // Drive Stage 2 flame independently (Stage 2 burn + Alien LZ-2 landing burn).
+    if (stage2Pose.thrust > 0.02) {
+      _stage2FlameNode.visible = true;
+      final s2Alt = (s2Pos.y - stage2OrbitPark.y).clamp(0.0, 12.0);
+      _stage2FlameNode.scale = flameScaleFor(stage2Pose.thrust, s2Alt);
+    } else {
+      _stage2FlameNode.visible = false;
+    }
+
+    // Drive Crew Spacecraft Stage 3 flame (Alien arrival + Songdo return landing).
+    final crewActiveThrust = sep.activeStage == 3 ? pose.thrust : 0.0;
+    if (crewActiveThrust > 0.02) {
+      _crewFlameNode.visible = true;
+      final nearAlienPad = pos.y >= 260.0;
+      final cBaseY = nearAlienPad ? rocketOrbitPark.y : rocketReturnLandPos.y;
+      final cAlt = (pos.y - cBaseY).clamp(0.0, 12.0);
+      _crewFlameNode.scale = flameScaleFor(crewActiveThrust, cAlt);
+    } else {
+      _crewFlameNode.visible = false;
+    }
+
+    if (pose.thrust <= 0.02) {
+      for (final puff in _rocketExhaustPuffs) {
+        puff.visible = false;
+      }
+      return;
+    }
+
+    final nearAlienPad = pos.y >= 260.0;
+    final activePadTopY =
+        nearAlienPad ? (origin.y + alienPadTopY) : launchPadTopY;
     final activeNozzleY =
         sep.activeStage == 1 ? -9.5 : (sep.activeStage == 2 ? -5.8 : -2.8);
     for (var i = 0; i < _rocketExhaustPuffs.length; i++) {
@@ -3114,6 +3580,7 @@ class SpaceStationScene {
         _bakeCanvasTexture(256, 128, paintCartoonRingedPlanet, _ringPlanetMaterial, opaque: true),
         _bakeCanvasTexture(512, 512, paintCartoonRocketHull, _rocketHullMaterial, opaque: true),
         _bakeCanvasTexture(512, 200, paintLaunchStationSign, _launchSignMaterial, opaque: true),
+        _bakeCanvasTexture(512, 200, paintRecoveryPadSign, _recoverySignMaterial, opaque: true),
         _bakeMonitorTexture(),
       ]);
     } catch (_) {
@@ -3440,6 +3907,37 @@ class SpaceStationScene {
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, offset);
+  }
+
+  /// Paints the Songdo LZ-1 Reusable Booster Recovery Station signboard texture.
+  static void paintRecoveryPadSign(Canvas c, Size size) {
+    final w = size.width;
+    final h = size.height;
+    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF0F172A));
+    c.drawRect(
+      Rect.fromLTWH(0, 0, w, 16),
+      Paint()..color = const Color(0xFF38BDF8),
+    );
+    c.drawRect(
+      Rect.fromLTWH(0, h - 16, w, 16),
+      Paint()..color = const Color(0xFF10B981),
+    );
+    _paintText(
+      c,
+      'LZ-1 BOOSTER RECOVERY',
+      const Offset(28, 34),
+      28,
+      const Color(0xFF38BDF8),
+      weight: FontWeight.w800,
+    );
+    _paintText(
+      c,
+      '재사용 추진체 착륙 스테이션',
+      const Offset(28, 88),
+      36,
+      const Color(0xFFF8FAFC),
+      weight: FontWeight.w800,
+    );
   }
 
   /// Paints the Songdo Launch Station control kiosk signboard texture.

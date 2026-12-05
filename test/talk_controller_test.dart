@@ -2287,6 +2287,48 @@ final agent = Agent(name: 'dash');
       expect(sep3.stage2Sep, greaterThan(0.0));
       expect(sepDesc.activeStage, equals(3));
 
+      expect(
+        SongdoPlan.rectOverlapsRoadOrSidewalk(
+          SongdoPlan.boosterRecoveryRect.x0,
+          SongdoPlan.boosterRecoveryRect.z0,
+          SongdoPlan.boosterRecoveryRect.x1,
+          SongdoPlan.boosterRecoveryRect.z1,
+        ),
+        isFalse,
+      );
+      expect(
+        SongdoPlan.launchStationRect.overlaps(SongdoPlan.boosterRecoveryRect),
+        isFalse,
+      );
+      for (final spec in buildUrbanInfillPlacements()) {
+        expect(
+          spec.footprintRect.overlaps(SongdoPlan.boosterRecoveryRect, pad: 0.5),
+          isFalse,
+        );
+      }
+
+      final s1Stacked = SpaceStationScene.computeStage1BoosterPose(0.25);
+      final s1Burn = SpaceStationScene.computeStage1BoosterPose(0.74);
+      final s1Landed = SpaceStationScene.computeStage1BoosterPose(0.85);
+      final s1Desc = SpaceStationScene.computeStage1BoosterPose(0.5, descending: true);
+      expect(s1Stacked.position.y, closeTo(SpaceStationScene.computeRocketPose(0.25).position.y, 0.01));
+      expect(s1Burn.thrust, greaterThan(0.0));
+      expect(s1Landed.position.x, closeTo(SpaceStationScene.boosterRecoveryLandPos.x, 0.01));
+      expect(s1Landed.position.y, closeTo(SpaceStationScene.boosterRecoveryLandPos.y, 0.01));
+      expect(s1Landed.thrust, equals(0.0));
+      expect(s1Desc.position.x, closeTo(SpaceStationScene.boosterRecoveryLandPos.x, 0.01));
+
+      final s2Stacked = SpaceStationScene.computeStage2BoosterPose(0.40);
+      final s2Burn = SpaceStationScene.computeStage2BoosterPose(0.75);
+      final s2Landed = SpaceStationScene.computeStage2BoosterPose(0.86);
+      final s2Desc = SpaceStationScene.computeStage2BoosterPose(0.5, descending: true);
+      expect(s2Stacked.position.y, closeTo(SpaceStationScene.computeRocketPose(0.40).position.y, 0.01));
+      expect(s2Burn.thrust, greaterThan(0.0));
+      expect(s2Landed.position.x, closeTo(SpaceStationScene.stage2OrbitPark.x, 0.01));
+      expect(s2Landed.position.y, closeTo(SpaceStationScene.stage2OrbitPark.y, 0.01));
+      expect(s2Landed.thrust, equals(0.0));
+      expect(s2Desc.position.x, closeTo(SpaceStationScene.stage2OrbitPark.x, 0.01));
+
       final fromSongdo = Shot.at(56.5, 9.4, 45.0, 61.0, 2.9, 28.5, fov: 42.0);
       final atPad = SpaceStationScene.computeEntryShot(0.15, fromSongdo);
       final climb = SpaceStationScene.computeEntryShot(0.56, fromSongdo);
@@ -2346,6 +2388,7 @@ final agent = Agent(name: 'dash');
         (128, 64, SpaceStationScene.paintCartoonRingedPlanet),
         (256, 256, SpaceStationScene.paintCartoonRocketHull),
         (256, 100, SpaceStationScene.paintLaunchStationSign),
+        (256, 100, SpaceStationScene.paintRecoveryPadSign),
       ]) {
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, w * 1.0, h * 1.0));

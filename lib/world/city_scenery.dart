@@ -1001,7 +1001,8 @@ List<UrbanInfillSpec> buildUrbanInfillPlacements() {
   return candidates
       .where((spec) {
         final r = spec.footprintRect;
-        if (r.overlaps(SongdoPlan.launchStationRect, pad: 0.6)) {
+        if (r.overlaps(SongdoPlan.launchStationRect, pad: 0.6) ||
+            r.overlaps(SongdoPlan.boosterRecoveryRect, pad: 0.6)) {
           return false;
         }
         return !SongdoPlan.rectOverlapsRoadOrSidewalk(
