@@ -1493,14 +1493,14 @@ adk web --port 8000 .
             1: <int>[5, 6, 7],
           },
           beatNotes: <int, String>{
-            0: '1단계: 송도 도시에서 대기권을 뚫고 우주선 함교로 진입하며 adk web 실행 방법을 확인합니다.',
+            0: '1단계: 송도 우주선 발사 스테이션에서 로켓이 발사되어 대기권을 뚫고 우주선 관제실로 이동합니다.',
             1: '2단계: 함교 메인 모니터로 줌인해 실제 adk web(/dev-ui) 또는 내장 adk_dart 콘솔을 시연합니다.',
           },
         ),
         beats: [
           TalkBeat(
             shot: SpaceStationScene.bridgeOverviewShot,
-            fly: 4.6,
+            fly: 6.4,
             chapter: true,
             district: DistrictId.spaceStation,
             useSpaceEntryFlight: true,

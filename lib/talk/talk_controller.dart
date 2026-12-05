@@ -507,8 +507,8 @@ class TalkController extends ChangeNotifier {
         duration: 3.1,
       );
     } else if (active.useSpaceEntryFlight && !cut && !back) {
-      _hudFadeStart = 3.85;
-      _hudFadeEnd = 4.55;
+      _hudFadeStart = math.max(0.5, active.fly - 0.75);
+      _hudFadeEnd = active.fly;
       final fromShot = _lastAppliedShot ?? active.shot;
       host.flyCurve(
         (p) => SpaceStationScene.computeEntryShot(p, fromShot),
@@ -520,11 +520,11 @@ class TalkController extends ChangeNotifier {
         duration: active.fly,
       );
     } else if (leavingSpaceStation) {
-      _hudFadeStart = 3.5;
-      _hudFadeEnd = 4.15;
+      _hudFadeStart = 5.05;
+      _hudFadeEnd = 5.75;
       host.flyCurve(
         (p) => SpaceStationScene.computeExitShot(p, active.shot),
-        duration: 4.2,
+        duration: 5.8,
       );
     } else {
       final instant =

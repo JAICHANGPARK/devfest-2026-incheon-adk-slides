@@ -122,6 +122,8 @@ abstract final class SongdoPlan {
   static final vm.Vector3 gTowerCenter = vm.Vector3(-32.5, 0.0, -56.5);
   static final vm.Vector3 convensiaCenter = vm.Vector3(32.5, 0.0, -56.5);
   static final vm.Vector3 ferrisWheelCenter = vm.Vector3(76.0, 0.0, -68.0);
+  static final vm.Vector3 launchStationCenter = vm.Vector3(61.5, 0.0, 57.5);
+  static const PlanRect launchStationRect = PlanRect(55.2, 50.2, 67.8, 64.8);
 
   // ── Outer Urban Streetside Blocks & Building Exclusion Rectangles ──────────
   static const List<PlanRect> streetsideBuildingRects = <PlanRect>[
@@ -171,6 +173,8 @@ abstract final class SongdoPlan {
     PlanRect(-67.4, -38.6, -54.6, -20.0),
     // ADK Eval Lab (East Avenue opposite Protocol Bridges)
     PlanRect(54.6, 20.5, 67.4, 38.5),
+    // Songdo Rocket Launch Station (Southeast Plaza across South Boulevard from Eval Lab)
+    launchStationRect,
     // ADK Rooftop Cafe & Reveal Camera Corridor
     PlanRect(-6.6, 22.8, 3.6, 32.4),
     PlanRect(-5.6, 32.4, 5.4, 58.0),

@@ -84,7 +84,7 @@ class World3D implements CameraFlightHost {
   double _currentDayProgress = 0.0;
   double _entryPhoneTapPulse = 0.0;
   DistrictId activeDistrict = DistrictId.overview;
-  SpaceFlightMode _spaceFlightMode = SpaceFlightMode.hidden;
+  SpaceFlightMode _spaceFlightMode = SpaceFlightMode.padReady;
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
 
@@ -275,7 +275,7 @@ class World3D implements CameraFlightHost {
       } else if (director.camera.position.y > 200.0) {
         _spaceFlightMode = SpaceFlightMode.descending;
       } else {
-        _spaceFlightMode = SpaceFlightMode.hidden;
+        _spaceFlightMode = SpaceFlightMode.padReady;
       }
     }
   }
@@ -403,7 +403,7 @@ class World3D implements CameraFlightHost {
     if (!director.inFlight) {
       _spaceFlightMode = activeDistrict == DistrictId.spaceStation
           ? SpaceFlightMode.orbitDocked
-          : SpaceFlightMode.hidden;
+          : SpaceFlightMode.padReady;
     }
 
     final spaceFactor = smoothstep(95.0, 360.0, director.camera.position.y);

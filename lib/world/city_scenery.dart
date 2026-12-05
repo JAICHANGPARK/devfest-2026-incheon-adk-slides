@@ -940,6 +940,10 @@ List<UrbanInfillSpec> buildUrbanInfillPlacements() {
           // Leave clean plaza space around the West Data Center Room (`-61, -33.2`)
           continue;
         }
+        if (side > 0 && xRing < 80 && zBand == 58.0) {
+          // Leave clean plaza space around the Southeast Rocket Launch Station (`61.5, 57.5`)
+          continue;
+        }
         final x = side * (xRing + ((seed % 3) - 1) * 1.4);
         final z = zBand + ((seed % 3) - 1) * 0.8;
         final w = 9.0 + (seed % 4) * 1.2;
@@ -997,6 +1001,9 @@ List<UrbanInfillSpec> buildUrbanInfillPlacements() {
   return candidates
       .where((spec) {
         final r = spec.footprintRect;
+        if (r.overlaps(SongdoPlan.launchStationRect, pad: 0.6)) {
+          return false;
+        }
         return !SongdoPlan.rectOverlapsRoadOrSidewalk(
           r.x0,
           r.z0,

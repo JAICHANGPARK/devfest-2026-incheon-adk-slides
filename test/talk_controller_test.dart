@@ -2234,33 +2234,65 @@ final agent = Agent(name: 'dash');
       expect(SpaceStationScene.origin.y, greaterThanOrEqualTo(500.0));
       expect(dashPerchFor(DistrictId.spaceStation).y, greaterThan(500.0));
 
-      final rStart = SpaceStationScene.computeRocketPose(0.0);
-      final rMid = SpaceStationScene.computeRocketPose(0.45);
+      expect(
+        SongdoPlan.rectOverlapsRoadOrSidewalk(
+          SongdoPlan.launchStationRect.x0,
+          SongdoPlan.launchStationRect.z0,
+          SongdoPlan.launchStationRect.x1,
+          SongdoPlan.launchStationRect.z1,
+        ),
+        isFalse,
+      );
+      for (final spec in buildUrbanInfillPlacements()) {
+        expect(
+          spec.footprintRect.overlaps(SongdoPlan.launchStationRect, pad: 0.5),
+          isFalse,
+        );
+      }
+
+      final rPad = SpaceStationScene.computeRocketPose(0.0);
+      final rIgnite = SpaceStationScene.computeRocketPose(0.18);
+      final rLiftoff = SpaceStationScene.computeRocketPose(0.36);
+      final rClimb = SpaceStationScene.computeRocketPose(0.60);
       final rEnd = SpaceStationScene.computeRocketPose(1.0);
-      expect(rStart.position.y, lessThan(30.0));
-      expect(rMid.position.y, greaterThan(180.0));
+      expect(rPad.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
+      expect(rPad.thrust, equals(0.0));
+      expect(rIgnite.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
+      expect(rIgnite.thrust, greaterThan(0.0));
+      expect(rLiftoff.position.y, greaterThan(10.0));
+      expect(rClimb.position.y, greaterThan(180.0));
       expect(rEnd.position.y, greaterThan(500.0));
 
       final fromSongdo = Shot.at(56.5, 9.4, 45.0, 61.0, 2.9, 28.5, fov: 42.0);
-      final climb = SpaceStationScene.computeEntryShot(0.45, fromSongdo);
+      final atPad = SpaceStationScene.computeEntryShot(0.20, fromSongdo);
+      final climb = SpaceStationScene.computeEntryShot(0.60, fromSongdo);
       final arrived = SpaceStationScene.computeEntryShot(1.0, fromSongdo);
+      expect(atPad.eye.x, closeTo(SpaceStationScene.launchPadHeroShot.eye.x, 0.05));
+      expect(atPad.eye.y, closeTo(SpaceStationScene.launchPadHeroShot.eye.y, 0.05));
       expect(climb.eye.y, greaterThan(180.0));
       expect(arrived.eye.y, closeTo(SpaceStationScene.bridgeOverviewShot.eye.y, 0.01));
 
       final zoomed = SpaceStationScene.computeMonitorZoomShot(1.0);
       expect(zoomed.eye.z, closeTo(SpaceStationScene.monitorLockShot.eye.z, 0.01));
 
-      final returnedMid = SpaceStationScene.computeExitShot(0.5, fromSongdo);
+      final returnedMid = SpaceStationScene.computeExitShot(0.45, fromSongdo);
+      final returnedPad = SpaceStationScene.computeExitShot(0.84, fromSongdo);
       final returned = SpaceStationScene.computeExitShot(1.0, fromSongdo);
       expect(returnedMid.eye.y, inInclusiveRange(100.0, 420.0));
+      expect(returnedPad.eye.y, lessThan(20.0));
       expect(returned.eye.y, closeTo(fromSongdo.eye.y, 0.01));
 
       final dStart = SpaceStationScene.computeRocketPose(0.0, descending: true);
-      final dMid = SpaceStationScene.computeRocketPose(0.5, descending: true);
+      final dMid = SpaceStationScene.computeRocketPose(0.45, descending: true);
+      final dLanded = SpaceStationScene.computeRocketPose(0.85, descending: true);
       final dEnd = SpaceStationScene.computeRocketPose(1.0, descending: true);
       expect(dStart.position.y, greaterThan(500.0));
       expect(dMid.position.y, inInclusiveRange(100.0, 420.0));
-      expect(dEnd.position.y, lessThan(40.0));
+      expect(dLanded.position.x, closeTo(SpaceStationScene.rocketLaunchStart.x, 0.01));
+      expect(dLanded.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
+      expect(dLanded.position.z, closeTo(SpaceStationScene.rocketLaunchStart.z, 0.01));
+      expect(dLanded.thrust, equals(0.0));
+      expect(dEnd.position.y, closeTo(SpaceStationScene.rocketLaunchStart.y, 0.01));
 
       final sample = DayCycleController.sample(0.90);
       expect(sample.nightFactor, greaterThan(0.5));
@@ -2274,9 +2306,9 @@ final agent = Agent(name: 'dash');
       }
       expect(talk.beat.useSpaceEntryFlight, isTrue);
       expect(talk.hudCardOpacity, equals(0.0));
-      talk.tick(2.0);
+      talk.tick(4.5);
       expect(talk.hudCardOpacity, equals(0.0));
-      talk.tick(2.8);
+      talk.tick(2.2);
       expect(talk.hudCardOpacity, equals(1.0));
       talk.dispose();
 
@@ -2286,6 +2318,7 @@ final agent = Agent(name: 'dash');
         (128, 64, SpaceStationScene.paintCartoonMoon),
         (128, 64, SpaceStationScene.paintCartoonRingedPlanet),
         (256, 256, SpaceStationScene.paintCartoonRocketHull),
+        (256, 100, SpaceStationScene.paintLaunchStationSign),
       ]) {
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, w * 1.0, h * 1.0));
