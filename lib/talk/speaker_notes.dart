@@ -542,21 +542,21 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 48,
     sectionLabel: '05 MCP · A2A · 평가',
-    title: '에이전트 정량 평가 · 18종 메트릭 & 궤적 검증',
+    title: 'ADK로 에이전트 자동 평가하기 · 언제, 무엇을 채점하나?',
     durationLabel: '45초',
     cue: 'ADK Eval Lab 전용 구역 (동쪽 평가 랩) Beat 1 (1. 18종 메트릭 타워 · adk eval 실시간 채점판).',
     script:
-        '연동 다음으로 실무에서 꼭 챙겨야 할 부분이 바로 에이전트 평가입니다. 프롬프트나 모델을 바꿀 때마다 눈으로 몇 번 물어보고 배포하면 회귀를 잡기 어렵습니다.\n\nadk_dart 2026.12.3에는 18종 내장 평가 메트릭이 들어가 있습니다. tool_trajectory_avg_score와 tool_parameter_match로 에이전트가 의도한 순서와 인자로 도구를 호출했는지 보고, final_response_match_v2·hallucinations_v1·safety_v1·LLM 루브릭으로 응답 품질과 환각을 채점하며, 토큰과 지연 시간까지 함께 측정합니다.',
+        '그렇다면 ADK로 에이전트 평가도 직접 할 수 있을까요? 네, 개발(run)과 디버깅(web)뿐 아니라 자동 평가(eval) 기능까지 기본 내장되어 있습니다.\n\nADK 평가는 크게 세 가지를 채점합니다. 첫째 도구를 올바른 순서와 인자로 호출했는지(궤적), 둘째 답변이 정확하고 환각이나 유해성이 없는지(품질·안전), 셋째 토큰과 응답 시간이 과하지 않은지(효율)입니다.\n\n실무에서는 특히 세 가지 상황에서 유용합니다. 프롬프트를 고쳤을 때 기존 질문이 깨지지 않았는지 회귀 검증할 때, Pro에서 Flash나 로컬 Gemma 4로 모델을 경량화하며 비용 대비 품질을 비교할 때, 그리고 새 MCP나 Tool을 붙인 뒤 도구를 엉뚱하게 고르지 않는지 검증할 때 바로 쓸 수 있습니다.',
   ),
   SpeakerNote(
     page: 49,
     sectionLabel: '05 MCP · A2A · 평가',
-    title: '신뢰도 집계 (pass@k vs pass^k) & CI 자동화',
+    title: 'pass@k vs pass^k 직관적 이해 & 3가지 실행 방법',
     durationLabel: '45초',
     cue: 'ADK Eval Lab 전용 구역 Beat 2 (2. 5회 반복 실행 포드 · pass@k vs pass^k) 및 agent_eval_test.dart 코드 강조.',
     script:
-        'LLM 응답은 확률적이기 때문에 한 번 통과했다고 안심할 수 없습니다. 그래서 adk eval과 MultiRunConfig는 여러 번 반복 실행해 두 가지 지표를 계산합니다.\n\npass@k는 k번 중 1회 이상 성공하는지(탐색형 작업), pass^k는 k번 모두 일관되게 통과하는지(결제·CS 같은 프로덕션 에이전트)를 봅니다. 터미널에서는 adk eval 명령으로, 코드에서는 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 회귀를 자동으로 막을 수 있습니다.',
-    demoTip: '오른쪽 코드에서 AgentEvaluator.evaluate(..., numRuns: 5)와 adk eval_set 명령을 함께 짚어주세요.',
+        'LLM은 같은 질문을 해도 답이 조금씩 달라지기 때문에, ADK는 같은 테스트를 5번 반복 실행해 두 가지 신뢰도 지표를 계산합니다.\n\n예를 들어 1번 실행 시 성공률이 80%라고 해 봅시다. 5번 중 1번이라도 성공할 확률인 pass@5는 거의 100%에 가깝습니다. 코드 초안 생성이나 리서치처럼 사람이 여러 결과 중 하나를 고르는 탐색형 작업에 쓰입니다. 반대로 5번 모두 연속 성공해야 하는 pass^5는 0.8의 5제곱인 33%로 뚝 떨어집니다. 결제·예약·CS 자동 응대처럼 매번 실수 없이 동작해야 하는 실서비스에는 반드시 pass^k 기준을 통과시켜야 합니다.\n\n실행 방법은 세 가지입니다. adk web의 Evals 탭에서 클릭 한 번으로 돌리거나, 터미널에서 adk eval 명령을 쓰거나, 오른쪽 코드처럼 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 게이트로 자동 차단할 수 있습니다.',
+    demoTip: '3D 채점판의 pass@5(100%) vs pass^5(33%, 0.8^5) 숫자와 오른쪽 dart test CI 코드를 함께 짚어주세요.',
   ),
   SpeakerNote(
     page: 50,

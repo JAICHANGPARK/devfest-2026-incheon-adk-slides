@@ -183,11 +183,11 @@ class EvalBoardDisplay {
     );
 
     const metrics = <(String, String, double, Color)>[
-      ('tool_trajectory_avg_score', '1.00', 1.00, Color(0xFF38BDF8)),
-      ('tool_parameter_match', '0.96', 0.96, Color(0xFF34D399)),
-      ('final_response_match_v2', '0.94', 0.94, Color(0xFF818CF8)),
-      ('hallucinations_v1', '0.98', 0.98, Color(0xFF2DD4BF)),
-      ('token_usage_v1', '412 tok', 0.84, Color(0xFFFBBF24)),
+      ('도구 순서 (trajectory)', '1.00', 1.00, Color(0xFF38BDF8)),
+      ('도구 인자 (param_match)', '0.96', 0.96, Color(0xFF34D399)),
+      ('답변 정확도 (response_v2)', '0.94', 0.94, Color(0xFF818CF8)),
+      ('환각 검증 (hallucinations)', '0.98', 0.98, Color(0xFF2DD4BF)),
+      ('토큰 효율 (token_usage)', '412 tok', 0.84, Color(0xFFFBBF24)),
     ];
 
     for (var i = 0; i < metrics.length; i++) {
@@ -298,9 +298,9 @@ class EvalBoardDisplay {
         !isCompleted
             ? '...'
             : isWarn
-            ? 'RETRY'
+            ? 'FAIL'
             : 'PASS',
-        Offset(rx + (isWarn ? 5 : 9), ry + 38),
+        Offset(rx + (isWarn ? 10 : 9), ry + 38),
         TextStyle(
           color: slotColor,
           fontSize: 12.5,
@@ -313,15 +313,15 @@ class EvalBoardDisplay {
     _drawStatCard(
       canvas,
       rect: Rect.fromLTWH(424, 222, w - 464, 78),
-      label: 'pass@5 (5회 중 1회 이상 성공 · 탐색형)',
+      label: 'pass@5 (5번 중 1번 이상 성공 · 탐색형)',
       value: '100%',
       accent: const Color(0xFF38BDF8),
     );
     _drawStatCard(
       canvas,
       rect: Rect.fromLTWH(424, 314, w - 464, 78),
-      label: 'pass^5 (5회 모두 일관 통과 · 프로덕션)',
-      value: stage == 3 ? '100%' : '80%',
+      label: 'pass^5 (5번 모두 연속 성공 · 실서비스)',
+      value: stage == 3 ? '100% (5/5)' : '33% (0.8^5)',
       accent: stage == 3 ? const Color(0xFF34D399) : const Color(0xFFFBBF24),
     );
   }

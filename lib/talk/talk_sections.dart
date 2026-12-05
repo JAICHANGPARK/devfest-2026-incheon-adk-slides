@@ -1367,64 +1367,64 @@ final workflow = Workflow(
         id: 'adk_eval',
         label: '에이전트 평가',
         card: const TalkCard(
-          '에이전트 정량 평가: adk eval & pass@k / pass^k',
-          '프롬프트·모델을 바꿀 때마다 감으로 확인하지 않고, 18종 내장 메트릭과 다중 실행 신뢰도 지표로 품질 회귀를 CI에서 자동 검증합니다.',
+          'ADK로 에이전트 자동 평가하기: adk eval & pass@k / pass^k',
+          'ADK에 내장된 평가 엔진으로, 프롬프트·모델·도구를 바꿀 때마다 감이 아니라 점수와 자동 테스트로 품질 회귀를 검증합니다.',
           [
             FactFlow(
               [
                 FlowStep(
-                  '1. 18종 평가 메트릭',
-                  '궤적 · 품질 · 효율',
+                  '1. 무엇을 · 언제 평가하나?',
+                  '18종 메트릭 · 실전 활용',
                   DeckPalette.cyan,
-                  headline: '1단계 · 도구 호출 궤적부터 응답 품질 · 환각 · 효율까지 정량 측정',
+                  headline: '1단계 · ADK 내장 18종 메트릭으로 채점하고, 이런 상황에서 활용합니다',
                   dataFlow:
-                      'EvalSet(.evalset.json) + EvalConfig -> LocalEvalService -> 18종 PrebuiltMetricNames 채점',
+                      '테스트 케이스(.evalset.json) -> ① 도구 순서·인자 ② 답변 정확도·환각 ③ 토큰·속도 자동 채점',
                   details: [
-                    '도구 궤적 & 인자: tool_trajectory_avg_score · tool_parameter_match',
-                    '응답 품질 · 환각 · 안전성: final_response_match_v2 · hallucinations_v1 · safety_v1 · rubric_based_*',
-                    '효율 지표: tool_call_count_v1 · invocation_duration_v1 · token_usage_v1',
+                    '프롬프트 수정 회귀 검증: 지시문을 고쳤을 때 기존 핵심 질문과 도구 호출이 깨지지 않았는지 차단',
+                    '모델 교체 · 경량화 비교: Pro -> Flash 또는 로컬 Gemma 4 전환 시 정답률·환각·토큰 비용을 점수로 비교',
+                    '도구(Tool/MCP) 확장 검증: 도구가 늘어나도 엉뚱한 도구 선택이나 파라미터 오류(궤적)가 없는지 확인',
                   ],
                 ),
                 FlowStep(
-                  '2. pass@k · pass^k & CI',
-                  '신뢰도 · 자동화',
+                  '2. pass@k vs pass^k & 실행',
+                  '5회 반복 신뢰도 · CI',
                   DeckPalette.emerald,
-                  headline: '2단계 · 확률적 LLM 응답을 다중 실행(Multi-Run)과 CI 테스트로 검증',
+                  headline: '2단계 · 같은 질문을 5번 돌려 "가능성(pass@k)"과 "일관성(pass^k)"을 구분합니다',
                   dataFlow:
-                      'pass@k (k번 중 1회 이상 성공) vs pass^k (k번 모두 통과하는 프로덕션 일관성)',
+                      'pass@5 = 5번 중 1번이라도 성공(탐색용)  |  pass^5 = 5번 모두 연속 성공(p^5, 실서비스용)',
                   details: [
-                    'CLI 실행: adk eval my_agent evals/devfest.evalset.json (adk eval_set으로 케이스 관리)',
-                    'Dart CI 통합: AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 회귀 차단',
-                    'MultiRunConfig로 num_runs 반복 실행 후 pass@k · pass^k 임계값 자동 판정',
+                    '왜 구분하나? 1회 성공률 80%면 pass@5는 ~100%지만, 5번 연속 성공(pass^5)은 0.8^5 = 33%로 급락',
+                    '어디에 쓰나? 코드 초안·리서치(사람이 선택)는 pass@k / 결제·예약·CS 자동 응대는 pass^k 기준 적용',
+                    '3가지 실행법: adk web Evals 탭 클릭 · 터미널 adk eval · dart test 내 AgentEvaluator CI 자동화',
                   ],
                 ),
               ],
               highlightActiveBeat: true,
             ),
             FactRow(
-              '실무 적용 팁',
-              '탐색형 작업은 pass@k, 결제·CS 등 일관성이 중요한 프로덕션 에이전트는 pass^k 기준 권장',
+              '핵심 한 줄',
+              'ADK는 개발(run)·디버깅(web)뿐 아니라 평가(eval)까지 기본 내장 -> 배포 전 품질 게이트로 바로 연결',
               accent: true,
               accentColor: DeckPalette.emerald,
             ),
           ],
           eyebrow: '품질 검증 · ADK EVALUATION (2026.12.3)',
           codeTitle: 'agent_eval_test.dart',
-          codeSnippet: '''// 1) Dart CI 테스트(dart test)에서 에이전트 품질·궤적 자동 평가
+          codeSnippet: '''// 1) Dart CI 테스트(dart test)로 프롬프트·모델 변경 회귀 자동 차단
 final summaries = await AgentEvaluator.evaluate(
   rootAgent: devfestAgent,
   evalDatasetFilePathOrDir: 'test/evals/devfest.evalset.json',
-  numRuns: 5, // MultiRunConfig 기반 pass@k · pass^k 신뢰도 집계
+  numRuns: 5, // 5회 반복 실행 -> pass@5(탐색) · pass^5(일관성) 집계
 );
 // 2) CLI 실행: adk eval my_agent test/evals/devfest.evalset.json
-// 3) 케이스 생성: adk eval_set create / add_eval_case / generate_eval_cases''',
+// 3) UI 실행: adk web -> Evals 탭에서 클릭 한 번으로 비교·채점''',
           codeHighlights: <int, List<int>>{
             0: <int>[1, 2, 3, 4],
-            1: <int>[5, 7, 8],
+            1: <int>[4, 6, 7],
           },
           beatNotes: <int, String>{
-            0: 'Step 1: 도구 호출 궤적·인자, 응답 품질·환각, 토큰·지연 등 18종 내장 메트릭으로 정량 평가',
-            1: 'Step 2: pass@k(가능성) vs pass^k(일관성) 다중 실행 집계와 dart test · adk eval CI 자동화',
+            0: 'Step 1: ADK 내장 평가로 도구 순서·답변 정확도·환각·비용을 채점하는 3가지 실전 활용 상황',
+            1: 'Step 2: 0.8^5 = 33% 예시로 이해하는 pass@k vs pass^k 차이와 3가지 실행 방법(web · CLI · dart test)',
           },
         ),
         beats: [
