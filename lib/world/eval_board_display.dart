@@ -8,8 +8,9 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'flutter_phone_app.dart';
 
 /// Drives the live 3D evaluation scoreboard inside [DistrictId.evalLab]
-/// (Pages 48-49), cycling through 18 prebuilt metric checks and `pass@k` vs
-/// `pass^k` 5-run reliability aggregation.
+/// (Pages 48-49), cycling through 18 prebuilt metric checks and 6 built-in
+/// multi-run aggregation modes (`mean`, `min`, `pass_rate`, and optional
+/// `pass@k` / `pass^k`).
 class EvalBoardDisplay {
   /// Creates an [EvalBoardDisplay].
   EvalBoardDisplay();
@@ -231,7 +232,7 @@ class EvalBoardDisplay {
       );
     }
 
-    // Right panel: Multi-Run pass@k vs pass^k
+    // Right panel: 6 built-in multi-run aggregations (default mean + optional pass@k/pass^k)
     final rightPanel = RRect.fromRectAndRadius(
       Rect.fromLTWH(406, 76, w - 428, h - 98),
       const Radius.circular(14),
@@ -247,7 +248,7 @@ class EvalBoardDisplay {
 
     _drawText(
       canvas,
-      'MultiRunConfig (numRuns: 5)',
+      '다중 실행 집계 · 6종 내장 (numRuns: 5)',
       const Offset(424, 92),
       const TextStyle(
         color: Color(0xFF34D399),
@@ -309,19 +310,44 @@ class EvalBoardDisplay {
       );
     }
 
-    // pass@5 vs pass^5 comparison cards
+    // 2x2 balanced grid: default score/pass_rate + optional pass@5/pass^5
+    const double leftX = 424.0;
+    const double rightX = 581.0;
+    const double topY = 216.0;
+    const double bottomY = 310.0;
+    const double cardW = 147.0;
+    const double cardH = 84.0;
+
     _drawStatCard(
       canvas,
-      rect: Rect.fromLTWH(424, 222, w - 464, 78),
-      label: 'pass@5 (5번 중 1번 이상 성공 · 탐색형)',
-      value: '100%',
+      rect: const Rect.fromLTWH(leftX, topY, cardW, cardH),
+      label: '기본 평균 (mean)',
+      value: stage == 3 ? '0.96' : '0.91',
+      sub: '기본값 · min 지원',
       accent: const Color(0xFF38BDF8),
     );
     _drawStatCard(
       canvas,
-      rect: Rect.fromLTWH(424, 314, w - 464, 78),
-      label: 'pass^5 (5번 모두 연속 성공 · 실서비스)',
-      value: stage == 3 ? '100% (5/5)' : '33% (0.8^5)',
+      rect: const Rect.fromLTWH(rightX, topY, cardW, cardH),
+      label: '통과율 (pass_rate)',
+      value: stage == 3 ? '100%' : '80%',
+      sub: stage == 3 ? '5/5 통과' : '4/5 통과',
+      accent: const Color(0xFF34D399),
+    );
+    _drawStatCard(
+      canvas,
+      rect: const Rect.fromLTWH(leftX, bottomY, cardW, cardH),
+      label: 'pass@5 (탐색 옵션)',
+      value: '100%',
+      sub: '5회 중 1회↑ 성공',
+      accent: const Color(0xFF818CF8),
+    );
+    _drawStatCard(
+      canvas,
+      rect: const Rect.fromLTWH(rightX, bottomY, cardW, cardH),
+      label: 'pass^5 (연속 옵션)',
+      value: stage == 3 ? '100%' : '33%',
+      sub: stage == 3 ? '5/5 연속 통과' : '0.8^5 · 실서비스',
       accent: stage == 3 ? const Color(0xFF34D399) : const Color(0xFFFBBF24),
     );
   }
@@ -331,6 +357,7 @@ class EvalBoardDisplay {
     required Rect rect,
     required String label,
     required String value,
+    String? sub,
     required Color accent,
   }) {
     final rr = RRect.fromRectAndRadius(rect, const Radius.circular(12));
@@ -345,23 +372,35 @@ class EvalBoardDisplay {
     _drawText(
       canvas,
       label,
-      Offset(rect.left + 14, rect.top + 12),
+      Offset(rect.left + 11, rect.top + 9),
       const TextStyle(
         color: Color(0xFFCBD5E1),
-        fontSize: 13.5,
+        fontSize: 12.5,
         fontWeight: FontWeight.w600,
       ),
     );
     _drawText(
       canvas,
       value,
-      Offset(rect.left + 14, rect.top + 36),
+      Offset(rect.left + 11, rect.top + 29),
       TextStyle(
         color: accent,
-        fontSize: 28,
+        fontSize: 23,
         fontWeight: FontWeight.w800,
       ),
     );
+    if (sub != null) {
+      _drawText(
+        canvas,
+        sub,
+        Offset(rect.left + 11, rect.top + 61),
+        const TextStyle(
+          color: Color(0xFF94A3B8),
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+    }
   }
 
   static void _drawText(

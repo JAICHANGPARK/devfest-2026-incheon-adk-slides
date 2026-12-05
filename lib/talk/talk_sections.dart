@@ -54,7 +54,7 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   TalkPin(
     vm.Vector3(61.0, 7.6, 29.5),
     '05-2 Eval Lab',
-    sub: 'adk eval · pass@k / pass^k',
+    sub: 'adk eval · 18종 메트릭 · 6종 집계',
     color: DeckPalette.emerald,
   ),
   TalkPin(
@@ -905,7 +905,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
                   details: [
                     '역할 분리 노드 & 조건 라우팅: FunctionNode · ToolNode · AgentNode · JoinNode + RouteMap',
                     '장애·HITL 중단 복원: RetryConfig · Timeout · ReplayManager로 중단 지점부터 그대로 재개',
-                    '확장 & 신뢰도 평가: WorkflowTool 중첩 · ManagedAgent(+RemoteMcpServer) · pass@k / pass^k',
+                    '확장 & 자동 평가: WorkflowTool 중첩 · ManagedAgent(+RemoteMcpServer) · adk eval 다중 집계',
                   ],
                 ),
               ],
@@ -934,7 +934,7 @@ final workflow = Workflow(
           },
           beatNotes: {
             0: 'ADK 2.0은 정해진 흐름은 코드(FunctionNode)로, 판단이 필요한 곳만 LLM(AgentNode)으로 분리합니다',
-            1: '조건 분기(RouteMap), 중단 복원(ReplayManager), WorkflowTool, ManagedAgent, pass^k 평가가 추가되었습니다',
+            1: '조건 분기(RouteMap), 중단 복원(ReplayManager), WorkflowTool, ManagedAgent, 다중 실행 평가가 추가되었습니다',
           },
         ),
         beats: [
@@ -1367,8 +1367,8 @@ final workflow = Workflow(
         id: 'adk_eval',
         label: '에이전트 평가',
         card: const TalkCard(
-          'ADK로 에이전트 자동 평가하기: adk eval & pass@k / pass^k',
-          'ADK에 내장된 평가 엔진으로, 프롬프트·모델·도구를 바꿀 때마다 감이 아니라 점수와 자동 테스트로 품질 회귀를 검증합니다.',
+          'ADK로 에이전트 자동 평가하기: adk eval',
+          'ADK에 내장된 평가 엔진으로, 프롬프트·모델·도구를 바꿀 때마다 18종 채점 메트릭과 6종 다중 실행 집계로 품질 회귀를 자동 검증합니다.',
           [
             FactFlow(
               [
@@ -1376,9 +1376,9 @@ final workflow = Workflow(
                   '1. 무엇을 · 언제 평가하나?',
                   '18종 메트릭 · 실전 활용',
                   DeckPalette.cyan,
-                  headline: '1단계 · ADK 내장 18종 메트릭으로 채점하고, 이런 상황에서 활용합니다',
+                  headline: '1단계 · ADK 내장 18종 메트릭(+커스텀)으로 4개 영역을 채점하고 실무에 활용합니다',
                   dataFlow:
-                      '테스트 케이스(.evalset.json) -> ① 도구 순서·인자 ② 답변 정확도·환각 ③ 토큰·속도 자동 채점',
+                      '① 도구 궤적·인자  ② 답변 품질·환각·안전  ③ 멀티턴 시뮬레이터  ④ 토큰·속도 효율 (+커스텀)',
                   details: [
                     '프롬프트 수정 회귀 검증: 지시문을 고쳤을 때 기존 핵심 질문과 도구 호출이 깨지지 않았는지 차단',
                     '모델 교체 · 경량화 비교: Pro -> Flash 또는 로컬 Gemma 4 전환 시 정답률·환각·토큰 비용을 점수로 비교',
@@ -1386,15 +1386,15 @@ final workflow = Workflow(
                   ],
                 ),
                 FlowStep(
-                  '2. pass@k vs pass^k & 실행',
-                  '5회 반복 신뢰도 · CI',
+                  '2. 다중 실행 집계 & CI',
+                  '6종 집계 · 3가지 실행법',
                   DeckPalette.emerald,
-                  headline: '2단계 · 같은 질문을 5번 돌려 "가능성(pass@k)"과 "일관성(pass^k)"을 구분합니다',
+                  headline: '2단계 · 여러 번 실행한 결과를 6종 집계(기본 평균~선택 신뢰도)로 합산해 CI로 검증합니다',
                   dataFlow:
-                      'pass@5 = 5번 중 1번이라도 성공(탐색용)  |  pass^5 = 5번 모두 연속 성공(p^5, 실서비스용)',
+                      '점수(평균·최저)  |  통과율(pass_rate)  |  선택 옵션: pass@k(1회↑) · pass^k(연속 통과)',
                   details: [
-                    '왜 구분하나? 1회 성공률 80%면 pass@5는 ~100%지만, 5번 연속 성공(pass^5)은 0.8^5 = 33%로 급락',
-                    '어디에 쓰나? 코드 초안·리서치(사람이 선택)는 pass@k / 결제·예약·CS 자동 응대는 pass^k 기준 적용',
+                    '기본 집계(4종): mean_over_invocations(기본 평균) · mean_of_runs · min_over_runs(최저) · pass_rate(통과율)',
+                    '선택 옵션(2종): 1회 성공률 80%일 때 5회 중 1회 성공(pass@5)은 ~100%, 5회 연속(pass^5)은 33%(0.8^5)',
                     '3가지 실행법: adk web Evals 탭 클릭 · 터미널 adk eval · dart test 내 AgentEvaluator CI 자동화',
                   ],
                 ),
@@ -1403,7 +1403,7 @@ final workflow = Workflow(
             ),
             FactRow(
               '핵심 한 줄',
-              'ADK는 개발(run)·디버깅(web)뿐 아니라 평가(eval)까지 기본 내장 -> 배포 전 품질 게이트로 바로 연결',
+              'ADK는 개발(run)·디버깅(web)뿐 아니라 18종 메트릭·6종 다중 집계 평가(eval)까지 기본 내장 -> CI 품질 게이트로 바로 연결',
               accent: true,
               accentColor: DeckPalette.emerald,
             ),
@@ -1414,7 +1414,7 @@ final workflow = Workflow(
 final summaries = await AgentEvaluator.evaluate(
   rootAgent: devfestAgent,
   evalDatasetFilePathOrDir: 'test/evals/devfest.evalset.json',
-  numRuns: 5, // 5회 반복 실행 -> pass@5(탐색) · pass^5(일관성) 집계
+  numRuns: 5, // 기본 평균(mean)·최저(min)·pass_rate + 선택 pass@k/pass^k 집계
 );
 // 2) CLI 실행: adk eval my_agent test/evals/devfest.evalset.json
 // 3) UI 실행: adk web -> Evals 탭에서 클릭 한 번으로 비교·채점''',
@@ -1423,8 +1423,8 @@ final summaries = await AgentEvaluator.evaluate(
             1: <int>[4, 6, 7],
           },
           beatNotes: <int, String>{
-            0: 'Step 1: ADK 내장 평가로 도구 순서·답변 정확도·환각·비용을 채점하는 3가지 실전 활용 상황',
-            1: 'Step 2: 0.8^5 = 33% 예시로 이해하는 pass@k vs pass^k 차이와 3가지 실행 방법(web · CLI · dart test)',
+            0: 'Step 1: ADK 내장 18종 메트릭(궤적·품질·멀티턴·효율)과 실무 3가지 활용 상황',
+            1: 'Step 2: 6종 다중 실행 집계(기본 평균·최저·통과율 + pass@k/pass^k 옵션)와 3가지 실행법(web · CLI · dart test)',
           },
         ),
         beats: [
@@ -1452,7 +1452,7 @@ final summaries = await AgentEvaluator.evaluate(
             fly: 1.1,
             district: DistrictId.evalLab,
             pins: [
-              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 실행 포드', order: 2, sub: 'pass@k vs pass^k', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 실행 포드', order: 2, sub: '평균 · 통과율 · pass@k/pass^k', color: DeckPalette.emerald),
               TalkPin(vm.Vector3(60.7, 3.2, 31.7), 'eval_dash (CI 판정)', color: DeckPalette.amber),
             ],
           ),
