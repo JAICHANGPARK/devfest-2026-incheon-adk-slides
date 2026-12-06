@@ -806,6 +806,7 @@ class AdkCodeBlock extends StatelessWidget {
     this.highlightLines = const <int>[],
     this.beatNote,
     this.onRun,
+    this.compact = false,
   });
 
   final String title;
@@ -814,6 +815,7 @@ class AdkCodeBlock extends StatelessWidget {
   final List<int> highlightLines;
   final String? beatNote;
   final VoidCallback? onRun;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -831,7 +833,10 @@ class AdkCodeBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 12 : 14,
+              vertical: compact ? 5 : 8,
+            ),
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Color(0xFF2B364B))),
             ),
@@ -880,7 +885,7 @@ class AdkCodeBlock extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -891,13 +896,16 @@ class AdkCodeBlock extends StatelessWidget {
                     fontSize: fontSize,
                     highlighted: highlightLines.contains(idx + 1),
                     dimmed: hasFocus && !highlightLines.contains(idx + 1),
+                    compact: compact,
                   ),
               ],
             ),
           ),
           if (beatNote != null)
             Container(
-              padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(12, 6, 12, 6)
+                  : const EdgeInsets.fromLTRB(14, 7, 14, 8),
               decoration: const BoxDecoration(
                 color: Color(0xFF1A2438),
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(11)),
@@ -906,10 +914,10 @@ class AdkCodeBlock extends StatelessWidget {
               child: Text(
                 beatNote!,
                 style: DeckText.body(
-                  15.5,
+                  compact ? 14.0 : 15.5,
                   color: const Color(0xFF93C5FD),
                   weight: FontWeight.w500,
-                  height: 1.35,
+                  height: compact ? 1.28 : 1.35,
                 ),
               ),
             ),
@@ -926,6 +934,7 @@ class _CodeLine extends StatelessWidget {
     required this.fontSize,
     required this.highlighted,
     required this.dimmed,
+    this.compact = false,
   });
 
   final int lineNumber;
@@ -933,6 +942,7 @@ class _CodeLine extends StatelessWidget {
   final double fontSize;
   final bool highlighted;
   final bool dimmed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -941,14 +951,17 @@ class _CodeLine extends StatelessWidget {
       color: const Color(0xFFF1F5F9),
       weight: FontWeight.w400,
       letterSpacing: 0.0,
-      height: 1.34,
+      height: compact ? 1.28 : 1.34,
     );
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
       opacity: dimmed ? 0.38 : 1.0,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0.5),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: compact ? 0.0 : 0.5,
+        ),
         color: highlighted
             ? const Color(0xFF3B82F6).withValues(alpha: 0.16)
             : null,

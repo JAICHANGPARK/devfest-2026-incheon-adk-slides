@@ -407,6 +407,8 @@ class _HudCard extends StatelessWidget {
     final hasWideFlow =
         showFacts &&
         card.facts.any((f) => f is FactFlow && f.steps.length >= 4);
+    final combinedFlowAndCode =
+        showFacts && showCode && card.facts.any((f) => f is FactFlow);
     final compactVertical = showCode || hasWideFlow;
     final highlighted = card.codeHighlights[beatIndex] ?? const <int>[];
     final beatNote = card.beatNotes[beatIndex];
@@ -423,12 +425,14 @@ class _HudCard extends StatelessWidget {
           constraints: const BoxConstraints(maxHeight: 784),
           child: SingleChildScrollView(
             child: Container(
-              padding: EdgeInsets.fromLTRB(
-                30,
-                hasWideFlow ? 16 : (compactVertical ? 20 : 28),
-                30,
-                hasWideFlow ? 16 : (compactVertical ? 20 : 28),
-              ),
+              padding: combinedFlowAndCode
+                  ? const EdgeInsets.fromLTRB(26, 11, 26, 11)
+                  : EdgeInsets.fromLTRB(
+                      30,
+                      hasWideFlow ? 16 : (compactVertical ? 20 : 28),
+                      30,
+                      hasWideFlow ? 16 : (compactVertical ? 20 : 28),
+                    ),
               decoration: BoxDecoration(
                 color: DeckPalette.panel.withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(16),
@@ -448,56 +452,92 @@ class _HudCard extends StatelessWidget {
                   Text(
                     eyebrowText,
                     style: DeckText.mono(
-                      15.0,
+                      combinedFlowAndCode ? 13.5 : 15.0,
                       color: DeckPalette.inkMuted,
                       letterSpacing: 0.8,
                     ),
                   ),
-                  SizedBox(height: compactVertical ? 6 : 8),
+                  SizedBox(
+                    height: combinedFlowAndCode ? 4 : (compactVertical ? 6 : 8),
+                  ),
                   Text(
                     card.title,
                     style: DeckText.display(
-                      hasWideFlow ? 32 : (showCode ? 34 : 40),
-                      height: 1.15,
+                      combinedFlowAndCode
+                          ? 27.0
+                          : (hasWideFlow ? 32 : (showCode ? 34 : 40)),
+                      height: combinedFlowAndCode ? 1.12 : 1.15,
                       weight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: hasWideFlow ? 6 : (compactVertical ? 8 : 10)),
+                  SizedBox(
+                    height: combinedFlowAndCode
+                        ? 4
+                        : (hasWideFlow ? 6 : (compactVertical ? 8 : 10)),
+                  ),
                   Text(
                     card.summary,
                     style: DeckText.body(
-                      hasWideFlow ? 17.5 : (showCode ? 18.5 : 20.5),
+                      combinedFlowAndCode
+                          ? 15.5
+                          : (hasWideFlow ? 17.5 : (showCode ? 18.5 : 20.5)),
                       color: DeckPalette.inkDim,
-                      height: 1.4,
+                      height: combinedFlowAndCode ? 1.28 : 1.4,
                     ),
                   ),
                   if (showFacts) ...[
-                    SizedBox(height: hasWideFlow ? 8 : (compactVertical ? 12 : 16)),
+                    SizedBox(
+                      height: combinedFlowAndCode
+                          ? 6
+                          : (hasWideFlow ? 8 : (compactVertical ? 12 : 16)),
+                    ),
                     Container(height: 1, color: DeckPalette.line),
-                    SizedBox(height: hasWideFlow ? 8 : (compactVertical ? 10 : 14)),
+                    SizedBox(
+                      height: combinedFlowAndCode
+                          ? 6
+                          : (hasWideFlow ? 8 : (compactVertical ? 10 : 14)),
+                    ),
                     for (var i = 0; i < card.facts.length; i++) ...[
-                      if (i > 0) SizedBox(height: compactVertical ? 9 : 11),
-                      _buildFact(card.facts[i]),
+                      if (i > 0)
+                        SizedBox(
+                          height: combinedFlowAndCode
+                              ? 6
+                              : (compactVertical ? 9 : 11),
+                        ),
+                      _buildFact(
+                        card.facts[i],
+                        compact: combinedFlowAndCode,
+                      ),
                     ],
                   ],
                   if (showCode) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: combinedFlowAndCode ? 6 : 14),
                     Builder(
                       builder: (context) {
                         final codeLines = card.codeSnippet!.split('\n').length;
-                        final codeFontSize = compactWidth
-                            ? (codeLines >= 13
-                                ? 13.0
-                                : (codeLines >= 10 ? 14.5 : 15.5))
-                            : (codeLines >= 13
-                                ? 15.5
-                                : (codeLines >= 10 ? 16.5 : 17.5));
+                        final double codeFontSize;
+                        if (combinedFlowAndCode) {
+                          codeFontSize = compactWidth
+                              ? (codeLines >= 11 ? 12.5 : 13.5)
+                              : (codeLines >= 11
+                                  ? 14.0
+                                  : (codeLines >= 8 ? 14.2 : 15.5));
+                        } else {
+                          codeFontSize = compactWidth
+                              ? (codeLines >= 13
+                                  ? 13.0
+                                  : (codeLines >= 10 ? 14.5 : 15.5))
+                              : (codeLines >= 13
+                                  ? 15.5
+                                  : (codeLines >= 10 ? 16.5 : 17.5));
+                        }
                         return AdkCodeBlock(
                           title: card.codeTitle ?? 'example.dart',
                           code: card.codeSnippet!,
                           fontSize: codeFontSize,
                           highlightLines: highlighted,
                           beatNote: beatNote,
+                          compact: combinedFlowAndCode,
                           onRun: card.runnableScenario != null && onRunScenario != null
                               ? () => onRunScenario!(card.runnableScenario!)
                               : null,
@@ -531,7 +571,7 @@ class _HudCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFact(FactItem item) {
+  Widget _buildFact(FactItem item, {bool compact = false}) {
     final active = beatIndex >= item.beat;
     final isCurrentBeatHighlight = item.beat > 0 && beatIndex == item.beat;
     return AnimatedOpacity(
@@ -543,11 +583,11 @@ class _HudCard extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             SizedBox(
-              width: 136,
+              width: compact ? 110 : 136,
               child: Text(
                 item.label,
                 style: DeckText.mono(
-                  16.0,
+                  compact ? 13.5 : 16.0,
                   color: (item.accent || isCurrentBeatHighlight)
                       ? DeckPalette.ink
                       : DeckPalette.inkMuted,
@@ -556,19 +596,19 @@ class _HudCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: compact ? 10 : 12),
             Expanded(
               child: Text(
                 item.value,
                 style: DeckText.body(
-                  19.5,
+                  compact ? 14.5 : 19.5,
                   color: (item.accent || isCurrentBeatHighlight)
                       ? DeckPalette.ink
                       : DeckPalette.inkDim,
                   weight: (item.accent || isCurrentBeatHighlight)
                       ? FontWeight.w600
                       : FontWeight.w400,
-                  height: 1.38,
+                  height: compact ? 1.25 : 1.38,
                 ),
               ),
             ),
@@ -622,6 +662,7 @@ class _HudCard extends StatelessWidget {
           flow: item,
           beatIndex: beatIndex,
           onSelectBeat: onSelectBeat,
+          compact: compact,
         ),
         FactScale() => _FactScaleBar(scale: item),
       },
@@ -634,11 +675,13 @@ class _FactFlowDiagram extends StatelessWidget {
     required this.flow,
     required this.beatIndex,
     this.onSelectBeat,
+    this.compact = false,
   });
 
   final FactFlow flow;
   final int beatIndex;
   final void Function(int beatIndex)? onSelectBeat;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -681,7 +724,7 @@ class _FactFlowDiagram extends StatelessWidget {
           ),
         ),
         if (hasDetailPanel) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: compact ? 6 : 8),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: _ActiveStepDetailPanel(
@@ -689,6 +732,7 @@ class _FactFlowDiagram extends StatelessWidget {
               stepNumber: activeIdx + 1,
               totalSteps: stepCount,
               step: activeStep,
+              compact: compact,
             ),
           ),
         ],
@@ -726,7 +770,9 @@ class _FactFlowDiagram extends StatelessWidget {
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(9, 6, 9, 6)
+                  : const EdgeInsets.fromLTRB(11, 10, 11, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -739,7 +785,7 @@ class _FactFlowDiagram extends StatelessWidget {
                           maxLines: 2,
                           softWrap: true,
                           style: DeckText.mono(
-                            15.5,
+                            compact ? 13.5 : 15.5,
                             color: isActive ? Colors.white : DeckPalette.ink,
                             weight: FontWeight.w700,
                             letterSpacing: 0.0,
@@ -761,7 +807,7 @@ class _FactFlowDiagram extends StatelessWidget {
                     maxLines: 2,
                     softWrap: true,
                     style: DeckText.body(
-                      14.0,
+                      compact ? 12.5 : 14.0,
                       color: isActive
                           ? const Color(0xFFCBD5E1)
                           : DeckPalette.inkDim,
@@ -785,11 +831,13 @@ class _ActiveStepDetailPanel extends StatelessWidget {
     required this.stepNumber,
     required this.totalSteps,
     required this.step,
+    this.compact = false,
   });
 
   final int stepNumber;
   final int totalSteps;
   final FlowStep step;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -797,7 +845,9 @@ class _ActiveStepDetailPanel extends StatelessWidget {
     final totalStr = totalSteps.toString().padLeft(2, '0');
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(12, 6, 12, 6)
+          : const EdgeInsets.fromLTRB(14, 8, 14, 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
@@ -817,7 +867,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               Text(
                 '$stepNum / $totalStr',
                 style: DeckText.mono(
-                  13.5,
+                  compact ? 12.5 : 13.5,
                   color: DeckPalette.inkMuted,
                   weight: FontWeight.w600,
                   letterSpacing: 0.4,
@@ -828,20 +878,23 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                 child: Text(
                   step.headline ?? '${step.title} · ${step.sub}',
                   style: DeckText.display(
-                    17.0,
+                    compact ? 15.5 : 17.0,
                     color: DeckPalette.ink,
                     weight: FontWeight.w700,
-                    height: 1.2,
+                    height: compact ? 1.18 : 1.2,
                   ),
                 ),
               ),
             ],
           ),
           if (step.dataFlow != null) ...[
-            const SizedBox(height: 5),
+            SizedBox(height: compact ? 4 : 5),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 8 : 10,
+                vertical: compact ? 4 : 6,
+              ),
               decoration: BoxDecoration(
                 color: const Color(0xFFEFF6FF),
                 borderRadius: BorderRadius.circular(8),
@@ -850,18 +903,18 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               child: Text(
                 step.dataFlow!,
                 style: DeckText.body(
-                  14.0,
+                  compact ? 13.0 : 14.0,
                   color: const Color(0xFF1E3A8A),
                   weight: FontWeight.w600,
-                  height: 1.25,
+                  height: compact ? 1.22 : 1.25,
                 ),
               ),
             ),
           ],
           if (step.details.isNotEmpty) ...[
-            const SizedBox(height: 5),
+            SizedBox(height: compact ? 3 : 5),
             for (var i = 0; i < step.details.length; i++) ...[
-              if (i > 0) const SizedBox(height: 4),
+              if (i > 0) SizedBox(height: compact ? 1.5 : 4),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -870,7 +923,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                     child: Text(
                       '-',
                       style: DeckText.mono(
-                        15.0,
+                        compact ? 13.5 : 15.0,
                         color: DeckPalette.inkMuted,
                         weight: FontWeight.w500,
                       ),
@@ -880,10 +933,10 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                     child: Text(
                       step.details[i],
                       style: DeckText.body(
-                        14.5,
+                        compact ? 13.5 : 14.5,
                         color: const Color(0xFF1E293B),
                         weight: FontWeight.w500,
-                        height: 1.28,
+                        height: compact ? 1.22 : 1.28,
                       ),
                     ),
                   ),

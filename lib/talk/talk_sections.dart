@@ -684,7 +684,6 @@ await for (final event in runner.runAsync(
             0: 'Step 1: scout_dash가 조사 결과를 Session State에 저장',
             1: 'Step 2: writer_dash가 scout_dash의 결과와 State를 그대로 받아 초안 작성',
             2: 'Step 3: reviewer_dash가 최종 검수 후 Stream<Event> 완료',
-            3: '실제 SequentialAgent 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -696,7 +695,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             chapter: true,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(24.5, 3.8, -34.1), '1. scout_dash', order: 1, color: DeckPalette.cyan),
@@ -710,7 +708,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(27.3, 4.1, -34.1), '2. writer_dash', order: 2, color: DeckPalette.indigo),
@@ -724,23 +721,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(24.5, 3.8, -34.1), 'scout_dash', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(27.3, 4.1, -34.1), 'writer_dash', color: DeckPalette.indigo),
-              TalkPin(vm.Vector3(30.1, 4.4, -34.1), '3. reviewer_dash', order: 3, color: DeckPalette.emerald),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(27.3, 8.2, -20.5),
-              subject: vm.Vector3(29.0, 2.4, -34.1),
-              fov: 40,
-              rightBias: 0.46,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(24.5, 3.8, -34.1), 'scout_dash', color: DeckPalette.cyan),
@@ -812,7 +792,6 @@ await for (final event in runner.runAsync(
             0: 'Step 1: ParallelAgent가 3개 subAgent에 독립 실행 브랜치 할당',
             1: 'Step 2: web_dash · repo_dash · docs_dash가 동시에 외부 소스 탐색',
             2: 'Step 3: 완료된 Event를 하나의 Stream<Event>로 병합해 반환',
-            3: '실제 ParallelAgent 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -824,7 +803,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.2,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(35.0, 3.6, -34.1), '1. 동시 실행 시작', order: 1, color: DeckPalette.ink),
@@ -838,7 +816,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(37.3, 3.8, -36.0), 'web_dash', color: DeckPalette.cyan),
@@ -854,21 +831,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(39.7, 3.8, -34.1), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(36.5, 9.0, -20.0),
-              subject: vm.Vector3(38.8, 2.2, -34.1),
-              fov: 40,
-              rightBias: 0.46,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(39.7, 3.8, -34.1), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
@@ -938,7 +900,6 @@ await for (final event in runner.runAsync(
             0: 'Step 1: drafter_dash가 초안 작성 후 Critic 피드백을 받아 반복 수정',
             1: 'Step 2: critic_dash가 기준 충족 여부를 평가하고 부족하면 재작성 요청',
             2: 'Step 3: escalate=true 또는 maxIterations 도달 시 루프 즉시 종료',
-            3: '실제 LoopAgent 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -950,7 +911,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.2,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(25.8, 2.8, -26.3), '1. drafter_dash', order: 1, color: DeckPalette.cyan),
@@ -964,7 +924,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(28.8, 2.8, -26.3), '2. critic_dash', order: 2, color: DeckPalette.magenta),
@@ -978,22 +937,6 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(25.8, 2.8, -26.3), 'drafter_dash', color: DeckPalette.cyan),
-              TalkPin(vm.Vector3(28.8, 2.8, -26.3), 'escalate / maxIterations', color: DeckPalette.amber),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(27.3, 7.6, -15.0),
-              subject: vm.Vector3(27.3, 1.7, -26.3),
-              fov: 38,
-              rightBias: 0.46,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(25.8, 2.8, -26.3), 'drafter_dash', color: DeckPalette.cyan),
@@ -1062,7 +1005,6 @@ final workflow = Workflow(
           beatNotes: {
             0: 'ADK 2.0은 정해진 흐름은 코드(FunctionNode)로, 판단이 필요한 곳만 LLM(AgentNode)으로 분리합니다',
             1: '조건 분기(RouteMap), 중단 재개(ReplayManager), WorkflowTool, ManagedAgent, 자동 평가가 추가되었습니다',
-            2: '실제 ADK 2.0 Workflow · FunctionNode · AgentNode 선언 코드입니다.',
           },
         ),
         beats: [
@@ -1074,7 +1016,6 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.2,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(34.9, 3.6, -26.3), '1.x 트리 -> 2.0 DAG 그래프', order: 1, color: DeckPalette.indigo),
@@ -1088,21 +1029,6 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(36.0, 10.0, -13.2),
-              subject: vm.Vector3(37.5, 2.8, -26.3),
-              fov: 41,
-              rightBias: 0.45,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
@@ -1166,7 +1092,6 @@ final workflow = Workflow(
             0: 'Step 1: securityDash와 perfDash가 병렬 DAG 노드로 동시 실행',
             1: 'Step 2: joinDash가 두 점검 결과가 모두 모일 때까지 합류 대기',
             2: 'Step 3: Edge(joinDash -> approvalDash)에 따라 HITL 승인 게이트 실행',
-            3: '실제 Workflow DAG 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -1178,7 +1103,6 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.2,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(34.9, 3.4, -27.9), 'security_dash', color: DeckPalette.indigo),
@@ -1193,7 +1117,6 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), '2. join_dash (JoinNode)', order: 2, color: DeckPalette.emerald),
@@ -1207,22 +1130,6 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'join_dash', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(41.0, 5.8, -26.3), '3. approval_dash (HITL)', order: 3, color: DeckPalette.magenta),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(38.0, 9.6, -13.5),
-              subject: vm.Vector3(39.8, 3.4, -26.3),
-              fov: 41,
-              rightBias: 0.46,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'join_dash', color: DeckPalette.emerald),
@@ -1297,7 +1204,6 @@ final workflow = Workflow(
             0: 'Step 1: weatherTool(FunctionTool), apiTools(OpenAPI), SkillToolset을 Agent에 등록',
             1: 'Step 2: 모델의 FunctionCall 요청을 받아 Runner가 실제 Dart 함수·API 실행',
             2: 'Step 3: FunctionResponse 실행 결과를 세션과 UI 이벤트로 반영',
-            3: '실제 FunctionTool · OpenAPIToolset · SkillToolset 연동 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -1309,7 +1215,6 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             chapter: true,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1333,7 +1238,6 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1357,31 +1261,6 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.toolsFoundry,
-            pins: [
-              TalkPin(
-                vm.Vector3(38.8, 3.5, -1.5),
-                '3. FunctionResponse 반영',
-                order: 3,
-                color: DeckPalette.emerald,
-              ),
-              TalkPin(
-                vm.Vector3(35.2, 5.4, -4.6),
-                '최종 답변 생성',
-                color: DeckPalette.cyan,
-              ),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(35.6, 10.4, 17.0),
-              subject: vm.Vector3(35.5, 2.5, -2.0),
-              fov: 44,
-              rightBias: 0.43,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1509,7 +1388,6 @@ final workflow = Workflow(
             0: 'Step 1: Dart 앱의 coordinator_dash가 RemoteA2aAgent(pyAgent · goAgent)로 위임',
             1: 'Step 2: RemoteA2aAgent가 /.well-known/agent.json(AgentCard)을 조회해 연결',
             2: 'Step 3: Python · Go 백엔드 응답을 로컬 Stream<Event>로 통합해 UI 렌더링',
-            3: '실제 RemoteA2aAgent 연동 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -1521,7 +1399,6 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.1,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(29.0, 3.5, 26.0), '1. coordinator_dash', order: 1, color: DeckPalette.cyan),
@@ -1535,7 +1412,6 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(28.5, 5.2, 34.7), '2. AgentCard / SSE', order: 2, color: DeckPalette.magenta),
@@ -1549,22 +1425,6 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.protocolBridges,
-            pins: [
-              TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
-              TalkPin(vm.Vector3(36.3, 5.2, 34.3), 'go_dash (A2A)', color: DeckPalette.emerald),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(32.5, 10.2, 47.0),
-              subject: vm.Vector3(32.5, 2.6, 33.5),
-              fov: 42,
-              rightBias: 0.45,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
@@ -1635,7 +1495,6 @@ final summaries = await AgentEvaluator.evaluate(
           beatNotes: <int, String>{
             0: '1단계: ADK 기본 평가 지표 18개(도구 순서, 정확도, 멀티턴, 속도)와 실무 활용 3가지',
             1: '2단계: 반복 실행 집계 6가지(평균, 최저, 통과율, pass@k/pass^k)와 3가지 실행 방법',
-            2: '실제 AgentEvaluator · adk eval · adk web Evals 실행 코드입니다.',
           },
         ),
         beats: [
@@ -1647,7 +1506,6 @@ final summaries = await AgentEvaluator.evaluate(
               rightBias: 0.44,
             ),
             fly: 1.6,
-            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.evalLab,
             pins: [
               TalkPin(vm.Vector3(58.2, 4.4, 30.5), '1. 평가 지표 (18개)', order: 1, sub: '도구 순서, 정확도, 환각, 토큰', color: DeckPalette.cyan),
@@ -1662,22 +1520,6 @@ final summaries = await AgentEvaluator.evaluate(
               rightBias: 0.45,
             ),
             fly: 1.1,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            district: DistrictId.evalLab,
-            pins: [
-              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 평가', order: 2, sub: '평균, 통과율, pass@k / pass^k', color: DeckPalette.emerald),
-              TalkPin(vm.Vector3(60.7, 3.2, 31.7), 'eval_dash (CI 검증)', color: DeckPalette.amber),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(62.5, 8.8, 43.2),
-              subject: vm.Vector3(62.4, 2.5, 29.8),
-              fov: 40,
-              rightBias: 0.45,
-            ),
-            fly: 0.7,
-            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.evalLab,
             pins: [
               TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 평가', order: 2, sub: '평균, 통과율, pass@k / pass^k', color: DeckPalette.emerald),
