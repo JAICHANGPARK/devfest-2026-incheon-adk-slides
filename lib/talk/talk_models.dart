@@ -189,6 +189,7 @@ class TalkBeat {
     this.chapter = false,
     this.showCard = true,
     this.cardDisplay = TalkCardDisplay.full,
+    this.stepIndex,
     this.cardOverride,
     this.district = DistrictId.overview,
     this.pins = const <TalkPin>[],
@@ -210,6 +211,7 @@ class TalkBeat {
   final bool chapter;
   final bool showCard;
   final TalkCardDisplay cardDisplay;
+  final int? stepIndex;
   final TalkCard? cardOverride;
   final DistrictId district;
   final List<TalkPin> pins;

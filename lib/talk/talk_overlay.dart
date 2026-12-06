@@ -66,16 +66,14 @@ class TalkOverlay extends StatelessWidget {
         final showCode =
             beat.cardDisplay != TalkCardDisplay.conceptOnly &&
             card.codeSnippet != null;
-        final hasWideFlow =
-            showFacts &&
-            card.facts.any(
-              (f) => f is FactFlow && (f.steps.length >= 4 || f.highlightActiveBeat),
-            );
+        final hasFlowFact =
+            showFacts && card.facts.any((f) => f is FactFlow);
         final cardWidth = (showCode && !talk.showLivePanel)
-            ? 810.0
-            : (hasWideFlow && !talk.showLivePanel)
-            ? 750.0
+            ? 820.0
+            : (hasFlowFact && !talk.showLivePanel)
+            ? 760.0
             : 630.0;
+        final effectiveStep = beat.stepIndex ?? talk.beatIndex;
 
         return Stack(
           fit: StackFit.expand,
@@ -268,15 +266,30 @@ class TalkOverlay extends StatelessWidget {
                       ),
                       child: SelectionArea(
                         key: ValueKey(
-                          '${section.number}_${talk.stop.id}_${beat.cardDisplay.name}_${beat.cardOverride != null ? talk.beatIndex : 0}',
+                          '${section.number}_${talk.stop.id}_${beat.cardDisplay.name}_${effectiveStep}_${beat.cardOverride != null}',
                         ),
                         child: _HudCard(
                           section: section,
                           card: card,
                           cardDisplay: beat.cardDisplay,
-                          beatIndex: talk.beatIndex,
+                          beatIndex: effectiveStep,
                           compactWidth: talk.showLivePanel,
-                          onSelectBeat: talk.jumpToBeat,
+                          onSelectBeat: (step) {
+                            final beats = talk.stop.beats;
+                            var targetIdx = beats.indexWhere(
+                              (b) =>
+                                  (b.stepIndex ?? beats.indexOf(b)) == step &&
+                                  b.cardDisplay == beat.cardDisplay,
+                            );
+                            if (targetIdx < 0) {
+                              targetIdx = beats.indexWhere(
+                                (b) => (b.stepIndex ?? beats.indexOf(b)) == step,
+                              );
+                            }
+                            if (targetIdx >= 0) {
+                              talk.jumpToBeat(targetIdx);
+                            }
+                          },
                           onRunScenario: onRunScenario,
                         ),
                       ),
@@ -404,18 +417,36 @@ class _HudCard extends StatelessWidget {
         cardDisplay != TalkCardDisplay.codeOnly && card.facts.isNotEmpty;
     final showCode =
         cardDisplay != TalkCardDisplay.conceptOnly && card.codeSnippet != null;
-    final hasWideFlow =
+    final flowFact = card.facts.whereType<FactFlow>().firstOrNull;
+    final hasApiFlow =
         showFacts &&
-        card.facts.any((f) => f is FactFlow && f.steps.length >= 4);
-    final combinedFlowAndCode =
-        showFacts && showCode && card.facts.any((f) => f is FactFlow);
-    final compactVertical = showCode || hasWideFlow;
+        flowFact != null &&
+        flowFact.steps.any((s) => s.apiSignature != null);
+    final isSplitConcept =
+        cardDisplay == TalkCardDisplay.conceptOnly && flowFact != null;
+    final hasDenseFlow =
+        isSplitConcept &&
+        flowFact.steps.any((s) => s.dataFlow != null) &&
+        card.facts.length > 1;
+    final isSplitCode =
+        cardDisplay == TalkCardDisplay.codeOnly && flowFact != null;
+    final compactVertical = showCode || hasApiFlow;
     final highlighted = card.codeHighlights[beatIndex] ?? const <int>[];
     final beatNote = card.beatNotes[beatIndex];
     final eyebrowBase = card.eyebrow ?? section.title;
-    final eyebrowText = cardDisplay == TalkCardDisplay.codeOnly
-        ? '$eyebrowBase · 실제 코드'
-        : eyebrowBase;
+    final String eyebrowText;
+    if (isSplitCode) {
+      final safeStep = beatIndex.clamp(0, flowFact.steps.length - 1);
+      final stepTitle = flowFact.steps[safeStep].title;
+      eyebrowText =
+          '$eyebrowBase · ${safeStep + 1}/${flowFact.steps.length}단계 코드 ($stepTitle)';
+    } else if (cardDisplay == TalkCardDisplay.codeOnly) {
+      eyebrowText = '$eyebrowBase · 실제 코드';
+    } else if (isSplitConcept) {
+      eyebrowText = '$eyebrowBase · 단계별 설명';
+    } else {
+      eyebrowText = eyebrowBase;
+    }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -425,14 +456,12 @@ class _HudCard extends StatelessWidget {
           constraints: const BoxConstraints(maxHeight: 784),
           child: SingleChildScrollView(
             child: Container(
-              padding: combinedFlowAndCode
-                  ? const EdgeInsets.fromLTRB(26, 11, 26, 11)
-                  : EdgeInsets.fromLTRB(
-                      30,
-                      hasWideFlow ? 16 : (compactVertical ? 20 : 28),
-                      30,
-                      hasWideFlow ? 16 : (compactVertical ? 20 : 28),
-                    ),
+              padding: EdgeInsets.fromLTRB(
+                30,
+                hasApiFlow ? 16 : (isSplitConcept ? 24 : (compactVertical ? 22 : 28)),
+                30,
+                hasApiFlow ? 16 : (isSplitConcept ? 24 : (compactVertical ? 22 : 28)),
+              ),
               decoration: BoxDecoration(
                 color: DeckPalette.panel.withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(16),
@@ -452,84 +481,78 @@ class _HudCard extends StatelessWidget {
                   Text(
                     eyebrowText,
                     style: DeckText.mono(
-                      combinedFlowAndCode ? 13.5 : 15.0,
+                      hasApiFlow ? 14.5 : 15.5,
                       color: DeckPalette.inkMuted,
                       letterSpacing: 0.8,
                     ),
                   ),
-                  SizedBox(
-                    height: combinedFlowAndCode ? 4 : (compactVertical ? 6 : 8),
-                  ),
+                  SizedBox(height: hasApiFlow ? 5 : 7),
                   Text(
                     card.title,
                     style: DeckText.display(
-                      combinedFlowAndCode
-                          ? 27.0
-                          : (hasWideFlow ? 32 : (showCode ? 34 : 40)),
-                      height: combinedFlowAndCode ? 1.12 : 1.15,
+                      hasApiFlow
+                          ? 32.0
+                          : (isSplitConcept ? 36.0 : (showCode ? 34.0 : 40.0)),
+                      height: 1.15,
                       weight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(
-                    height: combinedFlowAndCode
-                        ? 4
-                        : (hasWideFlow ? 6 : (compactVertical ? 8 : 10)),
-                  ),
-                  Text(
-                    card.summary,
-                    style: DeckText.body(
-                      combinedFlowAndCode
-                          ? 15.5
-                          : (hasWideFlow ? 17.5 : (showCode ? 18.5 : 20.5)),
-                      color: DeckPalette.inkDim,
-                      height: combinedFlowAndCode ? 1.28 : 1.4,
+                  if (!isSplitCode) ...[
+                    SizedBox(height: hasApiFlow ? 6 : 9),
+                    Text(
+                      card.summary,
+                      style: DeckText.body(
+                        hasApiFlow
+                            ? 17.5
+                            : (isSplitConcept
+                                ? 19.5
+                                : (showCode ? 18.5 : 20.5)),
+                        color: DeckPalette.inkDim,
+                        height: 1.4,
+                      ),
                     ),
-                  ),
+                  ],
                   if (showFacts) ...[
-                    SizedBox(
-                      height: combinedFlowAndCode
-                          ? 6
-                          : (hasWideFlow ? 8 : (compactVertical ? 12 : 16)),
-                    ),
+                    SizedBox(height: hasApiFlow ? 8 : 14),
                     Container(height: 1, color: DeckPalette.line),
-                    SizedBox(
-                      height: combinedFlowAndCode
-                          ? 6
-                          : (hasWideFlow ? 8 : (compactVertical ? 10 : 14)),
-                    ),
+                    SizedBox(height: hasApiFlow ? 8 : 14),
                     for (var i = 0; i < card.facts.length; i++) ...[
-                      if (i > 0)
-                        SizedBox(
-                          height: combinedFlowAndCode
-                              ? 6
-                              : (compactVertical ? 9 : 11),
-                        ),
+                      if (i > 0) SizedBox(height: hasApiFlow ? 9 : (hasDenseFlow ? 8 : 12)),
                       _buildFact(
                         card.facts[i],
-                        compact: combinedFlowAndCode,
+                        largeDetail: !hasApiFlow && !hasDenseFlow,
+                        mediumDetail: hasDenseFlow,
                       ),
                     ],
                   ],
+                  if (isSplitCode) ...[
+                    const SizedBox(height: 12),
+                    _FactFlowDiagram(
+                      flow: flowFact,
+                      beatIndex: beatIndex,
+                      onSelectBeat: onSelectBeat,
+                      compact: true,
+                      showDetailPanel: false,
+                    ),
+                  ],
                   if (showCode) ...[
-                    SizedBox(height: combinedFlowAndCode ? 6 : 14),
+                    SizedBox(height: isSplitCode ? 10 : 14),
                     Builder(
                       builder: (context) {
                         final codeLines = card.codeSnippet!.split('\n').length;
                         final double codeFontSize;
-                        if (combinedFlowAndCode) {
-                          codeFontSize = compactWidth
-                              ? (codeLines >= 11 ? 12.5 : 13.5)
-                              : (codeLines >= 11
-                                  ? 14.0
-                                  : (codeLines >= 8 ? 14.2 : 15.5));
+                        if (compactWidth) {
+                          codeFontSize = codeLines >= 13
+                              ? 13.0
+                              : (codeLines >= 10 ? 14.5 : 15.5);
+                        } else if (isSplitCode) {
+                          codeFontSize = codeLines >= 12
+                              ? 14.5
+                              : (codeLines >= 10 ? 15.2 : 16.5);
                         } else {
-                          codeFontSize = compactWidth
-                              ? (codeLines >= 13
-                                  ? 13.0
-                                  : (codeLines >= 10 ? 14.5 : 15.5))
-                              : (codeLines >= 13
-                                  ? 15.5
-                                  : (codeLines >= 10 ? 16.5 : 17.5));
+                          codeFontSize = codeLines >= 13
+                              ? 15.0
+                              : (codeLines >= 10 ? 16.0 : 17.0);
                         }
                         return AdkCodeBlock(
                           title: card.codeTitle ?? 'example.dart',
@@ -537,7 +560,6 @@ class _HudCard extends StatelessWidget {
                           fontSize: codeFontSize,
                           highlightLines: highlighted,
                           beatNote: beatNote,
-                          compact: combinedFlowAndCode,
                           onRun: card.runnableScenario != null && onRunScenario != null
                               ? () => onRunScenario!(card.runnableScenario!)
                               : null,
@@ -571,7 +593,11 @@ class _HudCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFact(FactItem item, {bool compact = false}) {
+  Widget _buildFact(
+    FactItem item, {
+    bool largeDetail = false,
+    bool mediumDetail = false,
+  }) {
     final active = beatIndex >= item.beat;
     final isCurrentBeatHighlight = item.beat > 0 && beatIndex == item.beat;
     return AnimatedOpacity(
@@ -583,11 +609,11 @@ class _HudCard extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             SizedBox(
-              width: compact ? 110 : 136,
+              width: 136,
               child: Text(
                 item.label,
                 style: DeckText.mono(
-                  compact ? 13.5 : 16.0,
+                  largeDetail ? 16.5 : 16.0,
                   color: (item.accent || isCurrentBeatHighlight)
                       ? DeckPalette.ink
                       : DeckPalette.inkMuted,
@@ -596,19 +622,19 @@ class _HudCard extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(width: compact ? 10 : 12),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 item.value,
                 style: DeckText.body(
-                  compact ? 14.5 : 19.5,
+                  mediumDetail ? 17.5 : 19.5,
                   color: (item.accent || isCurrentBeatHighlight)
                       ? DeckPalette.ink
                       : DeckPalette.inkDim,
                   weight: (item.accent || isCurrentBeatHighlight)
                       ? FontWeight.w600
                       : FontWeight.w400,
-                  height: compact ? 1.25 : 1.38,
+                  height: mediumDetail ? 1.32 : 1.38,
                 ),
               ),
             ),
@@ -662,7 +688,8 @@ class _HudCard extends StatelessWidget {
           flow: item,
           beatIndex: beatIndex,
           onSelectBeat: onSelectBeat,
-          compact: compact,
+          largeDetail: largeDetail,
+          mediumDetail: mediumDetail,
         ),
         FactScale() => _FactScaleBar(scale: item),
       },
@@ -676,12 +703,18 @@ class _FactFlowDiagram extends StatelessWidget {
     required this.beatIndex,
     this.onSelectBeat,
     this.compact = false,
+    this.showDetailPanel = true,
+    this.largeDetail = false,
+    this.mediumDetail = false,
   });
 
   final FactFlow flow;
   final int beatIndex;
   final void Function(int beatIndex)? onSelectBeat;
   final bool compact;
+  final bool showDetailPanel;
+  final bool largeDetail;
+  final bool mediumDetail;
 
   @override
   Widget build(BuildContext context) {
@@ -691,6 +724,7 @@ class _FactFlowDiagram extends StatelessWidget {
         : -1;
     final activeStep = activeIdx >= 0 ? flow.steps[activeIdx] : null;
     final hasDetailPanel =
+        showDetailPanel &&
         activeStep != null &&
         (activeStep.headline != null ||
             activeStep.details.isNotEmpty ||
@@ -724,7 +758,7 @@ class _FactFlowDiagram extends StatelessWidget {
           ),
         ),
         if (hasDetailPanel) ...[
-          SizedBox(height: compact ? 6 : 8),
+          SizedBox(height: compact ? 6 : 12),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: _ActiveStepDetailPanel(
@@ -733,6 +767,8 @@ class _FactFlowDiagram extends StatelessWidget {
               totalSteps: stepCount,
               step: activeStep,
               compact: compact,
+              large: largeDetail,
+              medium: mediumDetail,
             ),
           ),
         ],
@@ -772,7 +808,7 @@ class _FactFlowDiagram extends StatelessWidget {
             child: Padding(
               padding: compact
                   ? const EdgeInsets.fromLTRB(9, 6, 9, 6)
-                  : const EdgeInsets.fromLTRB(11, 10, 11, 10),
+                  : const EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -785,7 +821,7 @@ class _FactFlowDiagram extends StatelessWidget {
                           maxLines: 2,
                           softWrap: true,
                           style: DeckText.mono(
-                            compact ? 13.5 : 15.5,
+                            compact ? 13.5 : 16.0,
                             color: isActive ? Colors.white : DeckPalette.ink,
                             weight: FontWeight.w700,
                             letterSpacing: 0.0,
@@ -807,7 +843,7 @@ class _FactFlowDiagram extends StatelessWidget {
                     maxLines: 2,
                     softWrap: true,
                     style: DeckText.body(
-                      compact ? 12.5 : 14.0,
+                      compact ? 12.5 : 14.5,
                       color: isActive
                           ? const Color(0xFFCBD5E1)
                           : DeckPalette.inkDim,
@@ -832,12 +868,16 @@ class _ActiveStepDetailPanel extends StatelessWidget {
     required this.totalSteps,
     required this.step,
     this.compact = false,
+    this.large = false,
+    this.medium = false,
   });
 
   final int stepNumber;
   final int totalSteps;
   final FlowStep step;
   final bool compact;
+  final bool large;
+  final bool medium;
 
   @override
   Widget build(BuildContext context) {
@@ -845,9 +885,13 @@ class _ActiveStepDetailPanel extends StatelessWidget {
     final totalStr = totalSteps.toString().padLeft(2, '0');
 
     return Container(
-      padding: compact
-          ? const EdgeInsets.fromLTRB(12, 6, 12, 6)
-          : const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      padding: large
+          ? const EdgeInsets.fromLTRB(16, 14, 16, 14)
+          : (medium
+              ? const EdgeInsets.fromLTRB(14, 10, 14, 10)
+              : (compact
+                  ? const EdgeInsets.fromLTRB(12, 6, 12, 6)
+                  : const EdgeInsets.fromLTRB(14, 8, 14, 8))),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
@@ -867,7 +911,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               Text(
                 '$stepNum / $totalStr',
                 style: DeckText.mono(
-                  compact ? 12.5 : 13.5,
+                  large ? 15.0 : (compact ? 12.5 : 13.5),
                   color: DeckPalette.inkMuted,
                   weight: FontWeight.w600,
                   letterSpacing: 0.4,
@@ -878,22 +922,22 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                 child: Text(
                   step.headline ?? '${step.title} · ${step.sub}',
                   style: DeckText.display(
-                    compact ? 15.5 : 17.0,
+                    large ? 21.0 : (medium ? 19.0 : (compact ? 15.5 : 17.0)),
                     color: DeckPalette.ink,
                     weight: FontWeight.w700,
-                    height: compact ? 1.18 : 1.2,
+                    height: large ? 1.25 : (compact ? 1.18 : 1.2),
                   ),
                 ),
               ),
             ],
           ),
           if (step.dataFlow != null) ...[
-            SizedBox(height: compact ? 4 : 5),
+            SizedBox(height: large ? 10 : (medium ? 7 : (compact ? 4 : 5))),
             Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(
-                horizontal: compact ? 8 : 10,
-                vertical: compact ? 4 : 6,
+                horizontal: large ? 12 : (compact ? 8 : 10),
+                vertical: large ? 8 : (compact ? 4 : 6),
               ),
               decoration: BoxDecoration(
                 color: const Color(0xFFEFF6FF),
@@ -903,18 +947,18 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               child: Text(
                 step.dataFlow!,
                 style: DeckText.body(
-                  compact ? 13.0 : 14.0,
+                  large ? 16.5 : (medium ? 15.5 : (compact ? 13.0 : 14.0)),
                   color: const Color(0xFF1E3A8A),
                   weight: FontWeight.w600,
-                  height: compact ? 1.22 : 1.25,
+                  height: large ? 1.35 : (compact ? 1.22 : 1.25),
                 ),
               ),
             ),
           ],
           if (step.details.isNotEmpty) ...[
-            SizedBox(height: compact ? 3 : 5),
+            SizedBox(height: large ? 10 : (medium ? 7 : (compact ? 3 : 5))),
             for (var i = 0; i < step.details.length; i++) ...[
-              if (i > 0) SizedBox(height: compact ? 1.5 : 4),
+              if (i > 0) SizedBox(height: large ? 7 : (medium ? 4 : (compact ? 1.5 : 4))),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -923,7 +967,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                     child: Text(
                       '-',
                       style: DeckText.mono(
-                        compact ? 13.5 : 15.0,
+                        large ? 17.0 : (medium ? 16.0 : (compact ? 13.5 : 15.0)),
                         color: DeckPalette.inkMuted,
                         weight: FontWeight.w500,
                       ),
@@ -933,10 +977,10 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                     child: Text(
                       step.details[i],
                       style: DeckText.body(
-                        compact ? 13.5 : 14.5,
+                        large ? 18.5 : (medium ? 16.8 : (compact ? 13.5 : 14.5)),
                         color: const Color(0xFF1E293B),
                         weight: FontWeight.w500,
-                        height: compact ? 1.22 : 1.28,
+                        height: large ? 1.4 : (medium ? 1.32 : (compact ? 1.22 : 1.28)),
                       ),
                     ),
                   ),

@@ -695,6 +695,23 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             chapter: true,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(24.5, 3.8, -34.1), '1. scout_dash', order: 1, color: DeckPalette.cyan),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 8.2, -20.5),
+              subject: vm.Vector3(25.5, 2.2, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(24.5, 3.8, -34.1), '1. scout_dash', order: 1, color: DeckPalette.cyan),
@@ -708,6 +725,23 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(27.3, 4.1, -34.1), '2. writer_dash', order: 2, color: DeckPalette.indigo),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 8.2, -20.5),
+              subject: vm.Vector3(27.3, 2.3, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(27.3, 4.1, -34.1), '2. writer_dash', order: 2, color: DeckPalette.indigo),
@@ -721,6 +755,25 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 2,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(24.5, 3.8, -34.1), 'scout_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(27.3, 4.1, -34.1), 'writer_dash', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(30.1, 4.4, -34.1), '3. reviewer_dash', order: 3, color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 8.2, -20.5),
+              subject: vm.Vector3(29.0, 2.4, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 2,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(24.5, 3.8, -34.1), 'scout_dash', color: DeckPalette.cyan),
@@ -803,6 +856,23 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(35.0, 3.6, -34.1), '1. 동시 실행 시작', order: 1, color: DeckPalette.ink),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.5, 9.0, -20.0),
+              subject: vm.Vector3(35.5, 2.2, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(35.0, 3.6, -34.1), '1. 동시 실행 시작', order: 1, color: DeckPalette.ink),
@@ -816,6 +886,25 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(37.3, 3.8, -36.0), 'web_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(37.3, 3.8, -34.1), 'repo_dash', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(37.3, 3.8, -32.2), 'docs_dash', color: DeckPalette.amber),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.5, 9.0, -20.0),
+              subject: vm.Vector3(37.3, 2.3, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(37.3, 3.8, -36.0), 'web_dash', color: DeckPalette.cyan),
@@ -831,6 +920,23 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 2,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(39.7, 3.8, -34.1), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.5, 9.0, -20.0),
+              subject: vm.Vector3(38.8, 2.2, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 2,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(39.7, 3.8, -34.1), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
@@ -911,6 +1017,23 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(25.8, 2.8, -26.3), '1. drafter_dash', order: 1, color: DeckPalette.cyan),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 7.6, -15.0),
+              subject: vm.Vector3(26.2, 1.6, -26.3),
+              fov: 38,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(25.8, 2.8, -26.3), '1. drafter_dash', order: 1, color: DeckPalette.cyan),
@@ -924,6 +1047,23 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(28.8, 2.8, -26.3), '2. critic_dash', order: 2, color: DeckPalette.magenta),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 7.6, -15.0),
+              subject: vm.Vector3(28.2, 1.6, -26.3),
+              fov: 38,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(28.8, 2.8, -26.3), '2. critic_dash', order: 2, color: DeckPalette.magenta),
@@ -937,6 +1077,24 @@ await for (final event in runner.runAsync(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 2,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(25.8, 2.8, -26.3), 'drafter_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(28.8, 2.8, -26.3), 'escalate / maxIterations', color: DeckPalette.amber),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 7.6, -15.0),
+              subject: vm.Vector3(27.3, 1.7, -26.3),
+              fov: 38,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 2,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(25.8, 2.8, -26.3), 'drafter_dash', color: DeckPalette.cyan),
@@ -1016,6 +1174,23 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(34.9, 3.6, -26.3), '1.x 트리 -> 2.0 DAG 그래프', order: 1, color: DeckPalette.indigo),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(33.0, 10.5, -13.0),
+              subject: vm.Vector3(35.0, 2.5, -26.3),
+              fov: 42,
+              rightBias: 0.45,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(34.9, 3.6, -26.3), '1.x 트리 -> 2.0 DAG 그래프', order: 1, color: DeckPalette.indigo),
@@ -1029,6 +1204,23 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.0, 10.0, -13.2),
+              subject: vm.Vector3(37.5, 2.8, -26.3),
+              fov: 41,
+              rightBias: 0.45,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
@@ -1103,6 +1295,24 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(34.9, 3.4, -27.9), 'security_dash', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(34.9, 3.4, -24.7), 'perf_dash', color: DeckPalette.amber),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(38.0, 9.6, -13.5),
+              subject: vm.Vector3(35.5, 2.2, -26.3),
+              fov: 41,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(34.9, 3.4, -27.9), 'security_dash', color: DeckPalette.indigo),
@@ -1117,6 +1327,23 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), '2. join_dash (JoinNode)', order: 2, color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(38.0, 9.6, -13.5),
+              subject: vm.Vector3(38.0, 2.8, -26.3),
+              fov: 41,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), '2. join_dash (JoinNode)', order: 2, color: DeckPalette.emerald),
@@ -1130,6 +1357,24 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 2,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'join_dash', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(41.0, 5.8, -26.3), '3. approval_dash (HITL)', order: 3, color: DeckPalette.magenta),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(38.0, 9.6, -13.5),
+              subject: vm.Vector3(39.8, 3.4, -26.3),
+              fov: 41,
+              rightBias: 0.46,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 2,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'join_dash', color: DeckPalette.emerald),
@@ -1215,6 +1460,33 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             chapter: true,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.toolsFoundry,
+            pins: [
+              TalkPin(
+                vm.Vector3(38.8, 3.4, -1.5),
+                '1. tool_dash (Agent)',
+                order: 1,
+                color: DeckPalette.amber,
+              ),
+              TalkPin(
+                vm.Vector3(31.4, 3.4, -5.3),
+                'FunctionTool · OpenAPI · Skill',
+                color: DeckPalette.cyan,
+              ),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(35.0, 10.6, 17.5),
+              subject: vm.Vector3(35.0, 2.5, -2.0),
+              fov: 44,
+              rightBias: 0.43,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1238,6 +1510,33 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.toolsFoundry,
+            pins: [
+              TalkPin(
+                vm.Vector3(35.2, 5.4, -4.6),
+                '2. Runner (FunctionCall)',
+                order: 2,
+                color: DeckPalette.cyan,
+              ),
+              TalkPin(
+                vm.Vector3(31.0, 3.3, -2.5),
+                'OpenAPI · Dart 함수',
+                color: DeckPalette.amber,
+              ),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(34.5, 10.2, 16.5),
+              subject: vm.Vector3(34.2, 2.6, -2.6),
+              fov: 44,
+              rightBias: 0.43,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1261,6 +1560,33 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 2,
+            district: DistrictId.toolsFoundry,
+            pins: [
+              TalkPin(
+                vm.Vector3(38.8, 3.5, -1.5),
+                '3. FunctionResponse 반영',
+                order: 3,
+                color: DeckPalette.emerald,
+              ),
+              TalkPin(
+                vm.Vector3(35.2, 5.4, -4.6),
+                '최종 답변 생성',
+                color: DeckPalette.cyan,
+              ),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(35.6, 10.4, 17.0),
+              subject: vm.Vector3(35.5, 2.5, -2.0),
+              fov: 44,
+              rightBias: 0.43,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 2,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1399,6 +1725,23 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.1,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.protocolBridges,
+            pins: [
+              TalkPin(vm.Vector3(29.0, 3.5, 26.0), '1. coordinator_dash', order: 1, color: DeckPalette.cyan),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(32.5, 10.2, 47.0),
+              subject: vm.Vector3(30.5, 2.4, 28.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(29.0, 3.5, 26.0), '1. coordinator_dash', order: 1, color: DeckPalette.cyan),
@@ -1412,6 +1755,23 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.protocolBridges,
+            pins: [
+              TalkPin(vm.Vector3(28.5, 5.2, 34.7), '2. AgentCard / SSE', order: 2, color: DeckPalette.magenta),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(32.5, 10.2, 47.0),
+              subject: vm.Vector3(32.0, 2.5, 31.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(28.5, 5.2, 34.7), '2. AgentCard / SSE', order: 2, color: DeckPalette.magenta),
@@ -1425,6 +1785,24 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 2,
+            district: DistrictId.protocolBridges,
+            pins: [
+              TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(36.3, 5.2, 34.3), 'go_dash (A2A)', color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(32.5, 10.2, 47.0),
+              subject: vm.Vector3(32.5, 2.6, 33.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 2,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
@@ -1506,6 +1884,24 @@ final summaries = await AgentEvaluator.evaluate(
               rightBias: 0.44,
             ),
             fly: 1.6,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 0,
+            district: DistrictId.evalLab,
+            pins: [
+              TalkPin(vm.Vector3(58.2, 4.4, 30.5), '1. 평가 지표 (18개)', order: 1, sub: '도구 순서, 정확도, 환각, 토큰', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(61.0, 6.7, 25.1), 'adk eval 채점판', color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(56.5, 9.4, 45.0),
+              subject: vm.Vector3(61.0, 2.9, 28.5),
+              fov: 42,
+              rightBias: 0.44,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 0,
             district: DistrictId.evalLab,
             pins: [
               TalkPin(vm.Vector3(58.2, 4.4, 30.5), '1. 평가 지표 (18개)', order: 1, sub: '도구 순서, 정확도, 환각, 토큰', color: DeckPalette.cyan),
@@ -1520,6 +1916,24 @@ final summaries = await AgentEvaluator.evaluate(
               rightBias: 0.45,
             ),
             fly: 1.1,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            stepIndex: 1,
+            district: DistrictId.evalLab,
+            pins: [
+              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 평가', order: 2, sub: '평균, 통과율, pass@k / pass^k', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(60.7, 3.2, 31.7), 'eval_dash (CI 검증)', color: DeckPalette.amber),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(62.5, 8.8, 43.2),
+              subject: vm.Vector3(62.4, 2.5, 29.8),
+              fov: 40,
+              rightBias: 0.45,
+            ),
+            fly: 0.45,
+            cardDisplay: TalkCardDisplay.codeOnly,
+            stepIndex: 1,
             district: DistrictId.evalLab,
             pins: [
               TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 평가', order: 2, sub: '평균, 통과율, pass@k / pass^k', color: DeckPalette.emerald),
@@ -1543,7 +1957,7 @@ final summaries = await AgentEvaluator.evaluate(
         label: 'adk web (우주선)',
         card: const TalkCard(
           '우주선 관제실: adk web 공식 Dev UI 실행하기',
-          '우주선 관제실에서 adk CLI 내장 개발 웹 서버(adk web)를 확인합니다. YAML과 agent.dart 모두 실행 가능합니다.',
+          '우주선 관제실에서 adk CLI 내장 개발 웹 서버(adk web)를 확인합니다. YAML·agent.dart 모두 지원합니다.',
           [
             FactRow('1) 설치 & 생성', 'dart pub global activate adk -> adk create my_agent', accent: true, accentColor: DeckPalette.cyan),
             FactRow('2) 실행 & 접속', 'adk web --port 8000 .  ->  http://127.0.0.1:8000/dev-ui', accent: true, accentColor: DeckPalette.emerald),
@@ -1551,7 +1965,7 @@ final summaries = await AgentEvaluator.evaluate(
           ],
           eyebrow: 'ADK WEB 개발 UI (2026.12.4)',
           codeTitle: 'adk_web_quickstart.sh',
-          codeSnippet: '''# 1) CLI 전역 설치 및 에이전트 프로젝트 생성 (Gemini 4 기본 템플릿)
+          codeSnippet: '''# 1) CLI 전역 설치 및 에이전트 생성 (Gemini 4)
 dart pub global activate adk
 adk create my_agent && cd my_agent && dart pub get
 # 2) 공식 adk-web 프론트엔드 + /run_sse + /debug/trace/* 서버 실행

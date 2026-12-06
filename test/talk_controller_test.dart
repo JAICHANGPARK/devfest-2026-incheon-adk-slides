@@ -882,8 +882,8 @@ void main() {
       final dagIdx = talk.section.stops.indexWhere((s) => s.id == 'workflow_dag');
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
-      expect(talk.section.stops[adk2Idx].beats.length, 2);
-      expect(talk.totalBeats, 55);
+      expect(talk.section.stops[adk2Idx].beats.length, 4);
+      expect(talk.totalBeats, 77);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -2184,12 +2184,12 @@ final agent = Agent(name: 'dash');
       expect(rackMat.metallicFactor, equals(0.8));
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 55 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 77 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 55);
+      expect(kSpeakerNotes.length, 77);
       expect(kPreTalkChecklist, isNotEmpty);
       expect(kExpectedQa.length, 5);
 
@@ -2207,21 +2207,21 @@ final agent = Agent(name: 'dash');
       talk.toggleNotes();
       expect(talk.notesVisible, isTrue);
 
-      for (final idx in const <int>[0, 13, 26, 46, 50, 54]) {
+      for (final idx in const <int>[0, 13, 26, 55, 70, 76]) {
         talk.jumpToGlobalBeat(idx);
         expect(talk.globalBeatIndex, idx);
         expect(speakerNoteForIndex(idx).page, idx + 1);
       }
     });
 
-    test('Section 05 includes adk_eval stop with 2 beats and 2026.12.4 parity metadata', () {
+    test('Section 05 includes adk_eval stop with 4 beats and 2026.12.4 parity metadata', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       talk.jumpToSection(5);
       expect(talk.section.stops.map((s) => s.id), contains('adk_eval'));
       final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
-      expect(evalStop.beats.length, 2);
+      expect(evalStop.beats.length, 4);
       expect(evalStop.card.eyebrow, contains('2026.12.4'));
       expect(evalStop.card.codeSnippet, contains('AgentEvaluator.evaluate'));
       expect(evalStop.card.codeSnippet, contains('adk eval'));
@@ -2277,12 +2277,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 55'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 55)'), findsOneWidget);
+      expect(find.text('1 / 77'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 77)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 55'), findsOneWidget);
+      expect(find.text('2 / 77'), findsOneWidget);
       expect(find.text('연사자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -2326,7 +2326,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 55);
+          expect(stateJson['total'], 77);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;
@@ -2428,7 +2428,7 @@ final agent = Agent(name: 'dash');
       final talk = TalkController(_FakeFlightHost());
       talk.jumpToSection(5);
       final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
-      expect(evalStop.beats.length, 2);
+      expect(evalStop.beats.length, 4);
       for (final beat in evalStop.beats) {
         expect(beat.district, DistrictId.evalLab);
       }

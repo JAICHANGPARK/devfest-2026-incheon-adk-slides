@@ -914,10 +914,10 @@ class AdkCodeBlock extends StatelessWidget {
               child: Text(
                 beatNote!,
                 style: DeckText.body(
-                  compact ? 14.0 : 15.5,
+                  compact ? 14.0 : 16.0,
                   color: const Color(0xFF93C5FD),
                   weight: FontWeight.w500,
-                  height: compact ? 1.28 : 1.35,
+                  height: compact ? 1.28 : 1.32,
                 ),
               ),
             ),
