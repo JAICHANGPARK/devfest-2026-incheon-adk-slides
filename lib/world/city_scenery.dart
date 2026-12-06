@@ -2771,7 +2771,7 @@ void _buildChristmasDecorations(Node root, CityAnimationHandles handles) {
       );
     }
   }
-  for (var i = 0; i <= 10; i++) {
+    for (var i = 0; i <= 10; i++) {
     final x = -9.0 + i * 1.8;
     holidayGroup.add(
       WorldShapes.meshNode(
@@ -2779,6 +2779,92 @@ void _buildChristmasDecorations(Node root, CityAnimationHandles handles) {
         geometry: SphereGeometry(radius: 0.13, segments: 8, rings: 6),
         material: twinkleMats[i % twinkleMats.length],
         position: vm.Vector3(x, 0.72, -20.6),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+  }
+
+  // District-scale Year-End Mini Christmas Trees, Snowmen, Gifts & Fairy Lights
+  // placed at scenic corners inside each Dash district (strictly off roads & props).
+  for (final (pos, height, yaw) in <(vm.Vector3, double, double)>[
+    (vm.Vector3(-42.2, 0.02, -36.6), 4.2, 0.30), // Event Highway
+    (vm.Vector3(22.6, 0.02, -37.2), 4.4, -0.25), // Orchestration Junction NW
+    (vm.Vector3(42.2, 0.02, -22.0), 4.1, 0.42),  // Orchestration Junction SE
+    (vm.Vector3(42.0, 0.02, -7.8), 4.3, -0.18),  // Tools Foundry NE
+    (vm.Vector3(22.6, 0.02, 22.0), 4.0, 0.35),   // Protocol Bridges NW
+    (vm.Vector3(56.0, 0.02, 22.4), 4.5, 0.15),   // ADK Eval Lab NW
+    (vm.Vector3(-42.0, 0.02, -7.8), 4.2, 0.28),  // Entry Gate NW
+  ]) {
+    handles.glbProps.add(
+      GlbPropPlacement(
+        'assets/models/custom_christmas_tree.glb',
+        pos,
+        rotY: yaw,
+        scale: height,
+        castShadow: false,
+      ),
+    );
+  }
+  for (final (pos, yaw, scale) in <(vm.Vector3, double, double)>[
+    (vm.Vector3(-40.2, 0.02, -35.8), 0.35, 0.98), // Event Highway
+    (vm.Vector3(24.1, 0.02, -36.4), -0.40, 1.02), // Orchestration Junction NW
+    (vm.Vector3(40.6, 0.02, -22.2), 0.55, 0.96),  // Orchestration Junction SE
+    (vm.Vector3(40.4, 0.02, -6.9), -0.35, 1.00),  // Tools Foundry NE
+    (vm.Vector3(24.2, 0.02, 22.6), 0.45, 0.98),   // Protocol Bridges NW
+    (vm.Vector3(65.6, 0.02, 23.6), -0.45, 1.05),  // ADK Eval Lab NE
+    (vm.Vector3(-22.8, 0.02, -7.5), -0.30, 0.98), // Entry Gate NE
+  ]) {
+    handles.glbProps.add(
+      GlbPropPlacement(
+        'assets/models/custom_snowman.glb',
+        pos,
+        rotY: yaw,
+        scale: scale,
+        castShadow: false,
+      ),
+    );
+  }
+  const districtGiftSpots = <(double x, double z, int cIdx)>[
+    (-41.2, -35.4, 0),
+    (23.6, -37.2, 1),
+    (41.4, -22.9, 2),
+    (41.2, -6.4, 0),
+    (23.5, 21.4, 1),
+    (56.8, 21.5, 2),
+    (-41.0, -6.6, 0),
+  ];
+  for (var idx = 0; idx < districtGiftSpots.length; idx++) {
+    final (gx, gz, cIdx) = districtGiftSpots[idx];
+    _addGiftBox(
+      holidayGroup,
+      name: 'district_gift_${idx}_a',
+      position: vm.Vector3(gx, 0.02, gz),
+      size: 0.54,
+      boxColor: cIdx == 0
+          ? const Color(0xFFDC2626)
+          : (cIdx == 1 ? const Color(0xFF16A34A) : const Color(0xFF2563EB)),
+      ribbonColor: const Color(0xFFFBBF24),
+      yaw: 0.25 * idx,
+    );
+  }
+  const districtFairyBulbs = <(double x, double y, double z)>[
+    // Orchestration Junction perimeter
+    (22.2, 0.45, -34.0), (22.2, 0.45, -26.0), (42.8, 0.45, -34.0), (42.8, 0.45, -26.0),
+    // Tools Foundry perimeter
+    (22.4, 0.45, -7.2), (22.4, 0.45, 7.2), (42.6, 0.45, -4.5), (42.6, 0.45, 6.5),
+    // Protocol Bridges harbor rim lights
+    (22.2, 0.42, 24.5), (22.2, 0.42, 34.5), (42.8, 0.42, 24.5), (42.8, 0.42, 34.5),
+    // ADK Eval Lab board flanking lights
+    (56.2, 0.45, 24.5), (56.2, 0.45, 34.5), (65.8, 0.45, 24.5), (65.8, 0.45, 34.5),
+  ];
+  for (var i = 0; i < districtFairyBulbs.length; i++) {
+    final (fx, fy, fz) = districtFairyBulbs[i];
+    holidayGroup.add(
+      WorldShapes.meshNode(
+        name: 'district_fairy_bulb_$i',
+        geometry: SphereGeometry(radius: 0.14, segments: 8, rings: 6),
+        material: twinkleMats[i % twinkleMats.length],
+        position: vm.Vector3(fx, fy, fz),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -2841,6 +2927,77 @@ void _buildChristmasDecorations(Node root, CityAnimationHandles handles) {
     (-39.5, -23.2, 2.1, 0.36, 1.4, 0.01),
     (-24.5, -23.2, 2.1, 0.36, 1.4, 0.01),
     (7.6, 34.4, 1.7, 0.34, 1.4, 0.01),
+    // Flutter Plaza extra snowdrifts
+    (-9.2, -3.5, 1.5, 0.30, 1.2, 0.01),
+    (-9.2, 3.5, 1.5, 0.30, 1.2, 0.01),
+    (9.2, -3.5, 1.5, 0.30, 1.2, 0.01),
+    (9.2, 3.5, 1.5, 0.30, 1.2, 0.01),
+    (-3.8, -8.8, 1.6, 0.28, 1.1, 0.01),
+    (3.8, -8.8, 1.6, 0.28, 1.1, 0.01),
+    (-3.8, 8.8, 1.6, 0.28, 1.1, 0.01),
+    (3.8, 8.8, 1.6, 0.28, 1.1, 0.01),
+    // Entry Gate (Before & After) snowdrifts
+    (-42.0, -7.8, 1.9, 0.38, 1.6, 0.01),
+    (-22.8, -7.5, 1.8, 0.36, 1.5, 0.01),
+    (-32.5, -8.4, 1.7, 0.30, 1.2, 0.01),
+    (-32.5, 8.4, 1.7, 0.30, 1.2, 0.01),
+    (-22.6, 7.5, 1.8, 0.34, 1.4, 0.01),
+    (-42.0, 1.0, 1.5, 0.28, 1.2, 0.01),
+    (-22.5, 1.0, 1.5, 0.28, 1.2, 0.01),
+    // Event Highway snowdrifts
+    (-42.2, -36.6, 2.0, 0.38, 1.8, 0.01),
+    (-23.0, -36.8, 1.8, 0.36, 1.5, 0.01),
+    (-42.2, -22.2, 1.9, 0.36, 1.5, 0.01),
+    (-23.0, -22.2, 1.8, 0.34, 1.5, 0.01),
+    (-36.0, -37.2, 1.6, 0.30, 1.2, 0.01),
+    (-29.0, -37.2, 1.6, 0.30, 1.2, 0.01),
+    (-36.0, -21.8, 1.6, 0.30, 1.2, 0.01),
+    (-29.0, -21.8, 1.6, 0.30, 1.2, 0.01),
+    // Orchestration Junction (Seq / Par / Loop / DAG) snowdrifts
+    (22.6, -37.2, 2.1, 0.40, 1.8, 0.01),
+    (42.2, -37.0, 1.9, 0.38, 1.6, 0.01),
+    (22.8, -22.0, 1.9, 0.36, 1.5, 0.01),
+    (42.2, -22.0, 2.1, 0.40, 1.8, 0.01),
+    (32.5, -37.6, 1.8, 0.32, 1.3, 0.01),
+    (32.5, -21.6, 1.8, 0.32, 1.3, 0.01),
+    (22.4, -30.0, 1.5, 0.30, 1.4, 0.01),
+    (42.6, -30.0, 1.5, 0.30, 1.4, 0.01),
+    (27.5, -37.2, 1.5, 0.28, 1.2, 0.01),
+    (37.5, -37.2, 1.5, 0.28, 1.2, 0.01),
+    (27.5, -21.8, 1.5, 0.28, 1.2, 0.01),
+    (37.5, -21.8, 1.5, 0.28, 1.2, 0.01),
+    // Tools Foundry snowdrifts
+    (22.6, -8.2, 1.9, 0.36, 1.5, 0.01),
+    (42.0, -7.8, 2.1, 0.40, 1.8, 0.01),
+    (22.6, 8.2, 1.8, 0.34, 1.5, 0.01),
+    (42.2, 8.0, 1.9, 0.36, 1.6, 0.01),
+    (32.5, -8.6, 1.7, 0.30, 1.2, 0.01),
+    (32.5, 8.6, 1.7, 0.30, 1.2, 0.01),
+    (22.4, 0.0, 1.5, 0.28, 1.4, 0.01),
+    (42.6, 0.0, 1.5, 0.28, 1.4, 0.01),
+    (28.0, -8.4, 1.5, 0.28, 1.1, 0.01),
+    (38.0, -8.4, 1.5, 0.28, 1.1, 0.01),
+    // Protocol Bridges (MCP & A2A Harbor) snowdrifts
+    (22.6, 22.0, 2.0, 0.38, 1.7, 0.01),
+    (42.4, 22.0, 1.9, 0.36, 1.6, 0.01),
+    (22.6, 37.2, 1.9, 0.36, 1.5, 0.01),
+    (42.4, 37.2, 1.9, 0.36, 1.5, 0.01),
+    (32.5, 21.4, 1.6, 0.28, 1.1, 0.01),
+    (32.5, 37.8, 1.6, 0.28, 1.1, 0.01),
+    (22.2, 29.5, 1.4, 0.28, 1.4, 0.01),
+    (42.8, 29.5, 1.4, 0.28, 1.4, 0.01),
+    // ADK Eval Lab snowdrifts
+    (56.0, 22.4, 1.9, 0.38, 1.6, 0.01),
+    (65.6, 23.6, 1.8, 0.36, 1.5, 0.01),
+    (56.0, 36.8, 1.8, 0.36, 1.5, 0.01),
+    (65.8, 36.8, 1.8, 0.36, 1.5, 0.01),
+    (61.0, 21.8, 1.6, 0.28, 1.2, 0.01),
+    (61.0, 37.2, 1.6, 0.28, 1.2, 0.01),
+    // Launch Station snowdrifts
+    (56.4, 51.4, 1.7, 0.34, 1.4, 0.01),
+    (66.4, 51.4, 1.7, 0.34, 1.4, 0.01),
+    (56.4, 63.6, 1.7, 0.34, 1.4, 0.01),
+    (66.4, 63.6, 1.7, 0.34, 1.4, 0.01),
   ];
   for (var i = 0; i < snowSpots.length; i++) {
     final (sx, sz, rx, ry, rz, sy) = snowSpots[i];

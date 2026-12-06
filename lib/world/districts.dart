@@ -397,6 +397,15 @@ void _buildFlutterPlaza(
         position: vm.Vector3(0, 0.34 + h + 0.21, 0),
       ),
     );
+    pavilion.add(
+      WorldShapes.meshNode(
+        name: '${name}_canopy_snow',
+        geometry: CuboidGeometry(vm.Vector3(1.94, 0.13, 1.74)),
+        material: WorldShapes.pbr(const Color(0xFFF8FBFF), roughness: 0.52),
+        position: vm.Vector3(0, 0.34 + h + 0.32, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
     root.add(pavilion);
   }
 
@@ -805,6 +814,15 @@ void _buildEventHighway(Scene scene, CityAnimationHandles handles) {
       position: vm.Vector3(-8.2, 5.15, 0),
     ),
   );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'stream_canopy_snow',
+      geometry: CuboidGeometry(vm.Vector3(2.48, 0.16, 3.28)),
+      material: WorldShapes.pbr(const Color(0xFFF8FBFF), roughness: 0.52),
+      position: vm.Vector3(-8.2, 5.29, 0),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
   for (final sz in [-1.35, 1.35]) {
     root.add(
       WorldShapes.meshNode(
@@ -949,6 +967,15 @@ void _buildOrchestrationJunction(
         geometry: CuboidGeometry(vm.Vector3(0.2, 2.4, 1.8)),
         material: WorldShapes.pbr(seqColors[i], metallic: 0.05, roughness: 0.45),
         position: vm.Vector3(x + 1.1, 1.6, z),
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'seq_arch_snow_$i',
+        geometry: CuboidGeometry(vm.Vector3(0.24, 0.12, 1.84)),
+        material: WorldShapes.pbr(const Color(0xFFF8FBFF), roughness: 0.52),
+        position: vm.Vector3(x + 1.1, 2.86, z),
+        shadowMode: ShadowCastingMode.off,
       ),
     );
     final dash = DashMascot.create(
@@ -1250,6 +1277,15 @@ void _buildToolsFoundry(
       position: vm.Vector3(0.2, 3.65, -2.1),
     ),
   );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'pipeline_billboard_snow',
+      geometry: CuboidGeometry(vm.Vector3(3.86, 0.14, 0.30)),
+      material: WorldShapes.pbr(const Color(0xFFF8FBFF), roughness: 0.52),
+      position: vm.Vector3(0.2, 5.04, -2.1),
+      shadowMode: ShadowCastingMode.off,
+    ),
+  );
   final pipelineDisplay = ToolPipelineDisplay();
   handles.toolsPipelineDisplay = pipelineDisplay;
   root.add(
@@ -1330,6 +1366,15 @@ void _buildToolsFoundry(
       geometry: CuboidGeometry(vm.Vector3(1.5, 2.3, 1.2)),
       material: WorldShapes.darkSlab(const Color(0xFF1E293B), metallic: 0.45, roughness: 0.36),
       position: vm.Vector3(-4.0, 1.51, 0.0),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'openapi_rack_snow',
+      geometry: CuboidGeometry(vm.Vector3(1.56, 0.10, 1.26)),
+      material: WorldShapes.pbr(const Color(0xFFF8FBFF), roughness: 0.52),
+      position: vm.Vector3(-4.0, 2.71, 0.0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
   for (var slot = 0; slot < 3; slot++) {
@@ -1442,6 +1487,7 @@ void _buildProtocolBridges(
   const rimW = 21.6;
   const rimD = 17.6;
   const wallT = 0.6;
+  final quaySnowMat = WorldShapes.pbr(const Color(0xFFF8FBFF), roughness: 0.52);
   for (final s in [-1.0, 1.0]) {
     root.add(
       WorldShapes.meshNode(
@@ -1454,10 +1500,28 @@ void _buildProtocolBridges(
     );
     root.add(
       WorldShapes.meshNode(
+        name: 'harbor_quay_snow_z_$s',
+        geometry: CuboidGeometry(vm.Vector3(rimW, 0.06, wallT + 0.06)),
+        material: quaySnowMat,
+        position: vm.Vector3(0, 0.10, s * (rimD - wallT) * 0.5),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
         name: 'harbor_quay_x_$s',
         geometry: CuboidGeometry(vm.Vector3(wallT, 0.18, rimD - wallT * 2)),
         material: quayWallMat,
         position: vm.Vector3(s * (rimW - wallT) * 0.5, -0.02, 0),
+        shadowMode: ShadowCastingMode.off,
+      ),
+    );
+    root.add(
+      WorldShapes.meshNode(
+        name: 'harbor_quay_snow_x_$s',
+        geometry: CuboidGeometry(vm.Vector3(wallT + 0.06, 0.06, rimD - wallT * 2)),
+        material: quaySnowMat,
+        position: vm.Vector3(s * (rimW - wallT) * 0.5, 0.10, 0),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -1510,6 +1574,15 @@ void _buildProtocolBridges(
       material: WorldShapes.darkSlab(_stonePad),
       // Clear of `bridges_hub` (radius 4.5 around -3.5, -3.5) to eliminate overlap.
       position: vm.Vector3(0.9, 3.6, -1.2),
+    ),
+  );
+  root.add(
+    WorldShapes.meshNode(
+      name: 'bridge_pylon_snow',
+      geometry: CuboidGeometry(vm.Vector3(0.68, 0.12, 0.68)),
+      material: quaySnowMat,
+      position: vm.Vector3(0.9, 7.26, -1.2),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
   final coordinatorDash = DashMascot.create(
@@ -1737,6 +1810,15 @@ void _buildEvalLab(
       geometry: CuboidGeometry(vm.Vector3(7.2, 4.05, 0.24)),
       material: WorldShapes.darkSlab(const Color(0xFF0F172A), metallic: 0.4, roughness: 0.35),
       position: vm.Vector3(0, 3.85, 0),
+    ),
+  );
+  boardGroup.add(
+    WorldShapes.meshNode(
+      name: 'eval_board_snow',
+      geometry: CuboidGeometry(vm.Vector3(7.28, 0.14, 0.32)),
+      material: WorldShapes.pbr(const Color(0xFFF8FBFF), roughness: 0.52),
+      position: vm.Vector3(0, 5.94, 0),
+      shadowMode: ShadowCastingMode.off,
     ),
   );
   final evalBoard = EvalBoardDisplay();

@@ -12,7 +12,7 @@ import 'math_helpers.dart';
 class SnowfallSystem {
   final Node root = Node(name: 'winter_snowfall');
 
-  static const int flakeCount = 240;
+  static const int flakeCount = 420;
   static const double minY = 0.6;
   static const double maxY = 48.0;
   static const double spanY = maxY - minY;
@@ -91,7 +91,7 @@ class SnowfallSystem {
           transforms[i].setFrom(_parkedTransform);
           continue;
         }
-        final radius = 0.09 + _hash01(i, 8) * 0.08;
+        final radius = 0.11 + _hash01(i, 8) * 0.09;
         transforms[i].setFrom(trs(pos, scale: vm.Vector3.all(radius)));
       }
     }, recomputeWinding: false);

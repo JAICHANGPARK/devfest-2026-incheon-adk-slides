@@ -619,18 +619,18 @@ class CityPbrAssets {
     }
   }
 
-  /// Paints snowy winter turf with soft glacial-blue snowbanks and frosted pine peeking through.
+  /// Paints snowy winter turf with deep glacial-white snowbanks and frosted pine peeking through.
   static void paintCartoonGrass(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFEDF4FC));
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF4F9FE));
     const cols = 4;
     const rows = 4;
     final cw = size.width / cols;
     final ch = size.height / rows;
     const palette = <Color>[
-      Color(0xFFF3F8FD),
-      Color(0xFFE8F2FA),
-      Color(0xFFDFEBF6),
-      Color(0xFFCDE2E0),
+      Color(0xFFF7FBFF),
+      Color(0xFFEDF5FC),
+      Color(0xFFE4EFFA),
+      Color(0xFFD6E7EB),
     ];
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
@@ -641,23 +641,25 @@ class CityPbrAssets {
         );
       }
     }
-    final driftPaint = Paint()..color = const Color(0xCCFAFDFF);
+    final driftPaint = Paint()..color = const Color(0xE8FFFFFF);
     for (final rect in <Rect>[
-      Rect.fromLTWH(size.width * 0.06, size.height * 0.12, cw * 1.4, ch * 1.1),
-      Rect.fromLTWH(size.width * 0.48, size.height * 0.08, cw * 1.5, ch * 1.2),
-      Rect.fromLTWH(size.width * 0.18, size.height * 0.56, cw * 1.6, ch * 1.1),
-      Rect.fromLTWH(size.width * 0.56, size.height * 0.60, cw * 1.4, ch * 1.2),
+      Rect.fromLTWH(size.width * 0.04, size.height * 0.08, cw * 1.65, ch * 1.3),
+      Rect.fromLTWH(size.width * 0.44, size.height * 0.05, cw * 1.75, ch * 1.35),
+      Rect.fromLTWH(size.width * 0.14, size.height * 0.50, cw * 1.80, ch * 1.3),
+      Rect.fromLTWH(size.width * 0.52, size.height * 0.54, cw * 1.65, ch * 1.35),
+      Rect.fromLTWH(size.width * 0.30, size.height * 0.28, cw * 1.35, ch * 1.1),
     ]) {
       canvas.drawOval(rect, driftPaint);
     }
   }
 
-  /// Paints crisp winter frost-stone plaza/sidewalk tiles with subtle snow dusting.
+  /// Paints crisp winter frost-stone plaza/sidewalk tiles with abundant accumulated snow patches.
   static void paintCartoonPlaza(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF2F6FA));
-    final alt = Paint()..color = const Color(0xFFE7EEF6);
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFF5F9FD));
+    final alt = Paint()..color = const Color(0xFFEAF1F8);
     final grout = Paint()..color = const Color(0xFFC5D1DE);
-    final snowDust = Paint()..color = const Color(0xA6FAFDFF);
+    final snowHeavy = Paint()..color = const Color(0xEBF9FCFF);
+    final snowSoft = Paint()..color = const Color(0xD4F1F8FF);
     const cols = 4;
     const rows = 4;
     final cw = size.width / cols;
@@ -667,10 +669,15 @@ class CityPbrAssets {
         if ((r + c).isOdd) {
           canvas.drawRect(Rect.fromLTWH(c * cw, r * ch, cw, ch), alt);
         }
-        if ((r + c) % 3 == 0) {
+        if ((r + c) % 2 == 0) {
           canvas.drawOval(
-            Rect.fromLTWH(c * cw + 4, r * ch + 4, cw * 0.55, ch * 0.45),
-            snowDust,
+            Rect.fromLTWH(c * cw + 2, r * ch + 2, cw * 0.78, ch * 0.65),
+            snowHeavy,
+          );
+        } else if ((r * 3 + c) % 3 == 0) {
+          canvas.drawOval(
+            Rect.fromLTWH(c * cw + cw * 0.15, r * ch + ch * 0.18, cw * 0.68, ch * 0.58),
+            snowSoft,
           );
         }
         canvas.drawRect(Rect.fromLTWH(0, r * ch, size.width, 2.0), grout);
@@ -679,12 +686,18 @@ class CityPbrAssets {
     }
   }
 
-  /// Paints clean matte cool-slate cartoon asphalt road surface.
+  /// Paints clean matte cool-slate cartoon asphalt road surface with snowy curb edges.
   static void paintCartoonAsphalt(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF344256));
     final band = Paint()..color = const Color(0xFF3E4E65);
     canvas.drawRect(Rect.fromLTWH(0, size.height * 0.25, size.width, 6), band);
     canvas.drawRect(Rect.fromLTWH(0, size.height * 0.72, size.width, 6), band);
+    final curbSnow = Paint()..color = const Color(0xCCF4F9FF);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.07), curbSnow);
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height * 0.93, size.width, size.height * 0.07),
+      curbSnow,
+    );
   }
 
   /// Paints the graphic purple-striped `LIVE · INCHEON` cartoon billboard.
