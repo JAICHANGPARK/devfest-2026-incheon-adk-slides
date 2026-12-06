@@ -42,9 +42,9 @@ class DeskScene {
   static const double _lidCenterOffsetY = _screenH * 0.5 + 0.0225;
 
   static const double _fov0 = 30.0;
-  static const double _fov1 = 44.0;
-  static final vm.Vector3 _endEye = vm.Vector3(2.2, 26.0, 48.0);
-  static final vm.Vector3 _endTarget = vm.Vector3(0.0, 2.8, 0.0);
+  static const double _fov1 = 48.0;
+  static final vm.Vector3 _endEye = vm.Vector3(12.0, 80.0, 124.0);
+  static final vm.Vector3 _endTarget = vm.Vector3(10.0, 2.0, 12.0);
 
   /// Hinge pivot and world-space center of the 16:9 laptop screen plus outward normal.
   static final vm.Vector3 _hingeLocal = vm.Vector3(0, _tableTopY + 0.038, -0.205);

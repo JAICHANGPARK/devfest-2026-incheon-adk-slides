@@ -369,8 +369,10 @@ void main() {
 
       expect(start.target.distanceTo(DeskScene.screenMid), lessThan(1e-5));
       expect(start.fovDegrees, closeTo(30.0, 1e-4));
-      expect(end.fovDegrees, closeTo(44.0, 1e-4));
-      expect(end.eye.y, closeTo(26.0, 1e-4));
+      expect(end.fovDegrees, closeTo(48.0, 1e-4));
+      expect(end.eye.y, closeTo(80.0, 1e-4));
+      expect(end.eye.distanceTo(overviewCityShot.eye), lessThan(1e-4));
+      expect(end.target.distanceTo(overviewCityShot.target), lessThan(1e-4));
 
       // Verify rooftop cafe sits cleanly between inner_south (z=12.2) and outer_south (z=36.5).
       expect(DeskScene.deckOrigin.z, inInclusiveRange(18.0, 30.0));

@@ -106,7 +106,7 @@ class ConferenceRoomScene {
     if (p <= 0.58) {
       final u = smoothstep(0.0, 1.0, p / 0.58);
       final inv = 1.0 - u;
-      final controlEye = vm.Vector3(-18.0, 16.5, 51.0);
+      final controlEye = vm.Vector3(-18.0, 32.0, 64.0);
       final eye =
           startShot.eye * (inv * inv) +
           controlEye * (2.0 * inv * u) +
