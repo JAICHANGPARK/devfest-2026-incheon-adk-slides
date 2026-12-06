@@ -226,6 +226,13 @@ class DemoAdkRuntime extends ChangeNotifier {
     final trimmed = compileTimeKey.trim();
     if (_isUsableSecretValue(trimmed)) return trimmed;
     if (!readProcessEnv) return '';
+
+    final localOverride = _readDotEnvFile('.env.local');
+    for (final key in const <String>['GEMINI_API_KEY', 'GOOGLE_API_KEY']) {
+      final value = (localOverride[key] ?? '').trim();
+      if (_isUsableSecretValue(value)) return value;
+    }
+
     final envCandidates = <String?>[
       Platform.environment['GEMINI_API_KEY'],
       Platform.environment['GOOGLE_API_KEY'],
@@ -234,7 +241,8 @@ class DemoAdkRuntime extends ChangeNotifier {
       final value = (candidate ?? '').trim();
       if (_isUsableSecretValue(value)) return value;
     }
-    final dotEnv = _readLocalDotEnv();
+
+    final dotEnv = _readDotEnvFile('.env');
     for (final key in const <String>['GEMINI_API_KEY', 'GOOGLE_API_KEY']) {
       final value = (dotEnv[key] ?? '').trim();
       if (_isUsableSecretValue(value)) return value;
@@ -249,9 +257,12 @@ class DemoAdkRuntime extends ChangeNotifier {
     final hasCompileTimeOverride =
         const String.fromEnvironment('GEMINI_MODEL').isNotEmpty;
     if (!hasCompileTimeOverride && readProcessEnv) {
+      final localModel = (_readDotEnvFile('.env.local')['GEMINI_MODEL'] ?? '')
+          .trim();
+      if (localModel.isNotEmpty) return localModel;
       final envModel = (Platform.environment['GEMINI_MODEL'] ?? '').trim();
       if (envModel.isNotEmpty) return envModel;
-      final dotEnvModel = (_readLocalDotEnv()['GEMINI_MODEL'] ?? '').trim();
+      final dotEnvModel = (_readDotEnvFile('.env')['GEMINI_MODEL'] ?? '').trim();
       if (dotEnvModel.isNotEmpty) return dotEnvModel;
     }
     final trimmed = compileTimeModel.trim();
@@ -263,19 +274,15 @@ class DemoAdkRuntime extends ChangeNotifier {
     return value != 'YOUR_API_KEY' && !value.contains('YOUR_API_KEY');
   }
 
-  static Map<String, String> _readLocalDotEnv() {
-    final merged = <String, String>{};
+  static Map<String, String> _readDotEnvFile(String fileName) {
     try {
       final cwd = Directory.current.path;
-      for (final fileName in const <String>['.env', '.env.local']) {
-        final file = File('$cwd${Platform.pathSeparator}$fileName');
-        if (!file.existsSync()) continue;
-        merged.addAll(parsePresentationDotEnv(file.readAsStringSync()));
-      }
+      final file = File('$cwd${Platform.pathSeparator}$fileName');
+      if (!file.existsSync()) return const <String, String>{};
+      return parsePresentationDotEnv(file.readAsStringSync());
     } catch (_) {
-      // Ignore filesystem errors when resolving optional local env files.
+      return const <String, String>{};
     }
-    return merged;
   }
 
   static LiveModelProvider _resolveInitialProvider(

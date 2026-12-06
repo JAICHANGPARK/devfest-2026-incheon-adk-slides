@@ -40,9 +40,11 @@ HELP
 done
 
 load_presentation_env() {
-  local env_file line key value
+  local env_file line key value is_local
   for env_file in "$REPO_ROOT/.env" "$REPO_ROOT/.env.local"; do
     [[ -f "$env_file" ]] || continue
+    is_local=0
+    [[ "$env_file" == *.env.local ]] && is_local=1
     while IFS= read -r line || [[ -n "$line" ]]; do
       line="${line#"${line%%[![:space:]]*}"}"
       [[ -z "$line" || "$line" == \#* ]] && continue
@@ -61,8 +63,13 @@ load_presentation_env() {
       [[ -z "$value" || "$value" == "YOUR_API_KEY" || "$value" == *"YOUR_API_KEY"* ]] && continue
       case "$key" in
         GEMINI_API_KEY|GOOGLE_API_KEY|GEMINI_MODEL|ADK_WEB_PORT)
-          if [[ -z "${!key:-}" ]]; then
+          if [[ "$is_local" -eq 1 || -z "${!key:-}" ]]; then
             export "$key=$value"
+            if [[ "$is_local" -eq 1 && "$key" == "GEMINI_API_KEY" ]]; then
+              export "GOOGLE_API_KEY=$value"
+            elif [[ "$is_local" -eq 1 && "$key" == "GOOGLE_API_KEY" ]]; then
+              export "GEMINI_API_KEY=$value"
+            fi
           fi
           ;;
       esac
