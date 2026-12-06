@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_scene/scene.dart';
@@ -180,7 +182,7 @@ class GlbCatalog {
     return _templates[asset] ??= () async {
       try {
         final root = await Node.fromGlbAsset(asset);
-        _upgradeMaterialsToPbr(root);
+        _upgradeMaterialsToPbr(root, asset);
         return root;
       } catch (error) {
         debugPrint('GlbCatalog: failed to load $asset ($error)');
@@ -189,22 +191,57 @@ class GlbCatalog {
     }();
   }
 
-  static void _upgradeMaterialsToPbr(Node root) {
+  /// Normalizes PBR material properties of [mat] for [assetPath] toward a
+  /// cohesive matte cartoon/webtoon look, fixing UniGLTF exports that set
+  /// `metallicFactor = 1.0` on nature foliage, bushes, and flowers.
+  static void normalizeCartoonMaterial(
+    PhysicallyBasedMaterial mat,
+    String assetPath,
+  ) {
+    final file = assetPath.split('/').last.toLowerCase();
+    if (file.startsWith('nat_') || file.startsWith('tree_')) {
+      mat
+        ..metallicFactor = 0.0
+        ..roughnessFactor = math.max(mat.roughnessFactor, 0.86);
+      return;
+    }
+    if (file.startsWith('bldg_') ||
+        file.startsWith('furn_') ||
+        file.startsWith('food_') ||
+        file.startsWith('prop_') ||
+        file == 'park_bench.glb') {
+      mat
+        ..metallicFactor = 0.0
+        ..roughnessFactor = math.max(mat.roughnessFactor, 0.82);
+      return;
+    }
+    if (file.startsWith('car_') || file.startsWith('vehicle_')) {
+      mat
+        ..metallicFactor = 0.0
+        ..roughnessFactor = mat.roughnessFactor.clamp(0.55, 0.72);
+    }
+  }
+
+  static void _upgradeMaterialsToPbr(Node root, String assetPath) {
     _walkNodes(root, (node) {
       final mesh = node.mesh;
       if (mesh == null) return;
       for (final prim in mesh.primitives) {
         final mat = prim.material;
         if (mat is UnlitMaterial) {
-          prim.material = PhysicallyBasedMaterial(
+          final pbr = PhysicallyBasedMaterial(
             baseColorTexture: mat.baseColorTexture,
           )
             ..baseColorFactor = mat.baseColorFactor.clone()
-            ..metallicFactor = 0.06
-            ..roughnessFactor = 0.72
+            ..metallicFactor = 0.0
+            ..roughnessFactor = 0.84
             ..alphaMode = mat.alphaMode
             ..baseColorTextureTransform = mat.baseColorTextureTransform
             ..baseColorTextureTexCoord = mat.baseColorTextureTexCoord;
+          normalizeCartoonMaterial(pbr, assetPath);
+          prim.material = pbr;
+        } else if (mat is PhysicallyBasedMaterial) {
+          normalizeCartoonMaterial(mat, assetPath);
         }
       }
     });

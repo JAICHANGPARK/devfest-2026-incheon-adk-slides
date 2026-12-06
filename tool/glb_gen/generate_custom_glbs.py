@@ -374,6 +374,44 @@ class GlbBuilder:
             self.prims[name] = _PrimitiveMesh(name)
         return self.prims[name]
 
+    def add_ink_outline(
+        self,
+        source_prims: Sequence[_PrimitiveMesh],
+        thickness: float,
+    ) -> None:
+        """Adds an inverted-hull comic ink outline shell around [source_prims]."""
+        ink = self.add_material("toon_ink", (17, 24, 39, 1.0), metallic=0.0, roughness=1.0)
+        for src in source_prims:
+            if not src.indices:
+                continue
+            # Average normals of coincident vertices so extruded shells have no seam cracks.
+            accum: dict[tuple[int, int, int], list[float]] = {}
+            for p, n in zip(src.positions, src.normals):
+                key = (round(p[0] * 10000), round(p[1] * 10000), round(p[2] * 10000))
+                slot = accum.get(key)
+                if slot is None:
+                    accum[key] = [n[0], n[1], n[2]]
+                else:
+                    slot[0] += n[0]
+                    slot[1] += n[1]
+                    slot[2] += n[2]
+            smooth_n: dict[tuple[int, int, int], Vec3] = {
+                k: _norm((v[0], v[1], v[2])) for k, v in accum.items()
+            }
+
+            base = len(ink.positions)
+            for p in src.positions:
+                key = (round(p[0] * 10000), round(p[1] * 10000), round(p[2] * 10000))
+                sn = smooth_n[key]
+                ink.positions.append(
+                    (p[0] + sn[0] * thickness, p[1] + sn[1] * thickness, p[2] + sn[2] * thickness)
+                )
+                ink.normals.append((-sn[0], -sn[1], -sn[2]))
+            for i in range(0, len(src.indices), 3):
+                a, b, c = src.indices[i], src.indices[i + 1], src.indices[i + 2]
+                # Flip winding so front-face culling shows only the silhouette rim.
+                ink.indices.extend((base + a, base + c, base + b))
+
     def build_bytes(self) -> bytes:
         bin_buf = bytearray()
         buffer_views: list[dict] = []
@@ -477,17 +515,17 @@ class GlbBuilder:
 
 
 def build_christmas_tree() -> bytes:
-    """Normalized unit-height (y=0..1) sculpted Christmas tree."""
+    """Normalized unit-height (y=0..1) webtoon/cartoon Christmas tree with ink outlines."""
     g = GlbBuilder("custom_christmas_tree")
-    bark = g.add_material("bark", (107, 66, 38, 1.0), metallic=0.0, roughness=0.88)
-    pine_a = g.add_material("pine_deep", (20, 83, 45, 1.0), metallic=0.02, roughness=0.72)
-    pine_b = g.add_material("pine_rich", (22, 101, 52, 1.0), metallic=0.02, roughness=0.70)
-    snow = g.add_material("snow", (245, 250, 255, 1.0), metallic=0.0, roughness=0.52)
-    gold = g.add_material("gold_glow", (251, 191, 36, 1.0), metallic=0.45, roughness=0.22, emissive_rgb=(245, 158, 11), emissive_scale=1.1)
-    ruby = g.add_material("ruby_glow", (239, 68, 68, 1.0), metallic=0.30, roughness=0.22, emissive_rgb=(220, 38, 38), emissive_scale=1.0)
-    emerald = g.add_material("emerald_glow", (34, 197, 94, 1.0), metallic=0.30, roughness=0.24, emissive_rgb=(22, 163, 74), emissive_scale=0.95)
-    ice = g.add_material("ice_glow", (56, 189, 248, 1.0), metallic=0.35, roughness=0.20, emissive_rgb=(14, 165, 233), emissive_scale=1.0)
-    cobalt = g.add_material("cobalt_box", (37, 99, 235, 1.0), metallic=0.10, roughness=0.40)
+    bark = g.add_material("bark", (139, 90, 43, 1.0), metallic=0.0, roughness=0.90)
+    pine_a = g.add_material("pine_deep", (21, 153, 87, 1.0), metallic=0.0, roughness=0.86)
+    pine_b = g.add_material("pine_rich", (31, 184, 107, 1.0), metallic=0.0, roughness=0.84)
+    snow = g.add_material("snow", (252, 254, 255, 1.0), metallic=0.0, roughness=0.82)
+    gold = g.add_material("gold_glow", (250, 204, 21, 1.0), metallic=0.15, roughness=0.35, emissive_rgb=(250, 204, 21), emissive_scale=1.15)
+    ruby = g.add_material("ruby_glow", (244, 63, 94, 1.0), metallic=0.10, roughness=0.36, emissive_rgb=(244, 63, 94), emissive_scale=1.05)
+    emerald = g.add_material("emerald_glow", (52, 211, 153, 1.0), metallic=0.10, roughness=0.38, emissive_rgb=(52, 211, 153), emissive_scale=0.95)
+    ice = g.add_material("ice_glow", (56, 189, 248, 1.0), metallic=0.12, roughness=0.34, emissive_rgb=(56, 189, 248), emissive_scale=1.05)
+    cobalt = g.add_material("cobalt_box", (59, 130, 246, 1.0), metallic=0.0, roughness=0.80)
 
     # Tapered bark trunk
     bark.add_lathe([(0.055, 0.0), (0.048, 0.08), (0.038, 0.16), (0.028, 0.22)], segments=12)
@@ -523,7 +561,7 @@ def build_christmas_tree() -> bytes:
         ornaments[i % 4].add_sphere((math.cos(a) * r, y, math.sin(a) * r), 0.018, segs=8, rings=6)
 
     # 5-point 3D star topper
-    gold.add_star_3d((0.0, 0.955, 0.0), outer_r=0.052, inner_r=0.022, depth=0.022, points=5)
+    gold.add_star_3d((0.0, 0.955, 0.0), outer_r=0.055, inner_r=0.024, depth=0.024, points=5)
 
     # 3 ribbon-wrapped gift boxes around the base
     gifts = (
@@ -537,19 +575,20 @@ def build_christmas_tree() -> bytes:
         r_mat.add_box((gx, bh * 0.5, gz), sz + 0.005, bh + 0.005, sz * 0.22, rot_y=yaw)
         r_mat.add_box((gx, bh * 0.5, gz), sz * 0.22, bh + 0.005, sz + 0.005, rot_y=yaw)
 
+    g.add_ink_outline([bark, pine_a, pine_b, cobalt], thickness=0.0085)
     return g.build_bytes()
 
 
 def build_snowman() -> bytes:
-    """Sculpted cartoon snowman (~2.5m tall) with knit scarf, carrot nose, twig arms & top hat."""
+    """Webtoon/cartoon snowman (~2.5m tall) with crisp ink outline & vibrant colors."""
     g = GlbBuilder("custom_snowman")
-    snow = g.add_material("snow", (248, 250, 252, 1.0), metallic=0.0, roughness=0.48)
-    coal = g.add_material("coal", (15, 23, 42, 1.0), metallic=0.05, roughness=0.65)
-    carrot = g.add_material("carrot", (249, 115, 22, 1.0), metallic=0.02, roughness=0.45)
-    scarf = g.add_material("scarf_red", (220, 38, 38, 1.0), metallic=0.02, roughness=0.55)
-    hat = g.add_material("top_hat", (30, 41, 59, 1.0), metallic=0.10, roughness=0.50)
-    twig = g.add_material("twig", (92, 58, 33, 1.0), metallic=0.0, roughness=0.85)
-    holly = g.add_material("holly", (22, 163, 74, 1.0), metallic=0.02, roughness=0.60)
+    snow = g.add_material("snow", (255, 255, 255, 1.0), metallic=0.0, roughness=0.84)
+    coal = g.add_material("coal", (17, 24, 39, 1.0), metallic=0.0, roughness=0.90)
+    carrot = g.add_material("carrot", (251, 146, 60, 1.0), metallic=0.0, roughness=0.78)
+    scarf = g.add_material("scarf_red", (239, 68, 68, 1.0), metallic=0.0, roughness=0.82)
+    hat = g.add_material("top_hat", (30, 41, 59, 1.0), metallic=0.0, roughness=0.84)
+    twig = g.add_material("twig", (120, 74, 42, 1.0), metallic=0.0, roughness=0.90)
+    holly = g.add_material("holly", (34, 197, 94, 1.0), metallic=0.0, roughness=0.82)
 
     snow.add_sphere((0.0, 0.52, 0.0), 0.62, 0.56, 0.62, segs=16, rings=10)
     snow.add_sphere((0.0, 1.32, 0.0), 0.45, 0.42, 0.45, segs=16, rings=10)
@@ -591,17 +630,18 @@ def build_snowman() -> bytes:
     holly.add_sphere((0.24, 2.30, 0.12), 0.055, 0.035, 0.055, segs=8, rings=6)
     scarf.add_sphere((0.26, 2.31, 0.16), 0.035, segs=6, rings=5)
 
+    g.add_ink_outline([snow, scarf, carrot, hat], thickness=0.032)
     return g.build_bytes()
 
 
 def build_korean_lamp() -> bytes:
-    """Sculpted Korean gooseneck street lamp (~4.8m, arm toward -Z) with holiday wreath."""
+    """Webtoon/cartoon Korean gooseneck street lamp (~4.8m, arm toward -Z) with ink outline."""
     g = GlbBuilder("custom_korean_lamp")
-    iron = g.add_material("pole_iron", (38, 45, 58, 1.0), metallic=0.68, roughness=0.36)
-    glow = g.add_material("lamp_glow", (255, 232, 178, 1.0), metallic=0.05, roughness=0.22, emissive_rgb=(255, 210, 120), emissive_scale=1.6)
-    pine = g.add_material("wreath_pine", (20, 83, 45, 1.0), metallic=0.02, roughness=0.72)
-    red = g.add_material("wreath_red", (220, 38, 38, 1.0), metallic=0.10, roughness=0.40)
-    gold = g.add_material("wreath_gold", (251, 191, 36, 1.0), metallic=0.40, roughness=0.25, emissive_rgb=(245, 158, 11), emissive_scale=0.9)
+    iron = g.add_material("pole_iron", (38, 52, 73, 1.0), metallic=0.18, roughness=0.68)
+    glow = g.add_material("lamp_glow", (254, 240, 138, 1.0), metallic=0.0, roughness=0.25, emissive_rgb=(255, 224, 128), emissive_scale=1.7)
+    pine = g.add_material("wreath_pine", (34, 197, 94, 1.0), metallic=0.0, roughness=0.84)
+    red = g.add_material("wreath_red", (239, 68, 68, 1.0), metallic=0.0, roughness=0.78)
+    gold = g.add_material("wreath_gold", (250, 204, 21, 1.0), metallic=0.15, roughness=0.35, emissive_rgb=(250, 204, 21), emissive_scale=1.0)
 
     # Octagonal stepped pedestal + tapered shaft
     iron.add_lathe(
@@ -635,18 +675,19 @@ def build_korean_lamp() -> bytes:
         a = i * (math.tau / 6.0)
         (gold if i % 2 == 0 else red).add_sphere((math.cos(a) * 0.20, 2.75 + math.sin(a) * 0.20, 0.18), 0.028, segs=6, rings=5)
 
+    g.add_ink_outline([iron, pine], thickness=0.022)
     return g.build_bytes()
 
 
 def build_holiday_arch() -> bytes:
-    """Festive Songdo holiday promenade arch (span 5.6m, height 4.8m)."""
+    """Webtoon/cartoon Songdo holiday promenade arch (span 5.6m, height 4.8m) with ink outline."""
     g = GlbBuilder("custom_holiday_arch")
-    granite = g.add_material("granite", (226, 232, 240, 1.0), metallic=0.04, roughness=0.72)
-    snow = g.add_material("snow", (246, 250, 255, 1.0), metallic=0.0, roughness=0.52)
-    pine = g.add_material("pine", (20, 83, 45, 1.0), metallic=0.02, roughness=0.74)
-    gold = g.add_material("gold_glow", (251, 191, 36, 1.0), metallic=0.45, roughness=0.22, emissive_rgb=(245, 158, 11), emissive_scale=1.25)
-    ruby = g.add_material("ruby_glow", (239, 68, 68, 1.0), metallic=0.28, roughness=0.22, emissive_rgb=(220, 38, 38), emissive_scale=1.15)
-    cyan = g.add_material("cyan_glow", (56, 189, 248, 1.0), metallic=0.30, roughness=0.22, emissive_rgb=(14, 165, 233), emissive_scale=1.15)
+    granite = g.add_material("granite", (241, 245, 249, 1.0), metallic=0.0, roughness=0.84)
+    snow = g.add_material("snow", (255, 255, 255, 1.0), metallic=0.0, roughness=0.82)
+    pine = g.add_material("pine", (31, 184, 107, 1.0), metallic=0.0, roughness=0.85)
+    gold = g.add_material("gold_glow", (250, 204, 21, 1.0), metallic=0.15, roughness=0.35, emissive_rgb=(250, 204, 21), emissive_scale=1.25)
+    ruby = g.add_material("ruby_glow", (244, 63, 94, 1.0), metallic=0.10, roughness=0.36, emissive_rgb=(244, 63, 94), emissive_scale=1.15)
+    cyan = g.add_material("cyan_glow", (56, 189, 248, 1.0), metallic=0.12, roughness=0.34, emissive_rgb=(56, 189, 248), emissive_scale=1.15)
 
     # Twin sculpted granite plinths with snow caps
     for sx in (-2.55, 2.55):
@@ -677,8 +718,9 @@ def build_holiday_arch() -> bytes:
         mats[i % 3].add_sphere((px, py, z_off), 0.11, segs=8, rings=6)
 
     # 3D Golden Star at arch apex
-    gold.add_star_3d((0.0, 4.78, 0.0), outer_r=0.42, inner_r=0.18, depth=0.16, points=5)
+    gold.add_star_3d((0.0, 4.78, 0.0), outer_r=0.44, inner_r=0.19, depth=0.18, points=5)
 
+    g.add_ink_outline([granite, pine], thickness=0.036)
     return g.build_bytes()
 
 

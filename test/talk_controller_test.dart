@@ -2046,9 +2046,34 @@ final agent = Agent(name: 'dash');
           utf8.decode(bytes.sublist(20, 20 + jsonLen)),
         ) as Map<String, dynamic>;
         expect((gltf['meshes'] as List).isNotEmpty, isTrue);
-        expect((gltf['materials'] as List).isNotEmpty, isTrue);
+        final materials = gltf['materials'] as List;
+        expect(materials.isNotEmpty, isTrue);
+        expect(
+          materials.any((m) => (m as Map<String, dynamic>)['name'] == 'toon_ink'),
+          isTrue,
+          reason: '$customAsset must include toon_ink webtoon outline material',
+        );
         expect((gltf['nodes'] as List).isNotEmpty, isTrue);
       }
+
+      // Verify GlbCatalog.normalizeCartoonMaterial fixes UniGLTF metallicFactor=1.0 on nature assets.
+      for (final natureAsset in const <String>[
+        'assets/models/nat_tree_detailed.glb',
+        'assets/models/nat_bush.glb',
+        'assets/models/nat_flower_purple.glb',
+      ]) {
+        final mat = PhysicallyBasedMaterial()
+          ..metallicFactor = 1.0
+          ..roughnessFactor = 0.5;
+        GlbCatalog.normalizeCartoonMaterial(mat, natureAsset);
+        expect(mat.metallicFactor, equals(0.0));
+        expect(mat.roughnessFactor, greaterThanOrEqualTo(0.86));
+      }
+      final rackMat = PhysicallyBasedMaterial()
+        ..metallicFactor = 0.8
+        ..roughnessFactor = 0.3;
+      GlbCatalog.normalizeCartoonMaterial(rackMat, 'assets/models/dc_server_rack.glb');
+      expect(rackMat.metallicFactor, equals(0.8));
     });
 
     test('kSpeakerNotes aligns 1:1 with all 54 beats and TalkController supports notes & global jump', () {
