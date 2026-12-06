@@ -105,9 +105,37 @@ final mem = await memoryService.searchMemory(
 ); // 2) 끝난 세션을 장기 기억(Memory)에 저장 및 검색''',
   );
 
-  static const _DeepDiveSpec _runnerSpec = _DeepDiveSpec(
+  static const _DeepDiveSpec _scopeSpec = _DeepDiveSpec(
     index: 3,
-    blockName: '04 Runner · Event',
+    blockName: '04 Scope · ID',
+    title: '3단계 격리 계층: (appName, userId, sessionId)',
+    subtitle: 'sessionId가 "현재 채팅방 1개"라면, userId는 "그 방을 쓰는 사용자 본인"입니다.',
+    points: [
+      (
+        'appName · 서비스 앱 구분 & 전역 상태 (app:)',
+        '한 서버에서 여러 에이전트 앱(cs_bot · devfest)을 분리하고 app: State로 공지를 공유합니다.',
+      ),
+      (
+        'userId · 5가지 실전 활용 (유저 State · 기억 · 파일 · 권한 · 로컬)',
+        '새 방(s2)에도 user:·MemoryService·Artifact를 본인에게만 잇고 권한/Quota 검증 (혼자 쓰는 앱은 \'local_user\').',
+      ),
+      (
+        'sessionId · 현재 채팅방 스레드 (기본 · temp:)',
+        '방마다 events 이력과 기본 State(초안/장바구니)를 분리하고, temp:는 턴 종료 시 삭제됩니다.',
+      ),
+    ],
+    codeTitle: 'adk_scope_hierarchy.dart',
+    code: '''// 경로: /apps/{appName}/users/{userId}/sessions/{sessionId}
+await runner.runAsync(
+  userId: auth.currentUser?.uid ?? 'local_user', // 유저 격리·기억 단위
+  sessionId: 'chat_room_s2',                     // 현재 채팅방 스레드
+  newMessage: Content.userText('송도 맛집 추천해줘'),
+); // state: 기본(방) · user:(유저 전 방) · app:(전역) · temp:(이번 턴)''',
+  );
+
+  static const _DeepDiveSpec _runnerSpec = _DeepDiveSpec(
+    index: 4,
+    blockName: '05 Runner · Event',
     title: 'Runner · Event · 설계도(Agent)를 돌리는 실행 엔진',
     subtitle: 'Agent가 설계도라면, Runner는 Session·Memory·Artifact·Plugins를 조립해 실행하는 엔진입니다.',
     points: [
@@ -140,6 +168,7 @@ await for (final ev in runner.runAsync(
     _agentSpec,
     _toolSpec,
     _sessionSpec,
+    _scopeSpec,
     _runnerSpec,
   ];
 
@@ -158,7 +187,7 @@ await for (final ev in runner.runAsync(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                'ADK ARCHITECTURE · 0${safeIdx + 1} / 04',
+                'ADK ARCHITECTURE · 0${safeIdx + 1} / 0${_specs.length}',
                 style: DeckText.mono(
                   13.0,
                   color: DeckPalette.inkMuted,
@@ -174,10 +203,10 @@ await for (final ev in runner.runAsync(
                     for (var i = 0; i < _specs.length; i++) ...[
                       if (i > 0)
                         const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 5),
+                          padding: EdgeInsets.symmetric(horizontal: 2),
                           child: Icon(
                             Icons.chevron_right_rounded,
-                            size: 16,
+                            size: 15,
                             color: DeckPalette.inkMuted,
                           ),
                         ),
@@ -187,7 +216,7 @@ await for (final ev in runner.runAsync(
                         onTap: () => onSelectStep(i),
                       ),
                     ],
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 8),
                     InkWell(
                       onTap: onBackTo3d,
                       borderRadius: BorderRadius.circular(8),
@@ -251,6 +280,7 @@ await for (final ev in runner.runAsync(
                       0 => const _AgentArchitectureDiagram(),
                       1 => const _ToolArchitectureDiagram(),
                       2 => const _SessionStateDiagram(),
+                      3 => const _ScopeHierarchyDiagram(),
                       _ => const _RunnerEventDiagram(),
                     },
                   ),
@@ -329,7 +359,7 @@ class _HeaderStepChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: active ? const Color(0xFF111827) : Colors.white,
           borderRadius: BorderRadius.circular(8),
@@ -340,7 +370,7 @@ class _HeaderStepChip extends StatelessWidget {
         child: Text(
           label,
           style: DeckText.mono(
-            12.0,
+            11.5,
             color: active ? Colors.white : DeckPalette.inkDim,
             weight: active ? FontWeight.w700 : FontWeight.w600,
           ),
@@ -723,6 +753,43 @@ class _SessionStateDiagram extends StatelessWidget {
         const _DiagramBox(
           title: '저장소 교체 & 단일 유저 앱',
           subtitle: "InMemory -> DB·Vertex AI 무수정 교체 · 비로그인 앱은 userId: 'local_user' 고정",
+        ),
+      ],
+    );
+  }
+}
+
+class _ScopeHierarchyDiagram extends StatelessWidget {
+  const _ScopeHierarchyDiagram();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _DiagramBox(
+          title: '1. appName (서비스 · 에이전트 앱 단위)',
+          subtitle: '멀티 앱 격리 · app: 접두사 전역 State 공유',
+        ),
+        Center(
+          child: Icon(Icons.arrow_downward_rounded, size: 16, color: DeckPalette.inkMuted),
+        ),
+        _DiagramBox(
+          title: '2. userId (로그인 사용자 본인 · 격리/기억 단위)',
+          subtitle: 'user: State 전 세션 유지 · MemoryService 검색 · Artifact 소유자 · 권한/Quota',
+          filled: true,
+        ),
+        Center(
+          child: Icon(Icons.arrow_downward_rounded, size: 16, color: DeckPalette.inkMuted),
+        ),
+        _DiagramBox(
+          title: '3. sessionId (지금 열려 있는 채팅방 1개)',
+          subtitle: '현재 방 events 대화 이력 · 기본 State(초안/장바구니) · temp: 턴 종료 시 삭제',
+        ),
+        _DiagramBox(
+          title: '실전 적용: 서버 API & 온디바이스 Flutter 앱',
+          subtitle: "/apps/{appName}/users/{userId}/sessions/{sessionId} · 비로그인 앱은 'local_user'",
         ),
       ],
     );

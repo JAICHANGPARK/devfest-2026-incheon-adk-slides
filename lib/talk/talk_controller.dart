@@ -44,7 +44,7 @@ class TalkController extends ChangeNotifier {
   double _hudFadeStart = 0.0;
   double _hudFadeEnd = 0.0;
   String? _lastAppliedStopId;
-  int _exitDeepDivePage = 3;
+  int _exitDeepDivePage = 4;
   SlideOverlayMode? _lastAppliedMode;
   Shot? _lastAppliedShot;
   int _lastDeepDivePage = 0;

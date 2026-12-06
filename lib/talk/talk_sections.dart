@@ -132,12 +132,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: 'ADK 핵심 구조',
         card: const TalkCard(
           'ADK 핵심 아키텍처 상세',
-          'ADK를 구성하는 Agent · Tool · Session · Runner 4개 핵심 블록을 하나씩 살펴봅니다.',
+          'ADK를 구성하는 Agent · Tool · Session · Scope · Runner 5개 핵심 주제를 하나씩 살펴봅니다.',
           [],
           eyebrow: 'ADK 아키텍처 상세',
         ),
         beats: [
-          for (var page = 0; page < 4; page++)
+          for (var page = 0; page < 5; page++)
             TalkBeat(
               shot: ConferenceRoomScene.monitorLockShot,
               fly: page == 0 ? 3.6 : 0.4,

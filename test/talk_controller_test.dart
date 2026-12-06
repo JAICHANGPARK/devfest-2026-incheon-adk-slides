@@ -251,18 +251,18 @@ void main() {
       talk.tick(1.7);
       expect(talk.deepDiveFadeOpacity, 1.0);
 
-      // Step through Pages 10..13 and pull back out of conference room toward Page 14.
-      for (var k = 0; k < 3; k++) {
+      // Step through Pages 10..14 and pull back out of conference room toward Page 15.
+      for (var k = 0; k < 4; k++) {
         talk.next();
       }
-      expect(talk.beat.deepDivePage, 3);
-      expect(host.lastMonitorPage, 3);
+      expect(talk.beat.deepDivePage, 4);
+      expect(host.lastMonitorPage, 4);
 
       talk.next();
       expect(talk.stop.id, 'why_adk_dart');
       expect(host.curveCount, 3);
-      expect(host.lastMonitorPage, 3);
-      expect(talk.activeDeepDivePage, 3);
+      expect(host.lastMonitorPage, 4);
+      expect(talk.activeDeepDivePage, 4);
       expect(talk.deepDiveFadeOpacity, 1.0);
       expect(talk.hudCardOpacity, 0.0);
 
@@ -805,12 +805,12 @@ void main() {
       talk.toggleLivePanel();
       expect(talk.showLivePanel, isTrue);
 
-      // Section 00 -> what_is_adk goes straight to 4 2D deep-dive slides.
+      // Section 00 -> what_is_adk goes straight to 5 2D deep-dive slides.
       talk.jumpToSection(0);
       talk.jumpToStop(1);
       expect(talk.stop.id, 'what_is_adk');
-      expect(talk.stop.beats.length, 4);
-      for (var p = 0; p < 4; p++) {
+      expect(talk.stop.beats.length, 5);
+      for (var p = 0; p < 5; p++) {
         talk.jumpToBeat(p);
         expect(talk.isDeepDive2d, isTrue);
         expect(talk.beat.deepDivePage, p);
@@ -884,7 +884,7 @@ void main() {
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
       expect(talk.section.stops[adk2Idx].beats.length, 4);
-      expect(talk.totalBeats, 77);
+      expect(talk.totalBeats, 78);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -1500,6 +1500,22 @@ final agent = Agent(name: 'dash');
           home: Scaffold(
             body: AdkDeepDiveSlide(
               page: 3,
+              onSelectStep: (_) {},
+              onBackTo3d: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('(appName, userId, sessionId)'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('local_user'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('MemoryService'), findsAtLeastNWidgets(1));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdkDeepDiveSlide(
+              page: 4,
               onSelectStep: (_) {},
               onBackTo3d: () {},
             ),
@@ -2187,12 +2203,12 @@ final agent = Agent(name: 'dash');
       expect(rackMat.metallicFactor, equals(0.8));
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 77 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 78 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 77);
+      expect(kSpeakerNotes.length, 78);
       expect(kPreTalkChecklist, isNotEmpty);
       expect(kExpectedQa.length, 5);
 
@@ -2280,12 +2296,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 77'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 77)'), findsOneWidget);
+      expect(find.text('1 / 78'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 78)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 77'), findsOneWidget);
+      expect(find.text('2 / 78'), findsOneWidget);
       expect(find.text('연사자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -2329,7 +2345,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 77);
+          expect(stateJson['total'], 78);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;
