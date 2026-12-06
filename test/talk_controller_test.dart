@@ -3017,7 +3017,89 @@ ADK_WEB_PORT=8000
       expect(parsed.containsKey('IGNORED_PLACEHOLDER'), isFalse);
       expect(parsed.containsKey('EMPTY_VAL'), isFalse);
     });
+
+    test('FallbackLlm strips googleSearch on 429 and retries live without offline fallback', () async {
+      final primary = _GoogleSearch429Llm();
+      final fallback = io_runtime.RoleShowcaseLlm(
+        roleId: 'web_dash',
+        responseText: 'offline-fallback',
+      );
+      var bypassCalled = false;
+      var fallbackCalled = false;
+      final wrapped = io_runtime.FallbackLlm(
+        primary: primary,
+        fallback: fallback,
+        timeout: const Duration(seconds: 5),
+        onSearchBypass: (_) => bypassCalled = true,
+        onFallback: (_) => fallbackCalled = true,
+      );
+
+      final req = LlmRequest(
+        model: 'gemini-4-hydrogen',
+        contents: <Content>[Content.userText('hello')],
+        config: GenerateContentConfig(
+          tools: <ToolDeclaration>[
+            ToolDeclaration(googleSearch: const <String, Object?>{}),
+          ],
+        ),
+      );
+
+      final responses = await wrapped.generateContent(req).toList();
+      expect(bypassCalled, isTrue);
+      expect(fallbackCalled, isFalse);
+      expect(primary.calls, 2);
+      expect(responses.last.content?.parts.first.text, 'live-without-search');
+
+      // Also verify DemoScenarioId.parallel declares googleSearch on web_dash and recovers on 429.
+      final parallelLlm = _GoogleSearch429Llm();
+      final parallelRuntime = io_runtime.DemoAdkRuntime(
+        initialApiKey: 'test-live-key',
+        readProcessEnv: false,
+        autoFallback: true,
+        liveLlmBuilder: (_, _) => parallelLlm,
+      );
+      addTearDown(parallelRuntime.dispose);
+
+      await parallelRuntime.runScenario(
+        DemoScenarioId.parallel,
+        customPrompt: 'adk_dart 생태계 동향 요약',
+      );
+      expect(parallelLlm.sawGoogleSearchDeclaration, isTrue);
+      expect(parallelRuntime.lastRunUsedFallback, isFalse);
+      expect(
+        parallelRuntime.traces.any((t) => t.kind == 'GoogleSearch'),
+        isTrue,
+      );
+    });
   });
+}
+
+class _GoogleSearch429Llm extends BaseLlm {
+  _GoogleSearch429Llm() : super(model: 'gemini-4-hydrogen');
+
+  int calls = 0;
+  bool sawGoogleSearchDeclaration = false;
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) async* {
+    calls++;
+    final hasSearch =
+        request.config.tools?.any(
+          (t) => t.googleSearch != null || t.googleSearchRetrieval != null,
+        ) ??
+        false;
+    if (hasSearch) {
+      sawGoogleSearchDeclaration = true;
+      throw StateError('429 RESOURCE_EXHAUSTED');
+    }
+    yield LlmResponse(
+      content: Content.modelText('live-without-search'),
+      turnComplete: true,
+    );
+  }
 }
 
 class _RealHttpOverrides extends HttpOverrides {}

@@ -157,18 +157,21 @@ class FallbackLlm extends BaseLlm {
     required this.fallback,
     required this.timeout,
     this.onFallback,
+    this.onSearchBypass,
   }) : super(model: primary.model);
 
   final BaseLlm primary;
   final BaseLlm fallback;
   final Duration timeout;
   final void Function(String reason)? onFallback;
+  final void Function(String reason)? onSearchBypass;
 
   @override
   Stream<LlmResponse> generateContent(
     LlmRequest request, {
     bool stream = false,
   }) async* {
+    Object? firstError;
     try {
       await for (final LlmResponse chunk in primary
           .generateContent(request, stream: stream)
@@ -177,9 +180,74 @@ class FallbackLlm extends BaseLlm {
       }
       return;
     } catch (error) {
-      onFallback?.call(summarizeRuntimeError(error, timeout));
+      firstError = error;
     }
+
+    if (_hasGoogleSearchTool(request)) {
+      onSearchBypass?.call(summarizeRuntimeError(firstError, timeout));
+      try {
+        await for (final LlmResponse chunk in primary
+            .generateContent(_stripGoogleSearchTools(request), stream: stream)
+            .timeout(timeout)) {
+          yield chunk;
+        }
+        return;
+      } catch (retryError) {
+        firstError = retryError;
+      }
+    }
+
+    onFallback?.call(summarizeRuntimeError(firstError, timeout));
     yield* fallback.generateContent(request, stream: stream);
+  }
+
+  static bool _hasGoogleSearchTool(LlmRequest request) {
+    final List<ToolDeclaration>? tools = request.config.tools;
+    if (tools == null) return false;
+    return tools.any(
+      (t) => t.googleSearch != null || t.googleSearchRetrieval != null,
+    );
+  }
+
+  static LlmRequest _stripGoogleSearchTools(LlmRequest request) {
+    final List<ToolDeclaration>? tools = request.config.tools;
+    final List<ToolDeclaration> remaining = <ToolDeclaration>[];
+    if (tools != null) {
+      for (final ToolDeclaration t in tools) {
+        final stripped = t.copyWith(
+          googleSearch: null,
+          googleSearchRetrieval: null,
+        );
+        final hasOtherTool =
+            stripped.functionDeclarations.isNotEmpty ||
+            stripped.urlContext != null ||
+            stripped.codeExecution != null ||
+            stripped.googleMaps != null ||
+            stripped.enterpriseWebSearch != null ||
+            stripped.retrieval != null ||
+            stripped.computerUse != null;
+        if (hasOtherTool) {
+          remaining.add(stripped);
+        }
+      }
+    }
+    final nextToolsDict = Map<String, BaseTool>.of(request.toolsDict)
+      ..remove('google_search');
+    return LlmRequest(
+      model: request.model,
+      contents: List<Content>.from(request.contents),
+      config: request.config.copyWith(
+        tools: remaining.isEmpty ? null : remaining,
+      ),
+      liveConnectConfig: request.liveConnectConfig.copyWith(),
+      toolsDict: nextToolsDict,
+      cacheConfig: request.cacheConfig,
+      cacheMetadata: request.cacheMetadata,
+      cacheableContentsTokenCount: request.cacheableContentsTokenCount,
+      previousInteractionId: request.previousInteractionId,
+      isManagedAgent: request.isManagedAgent,
+      serviceTier: request.serviceTier,
+    );
   }
 }
 
@@ -757,6 +825,11 @@ class DemoAdkRuntime extends ChangeNotifier {
           fallback: offlineFallback,
           timeout: _liveTimeout,
           onFallback: _recordFallback,
+          onSearchBypass: (reason) => _appendTrace(
+            roleId,
+            'GoogleSearch',
+            'Google Search 할당량 제한($reason) -> 일반 Gemini 호출로 자동 전환',
+          ),
         );
       }
       return primary;
@@ -943,6 +1016,10 @@ class DemoAdkRuntime extends ChangeNotifier {
           ]
         : const <Object>[];
 
+    final List<Object> optionalGoogleSearch = (isLiveGemini && !forceOffline)
+        ? <Object>[googleSearch]
+        : const <Object>[];
+
     final OfflineStreamPlan singlePlan = buildOfflineStreamSinglePlan(prompt);
     final OfflineStreamPlan localPlan = buildOfflineLocalLlmPlan(
       prompt,
@@ -997,7 +1074,10 @@ class DemoAdkRuntime extends ChangeNotifier {
               thoughtText: '1단계 조사 중: adk_dart 핵심 키워드 수집',
               responseText: '### 1단계 조사 결과 (`scout_dash`)\n- 핵심 키워드: `Stream<Event>`, `Workflow 2.0 DAG`, `MCP`, `A2A`',
             ),
-            instruction: 'Gather 3 key technical facts in Korean Markdown.',
+            instruction:
+                'Gather 3 key technical facts in Korean Markdown. '
+                'Use google_search when available for fresh facts.',
+            tools: optionalGoogleSearch,
           ),
           Agent(
             name: 'writer_dash',
@@ -1032,7 +1112,10 @@ class DemoAdkRuntime extends ChangeNotifier {
               thoughtText: '웹/커뮤니티 동향 병렬 탐색 중...',
               responseText: '#### `web_dash` · 웹 생태계\n- Flutter Web/WASM 및 MCP 생태계 동향 수집 완료',
             ),
-            instruction: 'Summarize web/ecosystem perspective in Korean Markdown.',
+            instruction:
+                'Summarize web/ecosystem perspective in Korean Markdown. '
+                'Use google_search when available for ecosystem trends.',
+            tools: optionalGoogleSearch,
           ),
           Agent(
             name: 'repo_dash',
@@ -1163,6 +1246,29 @@ class DemoAdkRuntime extends ChangeNotifier {
   }
 
   void _recordEvent(Event event, Map<String, StringBuffer> agentBuffers) {
+    final Object? rawGrounding = event.groundingMetadata;
+    if (rawGrounding is Map) {
+      final queries = rawGrounding['webSearchQueries'];
+      final chunks = rawGrounding['groundingChunks'];
+      final queryList = queries is List
+          ? queries.map((e) => '$e').where((s) => s.trim().isNotEmpty).toList()
+          : const <String>[];
+      final chunkCount = chunks is List ? chunks.length : 0;
+      if (queryList.isNotEmpty || chunkCount > 0) {
+        final qText = queryList.isNotEmpty
+            ? '검색: ${queryList.join(', ')}'
+            : 'Google Search Grounding';
+        final cText = chunkCount > 0 ? ' (출처 $chunkCount건)' : '';
+        _traces.add(
+          AdkTraceEntry(
+            author: event.author,
+            kind: 'GoogleSearch',
+            summary: '$qText$cText',
+            timestamp: DateTime.now(),
+          ),
+        );
+      }
+    }
     final parts = event.content?.parts ?? const <Part>[];
     for (final part in parts) {
       if (part.functionCall != null) {

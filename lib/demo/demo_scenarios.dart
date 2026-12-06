@@ -116,7 +116,7 @@ await for (final event in runner.runAsync(
           runnableCode: '''final squad = ParallelAgent(
   name: 'dash_scouts',
   subAgents: [
-    Agent(name: 'web_dash', instruction: '생태계 동향'),
+    Agent(name: 'web_dash', instruction: '생태계 동향', tools: [googleSearch]),
     Agent(name: 'repo_dash', instruction: 'GitHub 예제'),
     Agent(name: 'docs_dash', instruction: '문서 정리'),
   ],
