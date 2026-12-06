@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import 'boiler_steam_system.dart';
 import 'city_models.dart';
 import 'city_traffic.dart';
 import 'conference_room.dart';
@@ -41,6 +42,7 @@ class World3D implements CameraFlightHost {
     scene.add(droneShow.root);
     scene.add(fireworks.root);
     scene.add(snowfall.root);
+    scene.add(boilerSteam.root);
     desk = DeskScene(scene, pbrAssets);
     conferenceRoom = ConferenceRoomScene(scene, pbrAssets);
     dataCenterRoom = DataCenterRoomScene(scene, pbrAssets);
@@ -58,6 +60,7 @@ class World3D implements CameraFlightHost {
   final DroneShowSystem droneShow = DroneShowSystem();
   final FireworksSystem fireworks = FireworksSystem();
   final SnowfallSystem snowfall = SnowfallSystem();
+  final BoilerSteamSystem boilerSteam = BoilerSteamSystem();
   late final CityAnimationHandles _handles;
   late final DashLifeSystem dashLife;
   late final DeskScene desk;
@@ -176,6 +179,8 @@ class World3D implements CameraFlightHost {
     droneShow.init();
     fireworks.init();
     snowfall.init();
+    boilerSteam.init(_handles.boilerSteamSources);
+    boilerSteam.update(0.016, spaceFactor: 0.0, nightFactor: 0.0);
     await Future.wait<void>(<Future<void>>[
       _loadSkyEnvironment(),
       desk.bakeSlideTexture(),
@@ -439,6 +444,26 @@ class World3D implements CameraFlightHost {
       );
     }
     snowfall.update(clampedDt, spaceFactor: spaceFactor);
+    boilerSteam.update(
+      clampedDt,
+      spaceFactor: spaceFactor,
+      nightFactor: atmo.nightFactor,
+    );
+    for (var i = 0; i < _handles.hvacFanRotors.length; i++) {
+      _handles.hvacFanRotors[i].rotation = vm.Quaternion.euler(
+        _time * 5.2 + i * 0.9,
+        0,
+        0,
+      );
+    }
+    final beaconBlink = ((_time * 0.72) % 1.0) < 0.28 ? 1.0 : 0.12;
+    for (final mat in _handles.aviationBeaconMaterials) {
+      mat.emissiveStrength = (0.4 + 2.8 * atmo.nightFactor) * beaconBlink;
+    }
+    final lampAlpha = (0.02 + 0.24 * atmo.nightFactor) * (1.0 - spaceFactor);
+    for (final mat in _handles.streetLampHaloMaterials) {
+      mat.baseColorFactor = vm.Vector4(1.0, 0.80, 0.42, lampAlpha);
+    }
     droneShow.update(
       clampedDt,
       intensity: smoothstep(0.85, 0.94, _currentDayProgress) * (1.0 - spaceFactor),

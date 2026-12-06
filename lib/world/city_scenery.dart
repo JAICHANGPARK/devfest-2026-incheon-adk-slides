@@ -36,7 +36,7 @@ void buildAgentsCityScenery(
   _buildPlazaParkProps(handles);
   _buildSongdoSkylineAndBlocks(root, pbr, handles);
   _buildCoastalHorizonAndFerrisWheel(root, handles);
-  _buildTreesAndLamps(handles);
+  _buildTreesAndLamps(root, handles);
   _buildHarborBoats(root);
   _buildCartoonSkyClouds(root, handles);
   _buildCoastalWindTurbines(root, handles);
@@ -1061,7 +1061,7 @@ void _buildSongdoSkylineAndBlocks(
   CityAnimationHandles handles,
 ) {
   // 1. 3 Signature Songdo North Landmarks along Outer North Boulevard
-  _addPoscoSongdoTower(root, pbr);
+  _addPoscoSongdoTower(root, pbr, handles);
   _addGTower(root, pbr);
   _addSongdoConvensia(root, pbr);
 
@@ -1464,11 +1464,59 @@ void _buildUrbanInfill(
         ),
       );
     }
+    if (s % 2 == 0 || s % 5 == 1) {
+      final fx = x + topW * 0.22;
+      final fz = z + topD * 0.20;
+      final baseY = y + 0.45;
+      root.add(
+        WorldShapes.meshNode(
+          name: 'infill_flue_$c',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.28,
+            topRadius: 0.24,
+            height: 1.65,
+            radialSegments: 10,
+          ),
+          material: roofHouseMat,
+          position: vm.Vector3(fx, baseY + 0.825, fz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      handles.boilerSteamSources.add(vm.Vector3(fx, baseY + 1.72, fz));
+    }
+    if (y >= 22.0 && s % 3 == 0) {
+      final beaconMat = WorldShapes.pbr(
+        const Color(0xFFEF4444),
+        emissive: const Color(0xFFEF4444),
+        emissiveStrength: 1.5,
+        roughness: 0.3,
+      );
+      handles.aviationBeaconMaterials.add(beaconMat);
+      root.add(
+        WorldShapes.meshNode(
+          name: 'infill_beacon_$c',
+          geometry: SphereGeometry(radius: 0.22, segments: 8, rings: 6),
+          material: beaconMat,
+          position: vm.Vector3(x - topW * 0.34, y + 0.90, z - topD * 0.34),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
   }
+  // Register Data Center cooling/boiler roof vents & Rooftop Cafe boiler vent.
+  handles.boilerSteamSources.addAll(<vm.Vector3>[
+    vm.Vector3(-64.0, 8.2, -35.6),
+    vm.Vector3(-58.0, 8.2, -35.6),
+    vm.Vector3(2.2, 10.6, 23.4),
+  ]);
 }
 
 /// POSCO Tower-Songdo silhouette (`(0, 0, -58.5)`, ~34m tapered glass skyscraper).
-void _addPoscoSongdoTower(Node root, CityPbrAssets pbr) {
+void _addPoscoSongdoTower(
+  Node root,
+  CityPbrAssets pbr,
+  CityAnimationHandles handles,
+) {
   final tower = Node(
     name: 'songdo_posco_tower',
     localTransform: trs(SongdoPlan.poscoCenter),
@@ -1525,16 +1573,18 @@ void _addPoscoSongdoTower(Node root, CityPbrAssets pbr) {
       position: vm.Vector3(0, 33.4, 0),
     ),
   );
+  final poscoBeaconMat = WorldShapes.pbr(
+    const Color(0xFFEF4444),
+    emissive: const Color(0xFFEF4444),
+    emissiveStrength: 1.6,
+    roughness: 0.3,
+  );
+  handles.aviationBeaconMaterials.add(poscoBeaconMat);
   tower.add(
     WorldShapes.meshNode(
       name: 'posco_beacon',
       geometry: SphereGeometry(radius: 0.20, segments: 10, rings: 8),
-      material: WorldShapes.pbr(
-        const Color(0xFFEF4444),
-        emissive: const Color(0xFFEF4444),
-        emissiveStrength: 1.6,
-        roughness: 0.3,
-      ),
+      material: poscoBeaconMat,
       position: vm.Vector3(0, 35.1, 0),
       shadowMode: ShadowCastingMode.off,
     ),
@@ -1864,10 +1914,27 @@ void _addRealisticBuilding(
         shadowMode: ShadowCastingMode.off,
       ),
     );
+    final fanRotor = Node(
+      name: '${name}_hvac_rotor',
+      localTransform: trs(vm.Vector3(hx + 0.35, roofTop + 1.22, hz)),
+    );
+    for (final rotY in [0.0, math.pi * 0.5]) {
+      fanRotor.add(
+        WorldShapes.meshNode(
+          name: '${name}_hvac_blade_$rotY',
+          geometry: CuboidGeometry(vm.Vector3(0.56, 0.04, 0.10)),
+          material: hvacMat,
+          rotY: rotY,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
+    bldg.add(fanRotor);
+    handles.hvacFanRotors.add(fanRotor);
 
     final tx = -sideSign * (w * 0.22);
     final tz = d * 0.18;
-    if (seed % 3 == 0) {
+    if (seed % 2 == 0) {
       handles.glbProps.add(
         GlbPropPlacement(
           'assets/models/prop_chimney.glb',
@@ -1877,6 +1944,7 @@ void _addRealisticBuilding(
           castShadow: false,
         ),
       );
+      handles.boilerSteamSources.add(toWorld(tx, roofTop + 1.55, tz));
     } else {
       handles.glbProps.add(
         GlbPropPlacement(
@@ -1887,6 +1955,37 @@ void _addRealisticBuilding(
           castShadow: false,
         ),
       );
+      final fx = -sideSign * (w * 0.05);
+      final fz = d * 0.24;
+      bldg.add(
+        WorldShapes.meshNode(
+          name: '${name}_boiler_flue',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.22,
+            topRadius: 0.18,
+            height: 1.35,
+            radialSegments: 10,
+          ),
+          material: darkMetalMat,
+          position: vm.Vector3(fx, roofTop + 0.675, fz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      bldg.add(
+        WorldShapes.meshNode(
+          name: '${name}_boiler_cap',
+          geometry: CylinderGeometry(
+            bottomRadius: 0.30,
+            topRadius: 0.14,
+            height: 0.14,
+            radialSegments: 10,
+          ),
+          material: hvacMat,
+          position: vm.Vector3(fx, roofTop + 1.42, fz),
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+      handles.boilerSteamSources.add(toWorld(fx, roofTop + 1.45, fz));
     }
   }
 
@@ -2229,7 +2328,7 @@ List<(double x, double z, CityTreeKind kind, double scale)> buildCuratedTreeSpot
   return spots;
 }
 
-void _buildTreesAndLamps(CityAnimationHandles handles) {
+void _buildTreesAndLamps(Node root, CityAnimationHandles handles) {
   final treeSpots = buildCuratedTreeSpots();
   for (var idx = 0; idx < treeSpots.length; idx++) {
     final (x, z, kind, treeScale) = treeSpots[idx];
@@ -2308,6 +2407,37 @@ void _buildTreesAndLamps(CityAnimationHandles handles) {
   ]) {
     handles.lampPlacements.add(
       PropPlacement(vm.Vector3(x, SongdoPlan.sidewalkY, z), rotY: rotY, scale: 0.90),
+    );
+  }
+
+  // GPU-instanced warm amber streetlamp glow halos (modulated smoothly at dusk/night).
+  if (handles.lampPlacements.isNotEmpty) {
+    final haloMat = UnlitMaterial()
+      ..alphaMode = AlphaMode.blend
+      ..displayReferred = true
+      ..baseColorFactor = vm.Vector4(1.0, 0.80, 0.42, 0.04);
+    handles.streetLampHaloMaterials.add(haloMat);
+    final halos = InstancedMesh(
+      geometry: SphereGeometry(radius: 1.0, segments: 10, rings: 8),
+      material: haloMat,
+      cullInstances: false,
+      sortTransparentInstances: false,
+    );
+    for (final lamp in handles.lampPlacements) {
+      const armOut = 0.65;
+      final hx = lamp.pos.x + math.sin(lamp.rotY) * armOut;
+      final hz = lamp.pos.z + math.cos(lamp.rotY) * armOut;
+      halos.addInstance(
+        trs(
+          vm.Vector3(hx, lamp.pos.y + 4.15, hz),
+          scale: vm.Vector3.all(0.72),
+        ),
+      );
+    }
+    root.add(
+      Node(name: 'streetlamp_night_halos')
+        ..shadowCastingMode = ShadowCastingMode.off
+        ..addComponent(InstancedMeshComponent(halos)),
     );
   }
 }

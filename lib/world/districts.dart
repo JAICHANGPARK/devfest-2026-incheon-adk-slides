@@ -88,6 +88,11 @@ class CityAnimationHandles {
   final List<PhysicallyBasedMaterial> holidayTwinkleMaterials =
       <PhysicallyBasedMaterial>[];
   final List<Node> holidayStars = <Node>[];
+  final List<vm.Vector3> boilerSteamSources = <vm.Vector3>[];
+  final List<PhysicallyBasedMaterial> aviationBeaconMaterials =
+      <PhysicallyBasedMaterial>[];
+  final List<Node> hvacFanRotors = <Node>[];
+  final List<UnlitMaterial> streetLampHaloMaterials = <UnlitMaterial>[];
 
   /// Every [DashInstance] placed anywhere inside the city (plaza, agents, village).
   Iterable<DashInstance> get allCityDashes sync* {

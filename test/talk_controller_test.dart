@@ -33,6 +33,7 @@ import 'package:adk_dart_3d_slides/talk/talk_models.dart';
 import 'package:adk_dart_3d_slides/talk/talk_overlay.dart';
 import 'package:adk_dart_3d_slides/talk/talk_sections.dart';
 import 'package:adk_dart_3d_slides/theme/deck_theme.dart';
+import 'package:adk_dart_3d_slides/world/boiler_steam_system.dart';
 import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
 import 'package:adk_dart_3d_slides/world/conference_room.dart';
@@ -2715,6 +2716,34 @@ final agent = Agent(name: 'dash');
 
       snow.update(0.016, spaceFactor: 0.5);
       expect(snow.root.visible, isFalse);
+    });
+
+    test('BoilerSteamSystem samples rising wind-drifted winter steam plumes and hides in space', () {
+      final steam = BoilerSteamSystem();
+      final source = vm.Vector3(28.0, 18.0, -30.0);
+      steam.update(0.016, spaceFactor: 0.0, nightFactor: 0.0);
+      expect(steam.root.visible, isTrue);
+
+      for (var p = 0; p < BoilerSteamSystem.corePuffsPerSource; p++) {
+        final s0 = BoilerSteamSystem.samplePuff(
+          source,
+          0,
+          p,
+          BoilerSteamSystem.corePuffsPerSource,
+          1.0,
+        );
+        expect(s0.pos.x.isFinite && s0.pos.y.isFinite && s0.pos.z.isFinite, isTrue);
+        expect(s0.pos.y, greaterThanOrEqualTo(source.y));
+        expect(s0.scale, greaterThan(0.0));
+      }
+
+      final early = BoilerSteamSystem.samplePuff(source, 2, 0, 5, 0.2);
+      final later = BoilerSteamSystem.samplePuff(source, 2, 0, 5, 1.8);
+      expect(later.pos.y, greaterThan(early.pos.y));
+      expect(later.pos.x, greaterThan(early.pos.x));
+
+      steam.update(0.016, spaceFactor: 0.5, nightFactor: 0.5);
+      expect(steam.root.visible, isFalse);
     });
 
     test('shouldPause3dSceneForStudio pauses 3D rendering only during settled 2D studios', () {
