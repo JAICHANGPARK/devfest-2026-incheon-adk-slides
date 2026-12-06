@@ -79,19 +79,19 @@ final agent = Agent(name: 'helper', tools: [weatherTool, mcpToolset]);''',
     index: 2,
     blockName: '03 Session · Memory',
     title: 'Session · State · Memory · 기억의 3단계 구조',
-    subtitle: '대화 기록(Session), 작업 메모장(State), 과거 세션을 넘는 장기 기억(Memory)을 역할별로 나누어 관리합니다.',
+    subtitle: '모든 상태와 기억은 (appName, userId, sessionId) 3단계 계층으로 격리되며, Session·State·Memory로 역할을 나눕니다.',
     points: [
       (
-        'Session = 이번 채팅방 대화 기록',
-        '한 대화 스레드의 질문·생각·Tool 호출을 events 리스트로 순서대로 저장합니다. (예: 오늘 고객 문의 #102)',
+        '3단계 격리 계층: (appName, userId, sessionId)',
+        'appName은 서비스 앱, userId는 로그인 사용자(기억·권한·아티팩트 격리 단위), sessionId는 현재 채팅방 스레드입니다.',
       ),
       (
-        'State = 에이전트 간 공용 메모장 (4개 스코프)',
-        '장바구니·outputKey 같은 작업 변수를 저장합니다. 기본(현재 세션), user:(사용자), app:(전역), temp:(이번 턴 한정).',
+        'Session(대화 기록) & State(4개 스코프 공용 메모장)',
+        'Session은 events에 대화·Tool을 쌓고, State는 기본(세션)·user:(유저 전 세션)·app:(전역)·temp:(현재 턴)로 수명을 나눕니다.',
       ),
       (
-        'Memory = 과거 채팅방을 넘는 장기 기억 검색',
-        '끝난 세션을 addSessionToMemory()로 넣어두고, 새 대화에서 searchMemory()로 "지난주 선호 설정"을 찾아옵니다.',
+        'Memory = userId 기준 장기 기억 검색',
+        '끝난 세션을 addSessionToMemory()에 저장해, 새 채팅방(s2)에서도 같은 userId의 과거 맥락만 searchMemory()로 회상합니다.',
       ),
     ],
     codeTitle: 'adk_session_memory.dart',
@@ -658,8 +658,8 @@ class _SessionStateDiagram extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _DiagramBox(
-          title: 'Session (이번 채팅방 · id, appName, userId)',
-          subtitle: '현재 진행 중인 대화 한 스레드의 이력과 작업 상태를 보관',
+          title: '(appName -> userId -> sessionId) 3단계 계층',
+          subtitle: 'appName: 서비스 앱  ·  userId: 사용자 본인(격리/기억 단위)  ·  sessionId: 채팅방 1개',
           filled: true,
         ),
         Row(
@@ -717,12 +717,12 @@ class _SessionStateDiagram extends StatelessWidget {
           ],
         ),
         const _DiagramBox(
-          title: 'MemoryService (과거 세션 통합 장기 기억)',
-          subtitle: 'addSessionToMemory() -> 새 대화에서 searchMemory(query)로 과거 맥락 회상',
+          title: 'MemoryService (userId 단위 장기 기억 검색)',
+          subtitle: 'addSessionToMemory() -> 새 채팅방(s2)에서도 같은 userId의 과거 맥락만 회상',
         ),
         const _DiagramBox(
-          title: '저장소 교체 (코드 무수정)',
-          subtitle: '개발 InMemory -> 운영 SQLite · PostgreSQL · Vertex AI Memory Bank',
+          title: '저장소 교체 & 단일 유저 앱',
+          subtitle: "InMemory -> DB·Vertex AI 무수정 교체 · 비로그인 앱은 userId: 'local_user' 고정",
         ),
       ],
     );

@@ -1492,6 +1492,8 @@ final agent = Agent(name: 'dash');
       await tester.pump();
       expect(find.textContaining('Session · State · Memory'), findsOneWidget);
       expect(find.textContaining('MemoryService'), findsOneWidget);
+      expect(find.textContaining('appName'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('userId'), findsAtLeastNWidgets(1));
 
       await tester.pumpWidget(
         MaterialApp(

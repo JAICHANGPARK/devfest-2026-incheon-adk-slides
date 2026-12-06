@@ -129,13 +129,15 @@
 #### [12/77] 03 Session · State · Memory · 기억의 3단계 구조 (1분 15초)
 - **화면/동작**: 모니터 전환 03 Session · Memory. 왼쪽 3계층 다이어그램 + 오른쪽 예시 코드(adk_session_memory.dart) 짚어주기.
 - **멘트**:
-  > 처음 ADK를 쓰실 때 제일 많이 헷갈려 하시는 게 바로 Session, State, Memory 차이예요. 일상 비유로 3가지를 딱 정리해 드릴게요.
+  > 세 번째는 Session, State, Memory입니다. 먼저 ADK에서 모든 상태와 기억은 (appName, userId, sessionId) 3단계 계층으로 관리돼요.
   >
-  > 첫째, Session은 이번 채팅방 대화 기록이에요. 오늘 사용자가 들어와서 나눈 질문, 생각, Tool 호출 내역을 events 리스트에 순서대로 쌓아둡니다.
+  > appName은 서비스 앱 이름, userId는 로그인한 사용자 본인, sessionId는 지금 열려 있는 채팅방 하나라고 보시면 됩니다. 그래서 새 채팅방을 열더라도 user: 상태나 장기 기억, 업로드 파일은 같은 userId에게만 이어지고 다른 사용자와 섞이지 않게 격리됩니다. 혼자 쓰는 로컬 Flutter 앱이라면 userId에 'local_user'처럼 고정값을 넣으시면 돼요.
   >
-  > 둘째, State는 에이전트끼리 같이 쓰는 공용 메모장이라고 생각하시면 돼요. 장바구니 목록이나 outputKey 결과 같은 작업 변수를 담는데, 키 접두사로 수명을 나눠요. 접두사가 없으면 이번 채팅방 전용이고, user:를 붙이면 같은 사용자의 모든 채팅방에서 유지되고, app:은 앱 전체 설정, temp:는 이번 턴만 쓰고 버립니다.
+  > 이 계층 위에서 3가지 역할이 나뉩니다. 첫째, Session은 이번 채팅방 대화 기록으로 질문·생각·Tool 호출 내역을 events 리스트에 순서대로 쌓아둡니다.
   >
-  > 셋째, Memory는 예전 채팅방 내용까지 찾아보는 장기 기억 서랍이에요. 대화가 끝나면 memoryService.addSessionToMemory(session)으로 넣어뒀다가, 다음 날 새 채팅방에서 이 사람 저번에 무슨 트랙 관심 있었지? 할 때 searchMemory()로 꺼내 쓰는 겁니다.
+  > 둘째, State는 에이전트끼리 같이 쓰는 공용 메모장이에요. 접두사 없이 쓰면 이번 채팅방 전용이고, user:를 붙이면 같은 userId의 모든 채팅방에서 유지되며, app:은 앱 전체, temp:는 이번 턴만 쓰고 버립니다.
+  >
+  > 셋째, Memory는 과거 채팅방을 넘는 장기 기억 서랍이에요. 대화가 끝나면 memoryService.addSessionToMemory(session)으로 넣어뒀다가, 다음 날 새 채팅방에서 searchMemory()로 같은 userId의 과거 맥락만 꺼내 쓰는 겁니다.
 
 #### [13/77] 04 Runner · Event · 설계도(Agent)를 돌리는 실행 엔진 (1분 05초)
 - **화면/동작**: 모니터 전환 04 Runner · Event. 다이어그램(Agent(설계도) + Services(저장소) -> Runner(실행 엔진) -> Stream<Event>) 짚어주기.
@@ -215,7 +217,9 @@
 #### [23/77] 가장 기본적인 에이전트 코드 · Runner 구독 (30초)
 - **화면/동작**: first_agent.dart 7~15줄 강조 (InMemoryRunner(..., autoCreateSession: true), await for).
 - **멘트**:
-  > 그 아래에서는 InMemoryRunner(agent: agent, autoCreateSession: true) 만들고 await for (final event in runner.runAsync(...))로 스트림만 구독하시면 됩니다. 참고로 최신 adk_dart에서는 autoCreateSession 기본값이 false라서, 간단한 데모에서는 이렇게 true를 꼭 명시해 주시는 게 좋아요.
+  > 그 아래에서는 InMemoryRunner(agent: agent, autoCreateSession: true) 만들고 await for (final event in runner.runAsync(...))로 스트림만 구독하시면 됩니다.
+  >
+  > 여기서 넘기는 userId와 sessionId가 아까 보신 3단계 격리 키인데, userId는 로그인 사용자, sessionId는 채팅방 ID이고, 비로그인 단일 유저 앱이라면 'local_user' 같은 고정값을 넣으시면 돼요. 참고로 최신 adk_dart에서는 autoCreateSession 기본값이 false라서, 간단한 데모에서는 이렇게 true를 꼭 명시해 주시는 게 좋습니다.
 
 #### [24/77] 라이브 데모 1 · stream_dash 실시간 실행 (R / L) (1분 00초)
 - **화면/동작**: 우측 flutter_adk 라이브 러너 패널 열림. 실행 클릭해 Thought -> FunctionCall -> FunctionResponse -> Markdown 최종 응답 스트리밍 및 3D stream_dash 반응 확인.
