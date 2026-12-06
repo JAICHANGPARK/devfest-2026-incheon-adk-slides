@@ -566,10 +566,10 @@ class DataCenterRoomScene {
       ),
     );
 
-    // 2. Cyber-Holiday Christmas Tree in North-East Alcove (`1.95, 0.38, -3.75`)
+    // 2. Cyber-Holiday Christmas Tree in North-East Alcove (`2.55, 0.38, -2.95`)
     final tree = Node(
       name: 'dc_xmas_tree',
-      localTransform: trs(vm.Vector3(1.95, 0.38, -3.75)),
+      localTransform: trs(vm.Vector3(2.55, 0.38, -2.95)),
     );
     tree.add(
       WorldShapes.meshNode(
@@ -847,13 +847,15 @@ class DataCenterRoomScene {
       tintFactor: const Color(0xFF475569),
     );
 
-    // 3. Sculpted Ergonomic Chair tucked off-axis right so `laptopLockShot` stays clear.
+    // 3. Sculpted Ergonomic Chair seated physically clear in front of the desk
+    // (`desk front z = -0.61`, chair center `z = 0.02` -> ~26cm clearance) and
+    // angled toward the laptop while keeping `laptopLockShot` (`z = -0.46`) clear.
     mount(
       'assets/models/dc_chair.glb',
       name: 'dc_chair_glb',
-      position: vm.Vector3(1.08, 0.38, _deskZ + 0.62),
-      rotY: -2.42,
-      scale: 1.55,
+      position: vm.Vector3(1.05, 0.38, 0.02),
+      rotY: -2.52,
+      scale: 1.48,
     );
 
     // 4. Sculpted Coffee Cup next to the Gemma 4 laptop.
@@ -892,9 +894,9 @@ class DataCenterRoomScene {
     mount(
       'assets/models/custom_christmas_tree.glb',
       name: 'dc_xmas_tree_glb',
-      position: vm.Vector3(1.95, 0.38, -3.75),
+      position: vm.Vector3(2.55, 0.38, -2.95),
       rotY: -0.3,
-      scale: 2.65,
+      scale: 2.55,
       castShadow: false,
     );
     mount(
