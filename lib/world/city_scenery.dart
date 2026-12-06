@@ -1814,7 +1814,7 @@ void _addRealisticBuilding(
     bldg.add(
       WorldShapes.meshNode(
         name: '${name}_parapet_x_$s',
-        geometry: CuboidGeometry(vm.Vector3(0.2, 0.54, d)),
+        geometry: CuboidGeometry(vm.Vector3(0.2, 0.54, math.max(0.4, d - 0.04))),
         material: trimMat,
         position: vm.Vector3(s * (w * 0.5 + 0.1), roofY + 0.59, 0),
         shadowMode: ShadowCastingMode.off,
@@ -1823,7 +1823,7 @@ void _addRealisticBuilding(
     bldg.add(
       WorldShapes.meshNode(
         name: '${name}_parapet_snow_x_$s',
-        geometry: CuboidGeometry(vm.Vector3(0.24, 0.14, d)),
+        geometry: CuboidGeometry(vm.Vector3(0.24, 0.14, math.max(0.4, d - 0.06))),
         material: snowCapMat,
         position: vm.Vector3(s * (w * 0.5 + 0.1), roofY + 0.90, 0),
         shadowMode: ShadowCastingMode.off,
@@ -1860,7 +1860,7 @@ void _addRealisticBuilding(
         name: '${name}_hvac_fan',
         geometry: CuboidGeometry(vm.Vector3(0.7, 0.12, 0.7)),
         material: darkMetalMat,
-        position: vm.Vector3(hx + 0.35, roofTop + 1.01, hz),
+        position: vm.Vector3(hx + 0.35, roofTop + 1.14, hz),
         shadowMode: ShadowCastingMode.off,
       ),
     );
@@ -1951,18 +1951,18 @@ void _buildCoastalHorizonAndFerrisWheel(Node root, CityAnimationHandles handles)
   root.add(
     WorldShapes.meshNode(
       name: 'incheon_west_sea',
-      geometry: CuboidGeometry(vm.Vector3(160.0, 0.08, 360.0)),
+      geometry: CuboidGeometry(vm.Vector3(160.0, 0.08, 412.0)),
       material: seaMat,
-      position: vm.Vector3(-202.0, -0.14, -20.0),
+      position: vm.Vector3(-202.2, -0.06, 6.0),
       shadowMode: ShadowCastingMode.off,
     ),
   );
   root.add(
     WorldShapes.meshNode(
       name: 'incheon_south_sea',
-      geometry: CuboidGeometry(vm.Vector3(360.0, 0.08, 120.0)),
+      geometry: CuboidGeometry(vm.Vector3(302.2, 0.08, 120.0)),
       material: seaMat,
-      position: vm.Vector3(0.0, -0.14, 152.0),
+      position: vm.Vector3(28.9, -0.06, 152.2),
       shadowMode: ShadowCastingMode.off,
     ),
   );

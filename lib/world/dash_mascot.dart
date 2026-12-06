@@ -50,6 +50,10 @@ class DashInstance {
   AnimationClip? _jumpClip;
   AnimationClip? _blinkClip;
 
+  static const double _blinkDuration = 0.30;
+  double _blinkCooldown = 2.5;
+  double _blinkActiveRemaining = 0.0;
+
   /// Active skeletal animation mode and playback speed multiplier.
   DashMotionMode motionMode = DashMotionMode.idle;
   double motionSpeed = 1.0;
@@ -103,7 +107,15 @@ class DashInstance {
     _walkClip = startClip('Walk', 0.0, seekPhase: phase * 1.1);
     _runClip = startClip('Run', 0.0, seekPhase: phase * 1.3);
     _jumpClip = startClip('Jump', 0.0, seekPhase: phase * 0.7);
-    _blinkClip = startClip('Blink', 0.4, seekPhase: phase * 1.7);
+
+    final blinkAnim = clone.findAnimationByName('Blink');
+    if (blinkAnim != null) {
+      _blinkClip = clone.createAnimationClip(blinkAnim)
+        ..loop = false
+        ..weight = 0.0;
+    }
+    _blinkCooldown = 1.6 + ((phase.abs() * 1.37) % 3.2);
+    _blinkActiveRemaining = 0.0;
   }
 
   /// Triggers a cheerful jump + animation blend when this Dash's agent runs.
@@ -161,7 +173,27 @@ class DashInstance {
           _jumpClip?.weight = 0.78;
           _jumpClip?.playbackTimeScale = 1.35 * speed;
       }
-      _blinkClip?.weight = 0.4;
+      if (_blinkClip case final blink?) {
+        if (_blinkActiveRemaining > 0.0) {
+          _blinkActiveRemaining -= dt > 0 ? dt : 0.016;
+          if (_blinkActiveRemaining <= 0.0) {
+            _blinkActiveRemaining = 0.0;
+            blink.weight = 0.0;
+            blink.pause();
+            _blinkCooldown = 3.2 + (((time + phaseOffset).abs() * 1.73) % 2.4);
+          } else {
+            blink.weight = 1.0;
+          }
+        } else if (dt > 0) {
+          _blinkCooldown -= dt;
+          if (_blinkCooldown <= 0.0) {
+            _blinkActiveRemaining = _blinkDuration;
+            blink
+              ..weight = 1.0
+              ..replay();
+          }
+        }
+      }
       final hop = energy * (0.22 + 0.12 * math.sin(t * 11.0).abs());
       bodyPivot.position = vm.Vector3(0, hop, 0);
       bodyPivot.rotation = vm.Quaternion.euler(0, pitch, roll);

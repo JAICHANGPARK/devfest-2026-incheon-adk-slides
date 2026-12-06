@@ -134,7 +134,7 @@ class CameraDirector implements CameraFlightHost {
         position: initialShot.eye.clone(),
         target: initialShot.target.clone(),
         fovRadiansY: initialShot.fovRadians,
-        fovNear: 0.2,
+        fovNear: 0.45,
         fovFar: 900.0,
       );
 

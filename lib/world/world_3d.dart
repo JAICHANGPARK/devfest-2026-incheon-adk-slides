@@ -353,7 +353,7 @@ class World3D implements CameraFlightHost {
       intensity: 3.15,
       castsShadow: true,
       cacheStaticShadows: false,
-      shadowMaxDistance: 120.0,
+      shadowMaxDistance: 220.0,
       shadowCascadeCount: kIsWeb ? 2 : 3,
       shadowMapResolution: kIsWeb ? 1024 : 2048,
       shadowFilter: kIsWeb
@@ -363,8 +363,8 @@ class World3D implements CameraFlightHost {
       shadowSoftness: 0.025,
       contactShadows: !kIsWeb,
       contactShadowDistance: 0.35,
-      shadowDepthBias: 0.015,
-      shadowNormalBias: 0.02,
+      shadowDepthBias: 0.025,
+      shadowNormalBias: 0.035,
     );
   }
 
