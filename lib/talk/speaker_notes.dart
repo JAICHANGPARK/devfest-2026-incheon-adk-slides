@@ -227,13 +227,14 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 13,
     sectionLabel: '00 ADK 핵심 구조',
-    title: '04 Scope · ID · (appName, userId, sessionId) 3단계 계층과 실전 활용',
+    title: '04 Scope · ID · 왜 3개(appName, userId, sessionId)를 넣을까?',
     durationLabel: '55초',
-    cue: '모니터 전환 04 Scope · ID. 좌측 3단계 계층(appName -> userId -> sessionId)과 우측 userId 실전 활용 짚어주기.',
+    cue: '모니터 전환 04 Scope · ID. 좌측 3단계 주소(어떤 앱 -> 누가 -> 어느 방)와 우측 실전 예시 3가지 짚어주기.',
     script:
-        '방금 코드에서 appName, userId, sessionId가 같이 나왔죠? ADK에서는 모든 상태와 기억을 이 3단계 계층으로 관리해요.\n\n'
-        'appName은 서비스 앱 구분 단위, sessionId는 지금 열려 있는 채팅방 하나, 그리고 userId는 그 방을 쓰는 사용자 본인을 구분하는 키예요.\n\n'
-        '특히 userId가 현업에서 5가지로 꼭 쓰여요. 첫째, 새 채팅방 s2를 열어도 user: 상태가 그대로 이어지고요. 둘째, MemoryService가 어제 s1에서 말한 알레르기 같은 장기 기억을 본인에게만 검색해 줍니다. 셋째, 업로드한 PDF나 아티팩트 소유자를 구분하고, 넷째 백엔드에서 내 주문 조회나 Quota 제한, REST 경로(/users/{userId}/sessions/{sessionId}) 격리를 담당해요. 마지막으로 비로그인 혼자 쓰는 Flutter 앱이라면 \'local_user\' 같은 고정값 하나만 넣어두시면 나중에 멀티 계정으로 확장할 때도 코드를 고칠 필요가 없습니다.',
+        '방금 코드에서 appName, userId, sessionId를 매번 같이 넘겼는데요. 쉽게 말해 "어떤 앱에서, 누가, 어느 채팅방에 있는지" 나누는 주소라고 보시면 됩니다.\n\n'
+        '첫째, appName은 한 서버에 고객센터 봇과 행사 안내 봇을 같이 띄울 때 대화와 데이터를 섞이지 않게 나누는 이름이고, app: 공지만 함께 씁니다.\n\n'
+        '둘째, userId는 새 채팅방을 열어도 "나"를 기억하게 하는 키예요. 어제 방에서 "나는 Flutter 개발자야"라고 말했다면, 오늘 새 방에서 "추천 세션 알려줘"라고 물어도 MemoryService가 내 기억만 찾아오고 언어 설정(user:lang)과 내 파일도 나에게만 이어 줍니다. 혼자 쓰는 비로그인 Flutter 앱이라면 \'local_user\'처럼 고정값 하나만 두시면 나중에 멀티 계정을 붙여도 코드를 고칠 필요가 없어요.\n\n'
+        '셋째, sessionId는 주제별 채팅방 하나예요. "맛집 추천 방"과 "코드 리뷰 방"의 대화를 분리하고, temp: 임시값은 답변이 끝나면 자동 삭제됩니다.',
   ),
   SpeakerNote(
     page: 14,

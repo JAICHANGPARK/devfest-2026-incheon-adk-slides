@@ -108,29 +108,29 @@ final mem = await memoryService.searchMemory(
   static const _DeepDiveSpec _scopeSpec = _DeepDiveSpec(
     index: 3,
     blockName: '04 Scope · ID',
-    title: '3단계 격리 계층: (appName, userId, sessionId)',
-    subtitle: 'sessionId가 "현재 채팅방 1개"라면, userId는 "그 방을 쓰는 사용자 본인"입니다.',
+    title: '왜 3개를 넣을까? (appName, userId, sessionId)',
+    subtitle: '쉽게 말해 "어떤 앱(appName)에서 · 누가(userId) · 어느 채팅방(sessionId)에 있는지" 나누는 주소입니다.',
     points: [
       (
-        'appName · 서비스 앱 구분 & 전역 상태 (app:)',
-        '한 서버에서 여러 에이전트 앱(cs_bot · devfest)을 분리하고 app: State로 공지를 공유합니다.',
+        'appName · 한 서버에 챗봇을 여러 개 띄울 때',
+        '고객센터 봇과 행사 안내 봇의 대화가 섞이지 않게 나누고, 앱 전체 공지(app:notice)만 함께 씁니다.',
       ),
       (
-        'userId · 5가지 실전 활용 (유저 State · 기억 · 파일 · 권한 · 로컬)',
-        '새 방(s2)에도 user:·MemoryService·Artifact를 본인에게만 잇고 권한/Quota 검증 (혼자 쓰는 앱은 \'local_user\').',
+        'userId · 새 채팅방을 열어도 "나"를 기억하게 할 때',
+        '어제 방에서 말한 관심 분야(MemoryService)·언어 설정(user:lang)·내 파일을 새 방에서도 나에게만 이어 주고 남과 격리합니다.',
       ),
       (
-        'sessionId · 현재 채팅방 스레드 (기본 · temp:)',
-        '방마다 events 이력과 기본 State(초안/장바구니)를 분리하고, temp:는 턴 종료 시 삭제됩니다.',
+        'sessionId · 주제별로 채팅방을 나눠 쓸 때',
+        '"맛집 추천 방"과 "코드 리뷰 방"의 대화·초안을 분리하고, 일회성 계산값(temp:)은 답변이 끝나면 자동 삭제합니다.',
       ),
     ],
     codeTitle: 'adk_scope_hierarchy.dart',
-    code: '''// 경로: /apps/{appName}/users/{userId}/sessions/{sessionId}
+    code: '''// 저장 경로: /apps/devfest_app/users/u_jaichang/sessions/room_2
 await runner.runAsync(
-  userId: auth.currentUser?.uid ?? 'local_user', // 유저 격리·기억 단위
-  sessionId: 'chat_room_s2',                     // 현재 채팅방 스레드
-  newMessage: Content.userText('송도 맛집 추천해줘'),
-); // state: 기본(방) · user:(유저 전 방) · app:(전역) · temp:(이번 턴)''',
+  userId: auth.currentUser?.uid ?? 'local_user', // 비로그인 앱은 고정값
+  sessionId: 'room_2',                           // 지금 열려 있는 채팅방
+  newMessage: Content.userText('내 관심 분야 세션 추천해줘'),
+); // 상태 수명: 기본(이 방만) · user:(내 모든 방) · app:(앱 전체) · temp:(이번 답변만)''',
   );
 
   static const _DeepDiveSpec _runnerSpec = _DeepDiveSpec(
@@ -769,27 +769,27 @@ class _ScopeHierarchyDiagram extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _DiagramBox(
-          title: '1. appName (서비스 · 에이전트 앱 단위)',
-          subtitle: '멀티 앱 격리 · app: 접두사 전역 State 공유',
+          title: '1. appName = 어떤 서비스(앱)인가?',
+          subtitle: "예: 'devfest_app' vs 'cs_bot'  ·  서비스별 분리, 공지(app:)만 공유",
         ),
         Center(
           child: Icon(Icons.arrow_downward_rounded, size: 16, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
-          title: '2. userId (로그인 사용자 본인 · 격리/기억 단위)',
-          subtitle: 'user: State 전 세션 유지 · MemoryService 검색 · Artifact 소유자 · 권한/Quota',
+          title: '2. userId = 누가 쓰고 있는가? (나 vs 남)',
+          subtitle: "예: 'u_jaichang'  ·  내 설정(user:) · 과거 기억(MemoryService) · 내 파일 보호",
           filled: true,
         ),
         Center(
           child: Icon(Icons.arrow_downward_rounded, size: 16, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
-          title: '3. sessionId (지금 열려 있는 채팅방 1개)',
-          subtitle: '현재 방 events 대화 이력 · 기본 State(초안/장바구니) · temp: 턴 종료 시 삭제',
+          title: '3. sessionId = 지금 열려 있는 채팅방 1개',
+          subtitle: "예: '어제_맛집방(s1)' vs '오늘_일정방(s2)'  ·  방별 대화와 임시값(temp:) 분리",
         ),
         _DiagramBox(
-          title: '실전 적용: 서버 API & 온디바이스 Flutter 앱',
-          subtitle: "/apps/{appName}/users/{userId}/sessions/{sessionId} · 비로그인 앱은 'local_user'",
+          title: '앱에 적용할 때는 이렇게 쓰세요',
+          subtitle: "로그인 앱: Firebase UID 입력  ·  혼자 쓰는 비로그인 앱: 'local_user' 고정",
         ),
       ],
     );
