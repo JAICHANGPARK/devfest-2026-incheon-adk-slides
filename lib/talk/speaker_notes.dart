@@ -227,7 +227,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '1분 05초',
     cue: '모니터 전환 04 Runner · Event. 다이어그램(Agent(설계도) + Services(저장소) -> Runner(실행 엔진) -> Stream<Event>) 짚어주기.',
     script:
-        '그렇다면 Runner는 도대체 왜 따로 있고 어떻게 쓸까요?\n\n아주 간단합니다. Agent가 음식 레시피(설계도)라면, Runner는 그 레시피에 재료(Session·Memory·Tool)를 넣고 실제로 조리해 주는 실행 엔진(주방)입니다.\n\n왜 agent.run()으로 바로 실행하지 않고 Runner를 둘까요? 에이전트 로직과 저장소를 분리하기 위해서입니다. 개발 중에는 InMemoryRunner(agent: myAgent, autoCreateSession: true)로 가볍게 테스트하다가, 운영 서버에 올릴 때는 Runner(agent: myAgent, sessionService: dbSession, memoryService: vertexMemory)처럼 에이전트 코드는 한 줄도 안 고치고 저장소만 갈아끼울 수 있습니다.\n\n우리가 runner.runAsync()를 호출하면 Runner가 세션을 불러오고, 생각 -> Tool 실행 -> stateDelta 세션 커밋 -> 다음 에이전트 전달까지 루프를 자동으로 돌리면서 결과를 Stream<Event>로 UI에 쏴줍니다.',
+        '그렇다면 Runner는 도대체 왜 따로 있고 어떻게 쓸까요?\n\n아주 간단합니다. Agent가 음식 레시피(설계도)라면, Runner는 그 레시피에 재료(Session·Memory·Artifact·Plugins)를 넣고 실제로 조리해 주는 실행 엔진(주방)입니다.\n\n왜 agent.run()으로 바로 실행하지 않고 Runner를 둘까요? 로직과 인프라를 분리하기 위해서입니다. 개발 중에는 InMemoryRunner(agent: planner, autoCreateSession: true)로 가볍게 테스트하다가, 운영 서버에 올릴 때는 Runner(agent: planner, sessionService: dbSession, memoryService: memory, artifactService: artifacts, plugins: [LoggingPlugin()])처럼 에이전트 코드는 한 줄도 안 고치고 저장소와 플러그인만 갈아끼울 수 있습니다.\n\n특히 중요한 건 Yield -> Commit -> Resume 양방향 루프입니다. Agent가 Event를 yield하고 잠시 멈추면 Runner가 먼저 Session·stateDelta·Artifact를 저장소에 확정 커밋한 뒤에야 Agent의 다음 줄을 재개하므로 상태 꼬임이 없습니다. 또한 RunConfig로 StreamingMode.sse와 maxLlmCalls 무한 루프 가드레일까지 한곳에서 제어합니다.',
   ),
   SpeakerNote(
     page: 14,
@@ -273,7 +273,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: 'Beat 2 (2. Runner · 세션 복원).',
     script:
-        '2단계에서는 Runner가 sessionService.getSession()을 호출해 이전 대화 events와 user:lang 같은 스코프별 상태(state)를 복원합니다.\n\n이어서 새 사용자 메시지를 appendEvent()로 세션에 기록한 뒤, 에이전트 트리·Session·Memory·Artifact 서비스·플러그인을 하나의 InvocationContext로 묶어 전달하므로 문자열을 수동으로 이어 붙이지 않아도 멀티턴 맥락이 그대로 유지됩니다.',
+        '2단계에서는 Runner가 sessionService.getSession()을 호출해 이전 대화 events와 user:lang 같은 스코프별 상태(state)를 복원합니다.\n\n이어서 새 사용자 메시지를 appendEvent()로 세션에 기록한 뒤, 에이전트 트리·Session·Memory·ArtifactService·Plugins·RunConfig(StreamingMode, maxLlmCalls)를 하나의 InvocationContext로 묶어 전달합니다. 이후 Agent가 Event를 yield할 때마다 Runner가 먼저 커밋한 뒤 재개(Yield -> Commit -> Resume)하므로 멀티턴과 툴 루프에서도 맥락과 상태가 안전하게 유지됩니다.',
   ),
   SpeakerNote(
     page: 19,

@@ -1506,6 +1506,9 @@ final agent = Agent(name: 'dash');
       await tester.pump();
       expect(find.textContaining('설계도(Agent)'), findsOneWidget);
       expect(find.text('Agent (설계도)'), findsOneWidget);
+      expect(find.textContaining('Yield -> Commit -> Resume'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('RunConfig'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('InMemoryRunner'), findsAtLeastNWidgets(1));
     });
 
     testWidgets('Local LM Studio Gemma 4 stop and provider configuration work cleanly', (tester) async {

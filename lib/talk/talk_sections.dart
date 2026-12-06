@@ -309,13 +309,13 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
                   headline: '2단계 · BaseSessionService에서 세션 복원 및 InvocationContext 생성',
                   dataFlow: '세션 로드: session.events (이전 대화) + session.state["user:lang"] 복원',
                   details: [
-                    'runner.sessionService.getSession(appName:, userId:, sessionId:)로 기존 events와 state 복원',
-                    '새 사용자 메시지를 appendEvent()로 세션에 기록한 뒤 InvocationContext에 묶어 전달',
-                    '에이전트 트리 · 서비스(Session/Memory/Artifact) · 플러그인을 하나의 실행 컨텍스트로 통합',
+                    'runner.sessionService.getSession()으로 기존 events·state를 복원하고 새 메시지를 appendEvent()로 기록',
+                    'Session · Memory · ArtifactService · Plugins · RunConfig(StreamingMode, maxLlmCalls)를 InvocationContext로 통합',
+                    'Agent가 Event를 yield할 때마다 Runner가 먼저 커밋한 뒤 다음 줄을 재개(Yield -> Commit -> Resume)',
                   ],
                   apiSignature: '''final session = await runner.sessionService.getSession(
   appName: runner.appName, userId: 'u1', sessionId: s.id,
-); // -> InvocationContext 생성 후 agent.runAsync(ctx) 진입''',
+); // -> InvocationContext + RunConfig로 agent.runAsync(ctx) 진입''',
                 ),
                 FlowStep(
                   '3. Agent',

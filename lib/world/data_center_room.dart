@@ -448,10 +448,10 @@ class DataCenterRoomScene {
       root.add(legNode);
     }
 
-    // Operator Dash mascot (`gemma_dash`) perched beside the laptop.
+    // Operator Dash mascot (`gemma_dash`) perched beside the laptop (`z = -1.42`).
     deskDash = DashMascot.create(
       name: 'gemma_dash',
-      position: vm.Vector3(-0.96, _deskTopY, _deskZ + 0.04),
+      position: vm.Vector3(-0.92, _deskTopY, _deskZ + 0.13),
       rotY: 0.35,
       scale: 0.30,
       scarfColor: DeckPalette.emerald,
@@ -642,15 +642,16 @@ class DataCenterRoomScene {
     _primitiveShellSwapNodes.add(tree);
     root.add(tree);
 
-    // 3. Hero Wall Christmas Wreath centered behind Operator Desk
+    // 3. Hero Wall Christmas Wreath mounted cleanly in front of `dc_display_wall`
+    // (`dc_display_wall` front ribs reach `z = -4.235`).
     final wreath = Node(
       name: 'dc_hero_wreath',
-      localTransform: trs(vm.Vector3(0.0, 2.85, -4.60)),
+      localTransform: trs(vm.Vector3(0.0, 2.92, -4.14)),
     );
     wreath.add(
       WorldShapes.meshNode(
         name: 'dc_wreath_ring',
-        geometry: TorusGeometry(radius: 0.60, tubeRadius: 0.13, radialSegments: 24),
+        geometry: TorusGeometry(radius: 0.44, tubeRadius: 0.095, radialSegments: 24),
         material: pineMat,
         position: vm.Vector3.zero(),
         rotX: math.pi * 0.5,
@@ -660,37 +661,66 @@ class DataCenterRoomScene {
     wreath.add(
       WorldShapes.meshNode(
         name: 'dc_wreath_bow',
-        geometry: CuboidGeometry(vm.Vector3(0.42, 0.20, 0.12)),
+        geometry: CuboidGeometry(vm.Vector3(0.32, 0.15, 0.09)),
         material: redGlow,
-        position: vm.Vector3(0, 0.62, 0.08),
+        position: vm.Vector3(0, 0.44, 0.07),
         shadowMode: ShadowCastingMode.off,
       ),
     );
+    for (final side in [-1.0, 1.0]) {
+      wreath.add(
+        WorldShapes.meshNode(
+          name: 'dc_wreath_ribbon_${side.toInt()}',
+          geometry: CuboidGeometry(vm.Vector3(0.08, 0.22, 0.04)),
+          material: redGlow,
+          position: vm.Vector3(side * 0.10, 0.29, 0.06),
+          rotZ: side * 0.28,
+          shadowMode: ShadowCastingMode.off,
+        ),
+      );
+    }
     for (var i = 0; i < 10; i++) {
       final a = i * (math.pi * 2.0 / 10.0);
       wreath.add(
         WorldShapes.meshNode(
           name: 'dc_wreath_berry_$i',
-          geometry: SphereGeometry(radius: 0.07, segments: 6, rings: 5),
+          geometry: SphereGeometry(radius: 0.055, segments: 6, rings: 5),
           material: i.isEven ? goldGlow : redGlow,
-          position: vm.Vector3(math.cos(a) * 0.60, math.sin(a) * 0.60, 0.10),
+          position: vm.Vector3(math.cos(a) * 0.44, math.sin(a) * 0.44, 0.08),
           shadowMode: ShadowCastingMode.off,
         ),
       );
     }
     root.add(wreath);
 
-    // 4. Overhead Holiday String Lights (North wall arc + cable trays)
+    // 4. Overhead Holiday Garland & String Lights (North wall arch above display + cable trays)
+    vm.Vector3 northGarlandPt(int idx) {
+      final u = idx / 12.0;
+      return vm.Vector3(
+        -4.2 + u * 8.4,
+        4.26 - math.sin(u * math.pi) * 0.24,
+        -4.52,
+      );
+    }
+    for (var i = 0; i < 12; i++) {
+      root.add(
+        WorldShapes.beam(
+          name: 'dc_north_garland_$i',
+          start: northGarlandPt(i),
+          end: northGarlandPt(i + 1),
+          thickness: 0.06,
+          material: pineMat,
+        ),
+      );
+    }
     for (var i = 0; i < 13; i++) {
-      final u = i / 12.0;
-      final x = -4.6 + u * 9.2;
-      final y = 4.25 - math.sin(u * math.pi) * 0.38;
+      final p = northGarlandPt(i);
       root.add(
         WorldShapes.meshNode(
           name: 'dc_north_fairy_$i',
-          geometry: SphereGeometry(radius: 0.07, segments: 6, rings: 5),
+          geometry: SphereGeometry(radius: 0.055, segments: 6, rings: 5),
           material: baubles[i % 3],
-          position: vm.Vector3(x, y, -4.55),
+          position: vm.Vector3(p.x, p.y - 0.055, p.z + 0.03),
           shadowMode: ShadowCastingMode.off,
         ),
       );
@@ -701,7 +731,7 @@ class DataCenterRoomScene {
         root.add(
           WorldShapes.meshNode(
             name: 'dc_tray_fairy_${trayX}_$i',
-            geometry: SphereGeometry(radius: 0.065, segments: 6, rings: 5),
+            geometry: SphereGeometry(radius: 0.055, segments: 6, rings: 5),
             material: baubles[(i + (trayX > 0 ? 1 : 0)) % baubles.length],
             position: vm.Vector3(trayX, _roomH - 0.22, z),
             shadowMode: ShadowCastingMode.off,
@@ -713,7 +743,7 @@ class DataCenterRoomScene {
     // 5. Miniature Desktop Holiday Tree + Gift opposite `gemma_dash`
     final deskTree = Node(
       name: 'dc_desk_mini_tree',
-      localTransform: trs(vm.Vector3(0.98, _deskTopY, _deskZ - 0.12)),
+      localTransform: trs(vm.Vector3(0.94, _deskTopY, _deskZ - 0.19)),
     );
     deskTree.add(
       WorldShapes.meshNode(
@@ -834,37 +864,39 @@ class DataCenterRoomScene {
       );
     }
 
-    // 2. Sculpted Workstation Desk centered flush between raised floor (`y=0.38`)
-    // and `_deskTopY = 1.02` (`dc_desk.glb` raw bounds: `0.73 x 0.38 x 0.39`, ctr `(0.36, _, -0.18)`).
-    const deskSx = 3.20;
-    const deskSy = (_deskTopY - 0.38) / 0.38;
-    const deskSz = 2.65;
+    // 2. Sculpted Workstation Desk centered squarely on `(0, _deskZ)` between
+    // raised floor (`y=0.38`) and `_deskTopY = 1.02` (`dc_desk.glb` raw bounds
+    // `x: [-0.01, 0.724]`, `y: [0, 0.384]`, `z: [-0.38, 0.176]` -> after
+    // `flutter_scene` Z-flip, local center is `(0.357, _, +0.102)`).
+    const deskSx = 3.40;
+    const deskSy = (_deskTopY - 0.38) / 0.384;
+    const deskSz = 2.25;
     mount(
       'assets/models/dc_desk.glb',
       name: 'dc_desk_glb',
-      position: vm.Vector3(-0.36 * deskSx, 0.38, _deskZ + 0.18 * deskSz),
+      position: vm.Vector3(-0.357 * deskSx, 0.38, _deskZ - 0.102 * deskSz),
       scaleVec: vm.Vector3(deskSx, deskSy, deskSz),
       tintFactor: const Color(0xFF475569),
     );
 
     // 3. Sculpted Ergonomic Chair seated physically clear in front of the desk
-    // (`desk front z = -0.61`, chair center `z = 0.02` -> ~26cm clearance) and
+    // (`desk front z = -0.925`, chair center `z = -0.25` -> ~31cm clearance) and
     // angled toward the laptop while keeping `laptopLockShot` (`z = -0.46`) clear.
     mount(
       'assets/models/dc_chair.glb',
       name: 'dc_chair_glb',
-      position: vm.Vector3(1.05, 0.38, 0.02),
-      rotY: -2.52,
-      scale: 1.48,
+      position: vm.Vector3(0.98, 0.38, -0.25),
+      rotY: -2.48,
+      scale: 1.45,
     );
 
-    // 4. Sculpted Coffee Cup next to the Gemma 4 laptop.
+    // 4. Sculpted Coffee Cup seated firmly on the desk front-left of the laptop.
     mount(
       'assets/models/food_cup_coffee.glb',
       name: 'dc_coffee_cup',
-      position: vm.Vector3(0.86, _deskTopY, _deskZ + 0.22),
+      position: vm.Vector3(0.86, _deskTopY, _deskZ + 0.27),
       rotY: 0.4,
-      scale: 0.58,
+      scale: 0.72,
       castShadow: false,
     );
 
@@ -902,9 +934,9 @@ class DataCenterRoomScene {
     mount(
       'assets/models/custom_christmas_tree.glb',
       name: 'dc_desk_mini_tree_glb',
-      position: vm.Vector3(0.98, _deskTopY, _deskZ - 0.12),
+      position: vm.Vector3(0.94, _deskTopY, _deskZ - 0.19),
       rotY: 0.4,
-      scale: 0.28,
+      scale: 0.34,
       castShadow: false,
     );
 

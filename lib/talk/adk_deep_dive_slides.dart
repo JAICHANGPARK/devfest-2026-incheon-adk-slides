@@ -109,30 +109,31 @@ final mem = await memoryService.searchMemory(
     index: 3,
     blockName: '04 Runner · Event',
     title: 'Runner · Event · 설계도(Agent)를 돌리는 실행 엔진',
-    subtitle: 'Agent가 "설계도(레시피)"라면, Runner는 Session · Memory · Tool을 연결해 실제로 실행·저장하는 "엔진"입니다.',
+    subtitle: 'Agent가 설계도라면, Runner는 Session·Memory·Artifact·Plugins를 조립해 실행하는 엔진입니다.',
     points: [
       (
-        '왜 agent.run() 대신 Runner를 쓰나요?',
-        '로직과 저장소를 분리합니다. 개발은 InMemoryRunner, 운영은 DB·Memory를 주입한 Runner로 교체합니다.',
+        'Yield -> Commit -> Resume 양방향 루프',
+        'Agent가 Event를 yield해 멈추면 Runner가 Session·stateDelta를 커밋한 뒤 재개합니다.',
       ),
       (
-        'yield -> commit -> next 실행 루프 자동화',
-        'LLM 추론 -> Tool 실행 -> stateDelta 세션 커밋 -> 다음 에이전트 전달까지 Runner가 순서대로 책임집니다.',
+        'InMemoryRunner vs 운영 Runner',
+        '개발은 InMemoryRunner, 운영은 DB·Memory·Artifact·Plugins 주입 Runner로 교체합니다.',
       ),
       (
-        'UI와의 단일 접점: Stream<Event>',
-        'runner.runAsync()가 반환하는 스트림만 구독하면 생각·툴 호출·최종 답변을 Flutter UI에 실시간 표시합니다.',
+        'RunConfig 가드레일 · Stream<Event>',
+        'StreamingMode.sse와 maxLlmCalls(무한 루프 차단)를 제어하며 UI로 스트리밍합니다.',
       ),
     ],
     codeTitle: 'adk_runner_engine.dart',
-    code: '''final runner = Runner( // 개발 시 InMemoryRunner(agent: planner, autoCreateSession: true)
-  appName: 'devfest_app', agent: planner,
-  sessionService: sessionService, memoryService: memoryService,
+    code: '''final runner = Runner( // 개발: InMemoryRunner
+  appName: 'devfest', agent: planner,
+  sessionService: db, memoryService: mem,
+  artifactService: art, plugins: [LogPlugin()],
 );
-await for (final event in runner.runAsync(
-  userId: 'u1', sessionId: session.id,
-  newMessage: Content.userText('세션 요약해줘'),
-)) { renderStreamEvent(event); }''',
+await for (final ev in runner.runAsync(
+  userId: 'u1', sessionId: s.id, newMessage: msg,
+  runConfig: RunConfig(maxLlmCalls: 25),
+)) { renderEvent(ev); }''',
   );
 
   static const List<_DeepDiveSpec> _specs = <_DeepDiveSpec>[
@@ -277,7 +278,7 @@ await for (final event in runner.runAsync(
                       AdkCodeBlock(
                         title: spec.codeTitle,
                         code: spec.code,
-                        fontSize: 16.5,
+                        fontSize: 15.5,
                       ),
                     ],
                   ),
@@ -748,33 +749,46 @@ class _RunnerEventDiagram extends StatelessWidget {
             SizedBox(width: 10),
             Expanded(
               child: _DiagramBox(
-                title: 'Services (저장소)',
-                subtitle: 'Session · Memory · Tool',
+                title: 'Services & Plugins',
+                subtitle: 'Session · Memory · Artifact · RunConfig',
               ),
             ),
           ],
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 19, color: DeckPalette.inkMuted),
+          child: Icon(Icons.arrow_downward_rounded, size: 18, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
-          title: 'Runner.runAsync(userId, sessionId, newMessage)',
-          subtitle: '설계도와 저장소를 조립해 InvocationContext 생성 및 루프 실행',
+          title: 'Runner.runAsync(..., runConfig: RunConfig)',
+          subtitle: 'InvocationContext 조립 · maxLlmCalls 가드레일',
           filled: true,
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 19, color: DeckPalette.inkMuted),
+          child: Icon(Icons.arrow_downward_rounded, size: 18, color: DeckPalette.inkMuted),
         ),
         _DiagramBox(
-          title: '1. Yield · Commit 루프 (stateDelta · escalate)',
-          subtitle: 'LLM 추론 -> Tool 실행 -> Session/State 커밋까지 자동 순환',
+          title: 'Yield -> Commit -> Resume 양방향 루프',
+          subtitle: 'Agent yield 대기 -> Session·stateDelta 커밋 -> 다음 턴/Tool 재개',
         ),
         Center(
-          child: Icon(Icons.arrow_downward_rounded, size: 19, color: DeckPalette.inkMuted),
+          child: Icon(Icons.arrow_downward_rounded, size: 18, color: DeckPalette.inkMuted),
         ),
-        _DiagramBox(
-          title: '2. Stream<Event> -> Flutter UI (AdkChatView)',
-          subtitle: 'Thought · Call · FinalText가 UI 위젯으로 실시간 스트리밍',
+        Row(
+          children: [
+            Expanded(
+              child: _DiagramBox(
+                title: '개발 · InMemoryRunner',
+                subtitle: '메모리 즉시 실행 · 프로토타입',
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: _DiagramBox(
+                title: '운영 · Runner',
+                subtitle: 'DB · Memory · Artifact · Plugins',
+              ),
+            ),
+          ],
         ),
       ],
     );
