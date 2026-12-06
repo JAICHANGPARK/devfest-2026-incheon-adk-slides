@@ -53,14 +53,16 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   ),
   TalkPin(
     vm.Vector3(61.0, 7.6, 29.5),
-    'adk eval 평가 구역',
+    '05 adk eval 평가 구역',
+    order: 5,
     sub: '18개 지표 · 반복 검증',
     color: DeckPalette.emerald,
   ),
   TalkPin(
     vm.Vector3(61.5, 14.5, 57.5),
-    '우주선 발사 스테이션',
-    sub: 'Pad 01 · LZ-1 회수 패드',
+    '06 우주선 발사 스테이션',
+    order: 6,
+    sub: 'adk web · LZ-1 회수 패드',
     color: DeckPalette.coral,
   ),
   TalkPin(
@@ -79,7 +81,8 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   ),
   TalkPin(
     vm.Vector3(-1.8, 12.4, 27.5),
-    'ADK 루프탑 카페',
+    '00 ADK 루프탑 카페',
+    order: 0,
     sub: '발표 노트북 테라스',
     color: DeckPalette.amber,
   ),
