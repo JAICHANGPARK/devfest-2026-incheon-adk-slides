@@ -32,6 +32,7 @@ import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
 import 'package:adk_dart_3d_slides/talk/talk_overlay.dart';
 import 'package:adk_dart_3d_slides/talk/talk_sections.dart';
+import 'package:adk_dart_3d_slides/theme/deck_theme.dart';
 import 'package:adk_dart_3d_slides/world/city_scenery.dart';
 import 'package:adk_dart_3d_slides/world/city_traffic.dart';
 import 'package:adk_dart_3d_slides/world/conference_room.dart';
@@ -2790,6 +2791,77 @@ final agent = Agent(name: 'dash');
       expect(adkScript, contains('Gemini('));
       expect(adkScript, contains('_DevFestFallbackLlm'));
       expect(adkScript, isNot(contains('class EchoModel')));
+    });
+
+    test('computeWorldPinLayouts keeps all 3D Dash pins clear of left HUD card and viewport edges', () {
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+      addTearDown(talk.dispose);
+
+      for (final section in talk.sections) {
+        for (final stop in section.stops) {
+          final card = stop.card;
+          final hasCode = card.codeSnippet != null;
+          final hasWideFlow = card.facts.any(
+            (f) => f is FactFlow && f.steps.length >= 4,
+          );
+          final cardWidth = hasCode
+              ? 810.0
+              : hasWideFlow
+              ? 750.0
+              : 630.0;
+          final cardRect = Rect.fromLTWH(DeckLayout.margin, 26, cardWidth, 784);
+
+          for (var b = 0; b < stop.beats.length; b++) {
+            final beat = stop.beats[b];
+            if (!beat.showCard || beat.pins.isEmpty) continue;
+            final cam = PerspectiveCamera(
+              position: beat.shot.eye,
+              target: beat.shot.target,
+              fovRadiansY: beat.shot.fovRadians,
+              fovNear: 0.2,
+              fovFar: 520.0,
+            );
+            final projected = [
+              for (final p in beat.pins)
+                projectToScreen(p.worldPos, cam, DeckLayout.canvasSize),
+            ];
+            final placed = computeWorldPinLayouts(
+              pins: beat.pins,
+              projectedPositions: projected,
+              canvasSize: DeckLayout.canvasSize,
+              spacious: beat.pins.length <= 4,
+              occludedCardRect: cardRect,
+            );
+
+            for (final item in placed) {
+              expect(
+                item.rect.left,
+                greaterThanOrEqualTo(cardRect.right + 16.0 - 0.01),
+                reason:
+                    '${stop.id}[$b] pin "${item.pin.label}" clipped behind left HUD card (${item.rect.left} < ${cardRect.right + 16})',
+              );
+              expect(
+                item.rect.right,
+                lessThanOrEqualTo(DeckLayout.canvasSize.width - 15.9),
+                reason:
+                    '${stop.id}[$b] pin "${item.pin.label}" overflowed right viewport edge',
+              );
+            }
+
+            if (stop.id == 'how_adk_works' && b == 0) {
+              expect(
+                placed.map((e) => e.pin.label),
+                containsAll(<String>[
+                  '1. User -> Content',
+                  'Stream<Event> 파이프라인',
+                ]),
+              );
+              expect(placed[0].rect.overlaps(placed[1].rect), isFalse);
+            }
+          }
+        }
+      }
     });
   });
 }

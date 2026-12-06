@@ -105,7 +105,7 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
-            // Projected 3D world-space labels (hidden when covered by left HUD card).
+            // Projected 3D world-space labels (clamped cleanly outside left HUD card).
             if (pins.isNotEmpty &&
                 chromeAlpha * cardAlpha > 0.01 &&
                 !talk.isDeepDive2d &&
@@ -120,7 +120,7 @@ class TalkOverlay extends StatelessWidget {
                       camera: camera,
                       spacious: talk.isOverview || !beat.showCard || pins.length <= 4,
                       occludedCardRect: (!talk.isOverview && !talk.isIntro2d && beat.showCard)
-                          ? Rect.fromLTWH(DeckLayout.margin - 20, 20, cardWidth + 95, 580)
+                          ? Rect.fromLTWH(DeckLayout.margin, 26, cardWidth, 784)
                           : null,
                     ),
                   ),
@@ -239,7 +239,7 @@ class TalkOverlay extends StatelessWidget {
                 cardAlpha > 0.01)
               Positioned(
                 left: DeckLayout.margin,
-                top: 38,
+                top: 26,
                 width: cardWidth,
                 child: IgnorePointer(
                   ignoring: cardAlpha < 0.9,
@@ -389,6 +389,10 @@ class _HudCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasCode = card.codeSnippet != null;
+    final hasWideFlow = card.facts.any(
+      (f) => f is FactFlow && f.steps.length >= 4,
+    );
+    final compactVertical = hasCode || hasWideFlow;
     final highlighted = card.codeHighlights[beatIndex] ?? const <int>[];
     final beatNote = card.beatNotes[beatIndex];
 
@@ -397,14 +401,14 @@ class _HudCard extends StatelessWidget {
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 760),
+          constraints: const BoxConstraints(maxHeight: 784),
           child: SingleChildScrollView(
             child: Container(
               padding: EdgeInsets.fromLTRB(
                 30,
-                hasCode ? 22 : 28,
+                compactVertical ? 20 : 28,
                 30,
-                hasCode ? 22 : 28,
+                compactVertical ? 20 : 28,
               ),
               decoration: BoxDecoration(
                 color: DeckPalette.panel.withValues(alpha: 0.94),
@@ -430,30 +434,30 @@ class _HudCard extends StatelessWidget {
                       letterSpacing: 0.8,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compactVertical ? 6 : 8),
                   Text(
                     card.title,
                     style: DeckText.display(
-                      hasCode ? 34 : 40,
+                      hasCode ? 34 : (hasWideFlow ? 36 : 40),
                       height: 1.15,
                       weight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: compactVertical ? 8 : 10),
                   Text(
                     card.summary,
                     style: DeckText.body(
-                      hasCode ? 18.5 : 20.5,
+                      hasCode ? 18.5 : (hasWideFlow ? 19.0 : 20.5),
                       color: DeckPalette.inkDim,
-                      height: 1.45,
+                      height: 1.4,
                     ),
                   ),
                   if (card.facts.isNotEmpty) ...[
-                    const SizedBox(height: 16),
+                    SizedBox(height: compactVertical ? 12 : 16),
                     Container(height: 1, color: DeckPalette.line),
-                    const SizedBox(height: 14),
+                    SizedBox(height: compactVertical ? 10 : 14),
                     for (var i = 0; i < card.facts.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 11),
+                      if (i > 0) SizedBox(height: compactVertical ? 9 : 11),
                       _buildFact(card.facts[i]),
                     ],
                   ],
@@ -982,6 +986,130 @@ class _FactScaleBar extends StatelessWidget {
   }
 }
 
+/// Resolved on-screen placement for one projected [TalkPin] guaranteed not to
+/// clip behind the left HUD card or overflow the viewport edges.
+class PlacedWorldPin {
+  const PlacedWorldPin({
+    required this.pin,
+    required this.rect,
+    required this.maxWidth,
+  });
+
+  final TalkPin pin;
+  final Rect rect;
+  final double maxWidth;
+}
+
+double _estimatePinTextWidth(String text, double fontSize) {
+  var width = 0.0;
+  for (final codeUnit in text.codeUnits) {
+    if (codeUnit >= 0x1100) {
+      width += fontSize * 1.02;
+    } else if (codeUnit == 0x20) {
+      width += fontSize * 0.36;
+    } else {
+      width += fontSize * 0.62;
+    }
+  }
+  return width;
+}
+
+/// Computes non-overlapping, unclipped screen rects for [pins] given their
+/// projected 2D anchor positions. Exposed for layout verification tests.
+List<PlacedWorldPin> computeWorldPinLayouts({
+  required List<TalkPin> pins,
+  required List<Offset?> projectedPositions,
+  required Size canvasSize,
+  required bool spacious,
+  Rect? occludedCardRect,
+  double bottomReserved = 92.0,
+}) {
+  final double edgeMargin = 16.0;
+  final double safeMinLeft = occludedCardRect != null
+      ? (occludedCardRect.right + 16.0).clamp(
+          edgeMargin,
+          canvasSize.width - 140.0,
+        )
+      : edgeMargin;
+  final double availableWidth =
+      (canvasSize.width - safeMinLeft - edgeMargin).clamp(120.0, 560.0);
+  final double labelFontSize = spacious ? 20.0 : 17.5;
+  final double subFontSize = spacious ? 16.0 : 14.5;
+  final double padH = spacious ? 34.0 : 28.0;
+  final double orderW = spacious ? 38.0 : 32.0;
+
+  final placed = <PlacedWorldPin>[];
+
+  for (var i = 0; i < pins.length; i++) {
+    final pos = i < projectedPositions.length ? projectedPositions[i] : null;
+    if (pos == null) continue;
+
+    // Skip pins whose 3D anchor is deeply hidden behind the far-left HUD card.
+    if (occludedCardRect != null &&
+        pos.dx < occludedCardRect.right - 220.0 &&
+        pos.dy >= occludedCardRect.top - 20.0 &&
+        pos.dy <= occludedCardRect.bottom + 20.0) {
+      continue;
+    }
+
+    final pin = pins[i];
+    final labelW = _estimatePinTextWidth(pin.label, labelFontSize);
+    final subW = pin.sub != null
+        ? _estimatePinTextWidth(pin.sub!, subFontSize)
+        : 0.0;
+    final textW = labelW > subW ? labelW : subW;
+    final estWidth = (textW + padH + (pin.order != null ? orderW : 0.0) + 12.0)
+        .clamp(84.0, availableWidth);
+    final estHeight = pin.sub != null
+        ? (spacious ? 68.0 : 58.0)
+        : (spacious ? 48.0 : 42.0);
+
+    final maxLeft = (canvasSize.width - estWidth - edgeMargin).clamp(
+      safeMinLeft,
+      canvasSize.width - edgeMargin,
+    );
+    final maxTop = (canvasSize.height - bottomReserved - estHeight).clamp(
+      edgeMargin,
+      canvasSize.height - edgeMargin,
+    );
+
+    final left = (pos.dx - estWidth * 0.5).clamp(safeMinLeft, maxLeft);
+    var top = (pos.dy - estHeight * 0.78).clamp(edgeMargin, maxTop);
+
+    // Nudge vertically if this pill would collide with an already-placed pill.
+    for (var attempt = 0; attempt < 6; attempt++) {
+      final candidate = Rect.fromLTWH(left, top, estWidth, estHeight);
+      Rect? collision;
+      for (final existing in placed) {
+        if (existing.rect.inflate(6.0).overlaps(candidate)) {
+          collision = existing.rect;
+          break;
+        }
+      }
+      if (collision == null) break;
+      final tryAbove = collision.top - estHeight - 10.0;
+      final tryBelow = collision.bottom + 10.0;
+      if (tryBelow <= maxTop) {
+        top = tryBelow;
+      } else if (tryAbove >= edgeMargin) {
+        top = tryAbove;
+      } else {
+        break;
+      }
+    }
+
+    placed.add(
+      PlacedWorldPin(
+        pin: pin,
+        rect: Rect.fromLTWH(left, top, estWidth, estHeight),
+        maxWidth: availableWidth,
+      ),
+    );
+  }
+
+  return placed;
+}
+
 class _WorldPinsLayer extends StatelessWidget {
   const _WorldPinsLayer({
     required this.pins,
@@ -997,68 +1125,77 @@ class _WorldPinsLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final halfEstW = spacious ? 120.0 : 96.0;
-    final maxLeft = DeckLayout.canvasSize.width - (spacious ? 276.0 : 228.0);
-    final offsetTop = spacious ? 36.0 : 28.0;
-    final maxTop = DeckLayout.canvasSize.height - 154.0;
+    final projected = <Offset?>[
+      for (final pin in pins)
+        projectToScreen(pin.worldPos, camera, DeckLayout.canvasSize),
+    ];
+    final placedPins = computeWorldPinLayouts(
+      pins: pins,
+      projectedPositions: projected,
+      canvasSize: DeckLayout.canvasSize,
+      spacious: spacious,
+      occludedCardRect: occludedCardRect,
+    );
 
     return Stack(
       children: [
-        for (final pin in pins)
-          if (projectToScreen(pin.worldPos, camera, DeckLayout.canvasSize)
-              case final pos?)
-            if (occludedCardRect == null || !occludedCardRect!.contains(pos))
-              Positioned(
-                left: (pos.dx - halfEstW).clamp(16.0, maxLeft),
-                top: (pos.dy - offsetTop).clamp(16.0, maxTop),
-                child: Container(
-                  padding: spacious
-                      ? const EdgeInsets.symmetric(horizontal: 16, vertical: 9)
-                      : const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.96),
-                    borderRadius: BorderRadius.circular(spacious ? 12 : 10),
-                    border: Border.all(
-                      color: pin.color.withValues(alpha: 0.72),
-                      width: 1.8,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.16),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+        for (final item in placedPins)
+          Positioned(
+            left: item.rect.left,
+            top: item.rect.top,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: item.maxWidth),
+              child: Container(
+                padding: spacious
+                    ? const EdgeInsets.symmetric(horizontal: 16, vertical: 9)
+                    : const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.96),
+                  borderRadius: BorderRadius.circular(spacious ? 12 : 10),
+                  border: Border.all(
+                    color: item.pin.color.withValues(alpha: 0.72),
+                    width: 1.8,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (pin.order != null) ...[
-                        Container(
-                          width: spacious ? 28 : 24,
-                          height: spacious ? 28 : 24,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: pin.color,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            '${pin.order}',
-                            style: DeckText.mono(
-                              spacious ? 16.5 : 15.0,
-                              color: Colors.white,
-                              weight: FontWeight.w800,
-                            ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (item.pin.order != null) ...[
+                      Container(
+                        width: spacious ? 28 : 24,
+                        height: spacious ? 28 : 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: item.pin.color,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '${item.pin.order}',
+                          style: DeckText.mono(
+                            spacious ? 16.5 : 15.0,
+                            color: Colors.white,
+                            weight: FontWeight.w800,
                           ),
                         ),
-                        SizedBox(width: spacious ? 10 : 8),
-                      ],
-                      Column(
+                      ),
+                      SizedBox(width: spacious ? 10 : 8),
+                    ],
+                    Flexible(
+                      child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            pin.label,
+                            item.pin.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: DeckText.display(
                               spacious ? 20.0 : 17.5,
                               color: DeckPalette.ink,
@@ -1066,22 +1203,26 @@ class _WorldPinsLayer extends StatelessWidget {
                               height: 1.15,
                             ),
                           ),
-                          if (pin.sub != null)
+                          if (item.pin.sub != null)
                             Text(
-                              pin.sub!,
+                              item.pin.sub!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: DeckText.body(
                                 spacious ? 16.0 : 14.5,
-                                color: pin.color,
+                                color: item.pin.color,
                                 weight: FontWeight.w700,
                                 height: 1.2,
                               ),
                             ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
+            ),
+          ),
       ],
     );
   }
