@@ -2101,6 +2101,35 @@ final agent = Agent(name: 'dash');
           equals('glTF'),
           reason: 'Invalid glTF magic header in $assetPath',
         );
+        final bd = bytes.buffer.asByteData();
+        final jsonLen = bd.getUint32(12, Endian.little);
+        final gltf = jsonDecode(
+          utf8.decode(bytes.sublist(20, 20 + jsonLen)),
+        ) as Map<String, dynamic>;
+        final images = (gltf['images'] as List?) ?? const <dynamic>[];
+        final bufferViews = (gltf['bufferViews'] as List?) ?? const <dynamic>[];
+        final binPayloadOffset = 20 + jsonLen + 8;
+        for (var i = 0; i < images.length; i++) {
+          final img = images[i] as Map<String, dynamic>;
+          expect(
+            img.containsKey('uri'),
+            isFalse,
+            reason:
+                '$assetPath image[$i] must be embedded in BIN chunk, not external URI (${img['uri']})',
+          );
+          final bvIdx = img['bufferView'] as int?;
+          expect(bvIdx, isNotNull, reason: '$assetPath image[$i] missing bufferView');
+          final bv = bufferViews[bvIdx!] as Map<String, dynamic>;
+          final imgOff = binPayloadOffset + ((bv['byteOffset'] as int?) ?? 0);
+          final imgLen = bv['byteLength'] as int;
+          expect(imgOff + imgLen, lessThanOrEqualTo(bytes.length));
+          // Verify embedded PNG signature.
+          expect(
+            bytes.sublist(imgOff, imgOff + 4),
+            equals(<int>[0x89, 0x50, 0x4E, 0x47]),
+            reason: '$assetPath image[$i] does not start with PNG header',
+          );
+        }
       }
 
       for (final customAsset in const <String>[
