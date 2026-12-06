@@ -95,6 +95,19 @@ OfflineStreamPlan buildOfflineStreamSinglePlan(String prompt) {
       keywords.any((kw) => lower.contains(kw));
 
   if (matchesAny(const <String>[
+    '카운터',
+    '몇 번',
+    'count',
+    '버튼',
+  ])) {
+    return const OfflineStreamPlan(
+      toolToCall: 'get_counter_state',
+      toolArgs: <String, Object?>{},
+      thoughtText: '인앱 카운터 상태를 확인하기 위해 get_counter_state FunctionTool을 호출합니다.',
+    );
+  }
+
+  if (matchesAny(const <String>[
     '누구',
     '소개',
     '안녕',
@@ -112,7 +125,7 @@ OfflineStreamPlan buildOfflineStreamSinglePlan(String prompt) {
 저는 **GDG DevFest 2026 인천** 발표 앱 안에서 실행 중인 **ADK Dart (`adk_dart`)** 기본 에이전트입니다.
 
 - **핵심 역할**: 사용자 질문을 받아 필요한 `FunctionTool`을 호출하고, `Stream<Event>`로 사고 과정과 결과를 실시간 전달합니다.
-- **사용 가능한 도구**: `get_devfest_session_info` (세션 일정 조회) · `get_incheon_weather` (송도 날씨 조회)
+- **사용 가능한 도구**: `get_counter_state` (인앱 카운터 상태) · `get_devfest_session_info` (세션 일정 조회) · `get_incheon_weather` (송도 실시간 날씨 조회)
 - **질문 예시**: `"인천 송도 날씨 어때?"`, `"세션 3 시간과 연사 알려줘"`, `"ADK 2.0이 뭐가 달라졌어?"`''',
     );
   }
@@ -191,10 +204,12 @@ String formatToolResultMarkdown(
   Map<String, Object?> data,
 ) {
   return switch (toolName) {
+    'get_counter_state' =>
+      '현재 인앱 카운터는 **${data['count']}회** 눌렸습니다! `Flutter` 위젯 상태와 `adk_dart` 에이전트가 같은 Dart 메모리 안에서 `get_counter_state()` 도구로 즉시 상태를 공유합니다.',
     'get_incheon_weather' => '''### ${data['location']} 현재 날씨
 - **기온**: `${data['tempC']}°C`
 - **상태**: **${data['sky']}**
-- **안내**: `get_incheon_weather` 도구 조회 결과, DevFest 2026 인천 행사 참여하기 좋은 맑은 날씨입니다.''',
+- **조회 출처**: `${data['source'] ?? 'open_meteo_live'}` (`get_incheon_weather` 도구 조회 결과)''',
     'query_openapi_catalog' => '''### OpenAPI 카탈로그 조회 완료
 - **엔드포인트**: `${data['endpoints']}`
 - **스키마 검증**: ${data['refStatus']}''',

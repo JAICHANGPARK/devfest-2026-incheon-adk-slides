@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
 import 'offline_prompt_router.dart';
+import 'weather_tool.dart';
 import 'web_search_tool.dart';
 
 /// Web-compatible ADK showcase runtime (no `dart:io` or `dart:ffi` dependencies)
@@ -75,6 +76,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   String _streamedAnswer = '';
   String? _finalAnswerAuthor;
   String _activeUserPrompt = '';
+  int _inAppCounter = 0;
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
 
   String get apiKey => _apiKey;
@@ -98,7 +100,15 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get streamedAnswer => _streamedAnswer;
   String? get finalAnswerAuthor => _finalAnswerAuthor;
   String get activeUserPrompt => _activeUserPrompt;
+  int get inAppCounter => _inAppCounter;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
+
+  /// Updates the live in-app Flutter counter value exposed via `get_counter_state`.
+  void setInAppCounter(int count) {
+    final safe = count < 0 ? 0 : count;
+    if (_inAppCounter == safe) return;
+    _inAppCounter = safe;
+  }
 
   /// Updates Gemini API key, model ID, local LLM endpoint/model, MCP URL,
   /// and fallback settings.
@@ -223,32 +233,25 @@ class DemoAdkRuntime extends ChangeNotifier {
 
     final buffers = <String, StringBuffer>{};
     try {
-      switch (scenario) {
-        case DemoScenarioId.streamSingle:
-          await _runStreamSingle(prompt, buffers);
-        case DemoScenarioId.localLlm:
-          await _runLocalLlm(prompt, buffers);
-        case DemoScenarioId.sequential:
-          await _runSequential(buffers);
-        case DemoScenarioId.parallel:
-          await _runParallel(buffers);
-        case DemoScenarioId.loop:
-          await _runLoop(buffers);
-        case DemoScenarioId.workflowDag:
-          await _runWorkflowDag(prompt, buffers);
-        case DemoScenarioId.toolsFoundry:
-          await _runToolsFoundry(prompt, buffers);
-        case DemoScenarioId.mcpA2a:
-          await _runMcpA2a(buffers);
-      }
-
-      if (isLiveLocal ||
+      final bool tryLocalLive =
+          isLiveLocal ||
           (scenario == DemoScenarioId.localLlm &&
               _allowLocalScenarioAutoConnect &&
-              _localBaseUrl.isNotEmpty)) {
-        await _appendLocalOpenAiLiveResponse(prompt, buffers);
+              _localBaseUrl.isNotEmpty);
+
+      bool liveHandled = false;
+      if (tryLocalLive) {
+        liveHandled = await _tryLocalOpenAiLiveResponse(
+          scenario,
+          prompt,
+          buffers,
+        );
       } else if (isLiveGemini) {
-        await _appendGeminiLiveResponse(prompt, buffers);
+        liveHandled = await _tryGeminiLiveResponse(scenario, prompt, buffers);
+      }
+
+      if (!liveHandled && (_autoFallback || (!tryLocalLive && !isLiveGemini))) {
+        await _runOfflineScenario(scenario, prompt, buffers);
       }
     } catch (error) {
       _appendTrace('runtime', 'Error', error.toString());
@@ -256,6 +259,31 @@ class DemoAdkRuntime extends ChangeNotifier {
       _activeAgentId = null;
       _running = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _runOfflineScenario(
+    DemoScenarioId scenario,
+    String prompt,
+    Map<String, StringBuffer> buffers,
+  ) async {
+    switch (scenario) {
+      case DemoScenarioId.streamSingle:
+        await _runStreamSingle(prompt, buffers);
+      case DemoScenarioId.localLlm:
+        await _runLocalLlm(prompt, buffers);
+      case DemoScenarioId.sequential:
+        await _runSequential(buffers);
+      case DemoScenarioId.parallel:
+        await _runParallel(buffers);
+      case DemoScenarioId.loop:
+        await _runLoop(buffers);
+      case DemoScenarioId.workflowDag:
+        await _runWorkflowDag(prompt, buffers);
+      case DemoScenarioId.toolsFoundry:
+        await _runToolsFoundry(prompt, buffers);
+      case DemoScenarioId.mcpA2a:
+        await _runMcpA2a(buffers);
     }
   }
 
@@ -284,17 +312,21 @@ class DemoAdkRuntime extends ChangeNotifier {
     );
     await Future<void>.delayed(const Duration(milliseconds: 120));
 
-    final Map<String, Object?> toolRes = plan.toolToCall == 'get_incheon_weather'
-        ? const <String, Object?>{
-            'location': '인천 송도',
-            'tempC': 14,
-            'sky': '맑음',
-          }
-        : const <String, Object?>{
-            'event': 'GDG DevFest 2026 Incheon (세션 3)',
-            'slot': '15:10-15:50 · 104-106호 · AI Agent · Data',
-            'speaker': '박제창 (GDE Dart-Flutter / GDG Golang Korea)',
-          };
+    final Map<String, Object?> toolRes = switch (plan.toolToCall) {
+      'get_counter_state' => <String, Object?>{
+        'count': _inAppCounter,
+        'source': 'flutter_widget_memory',
+      },
+      'get_incheon_weather' => await fetchIncheonWeather(
+        city: '인천 송도',
+        allowNetwork: _allowLocalScenarioAutoConnect,
+      ),
+      _ => const <String, Object?>{
+        'event': 'GDG DevFest 2026 Incheon (세션 3)',
+        'slot': '15:10-15:50 · 104-106호 · AI Agent · Data',
+        'speaker': '박제창 (GDE Dart-Flutter / GDG Golang Korea)',
+      },
+    };
 
     _appendTrace(
       'stream_dash',
@@ -505,7 +537,10 @@ class DemoAdkRuntime extends ChangeNotifier {
     await Future<void>.delayed(const Duration(milliseconds: 120));
 
     final Map<String, Object?> res = useWeather
-        ? const <String, Object?>{'location': '인천 송도', 'tempC': 14, 'sky': '맑음'}
+        ? await fetchIncheonWeather(
+            city: '인천 송도',
+            allowNetwork: _allowLocalScenarioAutoConnect,
+          )
         : const <String, Object?>{
             'endpoints': 'GET /agents, POST /runs',
             'refStatus': '외부 \$ref 순환 참조 검증 완료',
@@ -566,11 +601,24 @@ class DemoAdkRuntime extends ChangeNotifier {
     );
   }
 
-  Future<void> _appendGeminiLiveResponse(
+  String _buildLiveWebPrompt(DemoScenarioId scenario, String prompt) {
+    final spec = DemoScenarios.of(scenario);
+    return '역할: GDG DevFest 2026 인천 발표의 ${spec.title} 에이전트.\n'
+        '현재 인앱 Flutter 카운터 상태: $_inAppCounter회.\n'
+        '한국어 개발자 톤으로 간결한 Markdown으로 답변해줘.\n\n'
+        '사용자 질문: $prompt';
+  }
+
+  Future<bool> _tryGeminiLiveResponse(
+    DemoScenarioId scenario,
     String prompt,
     Map<String, StringBuffer> buffers,
   ) async {
     try {
+      final spec = DemoScenarios.of(scenario);
+      final leadAgent =
+          spec.dashIds.isNotEmpty ? spec.dashIds.first : 'stream_dash';
+      _pulse(leadAgent);
       final uri = Uri.parse(
         'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=$_apiKey',
       );
@@ -583,7 +631,9 @@ class DemoAdkRuntime extends ChangeNotifier {
                 <String, Object?>{
                   'role': 'user',
                   'parts': <Object?>[
-                    <String, Object?>{'text': '한국어 개발자 톤으로 간결하게 답변해줘: $prompt'},
+                    <String, Object?>{
+                      'text': _buildLiveWebPrompt(scenario, prompt),
+                    },
                   ],
                 },
               ],
@@ -599,12 +649,12 @@ class DemoAdkRuntime extends ChangeNotifier {
           _appendTrace(
             'runtime',
             'Fallback',
-            '실시간 Gemini 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+            '실시간 Gemini 지연/오류($reason) → 오프라인 시연 결과로 자동 전환',
           );
         } else {
           _appendTrace('gemini', 'Error', '$reason: ${res.body}');
         }
-        return;
+        return false;
       }
 
       final decoded = jsonDecode(res.body) as Map<String, Object?>;
@@ -619,9 +669,10 @@ class DemoAdkRuntime extends ChangeNotifier {
           : null;
 
       if (text != null && text.trim().isNotEmpty) {
-        _pulse('coordinator_dash');
-        await _streamFinalText('gemini_live', text.trim(), buffers);
+        await _streamFinalText(leadAgent, text.trim(), buffers);
+        return true;
       }
+      return false;
     } catch (error) {
       final reason = summarizeRuntimeError(error, _liveTimeout);
       if (_autoFallback) {
@@ -630,19 +681,25 @@ class DemoAdkRuntime extends ChangeNotifier {
         _appendTrace(
           'runtime',
           'Fallback',
-          '실시간 Gemini 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+          '실시간 Gemini 지연/오류($reason) → 오프라인 시연 결과로 자동 전환',
         );
       } else {
         _appendTrace('gemini', 'Error', reason);
       }
+      return false;
     }
   }
 
-  Future<void> _appendLocalOpenAiLiveResponse(
+  Future<bool> _tryLocalOpenAiLiveResponse(
+    DemoScenarioId scenario,
     String prompt,
     Map<String, StringBuffer> buffers,
   ) async {
     try {
+      final spec = DemoScenarios.of(scenario);
+      final leadAgent =
+          spec.dashIds.isNotEmpty ? spec.dashIds.first : 'gemma_dash';
+      _pulse(leadAgent);
       final base = _localBaseUrl.endsWith('/')
           ? _localBaseUrl.substring(0, _localBaseUrl.length - 1)
           : _localBaseUrl;
@@ -662,7 +719,8 @@ class DemoAdkRuntime extends ChangeNotifier {
               'messages': <Object?>[
                 <String, String>{
                   'role': 'system',
-                  'content': '한국어 개발자 톤으로 간결한 마크다운으로 답변하세요.',
+                  'content':
+                      '한국어 개발자 톤으로 간결한 마크다운으로 답변하세요. 현재 인앱 카운터는 $_inAppCounter회입니다.',
                 },
                 <String, String>{'role': 'user', 'content': prompt},
               ],
@@ -678,12 +736,12 @@ class DemoAdkRuntime extends ChangeNotifier {
           _appendTrace(
             'runtime',
             'Fallback',
-            '로컬 LLM 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+            '로컬 LLM 지연/오류($reason) → 오프라인 시연 결과로 자동 전환',
           );
         } else {
           _appendTrace('local_llm', 'Error', '$reason: ${res.body}');
         }
-        return;
+        return false;
       }
 
       final decoded = jsonDecode(res.body) as Map<String, Object?>;
@@ -695,9 +753,10 @@ class DemoAdkRuntime extends ChangeNotifier {
       final text = message?['content'] as String?;
 
       if (text != null && text.trim().isNotEmpty) {
-        _pulse('stream_dash');
-        await _streamFinalText('local_llm', text.trim(), buffers);
+        await _streamFinalText(leadAgent, text.trim(), buffers);
+        return true;
       }
+      return false;
     } catch (error) {
       final reason = summarizeRuntimeError(error, _liveTimeout);
       if (_autoFallback) {
@@ -706,11 +765,12 @@ class DemoAdkRuntime extends ChangeNotifier {
         _appendTrace(
           'runtime',
           'Fallback',
-          '로컬 LLM 지연/오류($reason) → 오프라인 시연 결과로 자동 유지',
+          '로컬 LLM 지연/오류($reason) → 오프라인 시연 결과로 자동 전환',
         );
       } else {
         _appendTrace('local_llm', 'Error', reason);
       }
+      return false;
     }
   }
 

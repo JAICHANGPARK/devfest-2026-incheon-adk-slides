@@ -66,6 +66,12 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    widget.runtime.setInAppCounter(_count);
+  }
+
+  @override
   void dispose() {
     _chatCtrl.dispose();
     _chatScrollCtrl.dispose();
@@ -77,6 +83,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
     setState(() {
       _count = safe;
     });
+    widget.runtime.setInAppCounter(safe);
     widget.onCounterChanged?.call(safe);
   }
 
@@ -109,13 +116,6 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
       _chatCtrl.clear();
     }
 
-    final lower = text.toLowerCase();
-    final isCounterQuery =
-        lower.contains('카운터') ||
-        lower.contains('몇 번') ||
-        lower.contains('count') ||
-        lower.contains('버튼');
-
     setState(() {
       _messages.add(_PhoneChatMessage(isUser: true, text: text));
       _sending = true;
@@ -123,23 +123,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
     _scrollToBottom();
 
     final rt = widget.runtime;
-    if (isCounterQuery && !rt.isLiveGemini && !rt.isLiveLocal) {
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      if (!mounted) return;
-      setState(() {
-        _messages.add(
-          _PhoneChatMessage(
-            isUser: false,
-            toolBadge: 'get_counter_state() -> {"count": $_count}',
-            text:
-                '현재 인앱 카운터는 **$_count회** 눌렸습니다! `Flutter` 위젯 상태와 `adk_dart` 에이전트가 같은 Dart 메모리 안에서 즉시 상태를 공유합니다.',
-          ),
-        );
-        _sending = false;
-      });
-      _scrollToBottom();
-      return;
-    }
+    rt.setInAppCounter(_count);
 
     setState(() {
       _streamingMsgIndex = _messages.length;

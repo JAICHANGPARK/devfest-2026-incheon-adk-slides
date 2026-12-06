@@ -9,7 +9,6 @@ const String kDefaultGeminiModel = 'gemini-4-hydrogen';
 /// Official Gemini 4 preset model IDs selectable in the live settings dialog.
 const List<String> kPresetGeminiModels = <String>[
   'gemini-4-hydrogen',
-  'gemini-4-argon',
   'gemini-4-neon',
   'gemini-4-carbon',
 ];
@@ -30,10 +29,10 @@ const List<String> kPresetLocalModels = <String>[
 ];
 
 /// Default request timeout before falling back to the built-in offline runner.
-const Duration kDefaultLiveTimeout = Duration(seconds: 8);
+const Duration kDefaultLiveTimeout = Duration(seconds: 20);
 
 /// Preset timeout durations (in seconds) exposed in settings.
-const List<int> kPresetTimeoutSeconds = <int>[5, 8, 15];
+const List<int> kPresetTimeoutSeconds = <int>[10, 20, 30];
 
 /// Produces a concise human-readable Korean reason for fallback notices.
 String summarizeRuntimeError(Object error, Duration timeout) {

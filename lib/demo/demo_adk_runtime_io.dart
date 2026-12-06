@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
 import 'offline_prompt_router.dart';
+import 'weather_tool.dart';
 import 'web_search_tool.dart';
 
 /// Offline-safe streaming [BaseLlm] tailored to each Dash agent role so every
@@ -291,6 +292,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   String _streamedAnswer = '';
   String? _finalAnswerAuthor;
   String _activeUserPrompt = '';
+  int _inAppCounter = 0;
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
 
   String get apiKey => _apiKey;
@@ -314,7 +316,15 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get streamedAnswer => _streamedAnswer;
   String? get finalAnswerAuthor => _finalAnswerAuthor;
   String get activeUserPrompt => _activeUserPrompt;
+  int get inAppCounter => _inAppCounter;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
+
+  /// Updates the live in-app Flutter counter value exposed via `get_counter_state`.
+  void setInAppCounter(int count) {
+    final safe = count < 0 ? 0 : count;
+    if (_inAppCounter == safe) return;
+    _inAppCounter = safe;
+  }
 
   /// Updates Gemini API key, model ID, local LLM endpoint/model, MCP URL,
   /// and fallback settings.
@@ -548,15 +558,62 @@ class DemoAdkRuntime extends ChangeNotifier {
         await Future<void>.delayed(const Duration(milliseconds: 180));
 
         _pulseAgent('approval_dash');
-        final summary =
+        final fallbackSummary =
             '### ADK 2.0 Workflow DAG 실행 완료\n'
             '- **security_dash**: ${merged['security_dash']}\n'
             '- **perf_dash**: ${merged['perf_dash']}\n'
             '- **approval_dash**: HITL 게이트 승인 완료, 프로덕션 배포 준비 완료';
-        _streamedAnswer = summary;
+
+        if (isLiveGemini || isLiveLocal) {
+          final BaseLlm approvalModel = _resolvePrimaryOrFallbackLlm(
+            roleId: 'approval_dash',
+            scenario: DemoScenarioId.workflowDag,
+            offlineFallback: RoleShowcaseLlm(
+              roleId: 'approval_dash',
+              thoughtText: '병렬 DAG 점검 결과를 검토하고 배포 승인 요약을 작성합니다.',
+              responseText: fallbackSummary,
+            ),
+          );
+          final Agent approvalAgent = Agent(
+            name: 'approval_dash',
+            model: approvalModel,
+            instruction:
+                '당신은 ADK 2.0 Workflow DAG의 최종 배포 승인 게이트(approval_dash)입니다. '
+                '전달된 보안/성능 병렬 점검 결과를 바탕으로 한국어 Markdown 3줄 이내로 배포 승인 판정을 작성하세요.',
+          );
+          final InMemoryRunner runner = InMemoryRunner(
+            agent: approvalAgent,
+            appName: 'devfest_2026_incheon_slides',
+          );
+          final Session session = await runner.sessionService.createSession(
+            appName: runner.appName,
+            userId: 'devfest_audience',
+            sessionId:
+                's_workflow_approval_${DateTime.now().millisecondsSinceEpoch}',
+          );
+          final Map<String, StringBuffer> agentBuffers =
+              <String, StringBuffer>{};
+          await for (final Event event in runner.runAsync(
+            userId: 'devfest_audience',
+            sessionId: session.id,
+            newMessage: Content.userText(
+              '배포 대상: $input\n병렬 점검 결과: ${jsonEncode(merged)}\n최종 승인 리포트를 작성해 주세요.',
+            ),
+            runConfig: RunConfig(streamingMode: StreamingMode.sse),
+          )) {
+            _pulseAgent(event.author);
+            _recordEvent(event, agentBuffers);
+            notifyListeners();
+          }
+          if (_streamedAnswer.trim().isNotEmpty) {
+            return _streamedAnswer;
+          }
+        }
+
+        _streamedAnswer = fallbackSummary;
         _finalAnswerAuthor = 'approval_dash';
         _appendTrace('approval_dash', 'FinalText', 'HITL 승인 및 배포 게이트 통과');
-        return summary;
+        return fallbackSummary;
       },
       name: 'approval_dash',
     );
@@ -575,6 +632,64 @@ class DemoAdkRuntime extends ChangeNotifier {
     );
 
     await workflow.runWorkflow(input: input);
+  }
+
+  BaseLlm _resolvePrimaryOrFallbackLlm({
+    required String roleId,
+    required DemoScenarioId scenario,
+    required BaseLlm offlineFallback,
+    bool forceOffline = false,
+  }) {
+    final bool useLocalForScenario =
+        !forceOffline &&
+        _localBaseUrl.isNotEmpty &&
+        (_provider == LiveModelProvider.localOpenAi ||
+            (scenario == DemoScenarioId.localLlm &&
+                _allowLocalScenarioAutoConnect));
+    if (useLocalForScenario) {
+      final primary =
+          _liveLlmBuilder?.call(_localModel, _localApiKey) ??
+          LiteLlm(
+            model: _localModel,
+            baseUrl: _localBaseUrl,
+            apiKey: _localApiKey.isEmpty ? 'lm-studio' : _localApiKey,
+          );
+      if (_autoFallback) {
+        final Duration localTimeout = _liveLlmBuilder != null
+            ? _liveTimeout
+            : (_liveTimeout < const Duration(seconds: 30)
+                  ? const Duration(seconds: 30)
+                  : _liveTimeout);
+        return FallbackLlm(
+          primary: primary,
+          fallback: offlineFallback,
+          timeout: localTimeout,
+          onFallback: _recordFallback,
+        );
+      }
+      return primary;
+    }
+    if (isLiveGemini && !forceOffline) {
+      final primary =
+          _liveLlmBuilder?.call(_model, _apiKey) ??
+          Gemini(
+            model: _model,
+            environment: <String, String>{
+              'GEMINI_API_KEY': _apiKey,
+              'GOOGLE_API_KEY': _apiKey,
+            },
+          );
+      if (_autoFallback) {
+        return FallbackLlm(
+          primary: primary,
+          fallback: offlineFallback,
+          timeout: _liveTimeout,
+          onFallback: _recordFallback,
+        );
+      }
+      return primary;
+    }
+    return offlineFallback;
   }
 
   BaseAgent _buildAgentForScenario(
@@ -596,57 +711,30 @@ class DemoAdkRuntime extends ChangeNotifier {
         thoughtText: thoughtText,
         responseText: responseText,
       );
-      final bool useLocalForScenario =
-          !forceOffline &&
-          _localBaseUrl.isNotEmpty &&
-          (_provider == LiveModelProvider.localOpenAi ||
-              (scenario == DemoScenarioId.localLlm &&
-                  _allowLocalScenarioAutoConnect));
-      if (useLocalForScenario) {
-        final primary =
-            _liveLlmBuilder?.call(_localModel, _localApiKey) ??
-            LiteLlm(
-              model: _localModel,
-              baseUrl: _localBaseUrl,
-              apiKey: _localApiKey.isEmpty ? 'lm-studio' : _localApiKey,
-            );
-        if (_autoFallback) {
-          final Duration localTimeout = _liveLlmBuilder != null
-              ? _liveTimeout
-              : (_liveTimeout < const Duration(seconds: 30)
-                    ? const Duration(seconds: 30)
-                    : _liveTimeout);
-          return FallbackLlm(
-            primary: primary,
-            fallback: offline,
-            timeout: localTimeout,
-            onFallback: _recordFallback,
-          );
-        }
-        return primary;
-      }
-      if (isLiveGemini && !forceOffline) {
-        final primary =
-            _liveLlmBuilder?.call(_model, _apiKey) ??
-            Gemini(
-              model: _model,
-              environment: <String, String>{
-                'GEMINI_API_KEY': _apiKey,
-                'GOOGLE_API_KEY': _apiKey,
-              },
-            );
-        if (_autoFallback) {
-          return FallbackLlm(
-            primary: primary,
-            fallback: offline,
-            timeout: _liveTimeout,
-            onFallback: _recordFallback,
-          );
-        }
-        return primary;
-      }
-      return offline;
+      return _resolvePrimaryOrFallbackLlm(
+        roleId: roleId,
+        scenario: scenario,
+        offlineFallback: offline,
+        forceOffline: forceOffline,
+      );
     }
+
+    final FunctionTool counterStateTool = FunctionTool(
+      name: 'get_counter_state',
+      description: '현재 Flutter 앱 메모리에 저장된 인앱 카운터 횟수를 조회합니다.',
+      declaration: FunctionDeclaration(
+        name: 'get_counter_state',
+        description: '현재 Flutter 앱 메모리에 저장된 인앱 카운터 횟수를 조회합니다.',
+        parameters: <String, dynamic>{
+          'type': 'object',
+          'properties': <String, dynamic>{},
+        },
+      ),
+      func: () => <String, Object?>{
+        'count': _inAppCounter,
+        'source': 'flutter_widget_memory',
+      },
+    );
 
     final FunctionTool sessionInfoTool = FunctionTool(
       name: 'get_devfest_session_info',
@@ -687,17 +775,30 @@ class DemoAdkRuntime extends ChangeNotifier {
           },
         },
       ),
-      func: ({String city = '인천 송도'}) => <String, Object?>{
-        'location': city,
-        'tempC': 14,
-        'sky': '맑음',
-      },
+      func: ({String city = '인천 송도'}) => fetchIncheonWeather(
+        city: city,
+        allowNetwork: _allowLocalScenarioAutoConnect,
+      ),
     );
 
     final FunctionTool openApiTool = FunctionTool(
       name: 'query_openapi_catalog',
       description: '외부 \$ref가 포함된 OpenAPI 스펙 엔드포인트를 조회합니다.',
+      declaration: FunctionDeclaration(
+        name: 'query_openapi_catalog',
+        description: '외부 \$ref가 포함된 OpenAPI 스펙 엔드포인트를 조회합니다.',
+        parameters: <String, dynamic>{
+          'type': 'object',
+          'properties': <String, dynamic>{
+            'service': <String, dynamic>{
+              'type': 'string',
+              'description': '조회할 서비스 이름 (예: adk_catalog)',
+            },
+          },
+        },
+      ),
       func: ({String service = 'adk_catalog'}) => <String, Object?>{
+        'service': service,
         'endpoints': 'GET /agents, POST /runs',
         'refStatus': '외부 \$ref 순환 참조 검증 완료',
       },
@@ -706,7 +807,21 @@ class DemoAdkRuntime extends ChangeNotifier {
     final FunctionTool mcpTool = FunctionTool(
       name: 'call_remote_mcp',
       description: '원격 Streamable HTTP MCP 서버의 도구를 호출합니다.',
+      declaration: FunctionDeclaration(
+        name: 'call_remote_mcp',
+        description: '원격 Streamable HTTP MCP 서버의 도구를 호출합니다.',
+        parameters: <String, dynamic>{
+          'type': 'object',
+          'properties': <String, dynamic>{
+            'server': <String, dynamic>{
+              'type': 'string',
+              'description': '호출할 MCP 서버 이름 (예: devfest_mcp)',
+            },
+          },
+        },
+      ),
       func: ({String server = 'devfest_mcp'}) => <String, Object?>{
+        'server': server,
         'transport': 'StreamableHTTP (2025-11-25)',
         'tools': 'search_docs, list_sessions',
       },
@@ -775,8 +890,14 @@ class DemoAdkRuntime extends ChangeNotifier {
         instruction:
             'You are stream_dash, a helpful AI agent built with adk_dart inside the DevFest 2026 Incheon presentation. '
             'Answer the user question directly in clean Korean Markdown. '
-            'Only call get_devfest_session_info or get_incheon_weather when the user specifically asks about DevFest sessions or Incheon weather.',
-        tools: <Object>[sessionInfoTool, weatherTool, ...optionalLiveMcp],
+            'Call get_counter_state when the user asks about the in-app Flutter counter count or button clicks, '
+            'and call get_devfest_session_info or get_incheon_weather when the user asks about DevFest sessions or Incheon weather.',
+        tools: <Object>[
+          counterStateTool,
+          sessionInfoTool,
+          weatherTool,
+          ...optionalLiveMcp,
+        ],
       ),
       DemoScenarioId.localLlm => Agent(
         name: 'gemma_dash',

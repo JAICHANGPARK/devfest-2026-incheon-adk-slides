@@ -133,6 +133,77 @@ class _ThrowingLlm extends BaseLlm {
   }
 }
 
+class _LiveCounterToolLlm extends BaseLlm {
+  _LiveCounterToolLlm({required this.seenTools})
+    : super(model: kDefaultGeminiModel);
+
+  final Set<String> seenTools;
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) async* {
+    for (final tool in request.config.tools ?? const <ToolDeclaration>[]) {
+      for (final decl in tool.functionDeclarations) {
+        seenTools.add(decl.name);
+      }
+    }
+    FunctionResponse? latestToolResponse;
+    if (request.contents.isNotEmpty) {
+      for (final p in request.contents.last.parts) {
+        if (p.functionResponse != null) {
+          latestToolResponse = p.functionResponse;
+        }
+      }
+    }
+    if (latestToolResponse == null) {
+      yield LlmResponse(
+        content: Content(
+          role: 'model',
+          parts: <Part>[
+            Part.fromFunctionCall(
+              name: 'get_counter_state',
+              args: const <String, Object?>{},
+              id: 'call_counter_live',
+            ),
+          ],
+        ),
+        partial: false,
+      );
+      return;
+    }
+    final count = latestToolResponse.response['count'];
+    yield LlmResponse(
+      content: Content.modelText('실시간 Gemini 확인 결과 현재 카운터는 $count회입니다.'),
+      turnComplete: true,
+    );
+  }
+}
+
+class _LiveWorkflowApprovalLlm extends BaseLlm {
+  _LiveWorkflowApprovalLlm({required this.receivedPrompts})
+    : super(model: kDefaultGeminiModel);
+
+  final List<String> receivedPrompts;
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) async* {
+    final text = request.contents
+        .expand((c) => c.parts)
+        .map((p) => p.text ?? '')
+        .join(' ');
+    receivedPrompts.add(text);
+    yield LlmResponse(
+      content: Content.modelText('### 실시간 Gemini DAG 승인 완료\n- 보안·성능 병렬 결과를 반영해 최종 승인했습니다.'),
+      turnComplete: true,
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -1320,7 +1391,8 @@ void main() {
         isTrue,
       );
       expect(runtime.streamedAnswer, contains('인천 송도'));
-      expect(runtime.streamedAnswer, contains('14°C'));
+      expect(runtime.streamedAnswer, contains('1°C'));
+      expect(runtime.streamedAnswer, contains('offline_fallback'));
 
       // 3. Markdown block rendering check at 640px panel width.
       await tester.pumpWidget(
@@ -2662,6 +2734,62 @@ final agent = Agent(name: 'dash');
         ),
         isFalse,
       );
+    });
+
+    test('Live API key calls get_counter_state tool and workflowDag approval LLM without fallback', () async {
+      expect(kDefaultLiveTimeout, const Duration(seconds: 20));
+      expect(kPresetGeminiModels, isNot(contains('gemini-4-argon')));
+      expect(kPresetGeminiModels, contains('gemini-4-hydrogen'));
+
+      final seenTools = <String>{};
+      final liveCounterRuntime = io_runtime.DemoAdkRuntime(
+        initialApiKey: 'test-live-key',
+        readProcessEnv: false,
+        autoFallback: true,
+        liveLlmBuilder: (_, _) => _LiveCounterToolLlm(seenTools: seenTools),
+      );
+      addTearDown(liveCounterRuntime.dispose);
+
+      liveCounterRuntime.setInAppCounter(7);
+      await liveCounterRuntime.runScenario(
+        DemoScenarioId.streamSingle,
+        customPrompt: '현재 카운터 몇 번 눌렀어?',
+      );
+
+      expect(seenTools, contains('get_counter_state'));
+      expect(liveCounterRuntime.lastRunUsedFallback, isFalse);
+      expect(
+        liveCounterRuntime.traces.any(
+          (t) =>
+              t.kind == 'FunctionCall' &&
+              t.summary.contains('get_counter_state'),
+        ),
+        isTrue,
+      );
+      expect(liveCounterRuntime.streamedAnswer, contains('7회'));
+
+      final workflowPrompts = <String>[];
+      final liveWorkflowRuntime = io_runtime.DemoAdkRuntime(
+        initialApiKey: 'test-live-key',
+        readProcessEnv: false,
+        autoFallback: true,
+        liveLlmBuilder: (_, _) =>
+            _LiveWorkflowApprovalLlm(receivedPrompts: workflowPrompts),
+      );
+      addTearDown(liveWorkflowRuntime.dispose);
+
+      await liveWorkflowRuntime.runScenario(DemoScenarioId.workflowDag);
+      expect(liveWorkflowRuntime.lastRunUsedFallback, isFalse);
+      expect(workflowPrompts, isNotEmpty);
+      expect(workflowPrompts.first, contains('security_dash'));
+      expect(workflowPrompts.first, contains('perf_dash'));
+      expect(liveWorkflowRuntime.streamedAnswer, contains('실시간 Gemini DAG 승인 완료'));
+
+      final adkScript = File('scripts/run_adk_web_demo.sh').readAsStringSync();
+      expect(adkScript, contains('gemini-4-hydrogen'));
+      expect(adkScript, contains('Gemini('));
+      expect(adkScript, contains('_DevFestFallbackLlm'));
+      expect(adkScript, isNot(contains('class EchoModel')));
     });
   });
 }
