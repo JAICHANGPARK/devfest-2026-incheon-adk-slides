@@ -60,9 +60,9 @@ final List<TalkPin> _cityOverviewPins = <TalkPin>[
   ),
   TalkPin(
     vm.Vector3(61.5, 14.5, 57.5),
-    '06 우주선 발사 스테이션',
+    '06 adk web',
     order: 6,
-    sub: 'adk web · LZ-1 회수 패드',
+    sub: '우주선 발사 스테이션 · LZ-1',
     color: DeckPalette.coral,
   ),
   TalkPin(
