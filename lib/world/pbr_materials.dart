@@ -686,18 +686,12 @@ class CityPbrAssets {
     }
   }
 
-  /// Paints clean matte cool-slate cartoon asphalt road surface with snowy curb edges.
+  /// Paints clean matte cool-slate cartoon asphalt road surface.
   static void paintCartoonAsphalt(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF344256));
     final band = Paint()..color = const Color(0xFF3E4E65);
     canvas.drawRect(Rect.fromLTWH(0, size.height * 0.25, size.width, 6), band);
     canvas.drawRect(Rect.fromLTWH(0, size.height * 0.72, size.width, 6), band);
-    final curbSnow = Paint()..color = const Color(0xCCF4F9FF);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.07), curbSnow);
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height * 0.93, size.width, size.height * 0.07),
-      curbSnow,
-    );
   }
 
   /// Paints the graphic purple-striped `LIVE · INCHEON` cartoon billboard.
