@@ -73,6 +73,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   DemoScenarioId _activeScenario = DemoScenarioId.streamSingle;
   String? _activeAgentId;
   bool _running = false;
+  int _runGeneration = 0;
   String _streamedAnswer = '';
   String? _finalAnswerAuthor;
   String _activeUserPrompt = '';
@@ -197,20 +198,49 @@ class DemoAdkRuntime extends ChangeNotifier {
     }
   }
 
+  /// Cancels any currently running scenario immediately so the user can
+  /// edit the prompt or resend without waiting for a stalled network request.
+  void cancelRun({bool notify = true}) {
+    if (!_running) return;
+    _runGeneration += 1;
+    _running = false;
+    _activeAgentId = null;
+    if (notify) {
+      _traces.add(
+        AdkTraceEntry(
+          author: 'runtime',
+          kind: 'Canceled',
+          summary: '사용자가 실행을 중지했습니다.',
+          timestamp: DateTime.now(),
+        ),
+      );
+      notifyListeners();
+    }
+  }
+
   /// Runs any free-form prompt on the currently selected scenario.
-  Future<void> runPrompt(String prompt) =>
-      runScenario(_activeScenario, customPrompt: prompt);
+  Future<void> runPrompt(String prompt, {bool restartIfRunning = false}) =>
+      runScenario(
+        _activeScenario,
+        customPrompt: prompt,
+        restartIfRunning: restartIfRunning,
+      );
 
   /// Executes [scenario], pulsing matching 3D Dash characters in the scene.
   Future<void> runScenario(
     DemoScenarioId scenario, {
     String? customPrompt,
+    bool restartIfRunning = false,
   }) async {
-    if (_running) return;
+    if (_running) {
+      if (!restartIfRunning) return;
+      cancelRun(notify: false);
+    }
     final spec = DemoScenarios.of(scenario);
     final prompt = (customPrompt ?? spec.defaultPrompt).trim();
     if (prompt.isEmpty) return;
 
+    final int runId = ++_runGeneration;
     _activeScenario = scenario;
     _activeAgentId = null;
     _running = true;
@@ -250,15 +280,21 @@ class DemoAdkRuntime extends ChangeNotifier {
         liveHandled = await _tryGeminiLiveResponse(scenario, prompt, buffers);
       }
 
-      if (!liveHandled && (_autoFallback || (!tryLocalLive && !isLiveGemini))) {
+      if (!liveHandled &&
+          _runGeneration == runId &&
+          (_autoFallback || (!tryLocalLive && !isLiveGemini))) {
         await _runOfflineScenario(scenario, prompt, buffers);
       }
     } catch (error) {
-      _appendTrace('runtime', 'Error', error.toString());
+      if (_runGeneration == runId) {
+        _appendTrace('runtime', 'Error', error.toString());
+      }
     } finally {
-      _activeAgentId = null;
-      _running = false;
-      notifyListeners();
+      if (_runGeneration == runId) {
+        _activeAgentId = null;
+        _running = false;
+        notifyListeners();
+      }
     }
   }
 

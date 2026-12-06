@@ -512,7 +512,7 @@ await for (final r in model.generateContent(req, stream: true)) {}''',
           '온프레미스 데이터 센터: LM Studio + Gemma 4 + 웹 검색',
           '사내 데이터 센터 서버실로 들어가 로컬 Gemma 4를 연결합니다. LiteLlm의 baseUrl만 바꾸면 동일한 Runner 루프에서 실시간 web_search FunctionTool까지 실행됩니다.',
           const [
-            FactRow('모델 교체', 'Gemini(...) → LiteLlm(model: "google/gemma-4-e4b-it") 한 줄 변경'),
+            FactRow('모델 교체', 'Gemini(...) → LiteLlm(model: "google/gemma-4-e2b-it") 한 줄 변경'),
             FactRow('웹 검색 툴', 'FunctionTool(name: "web_search")로 pub.dev · DuckDuckGo 실시간 검색 연동'),
           ],
           eyebrow: '모델 독립 실행 · 온프레미스 데이터 센터',
@@ -538,13 +538,13 @@ await for (final r in model.generateContent(req, stream: true)) {}''',
               '온프레미스 데이터 센터: LM Studio + Gemma 4 (1/2)',
               '서버실로 들어가 로컬 Gemma 4와 웹 검색 도구를 선언합니다.',
               [
-                FactRow('모델 교체', 'Gemini(...) → LiteLlm(model: "google/gemma-4-e4b-it") 한 줄 변경'),
+                FactRow('모델 교체', 'Gemini(...) → LiteLlm(model: "google/gemma-4-e2b-it") 한 줄 변경'),
                 FactRow('웹 검색 툴', 'FunctionTool("web_search")로 pub.dev·DuckDuckGo 실시간 검색'),
               ],
               eyebrow: '모델 독립 실행 · 온프레미스 데이터 센터',
               codeTitle: 'lm_studio_gemma4.dart (1/2 · 모델 & 툴)',
               codeSnippet: '''final localModel = LiteLlm(
-  model: 'google/gemma-4-e4b-it',
+  model: 'google/gemma-4-e2b-it',
   baseUrl: 'http://localhost:1234/v1', // LM Studio (Ollama: :11434/v1)
   apiKey: 'lm-studio',
 );

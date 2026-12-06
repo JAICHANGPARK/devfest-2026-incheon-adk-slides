@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -1538,7 +1539,7 @@ final agent = Agent(name: 'dash');
       expect(localStop.card.codeTitle, 'lm_studio_gemma4.dart');
       expect(localStop.card.codeSnippet, contains('LiteLlm('));
       expect(localStop.card.codeSnippet, contains('http://localhost:1234/v1'));
-      expect(localStop.card.codeSnippet, contains('google/gemma-4-e4b-it'));
+      expect(localStop.card.codeSnippet, contains('google/gemma-4-e2b-it'));
 
       String? capturedModel;
       String? capturedKey;
@@ -1740,7 +1741,7 @@ final agent = Agent(name: 'dash');
         ],
       );
       final liteLlm = LiteLlm(
-        model: 'google/gemma-4-e4b-it',
+        model: 'google/gemma-4-e2b-it',
         baseUrl: kDefaultLmStudioBaseUrl,
         apiKey: 'lm-studio',
       );
@@ -1778,7 +1779,7 @@ final agent = Agent(name: 'dash');
         autoCreateSession: true,
       );
       expect(skillToolset.discoveryMode, SkillDiscoveryMode.lazy);
-      expect(liteLlm.model, 'google/gemma-4-e4b-it');
+      expect(liteLlm.model, 'google/gemma-4-e2b-it');
       expect(event.getFunctionResponses().isEmpty, isTrue);
       expect(validateNode.name, 'validate');
       expect(reviewNode.name, 'review');
@@ -3089,7 +3090,143 @@ ADK_WEB_PORT=8000
         isTrue,
       );
     });
+
+    testWidgets('FallbackLlm hard timeout, cancelRun(), resend, and LocalLlmStudioView Stop/Resend UI work cleanly', (tester) async {
+      // 1. Hard timeout breaks out even when primary hangs forever & blocks onCancel.
+      final hungPrimary = _HungCancelLlm();
+      final fallback = io_runtime.RoleShowcaseLlm(
+        roleId: 'gemma_dash',
+        responseText: 'fallback-after-hang',
+      );
+      String? fallbackReason;
+      final wrapped = io_runtime.FallbackLlm(
+        primary: hungPrimary,
+        fallback: fallback,
+        timeout: const Duration(milliseconds: 80),
+        onFallback: (r) => fallbackReason = r,
+      );
+      final req = LlmRequest(
+        model: 'google/gemma-4-e2b-it',
+        contents: <Content>[Content.userText('hi')],
+      );
+      final out = await tester.runAsync(
+        () => wrapped.generateContent(req).toList(),
+      );
+      expect(fallbackReason, contains('응답 시간 초과'));
+      expect(
+        out!.map((r) => r.content?.parts.first.text ?? '').join(),
+        'fallback-after-hang',
+      );
+
+      // 2. DemoAdkRuntime.cancelRun() cancels immediately & restartIfRunning resends.
+      final ioRuntime = io_runtime.DemoAdkRuntime(
+        initialApiKey: '',
+        initialProvider: LiveModelProvider.localOpenAi,
+        initialLocalBaseUrl: kDefaultLmStudioBaseUrl,
+        initialLocalModel: kDefaultLocalGemmaModel,
+        readProcessEnv: false,
+        autoFallback: false,
+        liveLlmBuilder: (_, _) => _HungCancelLlm(),
+      );
+      addTearDown(ioRuntime.dispose);
+
+      unawaited(
+        ioRuntime.runScenario(
+          DemoScenarioId.localLlm,
+          customPrompt: '첫 번째 질문',
+        ),
+      );
+      await tester.pump();
+      expect(ioRuntime.isRunning, isTrue);
+
+      ioRuntime.cancelRun();
+      expect(ioRuntime.isRunning, isFalse);
+      expect(
+        ioRuntime.traces.any((t) => t.kind == 'Canceled'),
+        isTrue,
+      );
+
+      // Resend via restartIfRunning while another hung run is active.
+      unawaited(
+        ioRuntime.runScenario(
+          DemoScenarioId.localLlm,
+          customPrompt: '첫 번째 질문',
+        ),
+      );
+      await tester.pump();
+      expect(ioRuntime.isRunning, isTrue);
+
+      unawaited(
+        ioRuntime.runScenario(
+          DemoScenarioId.localLlm,
+          customPrompt: '두 번째 질문',
+          restartIfRunning: true,
+        ),
+      );
+      await tester.pump();
+      expect(ioRuntime.isRunning, isTrue);
+      expect(ioRuntime.activeUserPrompt, '두 번째 질문');
+      ioRuntime.cancelRun();
+
+      // 3. LocalLlmStudioView renders Stop ('정지') while running & Resend ('다시 보내기') after stop.
+      final uiRuntime = DemoAdkRuntime(
+        initialApiKey: '',
+        initialProvider: LiveModelProvider.gemini,
+        readProcessEnv: false,
+        autoFallback: true,
+      );
+      addTearDown(uiRuntime.dispose);
+
+      await tester.binding.setSurfaceSize(const Size(1600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LocalLlmStudioView(
+              runtime: uiRuntime,
+              inputFocusNode: focus,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      unawaited(
+        uiRuntime.runScenario(
+          DemoScenarioId.localLlm,
+          customPrompt: '첫 번째 질문',
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(uiRuntime.isRunning, isTrue);
+      expect(find.text('정지'), findsAtLeastNWidgets(1));
+
+      uiRuntime.cancelRun();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(uiRuntime.isRunning, isFalse);
+      expect(find.text('다시 보내기'), findsOneWidget);
+    });
   });
+}
+
+class _HungCancelLlm extends BaseLlm {
+  _HungCancelLlm() : super(model: 'google/gemma-4-e2b-it');
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) {
+    final controller = StreamController<LlmResponse>();
+    controller.onCancel = () async {
+      // Simulate a hung HTTP socket whose cancel() does not immediately resolve.
+      await Completer<void>().future;
+    };
+    return controller.stream;
+  }
 }
 
 class _GoogleSearch429Llm extends BaseLlm {

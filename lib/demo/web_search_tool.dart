@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Executes a real-time web / `pub.dev` search and returns concise JSON results
-/// shaped for small local models (`gemma-4-e4b-it`) via ADK [FunctionTool].
+/// shaped for small local models (`gemma-4-e2b-it`) via ADK [FunctionTool].
 ///
 /// Order when [allowNetwork] is `true`:
 /// 1. Tavily Search API (when [tavilyApiKey] is provided)
@@ -339,13 +339,13 @@ Map<String, Object?> _curatedFallbackSearch(String query) {
         <String, String>{
           'title': 'Gemma 4 · LM Studio 로컬 OpenAI API 가이드',
           'snippet':
-              'LM Studio는 http://localhost:1234/v1 에서 OpenAI Chat Completions 규격을 제공하며 google/gemma-4-e4b-it 툴 호출을 로컬에서 실행할 수 있습니다.',
+              'LM Studio는 http://localhost:1234/v1 에서 OpenAI Chat Completions 규격을 제공하며 google/gemma-4-e2b-it 툴 호출을 로컬에서 실행할 수 있습니다.',
           'url': 'https://lmstudio.ai/docs',
         },
         <String, String>{
           'title': 'adk_dart LiteLlm 모델 어댑터',
           'snippet':
-              'LiteLlm(model: "google/gemma-4-e4b-it", baseUrl: "http://localhost:1234/v1")로 Gemini와 동일한 Agent · FunctionTool · Runner 루프를 유지합니다.',
+              'LiteLlm(model: "google/gemma-4-e2b-it", baseUrl: "http://localhost:1234/v1")로 Gemini와 동일한 Agent · FunctionTool · Runner 루프를 유지합니다.',
           'url': 'https://github.com/adk-labs/adk_dart',
         },
       ],

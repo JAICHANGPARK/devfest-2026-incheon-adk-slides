@@ -41,7 +41,7 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
       _promptController.clear();
     }
     widget.inputFocusNode.unfocus();
-    widget.runtime.runPrompt(text);
+    widget.runtime.runPrompt(text, restartIfRunning: true);
   }
 
   Future<void> _openSettings() async {
@@ -760,35 +760,63 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        FilledButton.icon(
-                          onPressed: rt.isRunning ? null : () => _send(),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: DeckPalette.cyan,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 14,
+                        if (!rt.isRunning && rt.activeUserPrompt.isNotEmpty) ...[
+                          Tooltip(
+                            message: '다시 보내기',
+                            child: IconButton.outlined(
+                              onPressed: () => _send(rt.activeUserPrompt),
+                              style: IconButton.styleFrom(
+                                foregroundColor: DeckPalette.ink,
+                                side: const BorderSide(color: DeckPalette.line),
+                                padding: const EdgeInsets.all(12),
+                              ),
+                              icon: const Icon(Icons.refresh_rounded, size: 19),
                             ),
                           ),
-                          icon: rt.isRunning
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.play_arrow, size: 20),
-                          label: Text(
-                            '실행',
-                            style: DeckText.body(
-                              16.5,
-                              color: Colors.white,
-                              weight: FontWeight.w700,
+                          const SizedBox(width: 6),
+                        ],
+                        if (rt.isRunning)
+                          FilledButton.icon(
+                            onPressed: rt.cancelRun,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFDC2626),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
+                              ),
+                            ),
+                            icon: const Icon(Icons.stop_rounded, size: 20),
+                            label: Text(
+                              '정지',
+                              style: DeckText.body(
+                                16.5,
+                                color: Colors.white,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          )
+                        else
+                          FilledButton.icon(
+                            onPressed: () => _send(),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: DeckPalette.cyan,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
+                              ),
+                            ),
+                            icon: const Icon(Icons.play_arrow, size: 20),
+                            label: Text(
+                              '실행',
+                              style: DeckText.body(
+                                16.5,
+                                color: Colors.white,
+                                weight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),

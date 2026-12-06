@@ -18,12 +18,13 @@ const String kDefaultLmStudioBaseUrl = 'http://localhost:1234/v1';
 const String kDefaultOllamaBaseUrl = 'http://localhost:11434/v1';
 
 /// Default local Gemma 4 model ID used with LM Studio (`LiteLlm`).
-const String kDefaultLocalGemmaModel = 'google/gemma-4-e4b-it';
+const String kDefaultLocalGemmaModel = 'google/gemma-4-e2b-it';
 
 /// Preset local Gemma 4 model IDs for LM Studio and Ollama.
 const List<String> kPresetLocalModels = <String>[
-  'google/gemma-4-e4b-it',
   'google/gemma-4-e2b-it',
+  'google/gemma-4-e4b-it',
+  'gemma4:e2b',
   'gemma4:e4b',
   'gemma4:26b',
 ];

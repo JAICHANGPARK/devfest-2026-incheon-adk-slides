@@ -66,7 +66,7 @@ await for (final event in runner.runAsync(
           dashIds: <String>['gemma_dash'],
           codeTitle: 'lm_studio_gemma4.dart',
           runnableCode: '''final localModel = LiteLlm(
-  model: 'google/gemma-4-e4b-it',
+  model: 'google/gemma-4-e2b-it',
   baseUrl: 'http://localhost:1234/v1', // LM Studio (Ollama: :11434/v1)
   apiKey: 'lm-studio',
 );

@@ -243,7 +243,7 @@
 - **멘트**:
   > 이번에는 사내 온프레미스 데이터 센터 서버실 안으로 들어가 볼게요. 현업에서 정말 많이 물어보시는 게 클라우드 API 키 없이 로컬 Gemma 4를 쓰면서 웹 검색 같은 툴도 붙일 수 있나요? 거든요.
   >
-  > 코드 수정은 딱 1줄이면 됩니다. Gemini(...) 대신 LiteLlm(model: 'google/gemma-4-e4b-it', baseUrl: 'http://localhost:1234/v1')로 바꿔주고, ADK 내장 GoogleSearchTool은 Gemini 전용이라서 Dart FunctionTool(name: 'web_search')만 그대로 정의해 주시면 돼요.
+  > 코드 수정은 딱 1줄이면 됩니다. Gemini(...) 대신 LiteLlm(model: 'google/gemma-4-e2b-it', baseUrl: 'http://localhost:1234/v1')로 바꿔주고, ADK 내장 GoogleSearchTool은 Gemini 전용이라서 Dart FunctionTool(name: 'web_search')만 그대로 정의해 주시면 돼요.
 
 #### [27/78] 로컬 LLM · Agent & InMemoryRunner 연결 코드 (2/2) (25초)
 - **화면/동작**: lm_studio_gemma4.dart 2/2 (Agent + InMemoryRunner + runner.runAsync). 필요 시 R 키 실행.
@@ -256,7 +256,7 @@
 - **화면/동작**: 열려 있는 데이터 센터 노트북 화면 전체로 줌인되며 전체 화면 Local ADK Studio (LocalLlmStudioView) 전환. 서버 확인 후 상단 2개 프리셋 순서대로 비교 시연.
 - **데모 팁**: [서버 확인] 클릭 -> 프리셋 1("이름이 무엇인가요?") -> 프리셋 2("인천 송도 근처 맛있는 젤라또 집 찾아줘") 순서로 시연!
 - **멘트**:
-  > 방금 열린 데이터 센터 노트북 화면 전체로 들어가서 실제 앱을 돌려보겠습니다. 왼쪽에서 LM Studio(:1234)랑 google/gemma-4-e4b-it를 고르고 서버 확인을 누르면 현재 띄워둔 로컬 모델을 바로 인식해요.
+  > 방금 열린 데이터 센터 노트북 화면 전체로 들어가서 실제 앱을 돌려보겠습니다. 왼쪽에서 LM Studio(:1234)랑 google/gemma-4-e2b-it를 고르고 서버 확인을 누르면 현재 띄워둔 로컬 모델을 바로 인식해요.
   >
   > 먼저 이름이 무엇인가요? 프리셋을 누르면 검색 툴 안 부르고 모델이 바로 답하고요, 이어서 인천 송도 근처 맛있는 젤라또 집 찾아줘를 누르면 로컬 Gemma 4가 스스로 web_search 툴(FunctionCall)을 호출해서 최신 맛집 정보를 찾아 깔끔한 한국어 Markdown으로 정리해 줍니다. 다음 장표로 넘기면 다시 데이터 센터 밖으로 부드럽게 빠져나옵니다.
 
@@ -599,7 +599,7 @@
 
 ## 발표 전 1분 사전 체크리스트
 
-1. **네트워크 / API Key / 로컬 Gemma 4 / `adk web`**: 라이브 Gemini 응답을 직접 보여줄 경우 `L` -> 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY` 입력(또는 `--dart-define=GEMINI_API_KEY=...`). **LM Studio + Gemma 4 로컬 시연**을 할 경우 LM Studio 로컬 서버(`http://localhost:1234/v1`)를 실행해 `google/gemma-4-e4b-it` 모델을 로드해 두고 `27/77` 스튜디오 **`서버 확인`** 점검, **`adk web` 시연** 시 터미널에서 `adk web --port 8000 .` 실행 후 `74/77` 우주선 모니터 **`연결 확인`** 점검(미연결 시에도 오프라인 내장 콘솔로 자동 폴백됨).
+1. **네트워크 / API Key / 로컬 Gemma 4 / `adk web`**: 라이브 Gemini 응답을 직접 보여줄 경우 `L` -> 우측 상단 ⚙️ 아이콘에서 `GEMINI_API_KEY` 입력(또는 `--dart-define=GEMINI_API_KEY=...`). **LM Studio + Gemma 4 로컬 시연**을 할 경우 LM Studio 로컬 서버(`http://localhost:1234/v1`)를 실행해 `google/gemma-4-e2b-it` 모델을 로드해 두고 `27/77` 스튜디오 **`서버 확인`** 점검, **`adk web` 시연** 시 터미널에서 `adk web --port 8000 .` 실행 후 `74/77` 우주선 모니터 **`연결 확인`** 점검(미연결 시에도 오프라인 내장 콘솔로 자동 폴백됨).
 2. **초기 슬라이드 위치 · 입력 포커스 해제**: 앱 실행 직후 `1 / 77` 타이틀 화면이 뜨는지 확인하고, 단축키 `→` / `Space`가 정상 동작하는지 1회 테스트. 라이브 채팅창·3D 스마트폰·우주선 모니터 입력창에 커서가 들어가 있을 때는 `Esc`를 누르거나 빈 배경을 클릭해 포커스를 해제해야 슬라이드 단축키가 동작함.
 3. **발표자 노트 / 듀얼 모니터**: `N` 키로 인앱 발표자 노트 패널을 열 수 있으며, macOS에서는 패널 상단의 **듀얼 모니터 창 서버 켜기**를 눌러 노트북 브라우저(`http://127.0.0.1:4848`)에 발표자 전용 뷰(노트·타이머·다음 슬라이드·Q&A)를 따로 띄워 둘 수 있음.
 4. **해상도 / 폰트**: 16:9 프로젝터(1920×1080 또는 전체화면)로 맞춰 두면 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보입니다.

@@ -105,7 +105,19 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
             ? '연결됨 (모델 로드 대기)'
             : '연결됨 · 모델 ${res.models.length}개';
         if (res.models.isNotEmpty) {
-          _modelCtrl.text = res.models.first;
+          final chatModels = res.models
+              .where((m) => !m.toLowerCase().contains('embed'))
+              .toList();
+          final preferred = chatModels.firstWhere(
+            (m) => m.toLowerCase().contains('gemma-4-e2b'),
+            orElse: () => chatModels.firstWhere(
+              (m) => m.toLowerCase().contains('gemma'),
+              orElse: () => chatModels.isNotEmpty
+                  ? chatModels.first
+                  : res.models.first,
+            ),
+          );
+          _modelCtrl.text = preferred;
           _applyConfig(LiveModelProvider.localOpenAi);
         }
       } else {
@@ -122,7 +134,11 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
       _promptCtrl.clear();
     }
     widget.inputFocusNode.unfocus();
-    widget.runtime.runScenario(DemoScenarioId.localLlm, customPrompt: text);
+    widget.runtime.runScenario(
+      DemoScenarioId.localLlm,
+      customPrompt: text,
+      restartIfRunning: true,
+    );
   }
 
   String _runningStatusText(List<AdkTraceEntry> traces) {
@@ -621,6 +637,34 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                             ),
                                           ),
                                         ),
+                                        const SizedBox(width: 10),
+                                        OutlinedButton.icon(
+                                          onPressed: rt.cancelRun,
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: const Color(
+                                              0xFFDC2626,
+                                            ),
+                                            side: const BorderSide(
+                                              color: Color(0xFFFCA5A5),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 8,
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.stop_circle_outlined,
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            '정지',
+                                            style: DeckText.display(
+                                              14.5,
+                                              color: const Color(0xFFDC2626),
+                                              weight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ],
@@ -735,30 +779,84 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
-                                  FilledButton.icon(
-                                    onPressed: rt.isRunning
-                                        ? null
-                                        : () => _runPrompt(),
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: DeckPalette.emerald,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 20,
-                                        vertical: 16,
+                                  if (!rt.isRunning &&
+                                      rt.activeUserPrompt.isNotEmpty) ...[
+                                    OutlinedButton.icon(
+                                      onPressed: () =>
+                                          _runPrompt(rt.activeUserPrompt),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: DeckPalette.ink,
+                                        side: const BorderSide(
+                                          color: DeckPalette.line,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 16,
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.refresh_rounded,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        '다시 보내기',
+                                        style: DeckText.display(
+                                          15.5,
+                                          color: DeckPalette.ink,
+                                          weight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
-                                    icon: const Icon(
-                                      Icons.play_arrow_rounded,
-                                      size: 20,
-                                    ),
-                                    label: Text(
-                                      '실행',
-                                      style: DeckText.display(
-                                        17.0,
-                                        color: Colors.white,
-                                        weight: FontWeight.w700,
+                                    const SizedBox(width: 8),
+                                  ],
+                                  if (rt.isRunning)
+                                    FilledButton.icon(
+                                      onPressed: rt.cancelRun,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFFDC2626,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                          vertical: 16,
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.stop_rounded,
+                                        size: 20,
+                                      ),
+                                      label: Text(
+                                        '정지',
+                                        style: DeckText.display(
+                                          17.0,
+                                          color: Colors.white,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    FilledButton.icon(
+                                      onPressed: () => _runPrompt(),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: DeckPalette.emerald,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                          vertical: 16,
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.play_arrow_rounded,
+                                        size: 20,
+                                      ),
+                                      label: Text(
+                                        '실행',
+                                        style: DeckText.display(
+                                          17.0,
+                                          color: Colors.white,
+                                          weight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ),
@@ -932,7 +1030,7 @@ class _EmptyStudioHero extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            '로컬 모델(google/gemma-4-e4b-it)이 최신 정보를 직접 알 수 없을 때 web_search FunctionTool을 호출해 pub.dev · 웹 결과를 받아 한국어 Markdown으로 요약합니다.',
+            '로컬 모델(google/gemma-4-e2b-it)이 최신 정보를 직접 알 수 없을 때 web_search FunctionTool을 호출해 pub.dev · 웹 결과를 받아 한국어 Markdown으로 요약합니다.',
             style: DeckText.body(18.5, color: DeckPalette.inkDim),
           ),
           const SizedBox(height: 18),

@@ -149,6 +149,61 @@ class RoleShowcaseLlm extends BaseLlm {
   }
 }
 
+Stream<T> _streamWithHardTimeout<T>(Stream<T> source, Duration timeout) {
+  final controller = StreamController<T>();
+  Timer? timer;
+  StreamSubscription<T>? sub;
+
+  void resetTimer() {
+    timer?.cancel();
+    timer = Timer(timeout, () {
+      if (!controller.isClosed) {
+        controller.addError(TimeoutException('Stream timed out', timeout));
+        unawaited(controller.close());
+      }
+      final currentSub = sub;
+      if (currentSub != null) {
+        unawaited(currentSub.cancel());
+      }
+    });
+  }
+
+  controller.onListen = () {
+    resetTimer();
+    sub = source.listen(
+      (event) {
+        if (!controller.isClosed) {
+          resetTimer();
+          controller.add(event);
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        timer?.cancel();
+        if (!controller.isClosed) {
+          controller.addError(error, stackTrace);
+        }
+      },
+      onDone: () {
+        timer?.cancel();
+        if (!controller.isClosed) {
+          unawaited(controller.close());
+        }
+      },
+      cancelOnError: false,
+    );
+  };
+
+  controller.onCancel = () {
+    timer?.cancel();
+    final currentSub = sub;
+    if (currentSub != null) {
+      unawaited(currentSub.cancel());
+    }
+  };
+
+  return controller.stream;
+}
+
 /// Resilient [BaseLlm] wrapper that streams from [primary] up to [timeout]
 /// and transparently falls back to [fallback] on slow network or API errors.
 class FallbackLlm extends BaseLlm {
@@ -173,9 +228,10 @@ class FallbackLlm extends BaseLlm {
   }) async* {
     Object? firstError;
     try {
-      await for (final LlmResponse chunk in primary
-          .generateContent(request, stream: stream)
-          .timeout(timeout)) {
+      await for (final LlmResponse chunk in _streamWithHardTimeout(
+        primary.generateContent(request, stream: stream),
+        timeout,
+      )) {
         yield chunk;
       }
       return;
@@ -186,9 +242,13 @@ class FallbackLlm extends BaseLlm {
     if (_hasGoogleSearchTool(request)) {
       onSearchBypass?.call(summarizeRuntimeError(firstError, timeout));
       try {
-        await for (final LlmResponse chunk in primary
-            .generateContent(_stripGoogleSearchTools(request), stream: stream)
-            .timeout(timeout)) {
+        await for (final LlmResponse chunk in _streamWithHardTimeout(
+          primary.generateContent(
+            _stripGoogleSearchTools(request),
+            stream: stream,
+          ),
+          timeout,
+        )) {
           yield chunk;
         }
         return;
@@ -429,6 +489,9 @@ class DemoAdkRuntime extends ChangeNotifier {
   DemoScenarioId _activeScenario = DemoScenarioId.streamSingle;
   String? _activeAgentId;
   bool _running = false;
+  int _runGeneration = 0;
+  StreamSubscription<Event>? _activeSubscription;
+  Completer<void>? _activeRunCompleter;
   String _streamedAnswer = '';
   String? _finalAnswerAuthor;
   String _activeUserPrompt = '';
@@ -554,21 +617,69 @@ class DemoAdkRuntime extends ChangeNotifier {
     }
   }
 
+  /// Cancels any currently running scenario immediately so the user can
+  /// edit the prompt or resend without waiting for a stalled network stream.
+  void cancelRun({bool notify = true}) {
+    if (!_running && _activeSubscription == null) return;
+    _runGeneration += 1;
+    _running = false;
+    _activeAgentId = null;
+
+    final sub = _activeSubscription;
+    _activeSubscription = null;
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
+
+    final completer = _activeRunCompleter;
+    _activeRunCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+
+    if (notify) {
+      _traces.add(
+        AdkTraceEntry(
+          author: 'runtime',
+          kind: 'Canceled',
+          summary: '사용자가 실행을 중지했습니다.',
+          timestamp: DateTime.now(),
+        ),
+      );
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    cancelRun(notify: false);
+    super.dispose();
+  }
+
   /// Runs any free-form prompt on the currently selected scenario.
-  Future<void> runPrompt(String prompt) =>
-      runScenario(_activeScenario, customPrompt: prompt);
+  Future<void> runPrompt(String prompt, {bool restartIfRunning = false}) =>
+      runScenario(
+        _activeScenario,
+        customPrompt: prompt,
+        restartIfRunning: restartIfRunning,
+      );
 
   /// Executes [scenario] using real `adk_dart` agents or ADK 2.0 [Workflow],
   /// pulsing each matching 3D Dash in the scene as events stream in.
   Future<void> runScenario(
     DemoScenarioId scenario, {
     String? customPrompt,
+    bool restartIfRunning = false,
   }) async {
-    if (_running) return;
+    if (_running) {
+      if (!restartIfRunning) return;
+      cancelRun(notify: false);
+    }
     final spec = DemoScenarios.of(scenario);
     final prompt = (customPrompt ?? spec.defaultPrompt).trim();
     if (prompt.isEmpty) return;
 
+    final int runId = ++_runGeneration;
     _activeScenario = scenario;
     _activeAgentId = null;
     _running = true;
@@ -594,9 +705,10 @@ class DemoAdkRuntime extends ChangeNotifier {
       if (scenario == DemoScenarioId.workflowDag) {
         await _runWorkflowDagScenario(prompt);
       } else {
-        await _runAgentScenario(scenario, prompt);
+        await _runAgentScenario(scenario, prompt, runId: runId);
       }
     } catch (error) {
+      if (_runGeneration != runId) return;
       final bool allowFallback =
           isLiveGemini ||
           isLiveLocal ||
@@ -609,17 +721,26 @@ class DemoAdkRuntime extends ChangeNotifier {
           scenario != DemoScenarioId.workflowDag) {
         _recordFallback(summarizeRuntimeError(error, _liveTimeout));
         try {
-          await _runAgentScenario(scenario, prompt, forceOffline: true);
+          await _runAgentScenario(
+            scenario,
+            prompt,
+            forceOffline: true,
+            runId: runId,
+          );
         } catch (fallbackError) {
-          _appendTrace('runtime', 'Error', fallbackError.toString());
+          if (_runGeneration == runId) {
+            _appendTrace('runtime', 'Error', fallbackError.toString());
+          }
         }
       } else {
         _appendTrace('runtime', 'Error', error.toString());
       }
     } finally {
-      _activeAgentId = null;
-      _running = false;
-      notifyListeners();
+      if (_runGeneration == runId) {
+        _activeAgentId = null;
+        _running = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -627,6 +748,7 @@ class DemoAdkRuntime extends ChangeNotifier {
     DemoScenarioId scenario,
     String prompt, {
     bool forceOffline = false,
+    required int runId,
   }) async {
     final BaseAgent rootAgent = _buildAgentForScenario(
       scenario,
@@ -642,17 +764,50 @@ class DemoAdkRuntime extends ChangeNotifier {
       userId: 'devfest_audience',
       sessionId: 's_${scenario.name}_${DateTime.now().millisecondsSinceEpoch}',
     );
+    if (_runGeneration != runId) return;
 
     final Map<String, StringBuffer> agentBuffers = <String, StringBuffer>{};
-    await for (final Event event in runner.runAsync(
+    final completer = Completer<void>();
+    _activeRunCompleter = completer;
+
+    final Stream<Event> eventStream = runner.runAsync(
       userId: 'devfest_audience',
       sessionId: session.id,
       newMessage: Content.userText(prompt),
       runConfig: RunConfig(streamingMode: StreamingMode.sse),
-    )) {
-      _pulseAgent(event.author);
-      _recordEvent(event, agentBuffers);
-      notifyListeners();
+    );
+
+    _activeSubscription = eventStream.listen(
+      (Event event) {
+        if (_runGeneration != runId) return;
+        _pulseAgent(event.author);
+        _recordEvent(event, agentBuffers);
+        notifyListeners();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!completer.isCompleted) {
+          if (_runGeneration == runId) {
+            completer.completeError(error, stackTrace);
+          } else {
+            completer.complete();
+          }
+        }
+      },
+      onDone: () {
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
+      },
+      cancelOnError: true,
+    );
+
+    try {
+      await completer.future;
+    } finally {
+      if (_runGeneration == runId) {
+        _activeSubscription = null;
+        _activeRunCompleter = null;
+      }
     }
   }
 

@@ -75,7 +75,7 @@ SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
 
 /// Pre-talk 1-minute stage checklist.
 const List<String> kPreTalkChecklist = <String>[
-  '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e4b-it 로드 후 28/78 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 75/78 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
+  '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e2b-it 로드 후 28/78 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 75/78 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
   '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 78 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
   '발표자 노트 / 듀얼 모니터: N 키로 인앱 노트 토글, macOS 듀얼 모니터 서버(http://127.0.0.1:4848)를 노트북 브라우저에 띄워 두면 프로젝터 3D 화면이 깔끔하게 유지됨.',
   '해상도 / 폰트: 16:9 프로젝터(1920x1080 또는 전체화면) 권장. 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보임.',
@@ -352,7 +352,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '30초',
     cue: '카메라가 ADK City 서쪽 3D 데이터 센터 서버실 내부로 진입하며 중앙 워크스테이션 노트북이 물리적으로 열림 (lm_studio_gemma4.dart 1/2).',
     script:
-        '이번에는 사내 온프레미스 데이터 센터 서버실 안으로 들어가 볼게요. 현업에서 정말 많이 물어보시는 게 클라우드 API 키 없이 로컬 Gemma 4를 쓰면서 웹 검색 같은 툴도 붙일 수 있나요? 거든요.\n\n코드 수정은 딱 1줄이면 됩니다. Gemini(...) 대신 LiteLlm(model: \'google/gemma-4-e4b-it\', baseUrl: \'http://localhost:1234/v1\')로 바꿔주고, ADK 내장 GoogleSearchTool은 Gemini 전용이라서 Dart FunctionTool(name: \'web_search\')만 그대로 정의해 주시면 돼요.',
+        '이번에는 사내 온프레미스 데이터 센터 서버실 안으로 들어가 볼게요. 현업에서 정말 많이 물어보시는 게 클라우드 API 키 없이 로컬 Gemma 4를 쓰면서 웹 검색 같은 툴도 붙일 수 있나요? 거든요.\n\n코드 수정은 딱 1줄이면 됩니다. Gemini(...) 대신 LiteLlm(model: \'google/gemma-4-e2b-it\', baseUrl: \'http://localhost:1234/v1\')로 바꿔주고, ADK 내장 GoogleSearchTool은 Gemini 전용이라서 Dart FunctionTool(name: \'web_search\')만 그대로 정의해 주시면 돼요.',
   ),
   SpeakerNote(
     page: 27,
@@ -371,7 +371,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     cue: '열려 있는 데이터 센터 노트북 화면 전체로 줌인되며 전체 화면 Local ADK Studio (LocalLlmStudioView) 전환. 서버 확인 후 상단 2개 프리셋 순서대로 비교 시연.',
     demoTip: '[서버 확인] 클릭 -> 프리셋 1("이름이 무엇인가요?") -> 프리셋 2("인천 송도 근처 맛있는 젤라또 집 찾아줘") 순서로 시연!',
     script:
-        '방금 열린 데이터 센터 노트북 화면 전체로 들어가서 실제 앱을 돌려보겠습니다. 왼쪽에서 LM Studio(:1234)랑 google/gemma-4-e4b-it를 고르고 서버 확인을 누르면 현재 띄워둔 로컬 모델을 바로 인식해요.\n\n먼저 이름이 무엇인가요? 프리셋을 누르면 검색 툴 안 부르고 모델이 바로 답하고요, 이어서 인천 송도 근처 맛있는 젤라또 집 찾아줘를 누르면 로컬 Gemma 4가 스스로 web_search 툴(FunctionCall)을 호출해서 최신 맛집 정보를 찾아 깔끔한 한국어 Markdown으로 정리해 줍니다. 다음 장표로 넘기면 다시 데이터 센터 밖으로 부드럽게 빠져나옵니다.',
+        '방금 열린 데이터 센터 노트북 화면 전체로 들어가서 실제 앱을 돌려보겠습니다. 왼쪽에서 LM Studio(:1234)랑 google/gemma-4-e2b-it를 고르고 서버 확인을 누르면 현재 띄워둔 로컬 모델을 바로 인식해요.\n\n먼저 이름이 무엇인가요? 프리셋을 누르면 검색 툴 안 부르고 모델이 바로 답하고요, 이어서 인천 송도 근처 맛있는 젤라또 집 찾아줘를 누르면 로컬 Gemma 4가 스스로 web_search 툴(FunctionCall)을 호출해서 최신 맛집 정보를 찾아 깔끔한 한국어 Markdown으로 정리해 줍니다. 다음 장표로 넘기면 다시 데이터 센터 밖으로 부드럽게 빠져나옵니다.',
   ),
   SpeakerNote(
     page: 29,

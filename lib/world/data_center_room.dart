@@ -1082,7 +1082,7 @@ class DataCenterRoomScene {
     );
     _drawText(
       canvas,
-      'LM Studio (:1234)\ngoogle/gemma-4-e4b-it\n\nTool: web_search',
+      'LM Studio (:1234)\ngoogle/gemma-4-e2b-it\n\nTool: web_search',
       const Offset(20, 72),
       const TextStyle(
         color: Color(0xFF6EE7B7),
