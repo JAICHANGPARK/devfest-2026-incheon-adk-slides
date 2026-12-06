@@ -18,9 +18,12 @@ import 'package:adk_dart_3d_slides/demo/before_server_phone_widget.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime.dart';
 import 'package:adk_dart_3d_slides/demo/demo_adk_runtime_io.dart' as io_runtime;
 import 'package:adk_dart_3d_slides/demo/demo_scenarios.dart';
+import 'package:adk_dart_3d_slides/demo/devfest_timetable_catalog.dart';
 import 'package:adk_dart_3d_slides/demo/in_app_adk_phone_widget.dart';
 import 'package:adk_dart_3d_slides/demo/live_adk_panel.dart';
 import 'package:adk_dart_3d_slides/demo/local_llm_studio_view.dart';
+import 'package:adk_dart_3d_slides/demo/offline_prompt_router.dart';
+import 'package:adk_dart_3d_slides/demo/web_search_tool.dart';
 import 'package:adk_dart_3d_slides/main.dart'
     show isTextInputFocused, shouldPause3dSceneForStudio;
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
@@ -1870,10 +1873,10 @@ final agent = Agent(name: 'dash');
       await tester.enterText(find.byType(TextField), '세션 3 요약해줘');
       await tester.pump();
       await tester.tap(find.byIcon(Icons.send_rounded));
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1400)));
       await tester.pumpAndSettle();
       expect(find.byType(AdkMarkdownView), findsWidgets);
-      expect(find.textContaining('GDG DevFest 2026 Incheon'), findsOneWidget);
+      expect(find.textContaining('GDG DevFest Incheon 2026'), findsOneWidget);
 
       // Verify embedded 3D screen layout (392x536), SelectionArea, and zoom shot framing.
       final embeddedCounts = <int>[];
@@ -2676,7 +2679,8 @@ final agent = Agent(name: 'dash');
       expect(find.textContaining('final rootAgent = Agent('), findsOneWidget);
 
       await tester.tap(find.text('세션 3 정보 조회'));
-      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('3D 함교로 복귀'));
       expect(backPressed, isTrue);
@@ -3209,6 +3213,104 @@ ADK_WEB_PORT=8000
       expect(uiRuntime.isRunning, isFalse);
       expect(find.text('다시 보내기'), findsOneWidget);
     });
+
+    test(
+      'DevFest Incheon 2026 full 32-session catalog searches across tools and runtimes',
+      () async {
+        expect(kDevfest2026Sessions.length, 32);
+
+        final legacySelf = searchDevfestTimetable(query: '세션 3');
+        final legacySessions = legacySelf['sessions'] as List<Object?>;
+        expect(legacySessions, hasLength(1));
+        final selfMap = legacySessions.first as Map<Object?, Object?>;
+        expect(selfMap['id'], 's13');
+        expect(selfMap['speaker'], '박제창');
+        expect(selfMap['room'], '102-103');
+        expect(selfMap['time'], '15:10-15:50');
+
+        final adkRes = searchDevfestTimetable(query: 'ADK');
+        final adkIds = (adkRes['sessions'] as List<Object?>)
+            .map((e) => (e as Map<Object?, Object?>)['id'])
+            .toList();
+        expect(adkIds, containsAll(<String>['s13', 's7', 's30']));
+
+        final speaker1 = searchDevfestTimetable(query: '박해선');
+        expect(
+          ((speaker1['sessions'] as List<Object?>).first
+              as Map<Object?, Object?>)['id'],
+          's27',
+        );
+
+        final speaker2 = searchDevfestTimetable(query: '유저스틴');
+        expect(
+          ((speaker2['sessions'] as List<Object?>).first
+              as Map<Object?, Object?>)['id'],
+          's6',
+        );
+
+        final roomRes = searchDevfestTimetable(room: '110-111');
+        final roomIds = (roomRes['sessions'] as List<Object?>)
+            .map((e) => (e as Map<Object?, Object?>)['id'])
+            .toList();
+        expect(roomIds, containsAll(<String>['s9', 's28', 's30']));
+
+        final handsOnRes = searchDevfestTimetable(query: '핸즈온');
+        final handsOnIds = (handsOnRes['sessions'] as List<Object?>)
+            .map((e) => (e as Map<Object?, Object?>)['id'])
+            .toList();
+        expect(handsOnIds, containsAll(<String>['s9', 's28', 's30']));
+
+        final overviewRes = searchDevfestTimetable(
+          query: 'DevFest 2026 인천 전체 타임테이블',
+        );
+        expect(overviewRes['mode'], 'overview');
+        expect(overviewRes['totalSessions'], 32);
+
+        final webRes = await executeWebSearch(
+          'DevFest 2026 인천 Gemma 세션',
+          allowNetwork: false,
+        );
+        expect(webRes['source'], 'devfest_2026_timetable');
+        expect(jsonEncode(webRes['results']), contains('지주영'));
+
+        final weatherPlan = buildOfflineStreamSinglePlan('인천 송도 날씨 어때?');
+        expect(weatherPlan.toolToCall, 'get_incheon_weather');
+
+        final gelatoPlan = buildOfflineLocalLlmPlan(
+          '인천 송도 근처 맛있는 젤라또 집 찾아줘',
+          localModel: 'google/gemma-4-e2b-it',
+        );
+        expect(gelatoPlan.toolToCall, 'web_search');
+
+        final streamRuntime = DemoAdkRuntime(
+          initialApiKey: '',
+          initialProvider: LiveModelProvider.gemini,
+          readProcessEnv: false,
+          autoFallback: true,
+        );
+        addTearDown(streamRuntime.dispose);
+        await streamRuntime.runScenario(
+          DemoScenarioId.streamSingle,
+          customPrompt: 'DevFest 2026 인천에서 이봉호 연사 세션 알려줘',
+        );
+        expect(streamRuntime.streamedAnswer, contains('지어낸 답이 만점을 받았습니다'));
+        expect(streamRuntime.streamedAnswer, contains('s7'));
+
+        final localRuntime = DemoAdkRuntime(
+          initialApiKey: '',
+          initialProvider: LiveModelProvider.gemini,
+          readProcessEnv: false,
+          autoFallback: true,
+        );
+        addTearDown(localRuntime.dispose);
+        await localRuntime.runScenario(
+          DemoScenarioId.localLlm,
+          customPrompt: 'DevFest 2026 인천에서 이봉호 연사 세션 알려줘',
+        );
+        expect(localRuntime.streamedAnswer, contains('지어낸 답이 만점을 받았습니다'));
+        expect(localRuntime.streamedAnswer, contains('s7'));
+      },
+    );
   });
 }
 

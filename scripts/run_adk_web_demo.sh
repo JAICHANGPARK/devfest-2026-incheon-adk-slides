@@ -78,12 +78,14 @@ run_adk() {
 }
 
 write_devfest_agent_files() {
+  cp "$REPO_ROOT/lib/demo/devfest_timetable_catalog.dart" "$AGENT_DIR/devfest_timetable_catalog.dart"
+
   cat > "$AGENT_DIR/root_agent.yaml" <<YAML
 name: root_agent
 description: GDG DevFest 2026 Incheon ADK Dart assistant.
 instruction: >
   당신은 GDG DevFest 2026 인천 발표 현장에서 동작하는 adk_dart 에이전트입니다.
-  세션 정보나 인천 송도 날씨를 물으면 등록된 도구를 호출하고, 일반 질문에는 한국어로 간결하고 정확하게 답변하세요.
+  행사 타임테이블(총 32개 세션, 키노트, 럭키드로우, 연사, 룸, 시간대, 핸즈온)이나 인천 송도 날씨를 물으면 등록된 도구를 호출하고, 일반 질문에는 한국어로 간결하고 정확하게 답변하세요.
 model: $MODEL
 YAML
 
@@ -93,6 +95,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:adk_dart/adk_dart.dart';
+
+import 'devfest_timetable_catalog.dart';
 
 const String _defaultGeminiModel = 'gemini-4-hydrogen';
 const Duration _liveTimeout = Duration(seconds: 20);
@@ -257,10 +261,7 @@ class _DevFestFallbackLlm extends BaseLlm {
               '- **기온**: `${data['tempC']}°C`\n'
               '- **상태**: **${data['sky']}**\n'
               '- **조회 출처**: `${data['source']}`',
-        'get_devfest_session_info' =>
-          '### ${data['event']}\n'
-              '- **일정 및 장소**: ${data['slot']}\n'
-              '- **연사**: ${data['speaker']}',
+        'get_devfest_session_info' => formatDevfestTimetableMarkdown(data),
         _ => '도구 `${toolRes.name}` 실행 결과: `${jsonEncode(data)}`',
       };
       yield LlmResponse(content: Content.modelText(text), turnComplete: true);
@@ -289,7 +290,8 @@ class _DevFestFallbackLlm extends BaseLlm {
       return;
     }
 
-    if (lower.contains('세션') ||
+    if (isDevfestTimetableQuery(prompt) ||
+        lower.contains('세션') ||
         lower.contains('devfest') ||
         lower.contains('발표') ||
         lower.contains('일정') ||
@@ -300,7 +302,7 @@ class _DevFestFallbackLlm extends BaseLlm {
           parts: <Part>[
             Part.fromFunctionCall(
               name: 'get_devfest_session_info',
-              args: const <String, Object?>{'session': '세션 3'},
+              args: <String, Object?>{'query': prompt},
               id: 'call_session_${DateTime.now().millisecondsSinceEpoch}',
             ),
           ],
@@ -378,24 +380,52 @@ Agent _buildRootAgent() {
 
   final FunctionTool sessionInfoTool = FunctionTool(
     name: 'get_devfest_session_info',
-    description: 'DevFest 2026 인천 세션 3 발표 정보를 조회합니다.',
+    description:
+        'GDG DevFest 2026 인천 전체 타임테이블(총 32개 세션, 키노트, 럭키드로우, 연사, 룸, 시간대, 핸즈온)을 검색합니다.',
     declaration: FunctionDeclaration(
       name: 'get_devfest_session_info',
-      description: 'DevFest 2026 인천 세션 3 발표 정보를 조회합니다.',
+      description:
+          'GDG DevFest 2026 인천 전체 타임테이블(총 32개 세션, 키노트, 럭키드로우, 연사, 룸, 시간대, 핸즈온)을 검색합니다.',
       parameters: <String, dynamic>{
         'type': 'object',
         'properties': <String, dynamic>{
+          'query': <String, dynamic>{
+            'type': 'string',
+            'description': '검색 키워드, 연사명, 세션명, 또는 질문 (예: ADK, 박해선, 핸즈온, 전체)',
+          },
+          'room': <String, dynamic>{
+            'type': 'string',
+            'description': '룸 번호 필터 (예: 104-105-106, 204-205, 102-103, 113, 107, 110-111)',
+          },
+          'time': <String, dynamic>{
+            'type': 'string',
+            'description': '시작 시간 필터 (예: 13:30, 14:20, 15:10, 16:00, 16:50, 17:40)',
+          },
+          'level': <String, dynamic>{
+            'type': 'string',
+            'description': '난이도 필터 (누구나, 입문, 중급, 고급)',
+          },
           'session': <String, dynamic>{
             'type': 'string',
-            'description': '조회할 세션 이름 (예: 세션 3)',
+            'description': '하위 호환용 세션 지정 (예: 세션 3)',
           },
         },
       },
     ),
-    func: ({String session = '세션 3'}) => <String, Object?>{
-      'event': 'GDG DevFest 2026 Incheon ($session)',
-      'slot': '15:10-15:50 · 104-106호 · AI Agent · Data',
-      'speaker': '박제창 (GDE Dart-Flutter / GDG Golang Korea)',
+    func: ({
+      String query = '',
+      String session = '',
+      String room = '',
+      String time = '',
+      String level = '',
+    }) {
+      final String effectiveQuery = query.trim().isNotEmpty ? query : session;
+      return searchDevfestTimetable(
+        query: effectiveQuery,
+        room: room,
+        time: time,
+        level: level,
+      );
     },
   );
 
@@ -424,7 +454,7 @@ Agent _buildRootAgent() {
     instruction:
         '당신은 GDG DevFest 2026 인천 발표 현장의 adk_dart 에이전트입니다. '
         '사용자 질문에 한국어 Markdown으로 간결하고 친절하게 답변하세요. '
-        '세션 일정이나 인천 송도 날씨를 물으면 get_devfest_session_info 또는 get_incheon_weather 도구를 호출하세요.',
+        'DevFest 2026 인천 전체 타임테이블(32개 세션, 연사, 룸, 시간대, 핸즈온, 키노트, 럭키드로우)을 물으면 get_devfest_session_info 도구를 호출하고, 인천 송도 날씨를 물으면 get_incheon_weather 도구를 호출하세요.',
     tools: <Object>[sessionInfoTool, weatherTool],
   );
 }
@@ -449,8 +479,8 @@ if [[ ! -f "$AGENT_DIR/adk.json" ]]; then
       NO_PROXY=127.0.0.1,localhost \
       dart pub get --no-precompile >/dev/null 2>&1 || true
   )
-elif grep -q 'EchoModel\|Agent template is ready\|gemini-2.5-flash' "$AGENT_DIR/agent.dart" "$AGENT_DIR/root_agent.yaml" 2>/dev/null; then
-  echo "Upgrading legacy EchoModel template in $AGENT_DIR to live Gemini + fallback agent..."
+else
+  echo "Syncing DevFest 2026 timetable agent files in $AGENT_DIR..."
   write_devfest_agent_files
 fi
 

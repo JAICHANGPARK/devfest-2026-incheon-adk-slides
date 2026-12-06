@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'devfest_timetable_catalog.dart';
+
 /// Executes a real-time web / `pub.dev` search and returns concise JSON results
 /// shaped for small local models (`gemma-4-e2b-it`) via ADK [FunctionTool].
 ///
@@ -20,6 +22,10 @@ Future<Map<String, Object?>> executeWebSearch(
   final q = query.trim();
   if (q.isEmpty) {
     return _curatedFallbackSearch('adk_dart');
+  }
+
+  if (isDevfestTimetableQuery(q)) {
+    return buildDevfestWebSearchPayload(q);
   }
 
   if (!allowNetwork) {
@@ -330,6 +336,9 @@ Future<Map<String, Object?>?> _searchWikipedia(
 }
 
 Map<String, Object?> _curatedFallbackSearch(String query) {
+  if (isDevfestTimetableQuery(query)) {
+    return buildDevfestWebSearchPayload(query);
+  }
   final lower = query.toLowerCase();
   if (lower.contains('gemma') || lower.contains('lm studio') || lower.contains('ollama')) {
     return <String, Object?>{

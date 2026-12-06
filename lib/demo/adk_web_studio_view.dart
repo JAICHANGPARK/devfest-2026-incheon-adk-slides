@@ -61,6 +61,10 @@ class _AdkWebStudioViewState extends State<AdkWebStudioView> {
         ('세션 3 정보 조회', 'DevFest 2026 인천 세션 3 핵심 정보를 조회해서 정리해줘'),
         ('인천 송도 날씨 조회', '인천 송도 날씨와 OpenAPI 카탈로그를 툴로 조회해줘'),
         ('adk web 동작 원리', 'adk web --port 8000 으로 실행한 에이전트가 어떻게 동작하는지 요약해줘'),
+        (
+          'DevFest 전체 ADK·핸즈온 검색',
+          'DevFest 2026 인천에서 ADK 관련 세션과 90분 핸즈온 일정을 알려줘',
+        ),
       ];
 
   bool get _canUseNative =>

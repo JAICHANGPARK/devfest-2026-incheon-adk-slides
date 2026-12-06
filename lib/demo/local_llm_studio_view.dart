@@ -55,6 +55,10 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
           'pub.dev adk_dart 패키지 조회',
           'pub.dev에서 adk_dart 최신 버전과 핵심 기능을 검색해줘',
         ),
+        (
+          'DevFest 인천 ADK·핸즈온 세션 검색',
+          'DevFest 2026 인천에서 ADK나 핸즈온 세션 뭐가 있는지 찾아줘',
+        ),
       ];
 
   @override

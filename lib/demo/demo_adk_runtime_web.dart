@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
+import 'devfest_timetable_catalog.dart';
 import 'offline_prompt_router.dart';
 import 'weather_tool.dart';
 import 'web_search_tool.dart';
@@ -357,11 +358,10 @@ class DemoAdkRuntime extends ChangeNotifier {
         city: '인천 송도',
         allowNetwork: _allowLocalScenarioAutoConnect,
       ),
-      _ => const <String, Object?>{
-        'event': 'GDG DevFest 2026 Incheon (세션 3)',
-        'slot': '15:10-15:50 · 104-106호 · AI Agent · Data',
-        'speaker': '박제창 (GDE Dart-Flutter / GDG Golang Korea)',
-      },
+      _ => searchDevfestTimetable(
+        query: (plan.toolArgs['query'] ?? plan.toolArgs['session'] ?? prompt)
+            .toString(),
+      ),
     };
 
     _appendTrace(
@@ -389,6 +389,27 @@ class DemoAdkRuntime extends ChangeNotifier {
       await _streamFinalText(
         'gemma_dash',
         plan.directMarkdownResponse ?? '### `$prompt` 안내\n응답을 준비했습니다.',
+        buffers,
+      );
+      return;
+    }
+
+    if (plan.toolToCall == 'get_devfest_session_info') {
+      final queryText = (plan.toolArgs['query'] ?? prompt).toString();
+      _appendTrace(
+        'gemma_dash',
+        'FunctionCall',
+        'get_devfest_session_info(${jsonEncode(<String, Object?>{'query': queryText})})',
+      );
+      final res = searchDevfestTimetable(query: queryText);
+      _appendTrace(
+        'gemma_dash',
+        'FunctionResponse',
+        'get_devfest_session_info -> ${jsonEncode(res)}',
+      );
+      await _streamFinalText(
+        'gemma_dash',
+        formatToolResultMarkdown('get_devfest_session_info', res),
         buffers,
       );
       return;

@@ -63,6 +63,7 @@ class _InAppAdkPhoneWidgetState extends State<InAppAdkPhoneWidget> {
     '너는 누구인가요?',
     '세션 3 요약해줘',
     '인천 송도 날씨 어때?',
+    'DevFest ADK 세션 뭐 있어?',
   ];
 
   @override

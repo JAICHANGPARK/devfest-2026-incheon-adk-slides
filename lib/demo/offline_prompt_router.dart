@@ -1,4 +1,5 @@
 import 'demo_scenarios.dart';
+import 'devfest_timetable_catalog.dart';
 import 'web_search_tool.dart';
 
 /// Offline routing decision for a user's prompt on [DemoScenarioId.streamSingle].
@@ -51,6 +52,15 @@ OfflineStreamPlan buildOfflineLocalLlmPlan(
     'release',
     'weather',
   ]);
+
+  if (isDevfestTimetableQuery(q)) {
+    return OfflineStreamPlan(
+      toolToCall: 'get_devfest_session_info',
+      toolArgs: <String, Object?>{'query': q},
+      thoughtText:
+          '[Gemma 4 · $localModel] GDG DevFest 2026 인천 타임테이블 조회가 필요해 get_devfest_session_info 도구를 호출합니다.',
+    );
+  }
 
   if (!needsWebSearch &&
       (matchesAny(const <String>[
@@ -108,17 +118,18 @@ OfflineStreamPlan buildOfflineStreamSinglePlan(String prompt) {
   }
 
   if (matchesAny(const <String>[
-    '누구',
-    '소개',
-    '안녕',
-    '하이',
-    '이름',
-    '정체',
-    '뭐하는',
-    'who are',
-    'hello',
-    'hi',
-  ])) {
+        '누구',
+        '소개',
+        '안녕',
+        '하이',
+        '이름',
+        '정체',
+        '뭐하는',
+        'who are',
+        'hello',
+        'hi',
+      ]) &&
+      !isDevfestTimetableQuery(q)) {
     return OfflineStreamPlan(
       thoughtText: '질문("$q")은 에이전트 소개 요청입니다. 도구 호출 없이 직접 답변합니다.',
       directMarkdownResponse: '''### 안녕하세요, `stream_dash` 에이전트입니다
@@ -130,7 +141,8 @@ OfflineStreamPlan buildOfflineStreamSinglePlan(String prompt) {
     );
   }
 
-  if (matchesAny(const <String>['날씨', '기온', '온도', '송도', 'weather'])) {
+  if (matchesAny(const <String>['날씨', '기온', '온도', 'weather']) ||
+      (lower.contains('송도') && !isDevfestTimetableQuery(q))) {
     return const OfflineStreamPlan(
       toolToCall: 'get_incheon_weather',
       toolArgs: <String, Object?>{'city': '인천 송도'},
@@ -138,21 +150,23 @@ OfflineStreamPlan buildOfflineStreamSinglePlan(String prompt) {
     );
   }
 
-  if (matchesAny(const <String>[
-    '세션',
-    'devfest',
-    '발표',
-    '일정',
-    '시간',
-    '장소',
-    '연사',
-    '박제창',
-    '요약',
-  ])) {
-    return const OfflineStreamPlan(
+  if (isDevfestTimetableQuery(q) ||
+      matchesAny(const <String>[
+        '세션',
+        'devfest',
+        '발표',
+        '일정',
+        '시간',
+        '장소',
+        '연사',
+        '박제창',
+        '요약',
+      ])) {
+    return OfflineStreamPlan(
       toolToCall: 'get_devfest_session_info',
-      toolArgs: <String, Object?>{'session': '세션 3'},
-      thoughtText: '세션 상세 조회가 필요해 get_devfest_session_info FunctionTool을 호출합니다.',
+      toolArgs: <String, Object?>{'query': q},
+      thoughtText:
+          'DevFest 2026 인천 타임테이블 조회가 필요해 get_devfest_session_info FunctionTool을 호출합니다.',
     );
   }
 
@@ -216,10 +230,7 @@ String formatToolResultMarkdown(
     'call_remote_mcp' => '''### 원격 MCP 도구 연동 완료
 - **전송 규격**: `${data['transport']}`
 - **수신 도구 목록**: `${data['tools']}`''',
-    'get_devfest_session_info' => '''### ${data['event']}
-- **일정 및 장소**: **${data['slot']}**
-- **연사**: ${data['speaker']}
-- **핵심 내용**: Python/Node 에이전트 서버 없이 `adk_dart` · `flutter_adk` 단일 코드베이스로 AI 에이전트 앱을 구축하는 실전 가이드입니다.''',
+    'get_devfest_session_info' => formatDevfestTimetableMarkdown(data),
     'web_search' => formatWebSearchMarkdown(data),
     _ => '''### `$toolName` 실행 결과
 - **데이터**: `${data.toString()}`''',

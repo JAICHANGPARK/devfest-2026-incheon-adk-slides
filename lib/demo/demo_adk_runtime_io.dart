@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import 'demo_adk_runtime_types.dart';
 import 'demo_scenarios.dart';
+import 'devfest_timetable_catalog.dart';
 import 'offline_prompt_router.dart';
 import 'weather_tool.dart';
 import 'web_search_tool.dart';
@@ -1038,24 +1039,52 @@ class DemoAdkRuntime extends ChangeNotifier {
 
     final FunctionTool sessionInfoTool = FunctionTool(
       name: 'get_devfest_session_info',
-      description: 'DevFest 2026 인천 세션 3 발표 정보를 조회합니다.',
+      description:
+          'GDG DevFest 2026 인천 전체 타임테이블(총 32개 세션, 키노트, 럭키드로우, 연사, 룸, 시간대, 핸즈온)을 검색합니다.',
       declaration: FunctionDeclaration(
         name: 'get_devfest_session_info',
-        description: 'DevFest 2026 인천 세션 3 발표 정보를 조회합니다.',
+        description:
+            'GDG DevFest 2026 인천 전체 타임테이블(총 32개 세션, 키노트, 럭키드로우, 연사, 룸, 시간대, 핸즈온)을 검색합니다.',
         parameters: <String, dynamic>{
           'type': 'object',
           'properties': <String, dynamic>{
+            'query': <String, dynamic>{
+              'type': 'string',
+              'description': '검색 키워드, 연사명, 세션명, 또는 질문 (예: ADK, 박해선, 핸즈온, 전체)',
+            },
+            'room': <String, dynamic>{
+              'type': 'string',
+              'description': '룸 번호 필터 (예: 104-105-106, 204-205, 102-103, 113, 107, 110-111)',
+            },
+            'time': <String, dynamic>{
+              'type': 'string',
+              'description': '시작 시간 필터 (예: 13:30, 14:20, 15:10, 16:00, 16:50, 17:40)',
+            },
+            'level': <String, dynamic>{
+              'type': 'string',
+              'description': '난이도 필터 (누구나, 입문, 중급, 고급)',
+            },
             'session': <String, dynamic>{
               'type': 'string',
-              'description': '조회할 세션 이름 (예: 세션 3)',
+              'description': '하위 호환용 세션 지정 (예: 세션 3)',
             },
           },
         },
       ),
-      func: ({String session = '세션 3'}) => <String, Object?>{
-        'event': 'GDG DevFest 2026 Incheon ($session)',
-        'slot': '15:10–15:50 · 104–106호 · AI Agent · Data',
-        'speaker': '박제창 (GDE Dart-Flutter / GDG Golang Korea)',
+      func: ({
+        String query = '',
+        String session = '',
+        String room = '',
+        String time = '',
+        String level = '',
+      }) {
+        final effectiveQuery = query.trim().isNotEmpty ? query : session;
+        return searchDevfestTimetable(
+          query: effectiveQuery,
+          room: room,
+          time: time,
+          level: level,
+        );
       },
     );
 
@@ -1195,7 +1224,7 @@ class DemoAdkRuntime extends ChangeNotifier {
             'You are stream_dash, a helpful AI agent built with adk_dart inside the DevFest 2026 Incheon presentation. '
             'Answer the user question directly in clean Korean Markdown. '
             'Call get_counter_state when the user asks about the in-app Flutter counter count or button clicks, '
-            'and call get_devfest_session_info or get_incheon_weather when the user asks about DevFest sessions or Incheon weather.',
+            'and call get_devfest_session_info (which searches all 32 sessions, speakers, rooms, times, hands-on workshops, keynote, and lucky draw) or get_incheon_weather when the user asks about DevFest sessions/timetable or Incheon weather.',
         tools: <Object>[
           counterStateTool,
           sessionInfoTool,
@@ -1216,8 +1245,9 @@ class DemoAdkRuntime extends ChangeNotifier {
             '당신은 로컬 LM Studio/Ollama(Gemma 4)에서 실행 중인 ADK 에이전트 gemma_dash입니다.\n'
             '규칙:\n'
             '1. 이름 질문, 인사, 자기소개, 일반 개념·코드 질문에는 도구를 호출하지 말고 한국어 Markdown으로 바로 답변하세요.\n'
-            '2. 맛집·장소 추천, 최신 릴리즈·뉴스, 패키지 버전, 실시간 외부 정보가 필요한 질문에만 web_search 도구를 호출하고 결과를 한국어 Markdown으로 요약하세요.',
-        tools: <Object>[webSearchTool, ...optionalLiveMcp],
+            '2. GDG DevFest 2026 인천 행사 일정, 세션, 연사, 룸, 시간대, 핸즈온, 키노트 질문에는 get_devfest_session_info 도구를 호출해 32개 공식 세션을 검색하고 정리하세요.\n'
+            '3. 맛집·장소 추천, 최신 릴리즈·뉴스, 패키지 버전 등 실시간 외부 정보가 필요한 질문에는 web_search 도구를 호출하고 결과를 한국어 Markdown으로 요약하세요.',
+        tools: <Object>[sessionInfoTool, webSearchTool, ...optionalLiveMcp],
       ),
       DemoScenarioId.sequential => SequentialAgent(
         name: 'relay_pipeline',
