@@ -230,7 +230,7 @@ class IntroSlideView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _header('연사자 소개'),
+          _header('발표자 소개'),
           const SizedBox(height: 68),
           Expanded(
             child: Row(
@@ -727,7 +727,7 @@ class IntroSlideView extends StatelessWidget {
       ('01 검증된 실행 엔진 (Runner)', 'yield -> pause -> commit -> resume 루프와 스트리밍 기본 제공'),
       ('02 체계적인 Session · State', '대화 이벤트와 스코프별 상태(user:, app:, temp:)를 자동 관리'),
       ('03 모듈형 멀티 에이전트 · 평가', 'Sequential · Parallel · Loop · DAG 분리 설계 및 adk eval 정량 평가'),
-      ('04 모델 중립 · 표준 프로토콜', '모델 교체 자유 + OpenAPI · MCP · A2A 표준으로 즉시 확장'),
+      ('04 모델 비종속 · 표준 프로토콜', '모델 교체 자유 + OpenAPI · MCP · A2A 표준으로 즉시 확장'),
     ];
 
     return Padding(

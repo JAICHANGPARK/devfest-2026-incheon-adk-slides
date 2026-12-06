@@ -873,7 +873,7 @@ class ConferenceRoomScene {
         ? const <(String, String)>[
             (
               '왜 agent.run() 대신 Runner를 쓰나요?',
-              '에이전트 로직과 저장소를 분리해 개발 InMemory -> 운영 DB/Memory로 코드 무수정 교체.',
+              '에이전트 로직과 저장소를 분리해 개발 InMemory -> 운영 DB/Memory로 코드 수정 없이 교체.',
             ),
             (
               'yield -> commit -> next 실행 루프 자동화',

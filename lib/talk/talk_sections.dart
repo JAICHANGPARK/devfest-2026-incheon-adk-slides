@@ -313,7 +313,7 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
                   details: [
                     'getSession()으로 세션 복원 후 appendEvent()로 기록',
                     'Session·Memory·Artifact·RunConfig를 Context로 통합',
-                    'Event yield마다 선커밋 후 재개 (Yield -> Commit -> Resume)',
+                    'Event yield마다 먼저 커밋 후 재개 (Yield -> Commit -> Resume)',
                   ],
                   apiSignature: '''final s = await sessionService.getSession(
   appName: appName, userId: 'u1', sessionId: id,
@@ -337,8 +337,8 @@ await for (final r in model.generateContent(req, stream: true)) {}''',
                   '4. Tool',
                   '도구 실행 / 재호출',
                   DeckPalette.emerald,
-                  headline: '4단계 · Tool 실행 후 Step 3(LLM)으로 재루프',
-                  dataFlow: '결과: {"room": "104호", "time": "15:10"} -> Step 3 재진입',
+                  headline: '4단계 · Tool 실행 후 Step 3(LLM)으로 다시 호출',
+                  dataFlow: '결과: {"room": "102-103호", "time": "15:10"} -> Step 3 재진입',
                   details: [
                     'beforeToolCallback 검증 후 FunctionTool.run() 직접 호출',
                     'Part.fromFunctionResponse() 기록 후 afterToolCallback 실행',
@@ -980,7 +980,7 @@ await for (final event in runner.runAsync(
                   headline: '3단계 · 조기 종료(escalate) 또는 maxIterations 방어',
                   details: [
                     'escalate == true를 감지하는 즉시 불필요한 반복 없이 루프 탈출',
-                    'maxIterations 상한선으로 LLM의 무한 루프 및 토큰 과금 폭주 방지',
+                    'maxIterations 상한선으로 LLM의 무한 루프 및 과도한 토큰 비용 방지',
                   ],
                 ),
               ],
@@ -1120,7 +1120,7 @@ await for (final event in runner.runAsync(
                   dataFlow: '핵심 철학: 예측 가능한 제어 흐름은 코드(Graph), 유연한 판단만 LLM(AgentNode)',
                   details: [
                     'ADK 1.x: Sequential, Parallel, Loop 중심 -> 조건 분기와 중단 후 재개에 한계',
-                    'ADK 2.0: Workflow DAG(방향성 비순환 그래프)로 실행 경로를 고정해 지연 시간과 토큰 비용 절감',
+                    'ADK 2.0: Workflow DAG(Directed Acyclic Graph)로 실행 경로를 고정해 지연 시간과 토큰 비용 절감',
                     '단순 검증이나 API 호출은 LLM 없이 FunctionNode/ToolNode로 직접 실행',
                   ],
                 ),
@@ -1233,7 +1233,7 @@ final workflow = Workflow(
         label: 'Workflow 2.0 DAG',
         card: TalkCard(
           '4) ADK 2.0 그래프 워크플로우: Workflow (DAG)',
-          'ADK 2.0에서 도입된 Workflow(DAG: 방향성 비순환 그래프)로, 분기·합류(JoinNode)·사람 승인(HITL)이 섞인 작업 흐름을 화살표 그래프로 선언합니다.',
+          'ADK 2.0에서 도입된 Workflow DAG(Directed Acyclic Graph)로, 분기·합류(JoinNode)·사람 승인(HITL)이 섞인 작업 흐름을 선언합니다.',
           const [
             FactFlow(
               [
@@ -1241,9 +1241,9 @@ final workflow = Workflow(
                   'security & perf',
                   '병렬 검사 노드',
                   DeckPalette.indigo,
-                  headline: '1단계 · 선행 조건이 없는 감사 노드 동시 실행',
+                  headline: '1단계 · 선행 조건이 없는 점검 노드 동시 실행',
                   details: [
-                    'securityDash(보안 키 노출)와 perfDash(프레임 타임) 노드가 병렬로 감사 수행',
+                    'securityDash(보안 키 노출)와 perfDash(프레임 타임) 노드가 병렬로 점검 수행',
                     '각 노드는 선언된 연결(Edge) 순서에 따라 자동으로 스케줄링',
                   ],
                 ),

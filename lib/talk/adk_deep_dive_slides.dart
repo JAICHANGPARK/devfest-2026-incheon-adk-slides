@@ -91,7 +91,7 @@ final agent = Agent(name: 'helper', tools: [weatherTool, mcpToolset]);''',
       ),
       (
         'Memory = userId 기준 장기 기억 검색',
-        '끝난 세션을 addSessionToMemory()에 저장해, 새 채팅방(s2)에서도 같은 userId의 과거 맥락만 searchMemory()로 회상합니다.',
+        '끝난 세션을 addSessionToMemory()에 저장해, 새 채팅방(s2)에서도 같은 userId의 과거 맥락만 searchMemory()로 검색합니다.',
       ),
     ],
     codeTitle: 'adk_session_memory.dart',
@@ -638,7 +638,7 @@ class _ToolArchitectureDiagram extends StatelessWidget {
             Expanded(
               child: _DiagramBox(
                 title: 'SkillToolset / AgentTool',
-                subtitle: '도메인 스킬 & 타 에이전트 Tool화',
+                subtitle: '도메인 스킬 & 다른 에이전트를 Tool로 재사용',
               ),
             ),
           ],
@@ -748,11 +748,11 @@ class _SessionStateDiagram extends StatelessWidget {
         ),
         const _DiagramBox(
           title: 'MemoryService (userId 단위 장기 기억 검색)',
-          subtitle: 'addSessionToMemory() -> 새 채팅방(s2)에서도 같은 userId의 과거 맥락만 회상',
+          subtitle: 'addSessionToMemory() -> 새 채팅방(s2)에서도 같은 userId의 과거 맥락만 검색',
         ),
         const _DiagramBox(
           title: '저장소 교체 & 단일 유저 앱',
-          subtitle: "InMemory -> DB·Vertex AI 무수정 교체 · 비로그인 앱은 userId: 'local_user' 고정",
+          subtitle: "InMemory -> DB·Vertex AI 코드 수정 없이 교체 · 비로그인 앱은 userId: 'local_user' 고정",
         ),
       ],
     );

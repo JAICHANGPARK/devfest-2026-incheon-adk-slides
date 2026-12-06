@@ -2,7 +2,7 @@
 
 - **발표 제목**: Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기
 - **연사**: 박제창 (GDE Dart & Flutter / GDG Golang Korea · Flutter Seoul 운영진)
-- **세션 정보**: 2026년 GDG DevFest 인천 · 트랙 AI Agent · Data (세션 3 · 15:10-15:50, 40분 · 104-106호)
+- **세션 정보**: 2026년 GDG DevFest 인천 · 트랙 AI Agent · Data (세션 3 · 15:10-15:50, 40분 · 102-103호)
 - **목표 호흡**: 본 발표 + 라이브 데모 **34분** / 현장 Q&A **6분**
 
 ---
@@ -11,7 +11,7 @@
 
 | 섹션 | 페이지 | 주제 | 소요 시간 | 누적 시간 |
 | :--- | :---: | :--- | :---: | :---: |
-| **00 시작하며** | `1-9` | 타이틀 · 연사자 소개 · Agent/SDK/ADK 배경 · 오늘 목차 · 3D 시티 진입 | 5분 00초 | `05:00` |
+| **00 시작하며** | `1-9` | 타이틀 · 발표자 소개 · Agent/SDK/ADK 배경 · 오늘 목차 · 3D 시티 진입 | 5분 00초 | `05:00` |
 | **00 ADK 핵심 구조** | `10-14` | 3D 회의실 딥다이브 (Agent · Tool · Session/State/Memory · Runner) | 4분 00초 | `09:00` |
 | **01 왜 Dart인가** | `15-17` | Before & After (실시간 카운터 앱 + Dash) · 5개 패키지 구성 (설명/코드 분리) | 3분 00초 | `12:00` |
 | **02 기본 동작 원리** | `18-28` | 5단계 실행 루프 + 기본 코드 + 첫 데모 (`R`) + **로컬 LLM (LM Studio · Gemma 4)** | 6분 00초 | `18:00` |
@@ -60,7 +60,7 @@
   >
   > 보통 AI 에이전트 개발한다고 하면 당연히 Python 서버부터 띄우는 그림을 먼저 떠올리시잖아요? 오늘은 Dart와 Flutter만 가지고 에이전트를 처음부터 끝까지 만들고 돌리는 방법을, 지금 보시는 이 실제 동작하는 3D 발표 앱 위에서 직접 보여드리려고 합니다.
 
-#### [2/78] 연사자 소개 (20초)
+#### [2/78] 발표자 소개 (20초)
 - **화면/동작**: 사진 · 약력 · LinkedIn QR 순차 등장.
 - **멘트**:
   > 제 소개를 잠깐만 드릴게요. 저는 Dart와 Flutter 분야 Google Developer Expert(GDE)로 활동하고 있고요, GDG Golang Korea랑 Flutter Seoul 운영진으로도 활동하고 있습니다. 발표 끝나고 궁금한 점이나 네트워킹은 오른쪽 LinkedIn QR로 편하게 연락 주세요.
@@ -208,10 +208,10 @@
 - **멘트**:
   > 3단계에서는 LlmAgent가 beforeModelCallback 가드레일을 거친 뒤에 지시문, 대화 이력, Tool 스키마를 LlmRequest로 조립해서 모델을 호출해요. 여기서 모델은 세션 3 정보를 마음대로 지어내는 대신, FunctionCall('get_session_info', {'id': 3})을 돌려줍니다.
 
-#### [21/78] ADK 실행 루프 · 4단계 Tool 직접 실행 & 재루프 (45초)
-- **화면/동작**: Beat 4 (4. Tool · 실행 · 재루프).
+#### [21/78] ADK 실행 루프 · 4단계 Tool 직접 실행 & LLM 재호출 (45초)
+- **화면/동작**: Beat 4 (4. Tool · 실행 · LLM 재호출).
 - **멘트**:
-  > 4단계에서는 beforeToolCallback 검증을 거친 뒤에 실제 Dart 함수 tool.run(args: call.args, toolContext: toolCtx)을 실행합니다. 그리고 함수가 돌려준 {'room': '104호', 'time': '15:10'} 데이터를 Part.fromFunctionResponse로 감싸 기록한 다음, 다시 3단계 LLM으로 루프를 돌아서 최신 데이터를 근거로 최종 답변을 만들어 내요.
+  > 4단계에서는 beforeToolCallback 검증을 거친 뒤에 실제 Dart 함수 tool.run(args: call.args, toolContext: toolCtx)을 실행합니다. 그리고 함수가 돌려준 {'room': '102-103호', 'time': '15:10'} 데이터를 Part.fromFunctionResponse로 감싸 기록한 다음, 다시 3단계 LLM으로 루프를 돌아서 최신 데이터를 근거로 최종 답변을 만들어 내요.
 
 #### [22/78] ADK 실행 루프 · 5단계 Event 커밋 & UI 스트림 (35초)
 - **화면/동작**: Beat 5 (5. Event · 커밋 · 스트림).
@@ -617,6 +617,6 @@
 3. **Q3. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?**
    - **A.** 프로덕션 모바일 앱에서는 클라이언트에 키를 직접 넣지 않고 프록시 백엔드나 Firebase AI Logic을 거치거나, 서버에는 adk(Dart VM)를 띄우고 앱은 flutter_adk UI나 RemoteA2aAgent·MCP로 붙이고, 민감한 작업은 adk_litertlm 온디바이스로 분리하는 구성을 권장합니다.
 4. **Q4. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?**
-   - **A.** 네, 물론입니다. adk_dart는 모델 중립 설계라서 Gemini, AnthropicLlm(Claude), LiteLlm(OpenAI · LM Studio · Ollama · Groq), adk_litertlm 중에 Agent(model: ...) 한 줄만 갈아끼우면 바로 돌아갑니다.
+   - **A.** 네, 물론입니다. adk_dart는 모델 비종속 설계라서 Gemini, AnthropicLlm(Claude), LiteLlm(OpenAI · LM Studio · Ollama · Groq), adk_litertlm 중에 Agent(model: ...) 한 줄만 갈아끼우면 바로 돌아갑니다.
 5. **Q5. 언제 ParallelAgent를 쓰고, 언제 Workflow 2.0 DAG를 써야 하나요?**
    - **A.** 단순히 여러 작업을 동시에 돌려서 합치는 정도면 5줄짜리 ParallelAgent가 제일 깔끔해요. 반대로 조건 분기(RouteMap), 특정 지점 합류(JoinNode), 실패 재시도(RetryConfig), 사람 승인 후에 멈췄던 지점부터 복원 재개(ReplayManager)가 필요하면 Workflow 2.0 DAG를 선택하시면 됩니다.

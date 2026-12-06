@@ -37,7 +37,7 @@ class _BeforeServerPhoneWidgetState extends State<BeforeServerPhoneWidget> {
           chip: '세션 3 위치?',
           prompt: '세션 3 어디서 해?',
           badge: '200 OK · JSON · 420ms',
-          reply: '104-106호 · 15:10 시작입니다.\n(Python 서버 REST 응답)',
+          reply: '102-103호 · 15:10 시작입니다.\n(Python 서버 REST 응답)',
         ),
         (
           chip: '카운터 동기화',

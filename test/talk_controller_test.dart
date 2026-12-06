@@ -1450,7 +1450,7 @@ final agent = Agent(name: 'dash');
         ),
       );
       await tester.pump();
-      expect(find.text('연사자 소개'), findsOneWidget);
+      expect(find.text('발표자 소개'), findsOneWidget);
       expect(find.text('안녕하세요, 박제창입니다'), findsNothing);
 
       // Page 7 (index 6): Language logos + titles + status
@@ -2306,7 +2306,7 @@ final agent = Agent(name: 'dash');
       talk.next();
       await tester.pump();
       expect(find.text('2 / 78'), findsOneWidget);
-      expect(find.text('연사자 소개'), findsOneWidget);
+      expect(find.text('발표자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
       await tester.pump();

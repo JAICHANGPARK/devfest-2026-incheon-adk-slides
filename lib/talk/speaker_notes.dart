@@ -101,7 +101,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q4. Gemini 외에 OpenAI, Claude, 로컬 Ollama 모델도 쓸 수 있나요?',
     answer:
-        '네, 물론입니다. adk_dart는 모델 중립 설계라서 Gemini, AnthropicLlm(Claude), LiteLlm(OpenAI · LM Studio · Ollama · Groq), adk_litertlm 중에 Agent(model: ...) 한 줄만 갈아끼우면 바로 돌아갑니다.',
+        '네, 물론입니다. adk_dart는 모델 비종속 설계라서 Gemini, AnthropicLlm(Claude), LiteLlm(OpenAI · LM Studio · Ollama · Groq), adk_litertlm 중에 Agent(model: ...) 한 줄만 갈아끼우면 바로 돌아갑니다.',
   ),
   QaItem(
     question: 'Q5. 언제 ParallelAgent를 쓰고, 언제 Workflow 2.0 DAG를 써야 하나요?',
@@ -124,7 +124,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 2,
     sectionLabel: '00 시작하며',
-    title: '연사자 소개',
+    title: '발표자 소개',
     durationLabel: '20초',
     cue: '사진 · 약력 · LinkedIn QR 순차 등장.',
     script:
@@ -303,11 +303,11 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 21,
     sectionLabel: '02 기본 동작 원리',
-    title: 'ADK 실행 루프 · 4단계 Tool 직접 실행 & 재루프',
+    title: 'ADK 실행 루프 · 4단계 Tool 직접 실행 & LLM 재호출',
     durationLabel: '45초',
-    cue: 'Beat 4 (4. Tool · 실행 · 재루프).',
+    cue: 'Beat 4 (4. Tool · 실행 · LLM 재호출).',
     script:
-        '4단계에서는 beforeToolCallback 검증을 거친 뒤에 실제 Dart 함수 tool.run(args: call.args, toolContext: toolCtx)을 실행합니다. 그리고 함수가 돌려준 {\'room\': \'104호\', \'time\': \'15:10\'} 데이터를 Part.fromFunctionResponse로 감싸 기록한 다음, 다시 3단계 LLM으로 루프를 돌아서 최신 데이터를 근거로 최종 답변을 만들어 내요.',
+        '4단계에서는 beforeToolCallback 검증을 거친 뒤에 실제 Dart 함수 tool.run(args: call.args, toolContext: toolCtx)을 실행합니다. 그리고 함수가 돌려준 {\'room\': \'102-103호\', \'time\': \'15:10\'} 데이터를 Part.fromFunctionResponse로 감싸 기록한 다음, 다시 3단계 LLM으로 루프를 돌아서 최신 데이터를 근거로 최종 답변을 만들어 내요.',
   ),
   SpeakerNote(
     page: 22,
