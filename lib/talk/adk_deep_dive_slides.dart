@@ -278,7 +278,7 @@ await for (final ev in runner.runAsync(
                       AdkCodeBlock(
                         title: spec.codeTitle,
                         code: spec.code,
-                        fontSize: 15.5,
+                        fontSize: 16.5,
                       ),
                     ],
                   ),
@@ -848,7 +848,7 @@ class AdkCodeBlock extends StatelessWidget {
                   child: Text(
                     title,
                     style: DeckText.mono(
-                      14.5,
+                      compact ? 14.5 : 15.5,
                       color: const Color(0xFFCBD5E1),
                       letterSpacing: 0.2,
                     ),
@@ -872,7 +872,7 @@ class AdkCodeBlock extends StatelessWidget {
                           Text(
                             '코드 실행 (R)',
                             style: DeckText.mono(
-                              14.0,
+                              15.0,
                               color: Colors.white,
                               letterSpacing: 0.2,
                             ),

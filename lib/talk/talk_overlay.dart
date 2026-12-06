@@ -547,12 +547,16 @@ class _HudCard extends StatelessWidget {
                               : (codeLines >= 10 ? 14.5 : 15.5);
                         } else if (isSplitCode) {
                           codeFontSize = codeLines >= 12
-                              ? 14.5
-                              : (codeLines >= 10 ? 15.2 : 16.5);
+                              ? 16.5
+                              : (codeLines >= 10 ? 16.5 : 18.0);
+                        } else if (showFacts) {
+                          codeFontSize = codeLines >= 13
+                              ? 15.0
+                              : (codeLines >= 10 ? 16.0 : 17.5);
                         } else {
                           codeFontSize = codeLines >= 13
                               ? 15.0
-                              : (codeLines >= 10 ? 16.0 : 17.0);
+                              : (codeLines >= 10 ? 17.5 : 19.0);
                         }
                         return AdkCodeBlock(
                           title: card.codeTitle ?? 'example.dart',
