@@ -882,8 +882,8 @@ void main() {
       final dagIdx = talk.section.stops.indexWhere((s) => s.id == 'workflow_dag');
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
-      expect(talk.section.stops[adk2Idx].beats.length, 2);
-      expect(talk.totalBeats, 54);
+      expect(talk.section.stops[adk2Idx].beats.length, 3);
+      expect(talk.totalBeats, 63);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -1515,7 +1515,7 @@ final agent = Agent(name: 'dash');
       final talk = TalkController(_FakeFlightHost());
       final sec2 = talk.sections[2];
       final localStop = sec2.stops.firstWhere((s) => s.id == 'local_llm_gemma');
-      expect(localStop.beats.length, 2);
+      expect(localStop.beats.length, 3);
       expect(localStop.card.codeTitle, 'lm_studio_gemma4.dart');
       expect(localStop.card.codeSnippet, contains('LiteLlm('));
       expect(localStop.card.codeSnippet, contains('http://localhost:1234/v1'));
@@ -1582,7 +1582,7 @@ final agent = Agent(name: 'dash');
       // Verify web_search FunctionTool code and offline web_search trace execution.
       expect(localStop.card.codeSnippet, contains('web_search'));
       expect(localStop.beats[0].useDataCenterEntryFlight, isTrue);
-      expect(localStop.beats[1].overlayMode, SlideOverlayMode.localLlmStudio2d);
+      expect(localStop.beats[2].overlayMode, SlideOverlayMode.localLlmStudio2d);
 
       await tester.runAsync(
         () => localBadgeRuntime.runScenario(DemoScenarioId.localLlm),
@@ -1695,6 +1695,7 @@ final agent = Agent(name: 'dash');
       }
       expect(host.lastDataCenterLidOpen, greaterThan(0.9));
 
+      talk.next();
       talk.next();
       expect(talk.isLocalLlmStudio2d, isTrue);
       talk.settleForCapture();
@@ -2183,12 +2184,12 @@ final agent = Agent(name: 'dash');
       expect(rackMat.metallicFactor, equals(0.8));
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 54 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 63 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 54);
+      expect(kSpeakerNotes.length, 63);
       expect(kPreTalkChecklist, isNotEmpty);
       expect(kExpectedQa.length, 5);
 
@@ -2206,21 +2207,21 @@ final agent = Agent(name: 'dash');
       talk.toggleNotes();
       expect(talk.notesVisible, isTrue);
 
-      for (final idx in const <int>[0, 13, 25, 47, 48, 51]) {
+      for (final idx in const <int>[0, 13, 26, 55, 57, 60]) {
         talk.jumpToGlobalBeat(idx);
         expect(talk.globalBeatIndex, idx);
         expect(speakerNoteForIndex(idx).page, idx + 1);
       }
     });
 
-    test('Section 05 includes adk_eval stop with 2 beats and 2026.12.4 parity metadata', () {
+    test('Section 05 includes adk_eval stop with 3 beats and 2026.12.4 parity metadata', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       talk.jumpToSection(5);
       expect(talk.section.stops.map((s) => s.id), contains('adk_eval'));
       final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
-      expect(evalStop.beats.length, 2);
+      expect(evalStop.beats.length, 3);
       expect(evalStop.card.eyebrow, contains('2026.12.4'));
       expect(evalStop.card.codeSnippet, contains('AgentEvaluator.evaluate'));
       expect(evalStop.card.codeSnippet, contains('adk eval'));
@@ -2276,12 +2277,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 54'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 54)'), findsOneWidget);
+      expect(find.text('1 / 63'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 63)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 54'), findsOneWidget);
+      expect(find.text('2 / 63'), findsOneWidget);
       expect(find.text('연사자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -2325,7 +2326,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 54);
+          expect(stateJson['total'], 63);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;
@@ -2427,7 +2428,7 @@ final agent = Agent(name: 'dash');
       final talk = TalkController(_FakeFlightHost());
       talk.jumpToSection(5);
       final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
-      expect(evalStop.beats.length, 2);
+      expect(evalStop.beats.length, 3);
       for (final beat in evalStop.beats) {
         expect(beat.district, DistrictId.evalLab);
       }
@@ -2834,20 +2835,24 @@ final agent = Agent(name: 'dash');
 
       for (final section in talk.sections) {
         for (final stop in section.stops) {
-          final card = stop.card;
-          final hasCode = card.codeSnippet != null;
-          final hasWideFlow = card.facts.any(
-            (f) => f is FactFlow && f.steps.length >= 4,
-          );
-          final cardWidth = hasCode
-              ? 810.0
-              : hasWideFlow
-              ? 750.0
-              : 630.0;
-          final cardRect = Rect.fromLTWH(DeckLayout.margin, 26, cardWidth, 784);
-
           for (var b = 0; b < stop.beats.length; b++) {
             final beat = stop.beats[b];
+            final card = beat.cardOverride ?? stop.card;
+            final showFacts =
+                beat.cardDisplay != TalkCardDisplay.codeOnly &&
+                card.facts.isNotEmpty;
+            final showCode =
+                beat.cardDisplay != TalkCardDisplay.conceptOnly &&
+                card.codeSnippet != null;
+            final hasWideFlow =
+                showFacts &&
+                card.facts.any((f) => f is FactFlow && f.steps.length >= 4);
+            final cardWidth = showCode
+                ? 810.0
+                : hasWideFlow
+                ? 750.0
+                : 630.0;
+            final cardRect = Rect.fromLTWH(DeckLayout.margin, 26, cardWidth, 784);
             if (!beat.showCard || beat.pins.isEmpty) continue;
             final cam = PerspectiveCamera(
               position: beat.shot.eye,
@@ -2896,6 +2901,76 @@ final agent = Agent(name: 'dash');
           }
         }
       }
+    });
+
+    testWidgets('Every slide left HUD card fits within viewport with zero vertical scrolling', (tester) async {
+      await tester.binding.setSurfaceSize(DeckLayout.canvasSize);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final host = _FakeFlightHost();
+      final talk = TalkController(host);
+      addTearDown(talk.dispose);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final runtime = DemoAdkRuntime(initialApiKey: '', readProcessEnv: false);
+      addTearDown(runtime.dispose);
+
+      PerspectiveCamera cameraFor(Shot shot) => PerspectiveCamera(
+        position: shot.eye,
+        target: shot.target,
+        fovRadiansY: shot.fovRadians,
+        fovNear: 0.45,
+        fovFar: 520.0,
+      );
+
+      final overflows = <String>[];
+      for (var i = 0; i < talk.totalBeats; i++) {
+        talk.jumpToGlobalBeat(i);
+        talk.settleForCapture();
+        if (!talk.beat.showCard || talk.beat.overlayMode != SlideOverlayMode.none) {
+          continue;
+        }
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: DeckLayout.canvasSize.width,
+                height: DeckLayout.canvasSize.height,
+                child: TalkOverlay(
+                  talk: talk,
+                  camera: cameraFor(talk.beat.shot),
+                  runtime: runtime,
+                  liveInputFocus: focus,
+                  disableNativeWebView: true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollables = tester.widgetList<SingleChildScrollView>(
+          find.byType(SingleChildScrollView),
+        );
+        for (final element in find.byType(SingleChildScrollView).evaluate()) {
+          final widget = element.widget as SingleChildScrollView;
+          if (widget.scrollDirection != Axis.vertical) continue;
+          final scrollableState = tester.state<ScrollableState>(
+            find.descendant(
+              of: find.byWidget(widget),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          final ext = scrollableState.position.maxScrollExtent;
+          if (ext > 0.5) {
+            overflows.add(
+              'Page ${i + 1}/${talk.totalBeats} (${talk.stop.id}[${talk.beatIndex}]): overflow ${ext.toStringAsFixed(1)}px',
+            );
+          }
+        }
+        expect(scrollables, isNotEmpty);
+      }
+      expect(overflows, isEmpty, reason: overflows.join('\n'));
     });
   });
 }

@@ -880,7 +880,7 @@ class AdkCodeBlock extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -897,7 +897,7 @@ class AdkCodeBlock extends StatelessWidget {
           ),
           if (beatNote != null)
             Container(
-              padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
+              padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
               decoration: const BoxDecoration(
                 color: Color(0xFF1A2438),
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(11)),
@@ -906,7 +906,7 @@ class AdkCodeBlock extends StatelessWidget {
               child: Text(
                 beatNote!,
                 style: DeckText.body(
-                  16.5,
+                  15.5,
                   color: const Color(0xFF93C5FD),
                   weight: FontWeight.w500,
                   height: 1.35,
@@ -941,14 +941,14 @@ class _CodeLine extends StatelessWidget {
       color: const Color(0xFFF1F5F9),
       weight: FontWeight.w400,
       letterSpacing: 0.0,
-      height: 1.48,
+      height: 1.34,
     );
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
       opacity: dimmed ? 0.38 : 1.0,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0.5),
         color: highlighted
             ? const Color(0xFF3B82F6).withValues(alpha: 0.16)
             : null,

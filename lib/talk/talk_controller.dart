@@ -62,7 +62,7 @@ class TalkController extends ChangeNotifier {
   TalkSection get section => sections[_sectionIndex];
   TalkStop get stop => section.stops[_stopIndex];
   TalkBeat get beat => stop.beats[_beatIndex];
-  TalkCard get card => stop.card;
+  TalkCard get card => beat.cardOverride ?? stop.card;
 
   bool get showLivePanel => _livePanelOverride ?? beat.showLivePanel;
   bool get isIntro2d =>
@@ -85,6 +85,7 @@ class TalkController extends ChangeNotifier {
       return 1.0 - smoothstep(0.9, 1.8, _beatElapsed);
     }
     if (!_overview && beat.district == DistrictId.dataCenter) {
+      if (_beatIndex > 0) return 1.0;
       return smoothstep(0.55, 1.85, _beatElapsed);
     }
     return 0.0;

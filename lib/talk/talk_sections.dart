@@ -205,13 +205,13 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: '패키지 구성',
         card: const TalkCard(
           'ADK Dart 패키지 구성',
-          '실행 환경(CLI · 서버 · Flutter · MCP · 온디바이스)에 맞춰 5개 패키지로 모듈화되어 있습니다.',
+          '실행 환경에 맞춰 5개 패키지로 모듈화되어 있습니다.',
           [
             FactRow('adk', 'CLI(create, run, web, eval, deploy) 및 agent.dart 직접 실행 지원', accent: true, accentColor: DeckPalette.amber),
             FactRow('adk_dart', '핵심 런타임 SDK (Agent, Runner, Workflow, HttpA2aClient, adk_core)', accent: true, accentColor: DeckPalette.cyan),
-            FactRow('flutter_adk', 'material_ui 기반 멀티플랫폼(WASM 지원), UI 위젯 43개와 컨트롤러 7개', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('adk_mcp', '독립 MCP 클라이언트 패키지 (Streamable HTTP 전 플랫폼, Stdio VM 지원)', accent: true, accentColor: DeckPalette.magenta),
-            FactRow('adk_litertlm', '순수 Dart(litertlm_dart) 기반 온디바이스 LiteRT-LM, Gemma 4 추론', accent: true, accentColor: DeckPalette.indigo),
+            FactRow('flutter_adk', 'material_ui 기반 멀티플랫폼(WASM 지원), 위젯 43개 · 컨트롤러 7개', accent: true, accentColor: DeckPalette.emerald),
+            FactRow('adk_mcp', '독립 MCP 클라이언트 (Streamable HTTP 전 플랫폼 · Stdio VM 지원)', accent: true, accentColor: DeckPalette.magenta),
+            FactRow('adk_litertlm', '순수 Dart(litertlm_dart) 온디바이스 LiteRT-LM · Gemma 4 추론', accent: true, accentColor: DeckPalette.indigo),
           ],
           eyebrow: 'ADK DART ECOSYSTEM · 5개 패키지',
           codeTitle: 'packages_ecosystem.sh',
@@ -239,6 +239,7 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
               rightBias: 0.44,
             ),
             fly: 1.5,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.flutterPlaza,
             pins: [
               TalkPin(vm.Vector3(-5.51, 5.1, -4.56), 'adk', order: 1, sub: 'CLI · VM 진입점', color: DeckPalette.amber),
@@ -256,6 +257,7 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
               rightBias: 0.44,
             ),
             fly: 1.1,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.flutterPlaza,
             pins: [
               TalkPin(vm.Vector3(-5.51, 5.1, -4.56), 'adk (CLI)', color: DeckPalette.amber),
@@ -282,7 +284,7 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
         label: '실행 루프',
         card: const TalkCard(
           'ADK는 어떻게 동작할까요?',
-          '각 단계를 넘기거나 클릭하면 Runner와 Agent, Tool이 대화 컨텍스트와 이벤트를 어떻게 주고받는지 상세히 볼 수 있습니다.',
+          '각 단계를 넘기거나 클릭하면 Runner · Agent · Tool의 이벤트 흐름을 볼 수 있습니다.',
           [
             FactFlow(
               [
@@ -290,12 +292,12 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
                   '1. User',
                   '입력 전달',
                   DeckPalette.ink,
-                  headline: '1단계 · 사용자 입력을 Content / Part 객체로 변환해 실행 요청',
-                  dataFlow: '실행 예시: "세션 3 알려줘" -> Content.userText(...) 패키징',
+                  headline: '1단계 · 입력을 Content / Part로 변환해 실행 요청',
+                  dataFlow: '예시: "세션 3 알려줘" -> Content.userText(...) 패키징',
                   details: [
-                    '텍스트, 이미지, 오디오 등 멀티모달 입력을 표준 Content / Part 객체로 변환',
-                    'userId · sessionId · newMessage를 넘겨 runner.runAsync() 스트림 구독 시작',
-                    '이 시점에는 아직 LLM을 호출하지 않고, 실행 진입점인 Runner에 요청을 전달',
+                    '텍스트·이미지·오디오 입력을 Content / Part 객체로 변환',
+                    'userId · sessionId · newMessage로 runner.runAsync() 구독',
+                    '아직 LLM을 호출하지 않고 실행 진입점 Runner에 요청 전달',
                   ],
                   apiSignature: '''final stream = runner.runAsync(
   userId: 'u1', sessionId: session.id,
@@ -306,65 +308,65 @@ dart pub add adk_litertlm      # 온디바이스 LiteRT-LM 추론 추가 시''',
                   '2. Runner',
                   '세션 복원',
                   DeckPalette.cyan,
-                  headline: '2단계 · BaseSessionService에서 세션 복원 및 InvocationContext 생성',
-                  dataFlow: '세션 로드: session.events (이전 대화) + session.state["user:lang"] 복원',
+                  headline: '2단계 · 세션 복원 및 InvocationContext 생성',
+                  dataFlow: '로드: session.events + session.state["user:lang"] 복원',
                   details: [
-                    'runner.sessionService.getSession()으로 기존 events·state를 복원하고 새 메시지를 appendEvent()로 기록',
-                    'Session · Memory · ArtifactService · Plugins · RunConfig(StreamingMode, maxLlmCalls)를 InvocationContext로 통합',
-                    'Agent가 Event를 yield할 때마다 Runner가 먼저 커밋한 뒤 다음 줄을 재개(Yield -> Commit -> Resume)',
+                    'getSession()으로 세션 복원 후 appendEvent()로 기록',
+                    'Session·Memory·Artifact·RunConfig를 Context로 통합',
+                    'Event yield마다 선커밋 후 재개 (Yield -> Commit -> Resume)',
                   ],
-                  apiSignature: '''final session = await runner.sessionService.getSession(
-  appName: runner.appName, userId: 'u1', sessionId: s.id,
-); // -> InvocationContext + RunConfig로 agent.runAsync(ctx) 진입''',
+                  apiSignature: '''final s = await sessionService.getSession(
+  appName: appName, userId: 'u1', sessionId: id,
+); // -> InvocationContext로 agent.runAsync(ctx)''',
                 ),
                 FlowStep(
                   '3. Agent',
                   'LLM 추론',
                   DeckPalette.indigo,
-                  headline: '3단계 · LlmRequest 조립(지시문 + 이력 + Tool 스키마) 및 모델 호출',
-                  dataFlow: 'LLM 판단 결과: 텍스트 대신 FunctionCall("get_session_info", {"id": 3}) 반환',
+                  headline: '3단계 · LlmRequest 조립 및 모델 추론 호출',
+                  dataFlow: '판단: FunctionCall("get_session_info", {"id": 3}) 반환',
                   details: [
-                    'beforeModelCallback(가드레일/로깅)을 거쳐 instruction · events · toolsDict를 LlmRequest로 조립',
-                    'BaseLlm.generateContent(req, stream: true)로 Gemini/Claude/LiteLLM 등 모델 응답 수신',
-                    '외부 조회가 필요하면 모델이 직접 답하지 않고 FunctionCall(이름·인자)을 반환',
+                    'beforeModelCallback 후 instruction·events·tools 조립',
+                    'BaseLlm.generateContent(req, stream: true)로 응답 수신',
+                    '외부 조회 필요 시 직접 답하지 않고 FunctionCall 반환',
                   ],
-                  apiSignature: '''final req = LlmRequest(contents: history, toolsDict: {'get_session_info': tool});
-await for (final res in model.generateContent(req, stream: true)) { ... }''',
+                  apiSignature: '''final req = LlmRequest(contents: history, toolsDict: tools);
+await for (final r in model.generateContent(req, stream: true)) {}''',
                 ),
                 FlowStep(
                   '4. Tool',
                   '도구 실행 / 재호출',
                   DeckPalette.emerald,
-                  headline: '4단계 · LlmAgent 플로우가 Tool 직접 실행 후 다시 LLM(Step 3)으로 루프',
-                  dataFlow: '함수 결과: {"room": "104호", "time": "15:10"} -> FunctionResponse 기록 후 Step 3 재진입',
+                  headline: '4단계 · Tool 실행 후 Step 3(LLM)으로 재루프',
+                  dataFlow: '결과: {"room": "104호", "time": "15:10"} -> Step 3 재진입',
                   details: [
-                    'beforeToolCallback 검증 후 ADK 실행 플로우가 FunctionTool.run(args:, toolContext:) 직접 호출',
-                    '반환 맵을 Part.fromFunctionResponse(...)로 감싸 이벤트에 기록하고 afterToolCallback 실행',
-                    'FunctionCall이 남아 있으면 Step 3(LLM)으로 다시 돌아가 최신 결과 근거로 최종 답변 생성',
+                    'beforeToolCallback 검증 후 FunctionTool.run() 직접 호출',
+                    'Part.fromFunctionResponse() 기록 후 afterToolCallback 실행',
+                    'FunctionCall이 남아 있으면 Step 3으로 돌아가 최종 답변',
                   ],
-                  apiSignature: '''final result = await tool.run(args: call.args, toolContext: toolCtx);
-// Part.fromFunctionResponse(name: call.name, response: result) -> Step 3 재추론''',
+                  apiSignature: '''final res = await tool.run(args: call.args, toolContext: ctx);
+// Part.fromFunctionResponse(name, res) -> Step 3 재추론''',
                 ),
                 FlowStep(
                   '5. Event',
                   '저장 / 스트리밍',
                   DeckPalette.amber,
-                  headline: '5단계 · 매 턴 Event와 stateDelta를 세션에 커밋하고 UI로 실시간 스트리밍',
-                  dataFlow: 'UI 수신 순서: Thought -> FunctionCall -> FunctionResponse -> FinalText',
+                  headline: '5단계 · Event·stateDelta 커밋 및 UI 스트리밍',
+                  dataFlow: 'UI 순서: Thought -> FunctionCall -> FunctionResponse -> Text',
                   details: [
-                    'partial이 아닌 확정 Event마다 sessionService.appendEvent()로 이력과 actions.stateDelta 커밋',
-                    '중간 사고 과정 · 도구 호출 · 최종 답변이 Dart Stream<Event>를 통해 UI로 즉시 흘러감',
-                    'Flutter 위젯은 await for로 스트림만 구독하면 타이핑·로딩·도구 배지를 자연스럽게 렌더링',
+                    '확정 Event마다 appendEvent()로 이력·stateDelta 커밋',
+                    '사고·도구 호출·최종 답변을 Stream<Event>로 UI에 전달',
+                    'Flutter 위젯은 await for 구독으로 타이핑·도구 배지 렌더',
                   ],
                   apiSignature: '''await for (final event in runner.runAsync(...)) {
-  // event.author, event.content, event.actions.stateDelta 실시간 반영
+  // event.author, event.content, event.actions.stateDelta 반영
 }''',
                 ),
               ],
               highlightActiveBeat: true,
             ),
-            FactRow('핵심 루프', '모델이 FunctionCall을 반환하는 동안 3. Agent <-> 4. Tool을 반복하고, 최종 텍스트에서 종료', accent: true, accentColor: DeckPalette.indigo),
-            FactRow('콜백 · 상태', 'beforeModel / beforeTool 훅으로 가드레일 적용, BaseSessionService가 매 Event와 stateDelta 커밋', accent: true, accentColor: DeckPalette.cyan),
+            FactRow('핵심 루프', 'FunctionCall 동안 3. Agent <-> 4. Tool 반복 후 최종 텍스트에서 종료', accent: true, accentColor: DeckPalette.indigo),
+            FactRow('콜백 · 상태', 'beforeModel/Tool 가드레일, BaseSessionService Event·상태 커밋', accent: true, accentColor: DeckPalette.cyan),
           ],
           eyebrow: 'ADK 실행 파이프라인 · 5단계 상세 해설',
         ),
@@ -532,6 +534,65 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
             fly: 2.3,
             district: DistrictId.dataCenter,
             useDataCenterEntryFlight: true,
+            cardOverride: const TalkCard(
+              '온프레미스 데이터 센터: LM Studio + Gemma 4 (1/2)',
+              '서버실로 들어가 로컬 Gemma 4와 웹 검색 도구를 선언합니다.',
+              [
+                FactRow('모델 교체', 'Gemini(...) → LiteLlm(model: "google/gemma-4-e4b-it") 한 줄 변경'),
+                FactRow('웹 검색 툴', 'FunctionTool("web_search")로 pub.dev·DuckDuckGo 실시간 검색'),
+              ],
+              eyebrow: '모델 독립 실행 · 온프레미스 데이터 센터',
+              codeTitle: 'lm_studio_gemma4.dart (1/2 · 모델 & 툴)',
+              codeSnippet: '''final localModel = LiteLlm(
+  model: 'google/gemma-4-e4b-it',
+  baseUrl: 'http://localhost:1234/v1', // LM Studio (Ollama: :11434/v1)
+  apiKey: 'lm-studio',
+);
+final webSearchTool = FunctionTool(
+  name: 'web_search',
+  description: '실시간 웹 · pub.dev 검색 결과를 반환합니다.',
+  func: ({required String query}) => executeWebSearch(query),
+);''',
+              runnableScenario: DemoScenarioId.localLlm,
+              beatNotes: <int, String>{
+                0: '1단계: LiteLlm으로 로컬 Gemma 4 엔드포인트를 지정하고 web_search FunctionTool을 정의합니다.',
+              },
+            ),
+            pins: [
+              TalkPin(
+                DataCenterRoomScene.screenMid + vm.Vector3(0, 0.72, 0),
+                'On-Premise Gemma 4 · LM Studio (:1234)',
+                color: DeckPalette.emerald,
+              ),
+            ],
+          ),
+          TalkBeat(
+            shot: DataCenterRoomScene.roomOverviewShot,
+            fly: 0.6,
+            district: DistrictId.dataCenter,
+            cardOverride: const TalkCard(
+              '온프레미스 데이터 센터: Agent & Runner 실행 (2/2)',
+              '정의한 로컬 모델과 web_search 툴을 Agent에 꽂아 동일한 InMemoryRunner 루프로 실행합니다.',
+              [],
+              eyebrow: '모델 독립 실행 · 실제 코드 (2/2)',
+              codeTitle: 'lm_studio_gemma4.dart (2/2 · Agent & Runner)',
+              codeSnippet: '''final agent = Agent(
+  name: 'gemma_dash',
+  model: localModel,
+  instruction: '일반 질문은 직접 답하고, 최신·로컬 정보만 web_search를 호출해 한국어로 요약하세요.',
+  tools: [webSearchTool],
+);
+final runner = InMemoryRunner(agent: agent, autoCreateSession: true);
+await for (final event in runner.runAsync(
+  userId: 'u1',
+  sessionId: 'local_session',
+  newMessage: Content.userText('인천 송도 근처 맛있는 젤라또 집 찾아줘'),
+)) { renderEvent(event); }''',
+              runnableScenario: DemoScenarioId.localLlm,
+              beatNotes: <int, String>{
+                1: '2단계: R 키로 우측 러너에서 바로 실행하거나, 다음 장표에서 3D 노트북 화면으로 줌인합니다.',
+              },
+            ),
             pins: [
               TalkPin(
                 DataCenterRoomScene.screenMid + vm.Vector3(0, 0.72, 0),
@@ -623,6 +684,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
             0: 'Step 1: scout_dash가 조사 결과를 Session State에 저장',
             1: 'Step 2: writer_dash가 scout_dash의 결과와 State를 그대로 받아 초안 작성',
             2: 'Step 3: reviewer_dash가 최종 검수 후 Stream<Event> 완료',
+            3: '실제 SequentialAgent 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -634,6 +696,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             chapter: true,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(24.5, 3.8, -34.1), '1. scout_dash', order: 1, color: DeckPalette.cyan),
@@ -647,6 +710,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(27.3, 4.1, -34.1), '2. writer_dash', order: 2, color: DeckPalette.indigo),
@@ -660,6 +724,23 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(24.5, 3.8, -34.1), 'scout_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(27.3, 4.1, -34.1), 'writer_dash', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(30.1, 4.4, -34.1), '3. reviewer_dash', order: 3, color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 8.2, -20.5),
+              subject: vm.Vector3(29.0, 2.4, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(24.5, 3.8, -34.1), 'scout_dash', color: DeckPalette.cyan),
@@ -731,6 +812,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
             0: 'Step 1: ParallelAgent가 3개 subAgent에 독립 실행 브랜치 할당',
             1: 'Step 2: web_dash · repo_dash · docs_dash가 동시에 외부 소스 탐색',
             2: 'Step 3: 완료된 Event를 하나의 Stream<Event>로 병합해 반환',
+            3: '실제 ParallelAgent 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -742,6 +824,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(35.0, 3.6, -34.1), '1. 동시 실행 시작', order: 1, color: DeckPalette.ink),
@@ -755,6 +838,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(37.3, 3.8, -36.0), 'web_dash', color: DeckPalette.cyan),
@@ -770,6 +854,21 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(39.7, 3.8, -34.1), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.5, 9.0, -20.0),
+              subject: vm.Vector3(38.8, 2.2, -34.1),
+              fov: 40,
+              rightBias: 0.46,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(39.7, 3.8, -34.1), '3. Event 스트림 병합', order: 3, color: DeckPalette.cyan),
@@ -839,6 +938,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
             0: 'Step 1: drafter_dash가 초안 작성 후 Critic 피드백을 받아 반복 수정',
             1: 'Step 2: critic_dash가 기준 충족 여부를 평가하고 부족하면 재작성 요청',
             2: 'Step 3: escalate=true 또는 maxIterations 도달 시 루프 즉시 종료',
+            3: '실제 LoopAgent 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -850,6 +950,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(25.8, 2.8, -26.3), '1. drafter_dash', order: 1, color: DeckPalette.cyan),
@@ -863,6 +964,7 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(28.8, 2.8, -26.3), '2. critic_dash', order: 2, color: DeckPalette.magenta),
@@ -876,6 +978,22 @@ await for (final res in model.generateContent(req, stream: true)) { ... }''',
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(25.8, 2.8, -26.3), 'drafter_dash', color: DeckPalette.cyan),
+              TalkPin(vm.Vector3(28.8, 2.8, -26.3), 'escalate / maxIterations', color: DeckPalette.amber),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(27.3, 7.6, -15.0),
+              subject: vm.Vector3(27.3, 1.7, -26.3),
+              fov: 38,
+              rightBias: 0.46,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(25.8, 2.8, -26.3), 'drafter_dash', color: DeckPalette.cyan),
@@ -944,6 +1062,7 @@ final workflow = Workflow(
           beatNotes: {
             0: 'ADK 2.0은 정해진 흐름은 코드(FunctionNode)로, 판단이 필요한 곳만 LLM(AgentNode)으로 분리합니다',
             1: '조건 분기(RouteMap), 중단 재개(ReplayManager), WorkflowTool, ManagedAgent, 자동 평가가 추가되었습니다',
+            2: '실제 ADK 2.0 Workflow · FunctionNode · AgentNode 선언 코드입니다.',
           },
         ),
         beats: [
@@ -955,6 +1074,7 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(34.9, 3.6, -26.3), '1.x 트리 -> 2.0 DAG 그래프', order: 1, color: DeckPalette.indigo),
@@ -968,6 +1088,21 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(36.0, 10.0, -13.2),
+              subject: vm.Vector3(37.5, 2.8, -26.3),
+              fov: 41,
+              rightBias: 0.45,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
@@ -1031,6 +1166,7 @@ final workflow = Workflow(
             0: 'Step 1: securityDash와 perfDash가 병렬 DAG 노드로 동시 실행',
             1: 'Step 2: joinDash가 두 점검 결과가 모두 모일 때까지 합류 대기',
             2: 'Step 3: Edge(joinDash -> approvalDash)에 따라 HITL 승인 게이트 실행',
+            3: '실제 Workflow DAG 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -1042,6 +1178,7 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.2,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(34.9, 3.4, -27.9), 'security_dash', color: DeckPalette.indigo),
@@ -1056,6 +1193,7 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), '2. join_dash (JoinNode)', order: 2, color: DeckPalette.emerald),
@@ -1069,6 +1207,22 @@ final workflow = Workflow(
               rightBias: 0.46,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.orchestration,
+            pins: [
+              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'join_dash', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(41.0, 5.8, -26.3), '3. approval_dash (HITL)', order: 3, color: DeckPalette.magenta),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(38.0, 9.6, -13.5),
+              subject: vm.Vector3(39.8, 3.4, -26.3),
+              fov: 41,
+              rightBias: 0.46,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.orchestration,
             pins: [
               TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'join_dash', color: DeckPalette.emerald),
@@ -1143,6 +1297,7 @@ final workflow = Workflow(
             0: 'Step 1: weatherTool(FunctionTool), apiTools(OpenAPI), SkillToolset을 Agent에 등록',
             1: 'Step 2: 모델의 FunctionCall 요청을 받아 Runner가 실제 Dart 함수·API 실행',
             2: 'Step 3: FunctionResponse 실행 결과를 세션과 UI 이벤트로 반영',
+            3: '실제 FunctionTool · OpenAPIToolset · SkillToolset 연동 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -1154,6 +1309,7 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             chapter: true,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1177,6 +1333,7 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1200,6 +1357,31 @@ final workflow = Workflow(
               rightBias: 0.43,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.toolsFoundry,
+            pins: [
+              TalkPin(
+                vm.Vector3(38.8, 3.5, -1.5),
+                '3. FunctionResponse 반영',
+                order: 3,
+                color: DeckPalette.emerald,
+              ),
+              TalkPin(
+                vm.Vector3(35.2, 5.4, -4.6),
+                '최종 답변 생성',
+                color: DeckPalette.cyan,
+              ),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(35.6, 10.4, 17.0),
+              subject: vm.Vector3(35.5, 2.5, -2.0),
+              fov: 44,
+              rightBias: 0.43,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.toolsFoundry,
             pins: [
               TalkPin(
@@ -1327,6 +1509,7 @@ final workflow = Workflow(
             0: 'Step 1: Dart 앱의 coordinator_dash가 RemoteA2aAgent(pyAgent · goAgent)로 위임',
             1: 'Step 2: RemoteA2aAgent가 /.well-known/agent.json(AgentCard)을 조회해 연결',
             2: 'Step 3: Python · Go 백엔드 응답을 로컬 Stream<Event>로 통합해 UI 렌더링',
+            3: '실제 RemoteA2aAgent 연동 코드와 R 키 실행 예시입니다.',
           },
         ),
         beats: [
@@ -1338,6 +1521,7 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.1,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(29.0, 3.5, 26.0), '1. coordinator_dash', order: 1, color: DeckPalette.cyan),
@@ -1351,6 +1535,7 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(28.5, 5.2, 34.7), '2. AgentCard / SSE', order: 2, color: DeckPalette.magenta),
@@ -1364,6 +1549,22 @@ final workflow = Workflow(
               rightBias: 0.45,
             ),
             fly: 1.0,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.protocolBridges,
+            pins: [
+              TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
+              TalkPin(vm.Vector3(36.3, 5.2, 34.3), 'go_dash (A2A)', color: DeckPalette.emerald),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(32.5, 10.2, 47.0),
+              subject: vm.Vector3(32.5, 2.6, 33.5),
+              fov: 42,
+              rightBias: 0.45,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.protocolBridges,
             pins: [
               TalkPin(vm.Vector3(28.5, 5.2, 34.7), 'python_dash (A2A)', color: DeckPalette.indigo),
@@ -1434,6 +1635,7 @@ final summaries = await AgentEvaluator.evaluate(
           beatNotes: <int, String>{
             0: '1단계: ADK 기본 평가 지표 18개(도구 순서, 정확도, 멀티턴, 속도)와 실무 활용 3가지',
             1: '2단계: 반복 실행 집계 6가지(평균, 최저, 통과율, pass@k/pass^k)와 3가지 실행 방법',
+            2: '실제 AgentEvaluator · adk eval · adk web Evals 실행 코드입니다.',
           },
         ),
         beats: [
@@ -1445,6 +1647,7 @@ final summaries = await AgentEvaluator.evaluate(
               rightBias: 0.44,
             ),
             fly: 1.6,
+            cardDisplay: TalkCardDisplay.conceptOnly,
             district: DistrictId.evalLab,
             pins: [
               TalkPin(vm.Vector3(58.2, 4.4, 30.5), '1. 평가 지표 (18개)', order: 1, sub: '도구 순서, 정확도, 환각, 토큰', color: DeckPalette.cyan),
@@ -1459,6 +1662,22 @@ final summaries = await AgentEvaluator.evaluate(
               rightBias: 0.45,
             ),
             fly: 1.1,
+            cardDisplay: TalkCardDisplay.conceptOnly,
+            district: DistrictId.evalLab,
+            pins: [
+              TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 평가', order: 2, sub: '평균, 통과율, pass@k / pass^k', color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(60.7, 3.2, 31.7), 'eval_dash (CI 검증)', color: DeckPalette.amber),
+            ],
+          ),
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(62.5, 8.8, 43.2),
+              subject: vm.Vector3(62.4, 2.5, 29.8),
+              fov: 40,
+              rightBias: 0.45,
+            ),
+            fly: 0.7,
+            cardDisplay: TalkCardDisplay.codeOnly,
             district: DistrictId.evalLab,
             pins: [
               TalkPin(vm.Vector3(63.3, 3.6, 30.9), '2. 5회 반복 평가', order: 2, sub: '평균, 통과율, pass@k / pass^k', color: DeckPalette.emerald),
@@ -1482,18 +1701,17 @@ final summaries = await AgentEvaluator.evaluate(
         label: 'adk web (우주선)',
         card: const TalkCard(
           '우주선 관제실: adk web 공식 Dev UI 실행하기',
-          '지구 상공 우주선 관제실로 올라가 adk CLI의 내장 개발 웹 서버(adk web)를 확인합니다. YAML(root_agent.yaml)은 물론 agent.dart 코드도 바로 띄울 수 있습니다.',
+          '우주선 관제실에서 adk CLI 내장 개발 웹 서버(adk web)를 확인합니다. YAML과 agent.dart 모두 실행 가능합니다.',
           [
             FactRow('1) 설치 & 생성', 'dart pub global activate adk -> adk create my_agent', accent: true, accentColor: DeckPalette.cyan),
             FactRow('2) 실행 & 접속', 'adk web --port 8000 .  ->  http://127.0.0.1:8000/dev-ui', accent: true, accentColor: DeckPalette.emerald),
-            FactRow('3) Dart 코드 직접 실행', 'agent.dart(rootAgent / app) 자동 인식, Events/Trace/Eval 통합 UI'),
+            FactRow('3) Dart 직접 실행', 'agent.dart(rootAgent/app) 자동 인식, Events·Trace·Eval UI'),
           ],
           eyebrow: 'ADK WEB 개발 UI (2026.12.4)',
           codeTitle: 'adk_web_quickstart.sh',
           codeSnippet: '''# 1) CLI 전역 설치 및 에이전트 프로젝트 생성 (Gemini 4 기본 템플릿)
 dart pub global activate adk
 adk create my_agent && cd my_agent && dart pub get
-
 # 2) 공식 adk-web 프론트엔드 + /run_sse + /debug/trace/* 서버 실행
 adk web --port 8000 .
 # -> 다음 장에서 우주선 메인 모니터로 줌인해 실제 adk web을 실행합니다.''',

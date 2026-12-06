@@ -1,5 +1,5 @@
 /// Typed speaker notes, action cues, pre-talk checklist, and Q&A bank
-/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 54 slide beats.
+/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 63 slide beats.
 library;
 
 /// A single slide's presenter note entry.
@@ -15,7 +15,7 @@ class SpeakerNote {
     this.demoTip,
   });
 
-  /// 1-based global slide page (`1..54`).
+  /// 1-based global slide page (`1..63`).
   final int page;
 
   /// Section label shown in the presenter header.
@@ -75,8 +75,8 @@ SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
 
 /// Pre-talk 1-minute stage checklist.
 const List<String> kPreTalkChecklist = <String>[
-  '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e4b-it 로드 후 26/54 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 51/54 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
-  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 54 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
+  '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e4b-it 로드 후 27/63 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 60/63 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
+  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 63 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
   '발표자 노트 / 듀얼 모니터: N 키로 인앱 노트 토글, macOS 듀얼 모니터 서버(http://127.0.0.1:4848)를 노트북 브라우저에 띄워 두면 프로젝터 3D 화면이 깔끔하게 유지됨.',
   '해상도 / 폰트: 16:9 프로젝터(1920x1080 또는 전체화면) 권장. 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보임.',
 ];
@@ -110,7 +110,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   ),
 ];
 
-/// Complete 54-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
+/// Complete 63-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
 const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 1,
@@ -333,14 +333,23 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 25,
     sectionLabel: '02 기본 동작 원리',
-    title: '로컬 LLM · 온프레미스 데이터 센터 진입 & 모델 교체',
-    durationLabel: '40초',
-    cue: '카메라가 ADK City 서쪽 3D 데이터 센터 서버실 내부로 진입하며 중앙 워크스테이션 노트북이 물리적으로 열림 (lm_studio_gemma4.dart 1~10줄 강조).',
+    title: '로컬 LLM · 온프레미스 데이터 센터 진입 & 모델·툴 선언 (1/2)',
+    durationLabel: '30초',
+    cue: '카메라가 ADK City 서쪽 3D 데이터 센터 서버실 내부로 진입하며 중앙 워크스테이션 노트북이 물리적으로 열림 (lm_studio_gemma4.dart 1/2).',
     script:
-        '이번에는 사내 온프레미스 데이터 센터 서버실 안으로 들어가 보겠습니다. 많이 묻는 질문이 "클라우드 API 키 없이 로컬 Gemma 4를 쓰면서 웹 검색 같은 도구도 붙일 수 있나요?"입니다.\n\n코드 변화는 단 1줄입니다. Gemini(...) 대신 LiteLlm(model: "google/gemma-4-e4b-it", baseUrl: "http://localhost:1234/v1")로 교체하고, ADK의 내장 GoogleSearchTool은 Gemini 전용이므로 Dart FunctionTool(name: "web_search")를 그대로 붙여 주면 됩니다.',
+        '이번에는 사내 온프레미스 데이터 센터 서버실 안으로 들어가 보겠습니다. 많이 묻는 질문이 "클라우드 API 키 없이 로컬 Gemma 4를 쓰면서 웹 검색 같은 도구도 붙일 수 있나요?"입니다.\n\n코드 변화는 단 1줄입니다. Gemini(...) 대신 LiteLlm(model: "google/gemma-4-e4b-it", baseUrl: "http://localhost:1234/v1")로 교체하고, ADK의 내장 GoogleSearchTool은 Gemini 전용이므로 Dart FunctionTool(name: "web_search")를 그대로 정의해 주면 됩니다.',
   ),
   SpeakerNote(
     page: 26,
+    sectionLabel: '02 기본 동작 원리',
+    title: '로컬 LLM · Agent & InMemoryRunner 연결 코드 (2/2)',
+    durationLabel: '25초',
+    cue: 'lm_studio_gemma4.dart 2/2 (Agent + InMemoryRunner + runner.runAsync). 필요 시 R 키 실행.',
+    script:
+        '이어서 방금 선언한 localModel과 webSearchTool을 Agent에 넣고 InMemoryRunner로 실행하는 부분은 클라우드 Gemini와 100% 동일합니다.\n\n즉, 모델만 LiteLlm으로 갈아끼우면 세션·툴 호출·스트리밍 파이프라인 코드를 한 줄도 바꿀 필요가 없습니다. 이제 다음 장표에서 열려 있는 3D 노트북 화면 안으로 들어가 보겠습니다.',
+  ),
+  SpeakerNote(
+    page: 27,
     sectionLabel: '02 기본 동작 원리',
     title: '로컬 LLM · 전체화면 LM Studio + Gemma 4 + 웹 검색 라이브 데모',
     durationLabel: '55초',
@@ -350,161 +359,215 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     demoTip: '[서버 확인] 클릭 -> 프리셋 1("이름이 무엇인가요?") -> 프리셋 2("인천 송도 근처 맛있는 젤라또 집 찾아줘") 순서로 시연!',
   ),
   SpeakerNote(
-    page: 27,
+    page: 28,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: '1) SequentialAgent · 1단계 조사 (scout_dash)',
-    durationLabel: '35초',
+    durationLabel: '30초',
     cue: 'Sequential 구역 1번 Dash (scout_dash).',
     script:
         '기능이 많아지면 프롬프트 하나에 다 넣기 어렵습니다. 정확도와 테스트 가능성을 높이기 위해 역할별로 쪼개는 첫 번째 패턴은 SequentialAgent입니다.\n\n먼저 scout_dash가 Tool을 호출해 도메인 자료와 핵심 키워드를 조사하고, outputKey를 통해 결과를 Session State에 자동으로 기록합니다.',
   ),
   SpeakerNote(
-    page: 28,
+    page: 29,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'SequentialAgent · 2단계 작성 (writer_dash)',
-    durationLabel: '30초',
+    durationLabel: '25초',
     cue: '2번 Dash (writer_dash) 이동.',
     script:
         '두 번째 writer_dash는 별도 JSON 파싱이나 HTTP 왕복 없이 동일한 Session 히스토리와 State를 그대로 이어받습니다.\n\ninstruction 템플릿에 앞 단계의 outputKey 변수를 바로 주입할 수 있어서, writer_dash는 오직 초안 작성에만 집중하면 됩니다.',
   ),
   SpeakerNote(
-    page: 29,
+    page: 30,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'SequentialAgent · 3단계 검수 & 언제 쓰나요?',
-    durationLabel: '50초',
-    cue: '3번 Dash (reviewer_dash) 이동. 카드 하단 "언제 쓰나요?" 확인. (선택: R 실행)',
+    durationLabel: '35초',
+    cue: '3번 Dash (reviewer_dash) 이동. 카드 하단 "언제 쓰나요?" 확인.',
     script:
         '마지막 reviewer_dash가 기술적 오류나 누락 사항을 검수해 최종 응답을 발행합니다. 각 단계의 발화자가 Event.author(scout_dash -> writer_dash -> reviewer_dash)로 깔끔하게 분리되므로 어느 단계에서 문제가 생겼는지 바로 추적할 수 있습니다.\n\nSequentialAgent는 언제 쓰나요? 자료 조사 -> 초안 작성 -> 검수, 주문 조회 -> 환불 승인 -> 안내 발송처럼 앞 단계 결과가 다음 단계 입력이 되는 순서 고정 작업에 적합합니다.',
   ),
   SpeakerNote(
-    page: 30,
+    page: 31,
+    sectionLabel: '03 멀티 에이전트 · DAG',
+    title: 'SequentialAgent · 실제 코드 & 실행 (R)',
+    durationLabel: '25초',
+    cue: 'SequentialAgent 코드 확인. (선택: R 키 실행)',
+    script:
+        '실제 코드를 보시면 SequentialAgent의 subAgents 배열에 scout, writer, reviewer를 순서대로 나열하기만 하면 됩니다. 각 단계가 별도 서버가 아니라 단일 Dart 런타임에서 실행되므로 데이터 직렬화 오버헤드 없이 곧바로 다음 에이전트로 넘어갑니다.',
+  ),
+  SpeakerNote(
+    page: 32,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: '2) ParallelAgent · 1단계 독립 브랜치 동시 실행',
-    durationLabel: '30초',
+    durationLabel: '25초',
     cue: 'Parallel 구역 1번 게이트.',
     script:
         '두 번째 패턴은 ParallelAgent입니다. 서로 의존성이 없는 리서치 작업을 순차로 돌리면 응답 대기 시간만 계속 늘어납니다.\n\nParallelAgent는 각 subAgent마다 격리된 InvocationContext 브랜치를 열어 동시에 출발시키므로, 병렬 실행 중에도 서로의 State가 덮어쓰이지 않습니다.',
   ),
   SpeakerNote(
-    page: 31,
+    page: 33,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'ParallelAgent · 2단계 3갈래 동시 탐색 (web / repo / docs)',
-    durationLabel: '30초',
+    durationLabel: '25초',
     cue: '나란히 선 web_dash, repo_dash, docs_dash 포커스.',
     script:
         'web_dash, repo_dash, docs_dash가 각자 웹, 저장소, 문서를 동시에 조회하며 독립적으로 Tool을 호출하고 중간 Event를 만듭니다.\n\n세 작업을 합산한 시간이 아니라 가장 오래 걸리는 브랜치 하나의 시간만큼만 기다리면 되므로 체감 속도가 크게 빨라집니다.',
   ),
   SpeakerNote(
-    page: 32,
+    page: 34,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'ParallelAgent · 3단계 스트림 병합 & 언제 쓰나요?',
-    durationLabel: '45초',
+    durationLabel: '35초',
     cue: '합류 게이트 이동. "언제 쓰나요?" 강조.',
     script:
         '각 브랜치에서 도착하는 이벤트는 순서대로 하나의 Stream<Event>로 병합되어 UI로 바로 스트리밍되고, 실무에서는 이 ParallelAgent를 SequentialAgent 안에 넣어 다음 에이전트가 3갈래 결과를 종합 리포트로 묶도록 구성합니다.\n\nParallelAgent는 언제 쓰나요? 웹·DB·문서 동시 검색, 다국어 동시 번역, 여러 후보안을 한꺼번에 생성해 비교하는 등 독립 작업의 응답 속도를 줄일 때 유용합니다.',
   ),
   SpeakerNote(
-    page: 33,
+    page: 35,
+    sectionLabel: '03 멀티 에이전트 · DAG',
+    title: 'ParallelAgent · 실제 코드 & 실행 (R)',
+    durationLabel: '25초',
+    cue: 'ParallelAgent 코드 확인. (선택: R 키 실행)',
+    script:
+        '코드 역시 SequentialAgent와 짝을 이루도록 아주 단순합니다. ParallelAgent 안에 독립 에이전트들을 넣고, 필요하다면 바깥에 SequentialAgent로 감싸 3갈래 병렬 수집 결과를 최종 요약 에이전트에게 넘겨주면 됩니다.',
+  ),
+  SpeakerNote(
+    page: 36,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: '3) LoopAgent · 1단계 초안 생성 (drafter_dash)',
-    durationLabel: '30초',
+    durationLabel: '25초',
     cue: 'Loop 아레나 drafter_dash.',
     script:
         '세 번째는 LoopAgent입니다. 코딩이나 정책 검수가 필요한 글쓰기처럼 한 번에 완벽한 결과가 나오기 어려운 작업에 씁니다.\n\n1회차에는 drafter_dash가 초기 초안을 만들고, 2회차부터는 같은 Session 안에 쌓인 Critic 피드백을 참조해 결과를 점진적으로 다듬습니다.',
   ),
   SpeakerNote(
-    page: 34,
+    page: 37,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'LoopAgent · 2단계 기준 평가 (critic_dash)',
-    durationLabel: '30초',
+    durationLabel: '25초',
     cue: '반대편 critic_dash.',
     script:
         '그러면 critic_dash가 코드·규칙 기준이나 테스트 통과 여부를 심사해, 부족한 경우 구체적인 개선 포인트를 반환해 다음 반복으로 넘깁니다.\n\n반대로 모든 조건을 통과하면 EventActions(escalate: true) 플래그를 발행해 루프 종료 신호를 보냅니다.',
   ),
   SpeakerNote(
-    page: 35,
+    page: 38,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'LoopAgent · 3단계 종료 조건 & 언제 쓰나요?',
-    durationLabel: '45초',
+    durationLabel: '35초',
     cue: '두 Dash 조망 (escalate / maxIterations), "언제 쓰나요?" 확인.',
     script:
         '기준을 통과하면 escalate: true로 즉시 종료하고, 계속 미달이면 maxIterations 상한선으로 무한 루프를 막습니다.\n\nLoopAgent는 언제 쓰나요? 코드 생성 -> 테스트 실패 시 수정 반복, 초안 작성 -> 품질·보안 정책 검수 반복처럼 일정 품질 기준을 통과할 때까지 반복 개선해야 할 때 사용합니다.',
   ),
   SpeakerNote(
-    page: 36,
+    page: 39,
     sectionLabel: '03 멀티 에이전트 · DAG',
-    title: 'ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 설계 방식 변화',
-    durationLabel: '55초',
+    title: 'LoopAgent · 실제 코드 & 실행 (R)',
+    durationLabel: '25초',
+    cue: 'LoopAgent 코드 확인. (선택: R 키 실행)',
+    script:
+        '코드를 보면 LoopAgent에 maxIterations를 안전장치로 두고, critic 에이전트 안에서는 기준 통과 시 context.actions.escalate = true 한 줄로 루프를 탈출할 수 있습니다.',
+  ),
+  SpeakerNote(
+    page: 40,
+    sectionLabel: '03 멀티 에이전트 · DAG',
+    title: 'ADK 2.0 (1/3) · ADK 1.x vs ADK 2.0 설계 방식 변화',
+    durationLabel: '50초',
     cue: 'ADK 1.x vs 2.0 스톱 Beat 1 (1.x 트리 -> 2.0 DAG 그래프).',
     script:
         '여기서 한 단계 더 들어가 보겠습니다. 많이 궁금해하시는 "ADK 2.0은 기존 ADK 1.x와 무엇이 달라졌는가?"입니다.\n\nADK 1.x는 방금 보신 Sequential, Parallel, Loop를 트리 형태로 조합하고, 라우팅도 상당 부분 LLM 판단에 맡겼습니다. 단순한 흐름엔 좋지만, 복잡한 분기·합류나 장애·승인 후 복원에는 한계가 있고 단순 검사 단계에도 LLM 토큰을 쓰게 됩니다.\n\n그래서 ADK 2.0의 핵심 철학은 명확합니다. "예측 가능해야 하는 실행 흐름과 분기는 코드 그래프(Workflow)로 강제하고, 추론이 필요한 단계만 LLM(AgentNode)에 맡긴다"입니다.',
   ),
   SpeakerNote(
-    page: 37,
+    page: 41,
     sectionLabel: '03 멀티 에이전트 · DAG',
-    title: 'ADK 2.0 (2/2) · 새로 추가된 핵심 기능 4가지',
-    durationLabel: '55초',
+    title: 'ADK 2.0 (2/3) · 새로 추가된 핵심 기능 4가지',
+    durationLabel: '50초',
     cue: 'Beat 2 (FunctionNode · RouteMap · ReplayManager).',
     script:
         'ADK 2.0에 새로 추가되어 adk_dart에도 반영된 핵심 기능 네 가지는 꼭 기억하시면 좋습니다.\n\n첫째, FunctionNode·ToolNode·AgentNode·JoinNode 분리로 불필요한 LLM 호출을 없애 비용과 지연을 확 줄입니다.\n\n둘째, EdgesBuilder와 RouteMap으로 결과 값에 따른 조건부 분기를 코드로 선언합니다.\n\n셋째, RetryConfig와 ReplayManager입니다. 사람 승인(HITL) 대기나 에러로 멈춰도 처음부터 다시 실행하지 않고, 중단된 노드 지점부터 상태를 복원해 재개합니다.\n\n넷째, 그래프를 통째로 도구화하는 WorkflowTool, 클라우드 관리형 런타임인 ManagedAgent, 그리고 18개 평가 지표와 반복 실행 집계를 지원하는 adk eval 평가까지 추가되었습니다.',
   ),
   SpeakerNote(
-    page: 38,
+    page: 42,
+    sectionLabel: '03 멀티 에이전트 · DAG',
+    title: 'ADK 2.0 (3/3) · Workflow 선언 코드',
+    durationLabel: '25초',
+    cue: 'ADK 2.0 Workflow · FunctionNode · AgentNode 코드 확인.',
+    script:
+        '실제 ADK 2.0 코드입니다. 정해진 검증 로직은 FunctionNode로, 추론이 필요한 리뷰만 AgentNode로 선언한 뒤 nodes와 edges로 그래프를 조립합니다. RetryConfig와 ReplayManager도 이 Workflow 단위에 바로 연결됩니다.',
+  ),
+  SpeakerNote(
+    page: 43,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: '4) Workflow 2.0 DAG · 1단계 병렬 검사 노드',
-    durationLabel: '35초',
+    durationLabel: '30초',
     cue: 'Workflow 2.0 DAG 구역 (security_dash, perf_dash).',
     script:
         '바로 이어서 실제 Workflow 2.0 DAG 예제를 보겠습니다. 1단계에서는 선행 조건(들어오는 Edge)이 없는 security_dash(보안 키 노출 검사)와 perf_dash(프레임 타임 점검) 두 노드가 연결된 순서에 따라 병렬로 실행됩니다.\n\n누가 먼저 실행될지 결정하기 위해 LLM 코디네이터를 부르지 않고 코드 그래프가 곧바로 스케줄링하므로 빠르고 결정론적입니다.',
   ),
   SpeakerNote(
-    page: 39,
+    page: 44,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'Workflow DAG · 2단계 JoinNode 결과 합류',
-    durationLabel: '35초',
+    durationLabel: '30초',
     cue: '가운데 합류 허브 join_dash 포커스.',
     script:
         '두 화살표가 만나는 곳이 JoinNode입니다. 단순히 스트림만 합치는 ParallelAgent와 달리, JoinNode는 들어오는 모든 Edge의 결과가 도착할 때까지 다음 단계를 막아주는 합류 지점 역할을 합니다.\n\n보안·성능 두 점검 리포트가 모두 모이면 이를 단일 승인 컨텍스트로 병합해 다음 HITL 단계로 안전하게 넘깁니다.',
   ),
   SpeakerNote(
-    page: 40,
+    page: 45,
     sectionLabel: '03 멀티 에이전트 · DAG',
-    title: 'Workflow DAG · 3단계 HITL 승인 & 라이브 데모 (R)',
-    durationLabel: '55초',
-    cue: '마지막 approval_dash 이동. R 키로 Workflow DAG 실시간 실행.',
+    title: 'Workflow DAG · 3단계 HITL 승인 게이트',
+    durationLabel: '30초',
+    cue: '마지막 approval_dash 이동.',
     script:
-        '마지막 approval_dash는 사람 승인(Human-in-the-Loop) 게이트입니다. 프로덕션 배포 전 실행을 일시 중지(Pause)했다가 승인이 떨어지면 ReplayManager로 그 지점부터 재개해 배포를 마칩니다. R을 눌러 실행 결과를 확인해 보겠습니다.',
+        '마지막 approval_dash는 사람 승인(Human-in-the-Loop) 게이트입니다. 프로덕션 배포 전 실행을 일시 중지(Pause)했다가 승인이 떨어지면 ReplayManager로 그 지점부터 재개해 배포를 마칩니다.',
+  ),
+  SpeakerNote(
+    page: 46,
+    sectionLabel: '03 멀티 에이전트 · DAG',
+    title: 'Workflow DAG · 실제 코드 & 라이브 데모 (R)',
+    durationLabel: '35초',
+    cue: 'Workflow DAG 코드 확인 및 R 키로 실시간 실행.',
+    script:
+        '실제 Workflow DAG 코드입니다. JoinNode(dependsOn: [securityDash, perfDash])와 Edge(joinDash -> approvalDash)로 합류 후 승인을 선언합니다. R을 눌러 실행 결과를 확인해 보겠습니다.',
     demoTip: 'R 키로 Workflow DAG 라이브 실행 -> JoinNode 합류 및 HITL 재개 로그 확인.',
   ),
   SpeakerNote(
-    page: 41,
+    page: 47,
     sectionLabel: '04 Tool · OpenAPI',
     title: '에이전트에 Tool 연동하기 · 1단계 등록 (FunctionTool · OpenAPI · Skill)',
-    durationLabel: '50초',
-    cue: 'Tools Foundry 구역, 코드 1~5줄 강조, 오른쪽 3D 스테이션 + 전광판.',
+    durationLabel: '40초',
+    cue: 'Tools Foundry 구역 Beat 1, 오른쪽 3D 스테이션 + 전광판.',
     script:
-        '툴 연동을 코드로 보겠습니다. Agent의 tools 배열에는 일반 Dart 함수를 감싼 FunctionTool(VM에서는 조건부 리플렉션으로 시그니처와 혼합 파라미터를 자동 추론), OpenAPI YAML을 바로 툴로 바꾸는 OpenAPIToolset, Skill 객체를 주입하는 SkillToolset(skills: [devfestSkill])을 동일하게 넣습니다. OpenAPIToolset은 외부 \$ref 스키마 참조와 순환 참조 방지까지 자동 처리합니다. (디렉터리 기반 로드 시에는 environment와 절대 경로를 함께 지정합니다.)',
+        '툴 연동을 살펴보겠습니다. Agent의 tools 배열에는 일반 Dart 함수를 감싼 FunctionTool(VM에서는 조건부 리플렉션으로 시그니처와 혼합 파라미터를 자동 추론), OpenAPI YAML을 바로 툴로 바꾸는 OpenAPIToolset, Skill 객체를 주입하는 SkillToolset(skills: [devfestSkill])을 동일하게 넣습니다. OpenAPIToolset은 외부 \$ref 스키마 참조와 순환 참조 방지까지 자동 처리합니다.',
   ),
   SpeakerNote(
-    page: 42,
+    page: 48,
     sectionLabel: '04 Tool · OpenAPI',
     title: 'Tool 연동 · 2단계 Runner 실행 (FunctionCall)',
-    durationLabel: '50초',
-    cue: 'Beat 2, 공중 호출 오브 애니메이션, 코드 7~8줄 강조.',
+    durationLabel: '40초',
+    cue: 'Beat 2, 공중 호출 오브 애니메이션.',
     script:
         'LLM이 "get_weather 호출해 줘"라는 FunctionCall 요청을 보내면 실제 HTTP 호출과 함수 실행은 InMemoryRunner가 처리합니다.\n\nRunner가 beforeToolCallback 검증을 거쳐 등록된 Dart 함수나 OpenAPI REST 엔드포인트(\$ref 참조 해석 포함)를 대신 실행하므로, API 키나 DB 접속 정보를 프롬프트에 전혀 노출하지 않고 안전하게 연동할 수 있습니다.',
   ),
   SpeakerNote(
-    page: 43,
+    page: 49,
     sectionLabel: '04 Tool · OpenAPI',
     title: 'Tool 연동 · 3단계 결과 반영 & 최종 답변 생성',
-    durationLabel: '50초',
+    durationLabel: '35초',
     cue: 'Beat 3, FunctionResponse 완료 핀 및 전광판 3단계 점등.',
     script:
         'Runner가 받아온 실제 함수 반환값과 HTTP 응답은 FunctionResponse 이벤트로 세션에 기록되고, 코드에서는 event.getFunctionResponses()로 꺼내 UI 툴 카드나 로그에 바로 활용할 수 있습니다.\n\n그리고 모델은 추측이 아니라 이 실제 반환 데이터를 근거로 최신 정보 기반의 최종 답변을 완성합니다.',
   ),
   SpeakerNote(
-    page: 44,
+    page: 50,
+    sectionLabel: '04 Tool · OpenAPI',
+    title: 'Tool 연동 · 실제 코드 & 실행 (R)',
+    durationLabel: '30초',
+    cue: 'FunctionTool · OpenAPIToolset · SkillToolset 통합 코드 확인. (선택: R 키 실행)',
+    script:
+        '코드로 보면 FunctionTool, OpenAPIToolset, SkillToolset 세 가지를 Agent의 tools 리스트에 똑같은 인터페이스로 넘기면 끝입니다. 디렉터리 기반 스킬 로드 시에는 environment와 절대 경로를 함께 지정할 수 있습니다.',
+  ),
+  SpeakerNote(
+    page: 51,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'MCP 외부 도구 연동 (adk_mcp)',
     durationLabel: '55초',
@@ -513,34 +576,43 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '표준 프로토콜 두 가지를 보겠습니다. 먼저 MCP는 adk_mcp 기반의 McpToolset에 서버 URL만 넣으면 원격 도구를 로컬 툴처럼 씁니다. 모바일·데스크톱·Flutter Web 전 플랫폼은 StreamableHTTP, 로컬 CLI 프로세스를 띄우는 Stdio는 데스크톱·VM에서 지원합니다.',
   ),
   SpeakerNote(
-    page: 45,
+    page: 52,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A (Agent-to-Agent) · 1단계 Dart 코디네이터 위임',
-    durationLabel: '40초',
+    durationLabel: '35초',
     cue: 'A2A 브리지 (1. coordinator_dash).',
     script:
         '두 번째는 A2A(Agent-to-Agent)입니다. 실무에서는 이미 Python(ML·데이터)이나 Go(고성능 백엔드)로 운영 중인 사내 에이전트가 있는 경우가 많습니다.\n\n이를 Dart로 다시 짤 필요 없이 RemoteA2aAgent로 감싸 subAgents 목록에 그대로 넣으면, 로컬 Dart 에이전트와 똑같은 방식으로 작업을 위임하고 대화 컨텍스트를 넘길 수 있습니다.',
   ),
   SpeakerNote(
-    page: 46,
+    page: 53,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 2단계 AgentCard 조회 & JSON-RPC / SSE',
-    durationLabel: '40초',
+    durationLabel: '35초',
     cue: 'Beat 2 (AgentCard / SSE).',
     script:
         'RemoteA2aAgent는 표준 경로 /.well-known/agent.json에서 상대 에이전트의 능력 명세(AgentCard)를 자동 탐색하고, 내장된 순수 Dart HttpA2aClient(VM·Web 분기 지원)가 JSON-RPC 2.0(message/send)과 SSE(message/stream)로 진행 상태를 실시간 수신합니다.',
   ),
   SpeakerNote(
-    page: 47,
+    page: 54,
     sectionLabel: '05 MCP · A2A · 평가',
-    title: 'A2A · 3단계 Python · Go 결과 통합 (R 데모)',
-    durationLabel: '45초',
-    cue: 'Beat 3 (python_dash, go_dash). 필요 시 R 키로 협업 데모 실행.',
+    title: 'A2A · 3단계 Python · Go 결과 통합',
+    durationLabel: '30초',
+    cue: 'Beat 3 (python_dash, go_dash).',
     script:
-        '이렇게 호출된 Python의 데이터 분석 결과와 Go의 백엔드 검증 결과가 표준 ADK Event로 래핑되어 Dart 앱의 단일 Stream<Event>로 매끄럽게 합쳐집니다.\n\n덕분에 기존 팀의 백엔드 자산을 버리지 않고도 Flutter 클라이언트에서 통합된 AI UX를 빠르게 제공할 수 있습니다. R 키로 협업 데모를 실행해 보겠습니다.',
+        '이렇게 호출된 Python의 데이터 분석 결과와 Go의 백엔드 검증 결과가 표준 ADK Event로 래핑되어 Dart 앱의 단일 Stream<Event>로 매끄럽게 합쳐집니다.\n\n덕분에 기존 팀의 백엔드 자산을 버리지 않고도 Flutter 클라이언트에서 통합된 AI UX를 빠르게 제공할 수 있습니다.',
   ),
   SpeakerNote(
-    page: 48,
+    page: 55,
+    sectionLabel: '05 MCP · A2A · 평가',
+    title: 'A2A · 실제 코드 & 협업 데모 (R)',
+    durationLabel: '30초',
+    cue: 'RemoteA2aAgent 통합 코드 확인. 필요 시 R 키로 협업 데모 실행.',
+    script:
+        '코드에서도 RemoteA2aAgent에 name과 agentCard URL만 지정한 뒤, coordinator_dash의 subAgents에 넣기만 하면 됩니다. R 키로 Python·Go 협업 데모를 실행해 보겠습니다.',
+  ),
+  SpeakerNote(
+    page: 56,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'ADK로 에이전트 자동 평가하기: 평가 항목과 활용',
     durationLabel: '45초',
@@ -549,17 +621,26 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '그렇다면 ADK로 에이전트 평가도 직접 할 수 있을까요? 네, 개발(run)과 디버깅(web)뿐 아니라 자동 평가(eval) 기능까지 기본 내장되어 있습니다.\n\nADK 평가는 크게 네 가지 영역(기본 평가 지표 18개 + 직접 정의)을 채점합니다. 첫째 도구를 올바른 순서와 인자로 호출했는지, 둘째 답변이 정확하고 환각이나 유해성이 없는지, 셋째 멀티턴 대화를 사용자 시뮬레이터로 끝까지 완수했는지, 넷째 토큰과 응답 시간이 과하지 않은지입니다.\n\n실무에서는 특히 세 가지 상황에서 유용합니다. 프롬프트를 고쳤을 때 기존 질문이 깨지지 않았는지 점검할 때, Pro에서 Flash나 로컬 Gemma 4로 모델을 바꾸면서 정확도와 비용을 비교할 때, 그리고 새 MCP나 Tool을 붙인 뒤 알맞은 도구와 인자를 고르는지 확인할 때 바로 쓸 수 있습니다.',
   ),
   SpeakerNote(
-    page: 49,
+    page: 57,
     sectionLabel: '05 MCP · A2A · 평가',
     title: '반복 실행 집계 6가지와 실행 방법',
     durationLabel: '45초',
-    cue: 'ADK Eval Lab 전용 구역 Beat 2 (2. 5회 반복 평가, agent_eval_test.dart 코드 강조).',
+    cue: 'ADK Eval Lab 전용 구역 Beat 2 (2. 5회 반복 평가).',
     script:
-        'LLM은 같은 질문을 해도 답이 조금씩 달라지기 때문에, ADK는 여러 번 실행한 결과를 합산하는 6가지 기본 집계(+직접 정의)를 제공합니다. 기본값은 호출별 평균 점수(mean_over_invocations)이고, 실행별 평균(mean_of_runs), 최저 점수(min_over_runs), 단순 통과율(pass_rate)을 기본적으로 활용합니다.\n\n여기에 필요할 때 추가 옵션으로 pass@k와 pass^k를 켤 수 있습니다. 예를 들어 1회 성공률이 80%일 때 5번 중 1번만 성공해도 되는 탐색형 지표 pass@5는 약 100%지만, 5번 모두 연속 성공해야 하는 실서비스 일관성 지표 pass^5는 0.8^5 = 33%로 뚝 떨어집니다.\n\n실행 방법은 세 가지입니다. adk web의 Evals 탭에서 클릭 한 번으로 돌리거나, 터미널에서 adk eval 명령을 쓰거나, 오른쪽 코드처럼 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 저하를 자동으로 차단할 수 있습니다.',
-    demoTip: '3D 채점판의 기본 평균(mean)·통과율(pass_rate)과 추가 옵션 pass@5(100%)·pass^5(33%) 카드, 오른쪽 dart test CI 코드를 함께 짚어주세요.',
+        'LLM은 같은 질문을 해도 답이 조금씩 달라지기 때문에, ADK는 여러 번 실행한 결과를 합산하는 6가지 기본 집계(+직접 정의)를 제공합니다. 기본값은 호출별 평균 점수(mean_over_invocations)이고, 실행별 평균(mean_of_runs), 최저 점수(min_over_runs), 단순 통과율(pass_rate)을 기본적으로 활용합니다.\n\n여기에 필요할 때 추가 옵션으로 pass@k와 pass^k를 켤 수 있습니다. 예를 들어 1회 성공률이 80%일 때 5번 중 1번만 성공해도 되는 탐색형 지표 pass@5는 약 100%지만, 5번 모두 연속 성공해야 하는 실서비스 일관성 지표 pass^5는 0.8^5 = 33%로 뚝 떨어집니다.',
+    demoTip: '3D 채점판의 기본 평균(mean)·통과율(pass_rate)과 추가 옵션 pass@5(100%)·pass^5(33%) 카드를 함께 짚어주세요.',
   ),
   SpeakerNote(
-    page: 50,
+    page: 58,
+    sectionLabel: '05 MCP · A2A · 평가',
+    title: 'adk eval · 실제 코드 & CI 자동화',
+    durationLabel: '30초',
+    cue: 'agent_eval_test.dart 코드 확인.',
+    script:
+        '실행 방법은 세 가지입니다. adk web의 Evals 탭에서 클릭 한 번으로 돌리거나, 터미널에서 adk eval 명령을 쓰거나, 화면의 코드처럼 AgentEvaluator.evaluate(...)를 dart test에 넣어 PR마다 품질 저하를 자동으로 차단할 수 있습니다.',
+  ),
+  SpeakerNote(
+    page: 59,
     sectionLabel: '06 adk web · Flutter',
     title: '우주선 관제실 · adk web CLI & Dev UI',
     durationLabel: '45초',
@@ -568,7 +649,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '평가까지 마쳤다면 이제 브라우저에서 바로 디버깅해 볼 차례입니다. 이번에는 지구를 벗어나 우주선 관제실로 올라가 보겠습니다.\n\nADK의 공식 개발 웹 서버인 adk web을 실행하는 방법은 아주 간단합니다. dart pub global activate adk로 CLI를 설치하고, adk create my_agent로 프로젝트를 만든 뒤 adk web --port 8000 . 만 입력하면 됩니다. 최신 2026.12.4에서는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 작성한 agent.dart도 바로 인식해 띄울 수 있습니다.',
   ),
   SpeakerNote(
-    page: 51,
+    page: 60,
     sectionLabel: '06 adk web · Flutter',
     title: '우주선 메인 모니터 · adk web 라이브 시연',
     durationLabel: '55초',
@@ -578,7 +659,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     demoTip: '터미널에 adk web --port 8000 . 이 떠 있으면 상단 [연결 확인] 시 WKWebView로 실제 /dev-ui가 열립니다.',
   ),
   SpeakerNote(
-    page: 52,
+    page: 61,
     sectionLabel: '06 adk web · Flutter',
     title: '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
     durationLabel: '1분 00초',
@@ -587,7 +668,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '이제 다시 송도 밤하늘로 내려와 전체 저녁 풍경을 보겠습니다. flutter_adk(material_ui)는 dart:io·FFI 의존성을 조건부로 분리해 dart compile wasm까지 통과하는 Web/WASM 호환 adk_core 위에서 돌아가므로, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 등 43종의 UI 위젯과 7개 컨트롤러가 기본 포함되어 있고, 오프라인 환경에서는 순수 Dart litertlm_dart 기반의 adk_litertlm으로 온디바이스 Gemma 4 추론까지 연결할 수 있습니다.',
   ),
   SpeakerNote(
-    page: 53,
+    page: 62,
     sectionLabel: '07 마무리 · Q&A',
     title: '지금 바로 시작하기 · Q&A',
     durationLabel: '1분 00초 + Q&A 5분',
@@ -597,7 +678,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 5를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
   ),
   SpeakerNote(
-    page: 54,
+    page: 63,
     sectionLabel: '07 마무리 · Q&A',
     title: '감사합니다 (노트북 클로징)',
     durationLabel: '15초',

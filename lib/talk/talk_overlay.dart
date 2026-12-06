@@ -60,11 +60,18 @@ class TalkOverlay extends StatelessWidget {
             ? talk.sections.first.stops.first.beats.last.pins
             : beat.pins;
 
-        final hasCode = card.codeSnippet != null;
-        final hasWideFlow = card.facts.any(
-          (f) => f is FactFlow && f.steps.length >= 4,
-        );
-        final cardWidth = (hasCode && !talk.showLivePanel)
+        final showFacts =
+            beat.cardDisplay != TalkCardDisplay.codeOnly &&
+            card.facts.isNotEmpty;
+        final showCode =
+            beat.cardDisplay != TalkCardDisplay.conceptOnly &&
+            card.codeSnippet != null;
+        final hasWideFlow =
+            showFacts &&
+            card.facts.any(
+              (f) => f is FactFlow && (f.steps.length >= 4 || f.highlightActiveBeat),
+            );
+        final cardWidth = (showCode && !talk.showLivePanel)
             ? 810.0
             : (hasWideFlow && !talk.showLivePanel)
             ? 750.0
@@ -260,10 +267,13 @@ class TalkOverlay extends StatelessWidget {
                         ),
                       ),
                       child: SelectionArea(
-                        key: ValueKey('${section.number}_${talk.stop.id}'),
+                        key: ValueKey(
+                          '${section.number}_${talk.stop.id}_${beat.cardDisplay.name}_${beat.cardOverride != null ? talk.beatIndex : 0}',
+                        ),
                         child: _HudCard(
                           section: section,
                           card: card,
+                          cardDisplay: beat.cardDisplay,
                           beatIndex: talk.beatIndex,
                           compactWidth: talk.showLivePanel,
                           onSelectBeat: talk.jumpToBeat,
@@ -373,6 +383,7 @@ class _HudCard extends StatelessWidget {
   const _HudCard({
     required this.section,
     required this.card,
+    required this.cardDisplay,
     required this.beatIndex,
     required this.compactWidth,
     this.onSelectBeat,
@@ -381,6 +392,7 @@ class _HudCard extends StatelessWidget {
 
   final TalkSection section;
   final TalkCard card;
+  final TalkCardDisplay cardDisplay;
   final int beatIndex;
   final bool compactWidth;
   final void Function(int beatIndex)? onSelectBeat;
@@ -388,13 +400,20 @@ class _HudCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasCode = card.codeSnippet != null;
-    final hasWideFlow = card.facts.any(
-      (f) => f is FactFlow && f.steps.length >= 4,
-    );
-    final compactVertical = hasCode || hasWideFlow;
+    final showFacts =
+        cardDisplay != TalkCardDisplay.codeOnly && card.facts.isNotEmpty;
+    final showCode =
+        cardDisplay != TalkCardDisplay.conceptOnly && card.codeSnippet != null;
+    final hasWideFlow =
+        showFacts &&
+        card.facts.any((f) => f is FactFlow && f.steps.length >= 4);
+    final compactVertical = showCode || hasWideFlow;
     final highlighted = card.codeHighlights[beatIndex] ?? const <int>[];
     final beatNote = card.beatNotes[beatIndex];
+    final eyebrowBase = card.eyebrow ?? section.title;
+    final eyebrowText = cardDisplay == TalkCardDisplay.codeOnly
+        ? '$eyebrowBase · 실제 코드'
+        : eyebrowBase;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
@@ -406,9 +425,9 @@ class _HudCard extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.fromLTRB(
                 30,
-                compactVertical ? 20 : 28,
+                hasWideFlow ? 16 : (compactVertical ? 20 : 28),
                 30,
-                compactVertical ? 20 : 28,
+                hasWideFlow ? 16 : (compactVertical ? 20 : 28),
               ),
               decoration: BoxDecoration(
                 color: DeckPalette.panel.withValues(alpha: 0.94),
@@ -427,7 +446,7 @@ class _HudCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    card.eyebrow ?? section.title,
+                    eyebrowText,
                     style: DeckText.mono(
                       15.0,
                       color: DeckPalette.inkMuted,
@@ -438,42 +457,56 @@ class _HudCard extends StatelessWidget {
                   Text(
                     card.title,
                     style: DeckText.display(
-                      hasCode ? 34 : (hasWideFlow ? 36 : 40),
+                      hasWideFlow ? 32 : (showCode ? 34 : 40),
                       height: 1.15,
                       weight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: compactVertical ? 8 : 10),
+                  SizedBox(height: hasWideFlow ? 6 : (compactVertical ? 8 : 10)),
                   Text(
                     card.summary,
                     style: DeckText.body(
-                      hasCode ? 18.5 : (hasWideFlow ? 19.0 : 20.5),
+                      hasWideFlow ? 17.5 : (showCode ? 18.5 : 20.5),
                       color: DeckPalette.inkDim,
                       height: 1.4,
                     ),
                   ),
-                  if (card.facts.isNotEmpty) ...[
-                    SizedBox(height: compactVertical ? 12 : 16),
+                  if (showFacts) ...[
+                    SizedBox(height: hasWideFlow ? 8 : (compactVertical ? 12 : 16)),
                     Container(height: 1, color: DeckPalette.line),
-                    SizedBox(height: compactVertical ? 10 : 14),
+                    SizedBox(height: hasWideFlow ? 8 : (compactVertical ? 10 : 14)),
                     for (var i = 0; i < card.facts.length; i++) ...[
                       if (i > 0) SizedBox(height: compactVertical ? 9 : 11),
                       _buildFact(card.facts[i]),
                     ],
                   ],
-                  if (card.codeSnippet != null) ...[
-                    const SizedBox(height: 16),
-                    AdkCodeBlock(
-                      title: card.codeTitle ?? 'example.dart',
-                      code: card.codeSnippet!,
-                      fontSize: compactWidth ? 16.5 : 19.0,
-                      highlightLines: highlighted,
-                      beatNote: beatNote,
-                      onRun: card.runnableScenario != null && onRunScenario != null
-                          ? () => onRunScenario!(card.runnableScenario!)
-                          : null,
+                  if (showCode) ...[
+                    const SizedBox(height: 14),
+                    Builder(
+                      builder: (context) {
+                        final codeLines = card.codeSnippet!.split('\n').length;
+                        final codeFontSize = compactWidth
+                            ? (codeLines >= 13
+                                ? 13.0
+                                : (codeLines >= 10 ? 14.5 : 15.5))
+                            : (codeLines >= 13
+                                ? 15.5
+                                : (codeLines >= 10 ? 16.5 : 17.5));
+                        return AdkCodeBlock(
+                          title: card.codeTitle ?? 'example.dart',
+                          code: card.codeSnippet!,
+                          fontSize: codeFontSize,
+                          highlightLines: highlighted,
+                          beatNote: beatNote,
+                          onRun: card.runnableScenario != null && onRunScenario != null
+                              ? () => onRunScenario!(card.runnableScenario!)
+                              : null,
+                        );
+                      },
                     ),
-                  ] else if (card.runnableScenario != null && onRunScenario != null) ...[
+                  ] else if (cardDisplay == TalkCardDisplay.full &&
+                      card.runnableScenario != null &&
+                      onRunScenario != null) ...[
                     const SizedBox(height: 18),
                     FilledButton.icon(
                       onPressed: () => onRunScenario!(card.runnableScenario!),
@@ -648,7 +681,7 @@ class _FactFlowDiagram extends StatelessWidget {
           ),
         ),
         if (hasDetailPanel) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: _ActiveStepDetailPanel(
@@ -764,7 +797,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
     final totalStr = totalSteps.toString().padLeft(2, '0');
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
@@ -784,31 +817,31 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               Text(
                 '$stepNum / $totalStr',
                 style: DeckText.mono(
-                  14.5,
+                  13.5,
                   color: DeckPalette.inkMuted,
                   weight: FontWeight.w600,
                   letterSpacing: 0.4,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   step.headline ?? '${step.title} · ${step.sub}',
                   style: DeckText.display(
-                    20.5,
+                    17.0,
                     color: DeckPalette.ink,
                     weight: FontWeight.w700,
-                    height: 1.25,
+                    height: 1.2,
                   ),
                 ),
               ),
             ],
           ),
           if (step.dataFlow != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 5),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: const Color(0xFFEFF6FF),
                 borderRadius: BorderRadius.circular(8),
@@ -817,27 +850,27 @@ class _ActiveStepDetailPanel extends StatelessWidget {
               child: Text(
                 step.dataFlow!,
                 style: DeckText.body(
-                  16.5,
+                  14.0,
                   color: const Color(0xFF1E3A8A),
                   weight: FontWeight.w600,
-                  height: 1.35,
+                  height: 1.25,
                 ),
               ),
             ),
           ],
           if (step.details.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 5),
             for (var i = 0; i < step.details.length; i++) ...[
-              if (i > 0) const SizedBox(height: 6),
+              if (i > 0) const SizedBox(height: 4),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsets.only(right: 8),
                     child: Text(
                       '-',
                       style: DeckText.mono(
-                        16.0,
+                        15.0,
                         color: DeckPalette.inkMuted,
                         weight: FontWeight.w500,
                       ),
@@ -847,10 +880,10 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                     child: Text(
                       step.details[i],
                       style: DeckText.body(
-                        18.0,
+                        14.5,
                         color: const Color(0xFF1E293B),
                         weight: FontWeight.w500,
-                        height: 1.4,
+                        height: 1.28,
                       ),
                     ),
                   ),
@@ -859,10 +892,10 @@ class _ActiveStepDetailPanel extends StatelessWidget {
             ],
           ],
           if (step.apiSignature != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 5),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
+              padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
                 borderRadius: BorderRadius.circular(8),
@@ -874,21 +907,21 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                   Text(
                     'adk_dart 실제 호출 흐름',
                     style: DeckText.mono(
-                      13.5,
+                      12.5,
                       color: const Color(0xFF94A3B8),
                       weight: FontWeight.w600,
                       letterSpacing: 0.3,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     step.apiSignature!,
                     style: DeckText.mono(
-                      16.0,
+                      13.5,
                       color: const Color(0xFFE2E8F0),
                       weight: FontWeight.w500,
                       letterSpacing: 0.0,
-                      height: 1.45,
+                      height: 1.3,
                     ),
                   ),
                 ],

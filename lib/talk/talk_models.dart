@@ -168,6 +168,19 @@ enum SlideOverlayMode {
   deskClosing,
 }
 
+/// Controls which portions of a [TalkCard] are shown on a given [TalkBeat] so
+/// dense explanation flows and runnable Dart code fit cleanly without scrolling.
+enum TalkCardDisplay {
+  /// Show both facts and code snippet (default).
+  full,
+
+  /// Show only the header, summary, and facts/flow diagram.
+  conceptOnly,
+
+  /// Show only the header, summary, and runnable code block.
+  codeOnly,
+}
+
 /// A single camera beat within a [TalkStop].
 class TalkBeat {
   const TalkBeat({
@@ -175,6 +188,8 @@ class TalkBeat {
     this.fly = 1.6,
     this.chapter = false,
     this.showCard = true,
+    this.cardDisplay = TalkCardDisplay.full,
+    this.cardOverride,
     this.district = DistrictId.overview,
     this.pins = const <TalkPin>[],
     this.showLivePanel = false,
@@ -194,6 +209,8 @@ class TalkBeat {
   final double fly;
   final bool chapter;
   final bool showCard;
+  final TalkCardDisplay cardDisplay;
+  final TalkCard? cardOverride;
   final DistrictId district;
   final List<TalkPin> pins;
   final bool showLivePanel;
