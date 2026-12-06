@@ -487,9 +487,10 @@ class _SlidesStageState extends State<_SlidesStage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Center(
+          SizedBox.expand(
             child: FittedBox(
               fit: BoxFit.contain,
+              alignment: Alignment.center,
               child: RepaintBoundary(
                 key: _captureKey,
                 child: SizedBox.fromSize(
