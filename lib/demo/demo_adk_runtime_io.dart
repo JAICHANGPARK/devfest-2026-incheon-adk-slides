@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, File, Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_adk/flutter_adk.dart';
@@ -11,6 +11,39 @@ import 'demo_scenarios.dart';
 import 'offline_prompt_router.dart';
 import 'weather_tool.dart';
 import 'web_search_tool.dart';
+
+/// Parses `.env` / `.env.local` key-value pairs for presentation API keys.
+///
+/// Strips optional `export ` prefixes, surrounding quotes, and ignores
+/// comments or placeholder `YOUR_API_KEY` entries.
+Map<String, String> parsePresentationDotEnv(String content) {
+  final result = <String, String>{};
+  for (final rawLine in content.split('\n')) {
+    var line = rawLine.trim();
+    if (line.isEmpty || line.startsWith('#')) continue;
+    if (line.startsWith('export ')) {
+      line = line.substring('export '.length).trim();
+    }
+    final eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    final key = line.substring(0, eq).trim();
+    var value = line.substring(eq + 1).trim();
+    if (value.length >= 2 &&
+        ((value.startsWith('"') && value.endsWith('"')) ||
+            (value.startsWith("'") && value.endsWith("'")))) {
+      value = value.substring(1, value.length - 1);
+    }
+    value = value.trim();
+    if (key.isEmpty ||
+        value.isEmpty ||
+        value == 'YOUR_API_KEY' ||
+        value.contains('YOUR_API_KEY')) {
+      continue;
+    }
+    result[key] = value;
+  }
+  return result;
+}
 
 /// Offline-safe streaming [BaseLlm] tailored to each Dash agent role so every
 /// `adk_dart` runner pattern (`Agent`, `SequentialAgent`, `ParallelAgent`,
@@ -191,12 +224,22 @@ class DemoAdkRuntime extends ChangeNotifier {
     bool readProcessEnv,
   ) {
     final trimmed = compileTimeKey.trim();
-    if (trimmed.isNotEmpty || !readProcessEnv) return trimmed;
-    final envKey =
-        Platform.environment['GEMINI_API_KEY'] ??
-        Platform.environment['GOOGLE_API_KEY'] ??
-        '';
-    return envKey.trim();
+    if (_isUsableSecretValue(trimmed)) return trimmed;
+    if (!readProcessEnv) return '';
+    final envCandidates = <String?>[
+      Platform.environment['GEMINI_API_KEY'],
+      Platform.environment['GOOGLE_API_KEY'],
+    ];
+    for (final candidate in envCandidates) {
+      final value = (candidate ?? '').trim();
+      if (_isUsableSecretValue(value)) return value;
+    }
+    final dotEnv = _readLocalDotEnv();
+    for (final key in const <String>['GEMINI_API_KEY', 'GOOGLE_API_KEY']) {
+      final value = (dotEnv[key] ?? '').trim();
+      if (_isUsableSecretValue(value)) return value;
+    }
+    return '';
   }
 
   static String _resolveInitialModel(
@@ -208,9 +251,31 @@ class DemoAdkRuntime extends ChangeNotifier {
     if (!hasCompileTimeOverride && readProcessEnv) {
       final envModel = (Platform.environment['GEMINI_MODEL'] ?? '').trim();
       if (envModel.isNotEmpty) return envModel;
+      final dotEnvModel = (_readLocalDotEnv()['GEMINI_MODEL'] ?? '').trim();
+      if (dotEnvModel.isNotEmpty) return dotEnvModel;
     }
     final trimmed = compileTimeModel.trim();
     return trimmed.isEmpty ? kDefaultGeminiModel : trimmed;
+  }
+
+  static bool _isUsableSecretValue(String value) {
+    if (value.isEmpty) return false;
+    return value != 'YOUR_API_KEY' && !value.contains('YOUR_API_KEY');
+  }
+
+  static Map<String, String> _readLocalDotEnv() {
+    final merged = <String, String>{};
+    try {
+      final cwd = Directory.current.path;
+      for (final fileName in const <String>['.env', '.env.local']) {
+        final file = File('$cwd${Platform.pathSeparator}$fileName');
+        if (!file.existsSync()) continue;
+        merged.addAll(parsePresentationDotEnv(file.readAsStringSync()));
+      }
+    } catch (_) {
+      // Ignore filesystem errors when resolving optional local env files.
+    }
+    return merged;
   }
 
   static LiveModelProvider _resolveInitialProvider(

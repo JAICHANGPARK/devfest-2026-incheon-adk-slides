@@ -10,7 +10,21 @@
 
 ## 실행 방법
 
-### 1. macOS 데스크톱 앱 (발표용 권장 · 실제 `flutter_adk` 풀 런타임)
+### 1. 한 번에 설정 & 실행 (권장 · 발표 앱 + `adk web` 동시 기동)
+
+`.env.local` 파일 한 곳에만 `GEMINI_API_KEY`를 넣어 두면 **발표 앱(`flutter_adk`)** 과 **74번 슬라이드 `adk web` 서버(`:8000`)** 가 모두 같은 키로 한 번에 실행됩니다.
+
+```bash
+cp .env.example .env.local
+# .env.local 에서 GEMINI_API_KEY=AIza... 입력 (.gitignore 처리됨)
+
+./scripts/start_presentation.sh
+```
+
+- 옵션: `./scripts/start_presentation.sh --debug` (디버그 실행), `--no-web` (`adk web` 제외), `--web-only` (`adk web`만 실행)
+- 별도로 `adk web`만 띄울 때에도 `./scripts/run_adk_web_demo.sh`가 `.env.local`을 자동으로 읽습니다.
+
+### 2. macOS 데스크톱 앱 단독 실행 (실제 `flutter_adk` 풀 런타임)
 
 ```bash
 flutter pub get

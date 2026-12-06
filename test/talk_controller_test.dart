@@ -3001,6 +3001,22 @@ final agent = Agent(name: 'dash');
       }
       expect(overflows, isEmpty, reason: overflows.join('\n'));
     });
+
+    test('parsePresentationDotEnv parses quotes, export, comments and skips placeholder', () {
+      final parsed = io_runtime.parsePresentationDotEnv('''
+# Comment line
+GEMINI_API_KEY="AIzaTestKey123"
+export GEMINI_MODEL='gemini-4-hydrogen'
+IGNORED_PLACEHOLDER=YOUR_API_KEY
+EMPTY_VAL=
+ADK_WEB_PORT=8000
+''');
+      expect(parsed['GEMINI_API_KEY'], 'AIzaTestKey123');
+      expect(parsed['GEMINI_MODEL'], 'gemini-4-hydrogen');
+      expect(parsed['ADK_WEB_PORT'], '8000');
+      expect(parsed.containsKey('IGNORED_PLACEHOLDER'), isFalse);
+      expect(parsed.containsKey('EMPTY_VAL'), isFalse);
+    });
   });
 }
 

@@ -3,6 +3,42 @@ set -euo pipefail
 
 export PATH="$HOME/.pub-cache/bin:$PATH"
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+load_presentation_env() {
+  local env_file line key value
+  for env_file in "$REPO_ROOT/.env" "$REPO_ROOT/.env.local"; do
+    [[ -f "$env_file" ]] || continue
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line="${line#"${line%%[![:space:]]*}"}"
+      [[ -z "$line" || "$line" == \#* ]] && continue
+      line="${line#export }"
+      [[ "$line" == *=* ]] || continue
+      key="${line%%=*}"
+      key="${key%"${key##*[![:space:]]}"}"
+      value="${line#*=}"
+      value="${value#"${value%%[![:space:]]*}"}"
+      value="${value%"${value##*[![:space:]]}"}"
+      if [[ "$value" == \"*\" && "$value" == *\" && ${#value} -ge 2 ]]; then
+        value="${value:1:${#value}-2}"
+      elif [[ "$value" == \'*\' && "$value" == *\' && ${#value} -ge 2 ]]; then
+        value="${value:1:${#value}-2}"
+      fi
+      [[ -z "$value" || "$value" == "YOUR_API_KEY" || "$value" == *"YOUR_API_KEY"* ]] && continue
+      case "$key" in
+        GEMINI_API_KEY|GOOGLE_API_KEY|GEMINI_MODEL|ADK_WEB_PORT)
+          if [[ -z "${!key:-}" ]]; then
+            export "$key=$value"
+          fi
+          ;;
+      esac
+    done < "$env_file"
+  done
+}
+
+load_presentation_env
+
 DEMO_ROOT="${ADK_DEMO_ROOT:-/tmp/devfest_2026_adk_web_demo}"
 AGENT_DIR="$DEMO_ROOT/devfest_incheon_agent"
 PORT="${ADK_WEB_PORT:-8000}"
@@ -412,13 +448,16 @@ elif grep -q 'EchoModel\|Agent template is ready\|gemini-2.5-flash' "$AGENT_DIR/
 fi
 
 EFFECTIVE_API_KEY="${GEMINI_API_KEY:-${GOOGLE_API_KEY:-}}"
+if [[ "$EFFECTIVE_API_KEY" == "YOUR_API_KEY" || "$EFFECTIVE_API_KEY" == *"YOUR_API_KEY"* ]]; then
+  EFFECTIVE_API_KEY=""
+fi
 if [[ -n "$EFFECTIVE_API_KEY" ]]; then
   printf 'GOOGLE_API_KEY="%s"\nGEMINI_API_KEY="%s"\nGEMINI_MODEL="%s"\n' \
     "$EFFECTIVE_API_KEY" "$EFFECTIVE_API_KEY" "$MODEL" > "$AGENT_DIR/.env"
-  echo "Synced live API key from environment into $AGENT_DIR/.env (model: $MODEL)"
+  echo "Synced live API key from environment/.env.local into $AGENT_DIR/.env (model: $MODEL)"
 elif [[ -f "$AGENT_DIR/.env" ]] && grep -q 'YOUR_API_KEY' "$AGENT_DIR/.env"; then
   echo "No GEMINI_API_KEY set: adk web will run in Korean offline fallback mode."
-  echo "To enable live Gemini: GEMINI_API_KEY=AIza... ./scripts/run_adk_web_demo.sh"
+  echo "To enable live Gemini: set GEMINI_API_KEY in .env.local or run GEMINI_API_KEY=AIza... ./scripts/start_presentation.sh"
 fi
 
 echo "Starting adk web on http://127.0.0.1:${PORT}/dev-ui/ (agents_dir: $DEMO_ROOT, model: $MODEL)"
