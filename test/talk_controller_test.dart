@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_adk/flutter_adk.dart';
@@ -1356,6 +1357,38 @@ void main() {
       expect(find.byType(AdkMarkdownView), findsOneWidget);
       expect(find.textContaining('GeminiRestApiException'), findsNothing);
       expect(find.text('자동 폴백'), findsNothing);
+
+      // Horizontal scenario bar supports mouse wheel, mouse drag, and arrow buttons.
+      final barFinder = find.descendant(
+        of: find.byType(LiveAdkPanel),
+        matching: find.byWidgetPredicate(
+          (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+        ),
+      );
+      expect(barFinder, findsOneWidget);
+      final initialScroll = tester.widget<ListView>(barFinder).controller!.offset;
+      expect(initialScroll, 0.0);
+
+      // Mouse wheel scroll down/right advances horizontal offset.
+      final center = tester.getCenter(barFinder);
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(center));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+      await tester.pumpAndSettle();
+      final afterWheel = tester.widget<ListView>(barFinder).controller!.offset;
+      expect(afterWheel, greaterThan(0.0));
+
+      // Right chevron button scrolls further to reveal right-side chips.
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ListView>(barFinder).controller!.offset,
+        greaterThan(afterWheel),
+      );
+      expect(find.text('Workflow DAG'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Offline streamSingle routes custom questions cleanly and AdkMarkdownView renders blocks', (tester) async {

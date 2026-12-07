@@ -80,6 +80,7 @@ class AdkDart3dSlidesApp extends StatelessWidget {
     return MaterialApp(
       title: 'Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _DesktopMouseScrollBehavior(),
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: DeckPalette.bg,
@@ -92,6 +93,19 @@ class AdkDart3dSlidesApp extends StatelessWidget {
       home: const _SlidesStage(),
     );
   }
+}
+
+class _DesktopMouseScrollBehavior extends MaterialScrollBehavior {
+  const _DesktopMouseScrollBehavior();
+
+  @override
+  Set<ui.PointerDeviceKind> get dragDevices => const <ui.PointerDeviceKind>{
+    ui.PointerDeviceKind.touch,
+    ui.PointerDeviceKind.mouse,
+    ui.PointerDeviceKind.trackpad,
+    ui.PointerDeviceKind.stylus,
+    ui.PointerDeviceKind.invertedStylus,
+  };
 }
 
 class _SlidesStage extends StatefulWidget {

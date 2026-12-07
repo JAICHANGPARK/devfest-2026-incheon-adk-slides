@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/deck_theme.dart';
@@ -27,11 +28,27 @@ class LiveAdkPanel extends StatefulWidget {
 
 class _LiveAdkPanelState extends State<LiveAdkPanel> {
   final TextEditingController _promptController = TextEditingController();
+  final ScrollController _scenarioScrollCtrl = ScrollController();
 
   @override
   void dispose() {
     _promptController.dispose();
+    _scenarioScrollCtrl.dispose();
     super.dispose();
+  }
+
+  void _scrollScenariosBy(double delta) {
+    if (!_scenarioScrollCtrl.hasClients) return;
+    final pos = _scenarioScrollCtrl.position;
+    final target = (_scenarioScrollCtrl.offset + delta).clamp(
+      0.0,
+      pos.maxScrollExtent,
+    );
+    _scenarioScrollCtrl.animateTo(
+      target,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _send([String? overridePrompt]) {
@@ -574,41 +591,102 @@ class _LiveAdkPanelState extends State<LiveAdkPanel> {
                       children: [
                         SizedBox(
                           height: 44,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: DemoScenarios.all.values.length,
-                            separatorBuilder: (_, _) => const SizedBox(width: 8),
-                            itemBuilder: (context, index) {
-                              final spec = DemoScenarios.all.values.elementAt(index);
-                              final selected = rt.activeScenario == spec.id;
-                              return ChoiceChip(
-                                selected: selected,
-                                selectedColor: DeckPalette.cyan.withValues(alpha: 0.14),
-                                backgroundColor: DeckPalette.panelElevated,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                side: BorderSide(
-                                  color: selected ? DeckPalette.cyan : DeckPalette.line,
-                                  width: selected ? 1.5 : 1.0,
-                                ),
-                                label: Text(
-                                  spec.shortLabel,
-                                  style: DeckText.mono(
-                                    15.5,
-                                    color: selected
-                                        ? DeckPalette.cyan
-                                        : DeckPalette.inkDim,
-                                    weight: FontWeight.w700,
-                                    letterSpacing: 0.2,
+                          child: Row(
+                            children: [
+                              _ScenarioArrowButton(
+                                icon: Icons.chevron_left_rounded,
+                                tooltip: '이전 시나리오로 스크롤',
+                                onTap: () => _scrollScenariosBy(-200),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Listener(
+                                  onPointerSignal: (signal) {
+                                    if (signal is PointerScrollEvent &&
+                                        _scenarioScrollCtrl.hasClients) {
+                                      final delta =
+                                          signal.scrollDelta.dx != 0
+                                              ? signal.scrollDelta.dx
+                                              : signal.scrollDelta.dy;
+                                      if (delta != 0) {
+                                        final next =
+                                            (_scenarioScrollCtrl.offset + delta)
+                                                .clamp(
+                                                  0.0,
+                                                  _scenarioScrollCtrl
+                                                      .position
+                                                      .maxScrollExtent,
+                                                );
+                                        _scenarioScrollCtrl.jumpTo(next);
+                                      }
+                                    }
+                                  },
+                                  child: ScrollConfiguration(
+                                    behavior: ScrollConfiguration.of(context)
+                                        .copyWith(
+                                          dragDevices:
+                                              const <PointerDeviceKind>{
+                                                PointerDeviceKind.touch,
+                                                PointerDeviceKind.mouse,
+                                                PointerDeviceKind.trackpad,
+                                                PointerDeviceKind.stylus,
+                                              },
+                                        ),
+                                    child: ListView.separated(
+                                      controller: _scenarioScrollCtrl,
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount:
+                                          DemoScenarios.all.values.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(width: 8),
+                                      itemBuilder: (context, index) {
+                                        final spec = DemoScenarios.all.values
+                                            .elementAt(index);
+                                        final selected =
+                                            rt.activeScenario == spec.id;
+                                        return ChoiceChip(
+                                          selected: selected,
+                                          selectedColor: DeckPalette.cyan
+                                              .withValues(alpha: 0.14),
+                                          backgroundColor:
+                                              DeckPalette.panelElevated,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                          side: BorderSide(
+                                            color: selected
+                                                ? DeckPalette.cyan
+                                                : DeckPalette.line,
+                                            width: selected ? 1.5 : 1.0,
+                                          ),
+                                          label: Text(
+                                            spec.shortLabel,
+                                            style: DeckText.mono(
+                                              15.5,
+                                              color: selected
+                                                  ? DeckPalette.cyan
+                                                  : DeckPalette.inkDim,
+                                              weight: FontWeight.w700,
+                                              letterSpacing: 0.2,
+                                            ),
+                                          ),
+                                          onSelected: rt.isRunning
+                                              ? null
+                                              : (_) => rt.runScenario(spec.id),
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
-                                onSelected: rt.isRunning
-                                    ? null
-                                    : (_) => rt.runScenario(spec.id),
-                              );
-                            },
+                              ),
+                              const SizedBox(width: 4),
+                              _ScenarioArrowButton(
+                                icon: Icons.chevron_right_rounded,
+                                tooltip: '다음 시나리오로 스크롤',
+                                onTap: () => _scrollScenariosBy(200),
+                              ),
+                            ],
                           ),
                         ),
                         if (rt.activeAgentId != null) ...[
@@ -935,6 +1013,39 @@ class _TraceTile extends StatelessWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ScenarioArrowButton extends StatelessWidget {
+  const _ScenarioArrowButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 28,
+          height: 34,
+          decoration: BoxDecoration(
+            color: DeckPalette.panelElevated,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: DeckPalette.line),
+          ),
+          child: Icon(icon, size: 18, color: DeckPalette.inkDim),
+        ),
       ),
     );
   }
