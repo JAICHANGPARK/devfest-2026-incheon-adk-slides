@@ -8,7 +8,6 @@ import '../world/desk_scene.dart';
 import '../world/districts.dart';
 import '../world/shot.dart';
 import '../world/space_station_scene.dart';
-import 'adk_deep_dive_slides.dart';
 import 'intro_slides.dart';
 import 'talk_models.dart';
 
@@ -133,12 +132,12 @@ List<TalkSection> buildTalkSections() => <TalkSection>[
         label: 'ADK 핵심 구조',
         card: const TalkCard(
           'ADK 핵심 아키텍처 상세',
-          'ADK를 구성하는 Agent · Tool · Session · Scope · Runner 5개 핵심 주제를 하나씩 살펴봅니다.',
+          'ADK를 구성하는 Agent · Tool · Session · Scope · Runner · ADK 2.0 · DAG 7개 핵심 주제를 하나씩 살펴봅니다.',
           [],
           eyebrow: 'ADK 아키텍처 상세',
         ),
         beats: [
-          for (var page = 0; page < 5; page++)
+          for (var page = 0; page < 7; page++)
             TalkBeat(
               shot: ConferenceRoomScene.monitorLockShot,
               fly: page == 0 ? 3.6 : 0.4,
@@ -1167,19 +1166,6 @@ final workflow = Workflow(
           },
         ),
         beats: [
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(33.0, 10.5, -13.0),
-              subject: vm.Vector3(35.0, 2.5, -26.3),
-              fov: 42,
-              rightBias: 0.45,
-            ),
-            fly: 0.9,
-            showCard: false,
-            district: DistrictId.orchestration,
-            overlayMode: SlideOverlayMode.deepDive2d,
-            deepDivePage: AdkDeepDiveSlide.dagWhyPage,
-          ),
           TalkBeat(
             shot: Shot.rightFramed(
               eye: vm.Vector3(33.0, 10.5, -13.0),

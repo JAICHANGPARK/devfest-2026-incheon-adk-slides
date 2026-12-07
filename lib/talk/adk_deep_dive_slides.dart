@@ -14,7 +14,8 @@ class AdkDeepDiveSlide extends StatelessWidget {
     required this.onBackTo3d,
   });
 
-  static const int dagWhyPage = 5;
+  static const int adk2IntroPage = 5;
+  static const int dagWhyPage = 6;
 
   final int page;
   final void Function(int blockIndex) onSelectStep;
@@ -166,25 +167,65 @@ await for (final ev in runner.runAsync(
 )) { renderEvent(ev); }''',
   );
 
+  static const _DeepDiveSpec _adk2Spec = _DeepDiveSpec(
+    index: 5,
+    blockName: '06 ADK 2.0',
+    title: 'ADK 2.0 · 결정적 Workflow 런타임과 핵심 신기능',
+    subtitle:
+        'ADK 1.x의 Agent 트리 기반 설계를 넘어, 코드 그래프(Workflow DAG) · 역할 분리 노드 · 중단 복원 · 정량 평가를 통합한 차세대 아키텍처입니다.',
+    points: [
+      (
+        '핵심 철학: 제어 흐름은 코드, 추론만 LLM',
+        '모든 단계를 LLM에 맡기지 않고 정해진 순서·분기·승인은 Workflow 그래프로 고정하고, 유연한 판단이 필요한 구간만 AgentNode에 맡깁니다.',
+      ),
+      (
+        '4종 역할 분리 노드 + 조건 분기 (RouteMap · JoinNode)',
+        '입력 검증·전처리·API 호출은 LLM 없는 FunctionNode/ToolNode로 처리해 비용과 지연 시간을 줄이고, JoinNode로 병렬 결과를 합류합니다.',
+      ),
+      (
+        '장애 복원 · 도구화 · 정량 평가 (ReplayManager · WorkflowTool)',
+        'HITL 승인 대기나 에러로 멈춰도 완료된 노드는 유지한 채 중단 지점부터 재개하며, 완성된 그래프를 WorkflowTool로 재사용합니다.',
+      ),
+    ],
+    codeTitle: 'adk_2_workflow.dart',
+    code: '''final validate = FunctionNode(name: 'validate', function: checkInput);
+final review = AgentNode(name: 'review', agent: reviewerAgent);
+final workflow = Workflow(
+  name: 'release_v2',
+  nodes: [validate, review, joinNode, approvalGate],
+  edges: [Edge(fromNode: validate, toNode: review)],
+); // RouteMap · RetryConfig · ReplayManager · WorkflowTool 지원''',
+  );
+
+  static const _DeepDiveSpec _dagWhySpec = _DeepDiveSpec(
+    index: 6,
+    blockName: '07 Why DAG?',
+    title: 'ADK 2.0, 왜 DAG(Directed Acyclic Graph)를 도입했을까?',
+    subtitle:
+        'ADK 1.x 트리 구조와 LLM 라우팅의 한계를 해결하고, 예측 가능한 실행 흐름 · 비용 절감 · 중단 복원을 동시에 얻기 위해서입니다.',
+    points: [],
+    codeTitle: '',
+    code: '',
+  );
+
   static const List<_DeepDiveSpec> _specs = <_DeepDiveSpec>[
     _agentSpec,
     _toolSpec,
     _sessionSpec,
     _scopeSpec,
     _runnerSpec,
+    _adk2Spec,
+    _dagWhySpec,
   ];
 
   @override
   Widget build(BuildContext context) {
-    if (page == dagWhyPage) {
-      return _AdkDagWhySlide(onBackTo3d: onBackTo3d);
-    }
     final safeIdx = page.clamp(0, _specs.length - 1);
     final spec = _specs[safeIdx];
 
     return Container(
       color: const Color(0xFFFFFFFF),
-      padding: const EdgeInsets.fromLTRB(56, 34, 56, 26),
+      padding: EdgeInsets.fromLTRB(56, safeIdx >= adk2IntroPage ? 26 : 34, 56, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -194,24 +235,27 @@ await for (final ev in runner.runAsync(
               Text(
                 'ADK ARCHITECTURE · 0${safeIdx + 1} / 0${_specs.length}',
                 style: DeckText.mono(
-                  13.0,
+                  12.5,
                   color: DeckPalette.inkMuted,
                   weight: FontWeight.w600,
-                  letterSpacing: 0.6,
+                  letterSpacing: 0.5,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                     for (var i = 0; i < _specs.length; i++) ...[
                       if (i > 0)
                         const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 2),
+                          padding: EdgeInsets.symmetric(horizontal: 1),
                           child: Icon(
                             Icons.chevron_right_rounded,
-                            size: 15,
+                            size: 14,
                             color: DeckPalette.inkMuted,
                           ),
                         ),
@@ -227,7 +271,7 @@ await for (final ev in runner.runAsync(
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
+                          horizontal: 10,
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
@@ -238,7 +282,7 @@ await for (final ev in runner.runAsync(
                         child: Text(
                           '3D 도시 보기',
                           style: DeckText.mono(
-                            14.0,
+                            13.0,
                             color: DeckPalette.inkDim,
                             weight: FontWeight.w600,
                           ),
@@ -247,79 +291,83 @@ await for (final ev in runner.runAsync(
                     ),
                   ],
                 ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: safeIdx == dagWhyPage ? 12 : 14),
           Text(
             spec.title,
             style: DeckText.display(
-              40,
+              safeIdx == dagWhyPage ? 36 : 40,
               color: DeckPalette.ink,
               weight: FontWeight.w800,
               height: 1.15,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: safeIdx == dagWhyPage ? 6 : 8),
           Text(
             spec.subtitle,
             style: DeckText.body(
-              21.0,
+              safeIdx == dagWhyPage ? 19.5 : 21.0,
               color: DeckPalette.inkDim,
               weight: FontWeight.w500,
-              height: 1.35,
+              height: 1.32,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: safeIdx == dagWhyPage ? 14 : 16),
           Container(height: 1.0, color: DeckPalette.line),
-          const SizedBox(height: 18),
+          SizedBox(height: safeIdx == dagWhyPage ? 16 : 18),
 
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  flex: 47,
-                  child: _DiagramFrame(
-                    child: switch (safeIdx) {
-                      0 => const _AgentArchitectureDiagram(),
-                      1 => const _ToolArchitectureDiagram(),
-                      2 => const _SessionStateDiagram(),
-                      3 => const _ScopeHierarchyDiagram(),
-                      _ => const _RunnerEventDiagram(),
-                    },
-                  ),
-                ),
-                const SizedBox(width: 34),
-                Expanded(
-                  flex: 53,
-                  child: Column(
+            child: safeIdx == dagWhyPage
+                ? const _AdkDagWhyBody()
+                : Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (var i = 0; i < spec.points.length; i++) ...[
-                        if (i > 0)
-                          Container(
-                            height: 1,
-                            margin: const EdgeInsets.symmetric(vertical: 6),
-                            color: const Color(0xFFE5E7EB),
-                          ),
-                        _DetailRow(
-                          number: i + 1,
-                          title: spec.points[i].$1,
-                          body: spec.points[i].$2,
+                      Expanded(
+                        flex: 47,
+                        child: _DiagramFrame(
+                          child: switch (safeIdx) {
+                            0 => const _AgentArchitectureDiagram(),
+                            1 => const _ToolArchitectureDiagram(),
+                            2 => const _SessionStateDiagram(),
+                            3 => const _ScopeHierarchyDiagram(),
+                            4 => const _RunnerEventDiagram(),
+                            _ => const _Adk2OverviewDiagram(),
+                          },
                         ),
-                      ],
-                      const Spacer(),
-                      AdkCodeBlock(
-                        title: spec.codeTitle,
-                        code: spec.code,
-                        fontSize: 16.5,
+                      ),
+                      const SizedBox(width: 34),
+                      Expanded(
+                        flex: 53,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < spec.points.length; i++) ...[
+                              if (i > 0)
+                                Container(
+                                  height: 1,
+                                  margin: const EdgeInsets.symmetric(vertical: 4),
+                                  color: const Color(0xFFE5E7EB),
+                                ),
+                              _DetailRow(
+                                number: i + 1,
+                                title: spec.points[i].$1,
+                                body: spec.points[i].$2,
+                              ),
+                            ],
+                            const Spacer(),
+                            AdkCodeBlock(
+                              title: spec.codeTitle,
+                              code: spec.code,
+                              fontSize: 16.5,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -364,7 +412,7 @@ class _HeaderStepChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
         decoration: BoxDecoration(
           color: active ? const Color(0xFF111827) : Colors.white,
           borderRadius: BorderRadius.circular(8),
@@ -375,7 +423,7 @@ class _HeaderStepChip extends StatelessWidget {
         child: Text(
           label,
           style: DeckText.mono(
-            11.5,
+            11.0,
             color: active ? Colors.white : DeckPalette.inkDim,
             weight: active ? FontWeight.w700 : FontWeight.w600,
           ),
@@ -1116,98 +1164,85 @@ List<InlineSpan> _tokenizeDartLine(String line, TextStyle base) {
   return spans;
 }
 
-class _AdkDagWhySlide extends StatelessWidget {
-  const _AdkDagWhySlide({required this.onBackTo3d});
-
-  final VoidCallback onBackTo3d;
+class _Adk2OverviewDiagram extends StatelessWidget {
+  const _Adk2OverviewDiagram();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFFFFFFFF),
-      padding: const EdgeInsets.fromLTRB(56, 30, 56, 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'ADK 2.0 ARCHITECTURE · WHY DAG?',
-                style: DeckText.mono(
-                  13.0,
-                  color: DeckPalette.inkMuted,
-                  weight: FontWeight.w600,
-                  letterSpacing: 0.6,
-                ),
+    return const Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _DiagramBox(
+                title: 'ADK 1.x (트리 조합)',
+                subtitle: 'Sequential · Parallel · Loop\nLLM 라우팅 중심',
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                decoration: BoxDecoration(
-                  color: DeckPalette.ink,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'ADK 2.0 · Workflow DAG',
-                  style: DeckText.mono(
-                    13.5,
-                    color: Colors.white,
-                    weight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: onBackTo3d,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: DeckPalette.line),
-                  ),
-                  child: Text(
-                    '3D 도시 보기',
-                    style: DeckText.mono(
-                      14.0,
-                      color: DeckPalette.inkDim,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'ADK 2.0, 왜 DAG(Directed Acyclic Graph)를 도입했을까?',
-            style: DeckText.display(
-              36,
-              color: DeckPalette.ink,
-              weight: FontWeight.w800,
-              height: 1.15,
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'ADK 1.x 트리 구조와 LLM 라우팅의 한계를 해결하고, 예측 가능한 실행 흐름 · 비용 절감 · 중단 복원을 동시에 얻기 위해서입니다.',
-            style: DeckText.body(
-              19.5,
-              color: DeckPalette.inkDim,
-              weight: FontWeight.w500,
-              height: 1.3,
+            SizedBox(width: 10),
+            Expanded(
+              child: _DiagramBox(
+                title: 'ADK 2.0 (Workflow DAG)',
+                subtitle: '코드 그래프 제어 + LLM 추론\n역할 분리 노드',
+                filled: true,
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          Container(height: 1.0, color: DeckPalette.line),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Row(
+          ],
+        ),
+        Center(
+          child: Icon(Icons.arrow_downward_rounded, size: 18, color: DeckPalette.inkMuted),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: _DiagramBox(
+                title: 'FunctionNode / ToolNode',
+                subtitle: '검증·API 호출 (LLM 미사용)',
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: _DiagramBox(
+                title: 'AgentNode / JoinNode',
+                subtitle: '추론 노드 · 병렬 결과 합류',
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: _DiagramBox(
+                title: 'EdgesBuilder & RouteMap',
+                subtitle: '선후 의존성 · 조건부 분기',
+              ),
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: _DiagramBox(
+                title: 'RetryConfig & ReplayManager',
+                subtitle: '재시도 · HITL 중단 지점 복원',
+              ),
+            ),
+          ],
+        ),
+        _DiagramBox(
+          title: '운영 확장 · adk-python 2.16.0 호환 (adk_dart 2026.12.4)',
+          subtitle: 'WorkflowTool · ManagedAgent · adk eval(18개 지표 · 반복 집계)',
+        ),
+      ],
+    );
+  }
+}
+
+class _AdkDagWhyBody extends StatelessWidget {
+  const _AdkDagWhyBody();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
@@ -1379,11 +1414,7 @@ class _AdkDagWhySlide extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
+            );
   }
 }
 

@@ -58,7 +58,7 @@ class ConferenceRoomScene {
   /// (`01 Agent`, pages `0..2`) and the exit page (`04 Runner · Event`, page `3`).
   void showMonitorPage(int deepDivePage) {
     final target =
-        deepDivePage >= 4 ? _exitMonitorTexture : _entryMonitorTexture;
+        deepDivePage >= 6 ? _exitMonitorTexture : _entryMonitorTexture;
     if (target != null) {
       _monitorMaterial.baseColorTexture = target;
     }
