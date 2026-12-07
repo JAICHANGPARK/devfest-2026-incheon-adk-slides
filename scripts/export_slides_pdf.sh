@@ -64,14 +64,39 @@ guard !files.isEmpty else {
     exit(1)
 }
 
-let jpegQualityEnv = ProcessInfo.processInfo.environment["PDF_JPEG_QUALITY"]
-let jpegQuality: Double? = jpegQualityEnv.flatMap { Double($0) }.flatMap { q in
-    (q >= 0.1 && q <= 1.0) ? q : nil
+let qualityEnv = (ProcessInfo.processInfo.environment["PDF_JPEG_QUALITY"] ?? "hybrid")
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+    .lowercased()
+let forcedQuality: Double? = (qualityEnv == "lossless")
+    ? nil
+    : Double(qualityEnv).flatMap { q in (q >= 0.1 && q <= 1.0) ? q : nil }
+let isHybridMode = (qualityEnv != "lossless" && forcedQuality == nil)
+
+func isLossless2DSlide(_ filename: String) -> Bool {
+    if filename.contains("_00_what_is_adk_")
+        || filename.contains("_02_local_llm_gemma_b2")
+        || filename.contains("_06_adk_web_station_b1")
+    {
+        return true
+    }
+    if filename.contains("_00_intro_2d_b") && !filename.contains("_00_intro_2d_b8") {
+        return true
+    }
+    return false
 }
 
-func makePdfImage(from sourceImage: CGImage) -> CGImage {
-    guard let quality = jpegQuality else {
-        // Lossless PNG/CGImage embedding by default for razor-sharp text & code.
+func makePdfImage(from sourceImage: CGImage, filename: String) -> CGImage {
+    let quality: Double?
+    if qualityEnv == "lossless" {
+        quality = nil
+    } else if let forced = forcedQuality {
+        quality = forced
+    } else {
+        quality = isLossless2DSlide(filename) ? nil : 0.92
+    }
+
+    guard let quality else {
+        // Lossless PNG/CGImage embedding for pure 2D/text/code slides.
         return sourceImage
     }
     let jpegData = NSMutableData()
@@ -126,12 +151,21 @@ for url in files {
     var pageBox = CGRect(x: 0, y: 0, width: 1600, height: 900)
     pdfContext.beginPage(mediaBox: &pageBox)
     pdfContext.interpolationQuality = .high
-    pdfContext.draw(makePdfImage(from: image), in: pageBox)
+    pdfContext.draw(makePdfImage(from: image, filename: url.lastPathComponent), in: pageBox)
     pdfContext.endPage()
 }
 
 pdfContext.closePDF()
-let modeLabel = jpegQuality.map { String(format: "JPEG %.2f", $0) } ?? "lossless"
+let modeLabel: String
+if qualityEnv == "lossless" {
+    modeLabel = "lossless"
+} else if let forced = forcedQuality {
+    modeLabel = String(format: "JPEG %.2f", forced)
+} else if isHybridMode {
+    modeLabel = "hybrid (2D lossless + 3D JPEG 0.92)"
+} else {
+    modeLabel = "lossless"
+}
 print("PDF_OK \(files.count) pages (\(firstSizeLabel), \(modeLabel)) -> \(pdfURL.path)")
 EOF
 

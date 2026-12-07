@@ -81,7 +81,7 @@ const List<String> kPreTalkChecklist = <String>[
   '해상도 / 폰트: 16:9 프로젝터(1920x1080 또는 전체화면) 권장. 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보임.',
 ];
 
-/// Top 5 expected audience Q&A items.
+/// Top 6 expected audience Q&A items.
 const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q1. Session, State, Memory, Runner를 한 번만 더 짧게 요약해 주실 수 있나요?',
@@ -196,7 +196,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '20초',
     cue: '카메라가 노트북 화면에서 빠져나와 루프탑 카페와 도시 전경이 펼쳐짐 (3.2초 비행).',
     script:
-        '사실 지금 보고 계신 이 발표 앱 자체가 Flutter 3D랑 실제 adk_dart 런타임 위에서 돌아가고 있습니다. 이제 도시 안의 ADK 회의실로 들어가서 핵심 블록 네 가지를 하나씩 쉽게 풀어서 보여드릴게요.',
+        '사실 지금 보고 계신 이 발표 앱 자체가 Flutter 3D랑 실제 adk_dart 런타임 위에서 돌아가고 있습니다. 이제 도시 안의 ADK 회의실로 들어가서 핵심 구조와 ADK 2.0 DAG까지 하나씩 쉽게 풀어서 보여드릴게요.',
   ),
   SpeakerNote(
     page: 10,
@@ -244,9 +244,9 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 14,
     sectionLabel: '00 ADK 핵심 구조',
-    title: '04 Runner · Event · 설계도(Agent)를 돌리는 실행 엔진',
+    title: '05 Runner · Event · 설계도(Agent)를 돌리는 실행 엔진',
     durationLabel: '1분 05초',
-    cue: '모니터 전환 04 Runner · Event. 다이어그램(Agent(설계도) + Services(저장소) -> Runner(실행 엔진) -> Stream<Event>) 짚어주기.',
+    cue: '모니터 전환 05 Runner · Event. 다이어그램(Agent(설계도) + Services(저장소) -> Runner(실행 엔진) -> Stream<Event>) 짚어주기.',
     script:
         '그럼 Runner는 도대체 왜 따로 있고 어떻게 쓰는 걸까요?\n\n아주 간단해요. Agent가 음식 레시피(설계도)라면, Runner는 그 레시피에 재료(Session·Memory·Artifact·Plugins)를 넣고 실제로 요리를 돌려주는 주방, 즉 실행 엔진입니다.\n\n왜 agent.run()으로 바로 안 부르고 Runner를 둘까요? 로직과 인프라를 깔끔하게 분리하기 위해서예요. 개발할 때는 InMemoryRunner(agent: planner, autoCreateSession: true)로 가볍게 테스트하다가, 운영 서버에 올릴 때는 Runner(...)에 DB 세션이나 Memory, Artifact, LoggingPlugin만 꽂아주면 에이전트 코드는 한 줄도 안 고치고 그대로 쓸 수 있거든요.\n\n특히 중요한 게 Yield -> Commit -> Resume 양방향 루프예요. Agent가 Event를 yield하고 잠깐 멈추면, Runner가 먼저 Session·stateDelta·Artifact를 저장소에 확정 커밋한 다음에야 Agent 다음 줄을 다시 실행해요. 그래서 상태가 꼬일 일이 전혀 없고, RunConfig로 StreamingMode.sse나 maxLlmCalls 무한 루프 가드레일까지 한곳에서 제어할 수 있습니다.',
   ),
@@ -847,7 +847,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     title: '지금 바로 시작하기 · Q&A',
     durationLabel: '1분 00초 + Q&A 5분',
     cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
-    demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 5를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
+    demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 6를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
     script:
         '자, 이제 정리할게요. 이제 Dart와 Flutter 개발자분들도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 만드실 수 있습니다.\n\n관심 있으신 분들은 dart pub add adk_dart나 flutter pub add flutter_adk로 프로젝트에 추가해 보시고, CLI는 dart pub global activate adk로 설치해서 adk create my_agent -> cd my_agent -> adk run . / adk web . 으로 바로 실행해 보세요. 궁금한 점 있으시면 편하게 손 들어 주세요!',
   ),

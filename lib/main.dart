@@ -256,7 +256,7 @@ class _SlidesStageState extends State<_SlidesStage> {
     final total = _talk.totalBeats;
     for (var i = 0; i < total; i++) {
       if (!mounted) return;
-      if (i > 0) _talk.next();
+      _talk.jumpToGlobalBeat(i);
       _talk.settleForCapture();
       var steps = 0;
       while ((_world.director.inFlight || steps < 45) && steps < 220) {
@@ -379,6 +379,7 @@ class _SlidesStageState extends State<_SlidesStage> {
   }
 
   bool _onKey(KeyEvent event) {
+    if (_captureTag.isNotEmpty) return false;
     if (event is! KeyDownEvent) return false;
     final key = event.logicalKey;
 
