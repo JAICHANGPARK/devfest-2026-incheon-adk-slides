@@ -8,6 +8,7 @@ import '../world/desk_scene.dart';
 import '../world/districts.dart';
 import '../world/shot.dart';
 import '../world/space_station_scene.dart';
+import 'adk_deep_dive_slides.dart';
 import 'intro_slides.dart';
 import 'talk_models.dart';
 
@@ -1166,6 +1167,19 @@ final workflow = Workflow(
           },
         ),
         beats: [
+          TalkBeat(
+            shot: Shot.rightFramed(
+              eye: vm.Vector3(33.0, 10.5, -13.0),
+              subject: vm.Vector3(35.0, 2.5, -26.3),
+              fov: 42,
+              rightBias: 0.45,
+            ),
+            fly: 0.9,
+            showCard: false,
+            district: DistrictId.orchestration,
+            overlayMode: SlideOverlayMode.deepDive2d,
+            deepDivePage: AdkDeepDiveSlide.dagWhyPage,
+          ),
           TalkBeat(
             shot: Shot.rightFramed(
               eye: vm.Vector3(33.0, 10.5, -13.0),

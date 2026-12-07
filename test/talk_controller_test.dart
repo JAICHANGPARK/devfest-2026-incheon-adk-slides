@@ -887,8 +887,8 @@ void main() {
       final dagIdx = talk.section.stops.indexWhere((s) => s.id == 'workflow_dag');
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
-      expect(talk.section.stops[adk2Idx].beats.length, 4);
-      expect(talk.totalBeats, 78);
+      expect(talk.section.stops[adk2Idx].beats.length, 5);
+      expect(talk.totalBeats, 79);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -1514,6 +1514,25 @@ final agent = Agent(name: 'dash');
       expect(find.textContaining('(appName, userId, sessionId)'), findsAtLeastNWidgets(1));
       expect(find.textContaining('local_user'), findsAtLeastNWidgets(1));
       expect(find.textContaining('MemoryService'), findsAtLeastNWidgets(1));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AdkDeepDiveSlide(
+              page: AdkDeepDiveSlide.dagWhyPage,
+              onSelectStep: (_) {},
+              onBackTo3d: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('ADK 1.x의 3가지 한계'), findsOneWidget);
+      expect(find.textContaining('DAG(Directed Acyclic Graph)'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('JoinNode'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('ReplayManager'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('WorkflowTool'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -2207,14 +2226,14 @@ final agent = Agent(name: 'dash');
       expect(rackMat.metallicFactor, equals(0.8));
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 78 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 79 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 78);
+      expect(kSpeakerNotes.length, 79);
       expect(kPreTalkChecklist, isNotEmpty);
-      expect(kExpectedQa.length, 5);
+      expect(kExpectedQa.length, 6);
 
       for (var i = 0; i < kSpeakerNotes.length; i++) {
         final note = kSpeakerNotes[i];
@@ -2300,12 +2319,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 78'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 78)'), findsOneWidget);
+      expect(find.text('1 / 79'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 79)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 78'), findsOneWidget);
+      expect(find.text('2 / 79'), findsOneWidget);
       expect(find.text('발표자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -2349,7 +2368,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 78);
+          expect(stateJson['total'], 79);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;

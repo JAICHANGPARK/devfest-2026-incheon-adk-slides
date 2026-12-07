@@ -14,6 +14,8 @@ class AdkDeepDiveSlide extends StatelessWidget {
     required this.onBackTo3d,
   });
 
+  static const int dagWhyPage = 5;
+
   final int page;
   final void Function(int blockIndex) onSelectStep;
   final VoidCallback onBackTo3d;
@@ -174,6 +176,9 @@ await for (final ev in runner.runAsync(
 
   @override
   Widget build(BuildContext context) {
+    if (page == dagWhyPage) {
+      return _AdkDagWhySlide(onBackTo3d: onBackTo3d);
+    }
     final safeIdx = page.clamp(0, _specs.length - 1);
     final spec = _specs[safeIdx];
 
@@ -1109,4 +1114,373 @@ List<InlineSpan> _tokenizeDartLine(String line, TextStyle base) {
     spans.add(TextSpan(text: ' ', style: base));
   }
   return spans;
+}
+
+class _AdkDagWhySlide extends StatelessWidget {
+  const _AdkDagWhySlide({required this.onBackTo3d});
+
+  final VoidCallback onBackTo3d;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xFFFFFFFF),
+      padding: const EdgeInsets.fromLTRB(56, 30, 56, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                'ADK 2.0 ARCHITECTURE · WHY DAG?',
+                style: DeckText.mono(
+                  13.0,
+                  color: DeckPalette.inkMuted,
+                  weight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  color: DeckPalette.ink,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'ADK 2.0 · Workflow DAG',
+                  style: DeckText.mono(
+                    13.5,
+                    color: Colors.white,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: onBackTo3d,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: DeckPalette.line),
+                  ),
+                  child: Text(
+                    '3D 도시 보기',
+                    style: DeckText.mono(
+                      14.0,
+                      color: DeckPalette.inkDim,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'ADK 2.0, 왜 DAG(Directed Acyclic Graph)를 도입했을까?',
+            style: DeckText.display(
+              36,
+              color: DeckPalette.ink,
+              weight: FontWeight.w800,
+              height: 1.15,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'ADK 1.x 트리 구조와 LLM 라우팅의 한계를 해결하고, 예측 가능한 실행 흐름 · 비용 절감 · 중단 복원을 동시에 얻기 위해서입니다.',
+            style: DeckText.body(
+              19.5,
+              color: DeckPalette.inkDim,
+              weight: FontWeight.w500,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(height: 1.0, color: DeckPalette.line),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 47,
+                  child: _DiagramFrame(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFFCA5A5)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'PROBLEM · ADK 1.x의 3가지 한계 (도입 배경)',
+                                style: DeckText.mono(
+                                  13.0,
+                                  color: DeckPalette.coral,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const _DagBulletLine(
+                                title: '1. 트리(Tree) 중첩의 표현력 한계',
+                                body:
+                                    '병렬 실행 후 합류(Fan-in) · 조건 분기 같은 다이아몬드형 실무 파이프라인 표현이 어려움',
+                              ),
+                              const SizedBox(height: 6),
+                              const _DagBulletLine(
+                                title: '2. LLM 라우팅의 비용 · 지연 · 비결정성',
+                                body:
+                                    '단순 검증이나 if/else 분기까지 LLM이 판단해 토큰 비용 증가 및 실행 경로 흔들림',
+                              ),
+                              const SizedBox(height: 6),
+                              const _DagBulletLine(
+                                title: '3. 중단 · 장애 시 부분 복구(Resume) 한계',
+                                body:
+                                    'HITL 승인 대기나 API 타임아웃 시 명시적 그래프 상태가 없어 처음부터 재실행',
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Center(
+                            child: Icon(
+                              Icons.arrow_downward_rounded,
+                              size: 18,
+                              color: DeckPalette.inkMuted,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'SOLUTION · 왜 하필 DAG(Directed Acyclic Graph)인가?',
+                                  style: DeckText.mono(
+                                    13.0,
+                                    color: const Color(0xFF93C5FD),
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const _DagBulletLine(
+                                  title: 'Directed (방향성)',
+                                  body:
+                                      'Edge · RouteMap으로 선후 의존성을 명시해 선행 노드 완료 후 다음 노드 실행을 코드 레벨에서 보장',
+                                  dark: true,
+                                ),
+                                const SizedBox(height: 8),
+                                const _DagBulletLine(
+                                  title: 'Acyclic (비순환)',
+                                  body:
+                                      '위상 정렬(Topological scheduling) 가능 + 의도치 않은 무한 루프를 구조적으로 차단 (반복은 LoopAgent로 격리)',
+                                  dark: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 30),
+                Expanded(
+                  flex: 53,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'ADK 2.0 Workflow DAG 도입 시 실무 이점 5가지',
+                        style: DeckText.mono(
+                          13.5,
+                          color: DeckPalette.indigo,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const _DagBenefitRow(
+                        number: 1,
+                        title: '결정적 코드 + 유연한 LLM 분리 (비용 · 지연 절감)',
+                        body:
+                            '검증·전처리·API 호출은 FunctionNode/ToolNode로, 실제 추론만 AgentNode에 배치',
+                      ),
+                      const Divider(height: 10, color: Color(0xFFE5E7EB)),
+                      const _DagBenefitRow(
+                        number: 2,
+                        title: '명확한 병렬 합류(JoinNode) & 조건 분기(RouteMap)',
+                        body:
+                            '들어오는 모든 Edge 완료를 대기해 결과를 병합하고 조건에 따라 다음 노드로 분기',
+                      ),
+                      const Divider(height: 10, color: Color(0xFFE5E7EB)),
+                      const _DagBenefitRow(
+                        number: 3,
+                        title: '장애 복구 & HITL 중단·재개 (RetryConfig · ReplayManager)',
+                        body:
+                            '노드 단위 재시도·타임아웃과 승인 대기·장애 후 멈춘 노드부터 상태 복원 재개',
+                      ),
+                      const Divider(height: 10, color: Color(0xFFE5E7EB)),
+                      const _DagBenefitRow(
+                        number: 4,
+                        title: '실행 전 정적 검증 & 시각화 (Schema · DOT)',
+                        body:
+                            'Input/OutputSchema 및 상태 필드 사전 검증, 그래프 직렬화·DOT 시각화 지원',
+                      ),
+                      const Divider(height: 10, color: Color(0xFFE5E7EB)),
+                      const _DagBenefitRow(
+                        number: 5,
+                        title: '워크플로우 자체를 Tool로 재사용 (WorkflowTool / NodeTool)',
+                        body:
+                            '검증된 DAG 전체를 하나의 Tool로 감싸 다른 상위 LlmAgent에서 호출',
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF141B29),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '핵심 철학: 정해진 흐름은 DAG 코드 그래프로 고정하고, 추론만 LLM 노드에 맡겨 예측 가능성 · 비용 절감 · 중단 복원을 동시에 해결합니다.',
+                          style: DeckText.body(
+                            15.5,
+                            color: const Color(0xFFE2E8F0),
+                            weight: FontWeight.w600,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DagBulletLine extends StatelessWidget {
+  const _DagBulletLine({
+    required this.title,
+    required this.body,
+    this.dark = false,
+  });
+
+  final String title;
+  final String body;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: DeckText.body(
+            15.5,
+            color: dark ? Colors.white : DeckPalette.ink,
+            weight: FontWeight.w700,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          body,
+          style: DeckText.body(
+            14.0,
+            color: dark ? const Color(0xFFCBD5E1) : DeckPalette.inkDim,
+            weight: FontWeight.w400,
+            height: 1.35,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DagBenefitRow extends StatelessWidget {
+  const _DagBenefitRow({
+    required this.number,
+    required this.title,
+    required this.body,
+  });
+
+  final int number;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 30,
+          child: Text(
+            '0$number',
+            style: DeckText.mono(
+              14.5,
+              color: DeckPalette.indigo,
+              weight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: DeckText.body(
+                  17.5,
+                  color: DeckPalette.ink,
+                  weight: FontWeight.w700,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                body,
+                style: DeckText.body(
+                  15.0,
+                  color: DeckPalette.inkDim,
+                  weight: FontWeight.w400,
+                  height: 1.32,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

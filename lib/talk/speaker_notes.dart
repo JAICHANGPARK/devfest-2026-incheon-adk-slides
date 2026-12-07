@@ -76,7 +76,7 @@ SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
 /// Pre-talk 1-minute stage checklist.
 const List<String> kPreTalkChecklist = <String>[
   '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e2b-it 로드 후 28/78 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 75/78 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
-  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 78 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
+  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 79 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
   '발표자 노트 / 듀얼 모니터: N 키로 인앱 노트 토글, macOS 듀얼 모니터 서버(http://127.0.0.1:4848)를 노트북 브라우저에 띄워 두면 프로젝터 3D 화면이 깔끔하게 유지됨.',
   '해상도 / 폰트: 16:9 프로젝터(1920x1080 또는 전체화면) 권장. 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보임.',
 ];
@@ -108,9 +108,14 @@ const List<QaItem> kExpectedQa = <QaItem>[
     answer:
         '단순히 여러 작업을 동시에 돌려서 합치는 정도면 5줄짜리 ParallelAgent가 제일 깔끔해요. 반대로 조건 분기(RouteMap), 특정 지점 합류(JoinNode), 실패 재시도(RetryConfig), 사람 승인 후에 멈췄던 지점부터 복원 재개(ReplayManager)가 필요하면 Workflow 2.0 DAG를 선택하시면 됩니다.',
   ),
+  QaItem(
+    question: 'Q6. ADK 2.0에서 DAG를 도입한 이유와 실무 이점은 무엇인가요?',
+    answer:
+        'ADK 1.x는 트리 중첩과 LLM 라우팅 중심이라 병렬 합류(Fan-in), 조건 분기 비용·비결정성, 장애·승인 후 부분 복구(Resume)에 한계가 있었습니다. DAG(Directed Acyclic Graph)는 Edge로 선후 의존성을 고정하고 사이클을 차단해, 결정적 코드(FunctionNode)와 추론(AgentNode) 분리, JoinNode 합류, ReplayManager 복원, 정적 스키마 검증 및 WorkflowTool 재사용을 가능하게 합니다.',
+  ),
 ];
 
-/// Complete 78-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
+/// Complete 79-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
 const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 1,
@@ -542,6 +547,17 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 47,
     sectionLabel: '03 멀티 에이전트 · DAG',
+    title: 'ADK 2.0 · 왜 DAG(Directed Acyclic Graph)를 도입했을까?',
+    durationLabel: '1분 00초',
+    cue: '전면 2D 슬라이드 (ADK 1.x의 3가지 한계 -> 왜 DAG인가 -> 실무 이점 5가지).',
+    script:
+        'ADK 2.0을 보시기 전에 먼저 "왜 ADK 2.0에서 DAG를 도입했을까?"부터 짚고 갈게요.\n\n'
+        'ADK 1.x는 방금 보신 Sequential, Parallel, Loop를 트리 형태로 조합하는 구조였는데요, 실서비스에서는 세 가지 한계가 생깁니다. 첫째, 병렬 실행 후 합류하고 조건 분기하는 다이아몬드형 흐름을 트리 중첩만으로 짜기 어렵습니다. 둘째, 단순 검증이나 if/else 분기까지 LLM 라우팅에 맡기면 토큰 비용이 늘고 경로가 흔들립니다. 셋째, 승인 대기나 장애로 멈췄을 때 그래프 상태가 없어 처음부터 다시 돌려야 했습니다.\n\n'
+        '그래서 방향성(Directed)으로 선후 의존성을 고정하고 비순환(Acyclic)으로 무한 루프를 막는 DAG를 도입했습니다. 그 결과 코드 노드와 LLM 노드 분리로 비용·지연을 줄이고, JoinNode 합류, ReplayManager 중단 복원, 실행 전 스키마 검증, WorkflowTool 재사용까지 한 번에 얻게 됩니다.',
+  ),
+  SpeakerNote(
+    page: 48,
+    sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'ADK 2.0 (1/2) · ADK 1.x vs ADK 2.0 설계 방식 변화',
     durationLabel: '50초',
     cue: 'ADK 1.x vs 2.0 스톱 Beat 1 (1.x 트리 -> 2.0 DAG 그래프).',
@@ -549,7 +565,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '여기서 한 단계 더 깊이 들어가 볼게요. 정말 많이 물어보시는 게 ADK 2.0은 기존 ADK 1.x랑 뭐가 달라졌나요? 입니다.\n\nADK 1.x는 방금 보신 Sequential, Parallel, Loop를 트리 형태로 조합하고 라우팅도 대부분 LLM 판단에 맡겼어요. 단순한 흐름엔 좋지만 복잡한 분기·합류나 장애·승인 후 복원에는 한계가 있고, 단순 검사 단계에서도 LLM 토큰을 태우게 되죠.\n\n그래서 ADK 2.0의 철학은 아주 명쾌해요. 예측 가능해야 하는 실행 흐름이랑 분기는 코드 그래프(Workflow)로 고정하고, 진짜 추론이 필요한 구간만 LLM(AgentNode)에 맡기자는 겁니다.',
   ),
   SpeakerNote(
-    page: 48,
+    page: 49,
     sectionLabel: '03 멀티 에이전트',
     title: 'ADK 2.0 · 1단계 FunctionNode & AgentNode 코드',
     durationLabel: '20초',
@@ -558,7 +574,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '코드로 보면 훨씬 직관적이에요. 2번 줄 입력 검증은 순수 Dart 코드 노드인 FunctionNode로 처리하고, 3번 줄처럼 추론이 필요한 리뷰만 AgentNode로 선언해서 역할을 딱 나눕니다.',
   ),
   SpeakerNote(
-    page: 49,
+    page: 50,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'ADK 2.0 (2/2) · 새로 추가된 핵심 기능 4가지',
     durationLabel: '50초',
@@ -567,7 +583,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         'ADK 2.0에 새로 들어와서 adk_dart에도 반영된 핵심 기능 네 가지는 꼭 챙겨가시면 좋아요.\n\n첫째, FunctionNode·ToolNode·AgentNode·JoinNode를 분리해서 불필요한 LLM 호출을 없애 비용이랑 지연을 확 줄여줍니다.\n\n둘째, EdgesBuilder랑 RouteMap으로 결과 값에 따른 조건부 분기를 코드로 딱 선언할 수 있어요.\n\n셋째, RetryConfig랑 ReplayManager예요. 사람 승인(HITL) 대기나 에러로 중간에 멈춰도 처음부터 다시 돌리지 않고, 멈춘 노드 지점부터 상태를 복원해서 이어서 실행합니다.\n\n넷째, 그래프를 통째로 툴로 쓰는 WorkflowTool, 클라우드 관리형 런타임인 ManagedAgent, 그리고 18개 평가 지표와 반복 집계를 지원하는 adk eval까지 추가되었습니다.',
   ),
   SpeakerNote(
-    page: 50,
+    page: 51,
     sectionLabel: '03 멀티 에이전트',
     title: 'ADK 2.0 · 2단계 Workflow 그래프 연결 코드',
     durationLabel: '20초',
@@ -576,7 +592,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '그리고 4~8번 줄처럼 Workflow 안에 노드들이랑 Edge를 연결해 두면 RetryConfig, ReplayManager, WorkflowTool, ManagedAgent까지 한 번에 바로 굴러갑니다.',
   ),
   SpeakerNote(
-    page: 51,
+    page: 52,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: '4) Workflow 2.0 DAG · 1단계 병렬 검사 노드',
     durationLabel: '30초',
@@ -585,7 +601,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '바로 이어서 실제 Workflow 2.0 DAG 예제를 볼게요. 1단계에서는 선행 조건(들어오는 Edge)이 없는 security_dash(보안 키 노출 검사)랑 perf_dash(프레임 타임 점검) 두 노드가 연결 순서대로 병렬로 출발합니다.\n\n누가 먼저 뛸지 정하려고 굳이 LLM 코디네이터를 부르지 않고 코드 그래프가 바로 스케줄링하니까, 훨씬 빠르고 정해진 대로 딱 떨어지게 돌아요.',
   ),
   SpeakerNote(
-    page: 52,
+    page: 53,
     sectionLabel: '03 멀티 에이전트',
     title: 'Workflow DAG · 1단계 병렬 검사 노드 코드',
     durationLabel: '15초',
@@ -594,7 +610,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '코드 3·5·6번 줄을 보시면 상단의 독립 검사 노드들을 Edge로 엮어서 병렬로 먼저 출발시키는 걸 보실 수 있습니다.',
   ),
   SpeakerNote(
-    page: 53,
+    page: 54,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'Workflow DAG · 2단계 JoinNode 결과 합류',
     durationLabel: '30초',
@@ -603,7 +619,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '두 화살표가 모이는 지점이 JoinNode예요. 단순히 스트림만 섞어주는 ParallelAgent랑 다르게, JoinNode는 들어오는 모든 Edge 결과가 다 도착할 때까지 다음 단계를 막아주는 합류 포인트 역할을 합니다.\n\n보안이랑 성능 두 점검 리포트가 다 모이면 하나의 승인 컨텍스트로 깔끔하게 합쳐서 다음 HITL 단계로 넘겨줘요.',
   ),
   SpeakerNote(
-    page: 54,
+    page: 55,
     sectionLabel: '03 멀티 에이전트',
     title: 'Workflow DAG · 2단계 JoinNode 합류 코드',
     durationLabel: '15초',
@@ -612,7 +628,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '하이라이트된 5~7번 줄처럼 JoinNode가 앞선 병렬 노드들의 결과가 다 모일 때까지 기다렸다가 한 지점으로 모아줍니다.',
   ),
   SpeakerNote(
-    page: 55,
+    page: 56,
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'Workflow DAG · 3단계 HITL 승인 게이트',
     durationLabel: '30초',
@@ -621,7 +637,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '마지막 approval_dash는 사람 승인(Human-in-the-Loop) 게이트예요. 프로덕션 배포 전에 실행을 잠시 멈춰뒀다가(Pause), 담당자 승인이 떨어지면 ReplayManager가 그 지점부터 다시 이어서 배포를 마무리합니다.',
   ),
   SpeakerNote(
-    page: 56,
+    page: 57,
     sectionLabel: '03 멀티 에이전트',
     title: 'Workflow DAG · 3단계 승인 게이트 & 실행',
     durationLabel: '25초',
@@ -631,7 +647,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '7·10번 줄을 보시면 approvalGate가 사람 승인을 기다리면서 중간 상태를 저장해 뒀다가, 승인 이벤트가 들어오면 멈췄던 지점부터 그대로 재개하는 걸 확인하실 수 있어요.',
   ),
   SpeakerNote(
-    page: 57,
+    page: 58,
     sectionLabel: '04 Tool · OpenAPI',
     title: '에이전트에 Tool 연동하기 · 1단계 등록 (FunctionTool · OpenAPI · Skill)',
     durationLabel: '40초',
@@ -640,7 +656,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '이번엔 툴 연동을 좀 더 자세히 볼게요. Agent의 tools 배열에는 일반 Dart 함수를 감싼 FunctionTool(VM에서는 조건부 리플렉션으로 시그니처랑 혼합 파라미터까지 자동 추론), OpenAPI YAML을 바로 툴로 만들어 주는 OpenAPIToolset, Skill 객체를 넣어주는 SkillToolset(skills: [devfestSkill])을 똑같이 끼워 넣으면 됩니다. OpenAPIToolset은 외부 \$ref 참조랑 순환 참조 방지까지 알아서 처리해 줘요.',
   ),
   SpeakerNote(
-    page: 58,
+    page: 59,
     sectionLabel: '04 Tool · OpenAPI',
     title: 'Tool 연동 · 1단계 Toolset 등록 코드',
     durationLabel: '20초',
@@ -649,7 +665,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '1~3·5번 줄처럼 FunctionTool, OpenAPIToolset, SkillToolset을 Agent의 tools 배열에 나란히 넣어주기만 하면 연동 준비는 끝입니다.',
   ),
   SpeakerNote(
-    page: 59,
+    page: 60,
     sectionLabel: '04 Tool · OpenAPI',
     title: 'Tool 연동 · 2단계 Runner 실행 (FunctionCall)',
     durationLabel: '40초',
@@ -658,7 +674,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         'LLM이 get_weather 호출해 줘 하고 FunctionCall 요청을 보내면, 실제 HTTP 호출이랑 함수 실행은 InMemoryRunner가 처리해요.\n\nRunner가 beforeToolCallback 검증을 거쳐 등록된 Dart 함수나 OpenAPI REST 엔드포인트(\$ref 참조 해석 포함)를 대신 불러주기 때문에, API 키나 DB 접속 정보를 프롬프트에 전혀 노출하지 않고 안전하게 연동할 수 있습니다.',
   ),
   SpeakerNote(
-    page: 60,
+    page: 61,
     sectionLabel: '04 Tool · OpenAPI',
     title: 'Tool 연동 · 2단계 Runner 실행 코드',
     durationLabel: '15초',
@@ -667,7 +683,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '7~8번 줄에서 InMemoryRunner.runAsync()가 모델의 FunctionCall 요청을 받아서 실제 Dart 함수나 OpenAPI 엔드포인트를 안전하게 실행합니다.',
   ),
   SpeakerNote(
-    page: 61,
+    page: 62,
     sectionLabel: '04 Tool · OpenAPI',
     title: 'Tool 연동 · 3단계 결과 반영 & 최종 답변 생성',
     durationLabel: '35초',
@@ -676,7 +692,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         'Runner가 받아온 실제 함수 반환값과 HTTP 응답은 FunctionResponse 이벤트로 세션에 기록되고요, 코드에서는 event.getFunctionResponses()로 꺼내서 UI 툴 카드나 로그에 바로 찍어볼 수 있습니다.\n\n그리고 모델은 추측이 아니라 이 실제 반환 데이터를 보고 최신 정보 기반의 최종 답변을 완성하게 되죠.',
   ),
   SpeakerNote(
-    page: 62,
+    page: 63,
     sectionLabel: '04 Tool · OpenAPI',
     title: 'Tool 연동 · 3단계 FunctionResponse 반영 코드 & 실행',
     durationLabel: '25초',
@@ -686,7 +702,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '8~10번 줄처럼 실행 결과는 event.getFunctionResponses()로 스트림에 찍혀 나오니까, UI나 로그에 바로 반영하실 수 있습니다.',
   ),
   SpeakerNote(
-    page: 63,
+    page: 64,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'MCP 외부 도구 연동 (adk_mcp)',
     durationLabel: '55초',
@@ -695,7 +711,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '표준 프로토콜 두 가지도 볼게요. 먼저 MCP는 adk_mcp 기반의 McpToolset에 서버 URL만 넣어주면 원격 도구를 로컬 툴처럼 쓸 수 있어요. 모바일·데스크톱·Flutter Web 전 플랫폼은 StreamableHTTP를 쓰고, 로컬 CLI 프로세스를 띄우는 Stdio는 데스크톱·VM에서 지원합니다.',
   ),
   SpeakerNote(
-    page: 64,
+    page: 65,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A (Agent-to-Agent) · 1단계 Dart 코디네이터 위임',
     durationLabel: '35초',
@@ -704,7 +720,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '두 번째는 A2A(Agent-to-Agent)입니다. 실무 가보면 이미 Python(ML·데이터)이나 Go(고성능 백엔드)로 돌아가는 사내 에이전트가 있는 경우가 많잖아요.\n\n이걸 굳이 Dart로 다시 짤 필요 없이 RemoteA2aAgent로 감싸서 subAgents 목록에 그대로 넣어주면, 로컬 Dart 에이전트랑 똑같은 방식으로 일을 시키고 대화 문맥을 넘길 수 있습니다.',
   ),
   SpeakerNote(
-    page: 65,
+    page: 66,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 1단계 Dart 코디네이터 위임 코드',
     durationLabel: '15초',
@@ -713,7 +729,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '하이라이트된 6~8번 줄을 보시면 코디네이터 에이전트가 subAgents에 원격 A2A 에이전트를 로컬 에이전트랑 완전히 똑같은 문법으로 등록해서 위임합니다.',
   ),
   SpeakerNote(
-    page: 66,
+    page: 67,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 2단계 AgentCard 조회 & JSON-RPC / SSE',
     durationLabel: '35초',
@@ -722,7 +738,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         'RemoteA2aAgent는 표준 경로인 /.well-known/agent.json에서 상대 에이전트가 뭘 할 수 있는지 적힌 AgentCard를 자동으로 읽어와요. 그리고 내장된 순수 Dart HttpA2aClient(VM·Web 분기 지원)가 JSON-RPC 2.0(message/send)이랑 SSE(message/stream)로 진행 상태를 실시간으로 받아옵니다.',
   ),
   SpeakerNote(
-    page: 67,
+    page: 68,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 2단계 RemoteA2aAgent 카드 조회 코드',
     durationLabel: '15초',
@@ -731,7 +747,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '1~4번 줄처럼 RemoteA2aAgent에 agentCardUrl만 적어주면 내부 HttpA2aClient가 AgentCard 조회랑 JSON-RPC/SSE 통신을 알아서 처리해 줍니다.',
   ),
   SpeakerNote(
-    page: 68,
+    page: 69,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 3단계 Python · Go 결과 통합',
     durationLabel: '30초',
@@ -740,7 +756,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '이렇게 받아온 Python의 데이터 분석 결과랑 Go의 백엔드 검증 결과가 표준 ADK Event로 감싸져서 Dart 앱의 단일 Stream<Event>로 자연스럽게 합쳐져요.\n\n덕분에 기존 팀의 백엔드 자산을 버리지 않고도 Flutter 클라이언트에서 통합된 AI UX를 빠르게 만들어 낼 수 있습니다.',
   ),
   SpeakerNote(
-    page: 69,
+    page: 70,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 3단계 다중 언어 결과 통합 코드 & 실행',
     durationLabel: '25초',
@@ -750,7 +766,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '5·10~12번 줄처럼 Python이랑 Go 서버가 돌려준 응답이 코디네이터의 단일 Stream<Event>로 모여서 사용자한테 하나의 답변으로 전달됩니다.',
   ),
   SpeakerNote(
-    page: 70,
+    page: 71,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'ADK로 에이전트 자동 평가하기: 평가 항목과 활용',
     durationLabel: '45초',
@@ -759,7 +775,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '그럼 ADK로 에이전트 평가도 직접 할 수 있을까요? 네, 개발(run)이랑 디버깅(web)뿐만 아니라 자동 평가(eval) 기능까지 기본으로 들어가 있어요.\n\nADK 평가는 크게 네 가지 영역(기본 평가 지표 18개 + 커스텀 정의)을 채점합니다. 첫째 툴을 알맞은 순서와 인자로 불렀는지, 둘째 답변이 정확하고 환각이나 이상한 표현이 없는지, 셋째 멀티턴 대화를 사용자 시뮬레이터로 끝까지 완수했는지, 넷째 토큰이랑 응답 시간이 너무 길지 않은지 봐요.\n\n실무에서는 특히 세 가지 상황에서 정말 유용합니다. 프롬프트 고쳤을 때 기존 질문이 깨지지 않는지 볼 때, Pro에서 Flash나 로컬 Gemma 4로 모델 바꾸면서 정확도·비용 비교할 때, 그리고 새 MCP나 Tool 붙인 뒤 제때 알맞은 툴을 고르는지 확인할 때 바로 쓰시면 됩니다.',
   ),
   SpeakerNote(
-    page: 71,
+    page: 72,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'adk eval · 1단계 Dart CI 테스트(dart test) 코드',
     durationLabel: '20초',
@@ -768,7 +784,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '1~4번 줄처럼 일반 dart test 안에서 AgentEvaluator.evaluate()를 호출해 두면, 미리 정한 기준 점수 밑으로 떨어질 때 CI 빌드를 자동으로 막을 수 있어요.',
   ),
   SpeakerNote(
-    page: 72,
+    page: 73,
     sectionLabel: '05 MCP · A2A · 평가',
     title: '반복 실행 집계 6가지와 실행 방법',
     durationLabel: '45초',
@@ -778,7 +794,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         'LLM은 같은 질문을 해도 답이 매번 조금씩 흔들리잖아요. 그래서 ADK는 여러 번 돌린 결과를 합산하는 6가지 기본 집계(+커스텀 정의)를 제공합니다. 기본값은 호출별 평균(mean_over_invocations)이고, 실행별 평균(mean_of_runs), 최저 점수(min_over_runs), 단순 통과율(pass_rate)을 기본적으로 쓰실 수 있어요.\n\n여기에 필요할 때 옵션으로 pass@k랑 pass^k를 켤 수 있습니다. 예를 들어 1회 성공률이 80%일 때 5번 중 1번만 성공해도 되는 pass@5는 거의 100%가 나오지만, 5번 다 연속으로 통과해야 하는 프로덕션 일관성 지표 pass^5는 0.8^5 = 33%로 뚝 떨어지거든요. 운영 안정성을 볼 때 아주 유용한 지표입니다.',
   ),
   SpeakerNote(
-    page: 73,
+    page: 74,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'adk eval · 2단계 CLI 반복 실행 코드',
     durationLabel: '20초',
@@ -787,7 +803,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '6~7번 줄의 adk eval --num_runs CLI 명령으로 여러 번 반복 실행해서 이 6가지 집계 결과를 한눈에 비교해 보실 수 있어요.',
   ),
   SpeakerNote(
-    page: 74,
+    page: 75,
     sectionLabel: '06 adk web · Flutter',
     title: '우주선 관제실 · adk web CLI & Dev UI',
     durationLabel: '45초',
@@ -796,7 +812,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '평가까지 끝냈으면 이제 브라우저에서 바로 디버깅해 볼 차례죠. 이번에는 지구를 벗어나서 우주선 관제실로 올라가 볼게요.\n\nADK 공식 개발 웹 서버인 adk web을 띄우는 방법은 정말 간단합니다. dart pub global activate adk로 CLI 설치하고, adk create my_agent로 프로젝트 만든 다음 adk web --port 8000 . 만 치면 끝이에요. 최신 2026.12.4에서는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 짠 agent.dart도 바로 인식해서 띄워 줍니다.',
   ),
   SpeakerNote(
-    page: 75,
+    page: 76,
     sectionLabel: '06 adk web · Flutter',
     title: '우주선 메인 모니터 · adk web 라이브 시연',
     durationLabel: '55초',
@@ -806,7 +822,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '함교 메인 모니터 안으로 들어가 볼게요. 실제로 로컬에서 adk web을 띄워 두셨다면 이 모니터 안에서 공식 adk-web 화면이 그대로 열리고요, 오프라인일 때도 내장 adk_dart 콘솔로 똑같은 Events·Trace·State랑 스트리밍 응답을 바로 시연해 보실 수 있어요.\n\n왼쪽에서 에이전트 이벤트랑 트레이스를 추적하면서 오른쪽 채팅창으로 프롬프트를 바로바로 테스트할 수 있다는 게 adk web의 제일 큰 장점입니다.',
   ),
   SpeakerNote(
-    page: 76,
+    page: 77,
     sectionLabel: '06 adk web · Flutter',
     title: '단일 코드베이스로 모바일 · 데스크톱 · 웹 대응',
     durationLabel: '1분 00초',
@@ -815,7 +831,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '이제 다시 송도 밤하늘로 내려와서 저녁 풍경을 좀 볼게요. flutter_adk(material_ui)는 dart:io·FFI 의존성을 조건부로 분리해서 dart compile wasm까지 통과하는 Web/WASM 호환 adk_core 위에서 돌기 때문에, 오늘 보신 이 3D 발표 앱도 macOS·모바일은 물론이고 flutter build web --wasm으로 웹까지 단일 코드베이스로 대응합니다.\n\nAdkChatView, AdkDevStudioView, AdkWorkflowGraphView 같은 UI 위젯 43종이랑 컨트롤러 7개가 기본 들어있고요, 오프라인 환경에서는 순수 Dart litertlm_dart 기반의 adk_litertlm으로 온디바이스 Gemma 4 추론까지 연결하실 수 있습니다.',
   ),
   SpeakerNote(
-    page: 77,
+    page: 78,
     sectionLabel: '07 마무리 · Q&A',
     title: '지금 바로 시작하기 · Q&A',
     durationLabel: '1분 00초 + Q&A 5분',
@@ -825,7 +841,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
         '자, 이제 정리할게요. 이제 Dart와 Flutter 개발자분들도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 만드실 수 있습니다.\n\n관심 있으신 분들은 dart pub add adk_dart나 flutter pub add flutter_adk로 프로젝트에 추가해 보시고, CLI는 dart pub global activate adk로 설치해서 adk create my_agent -> cd my_agent -> adk run . / adk web . 으로 바로 실행해 보세요. 궁금한 점 있으시면 편하게 손 들어 주세요!',
   ),
   SpeakerNote(
-    page: 78,
+    page: 79,
     sectionLabel: '07 마무리 · Q&A',
     title: '감사합니다 (노트북 클로징)',
     durationLabel: '15초',
