@@ -23,6 +23,10 @@ import 'world/world_3d.dart';
 
 const String _captureTag = String.fromEnvironment('CAPTURE_TAG');
 const String _captureStop = String.fromEnvironment('CAPTURE_STOP');
+const String _capturePixelRatioRaw = String.fromEnvironment(
+  'CAPTURE_PIXEL_RATIO',
+  defaultValue: '2.0',
+);
 
 /// Returns `true` when any [TextField] or [EditableText] currently owns focus,
 /// including inputs hosted inside dialogs or `flutter_scene` `WidgetComponent`s.
@@ -179,7 +183,11 @@ class _SlidesStageState extends State<_SlidesStage> {
       final ctx = _captureKey.currentContext;
       if (ctx == null || !ctx.mounted) return;
       final boundary = ctx.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 1.0);
+      final pixelRatio = (double.tryParse(_capturePixelRatioRaw) ?? 2.0).clamp(
+        1.0,
+        3.0,
+      );
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
       final ByteData? png = await image.toByteData(
         format: ui.ImageByteFormat.png,
       );

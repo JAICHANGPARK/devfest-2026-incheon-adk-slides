@@ -16,8 +16,11 @@ NO_PUB_FLAG=""
 if [[ -f "$ROOT_DIR/.dart_tool/package_config.json" ]]; then
   NO_PUB_FLAG="--no-pub"
 fi
+CAPTURE_PIXEL_RATIO="${CAPTURE_PIXEL_RATIO:-2.0}"
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NO_PROXY=127.0.0.1,localhost \
-  flutter run -d macos $NO_PUB_FLAG --dart-define=CAPTURE_TAG=deck 2>&1 | tee "$LOG_FILE"
+  flutter run -d macos $NO_PUB_FLAG \
+  --dart-define=CAPTURE_TAG=deck \
+  --dart-define="CAPTURE_PIXEL_RATIO=$CAPTURE_PIXEL_RATIO" 2>&1 | tee "$LOG_FILE"
 
 CAPTURE_PATH="$(grep -E 'CAPTURE_DONE ' "$LOG_FILE" | tail -n 1 | sed -E 's/.*CAPTURE_DONE[[:space:]]+//' | tr -d '\r')"
 if [[ -z "$CAPTURE_PATH" || ! -d "$CAPTURE_PATH" ]]; then
@@ -61,7 +64,16 @@ guard !files.isEmpty else {
     exit(1)
 }
 
+let jpegQualityEnv = ProcessInfo.processInfo.environment["PDF_JPEG_QUALITY"]
+let jpegQuality: Double? = jpegQualityEnv.flatMap { Double($0) }.flatMap { q in
+    (q >= 0.1 && q <= 1.0) ? q : nil
+}
+
 func makePdfImage(from sourceImage: CGImage) -> CGImage {
+    guard let quality = jpegQuality else {
+        // Lossless PNG/CGImage embedding by default for razor-sharp text & code.
+        return sourceImage
+    }
     let jpegData = NSMutableData()
     guard
         let dest = CGImageDestinationCreateWithData(
@@ -74,7 +86,7 @@ func makePdfImage(from sourceImage: CGImage) -> CGImage {
         return sourceImage
     }
     let options: [CFString: Any] = [
-        kCGImageDestinationLossyCompressionQuality: 0.90,
+        kCGImageDestinationLossyCompressionQuality: quality,
     ]
     CGImageDestinationAddImage(dest, sourceImage, options as CFDictionary)
     guard
@@ -92,6 +104,7 @@ func makePdfImage(from sourceImage: CGImage) -> CGImage {
     return compressed
 }
 
+var firstSizeLabel = ""
 var mediaBox = CGRect(x: 0, y: 0, width: 1600, height: 900)
 guard let pdfContext = CGContext(pdfURL as CFURL, mediaBox: &mediaBox, nil) else {
     fputs("Failed to create PDF context at \(pdfURL.path)\n", stderr)
@@ -106,6 +119,9 @@ for url in files {
         fputs("Failed to decode \(url.lastPathComponent)\n", stderr)
         exit(1)
     }
+    if firstSizeLabel.isEmpty {
+        firstSizeLabel = "\(image.width)x\(image.height)"
+    }
 
     var pageBox = CGRect(x: 0, y: 0, width: 1600, height: 900)
     pdfContext.beginPage(mediaBox: &pageBox)
@@ -115,7 +131,8 @@ for url in files {
 }
 
 pdfContext.closePDF()
-print("PDF_OK \(files.count) pages -> \(pdfURL.path)")
+let modeLabel = jpegQuality.map { String(format: "JPEG %.2f", $0) } ?? "lossless"
+print("PDF_OK \(files.count) pages (\(firstSizeLabel), \(modeLabel)) -> \(pdfURL.path)")
 EOF
 
 ls -lh "$PDF_PATH"
