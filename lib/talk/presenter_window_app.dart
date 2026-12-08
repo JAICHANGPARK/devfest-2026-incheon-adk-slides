@@ -40,7 +40,7 @@ class PresenterViewState {
   /// Creates a [PresenterViewState].
   const PresenterViewState({
     this.globalBeatIndex = 0,
-    this.totalBeats = 80,
+    this.totalBeats = 77,
     this.sectionIndex = 0,
     this.sectionNumber = '00',
     this.sectionTitle = '시작하며',
@@ -165,7 +165,7 @@ class _PresenterScrollBehavior extends MaterialScrollBehavior {
 
 /// Dedicated Presenter View screen featuring live slide preview, next-slide
 /// preview, presentation timer with reset/±1m controls, wall clock, speaker
-/// notes, Q&A Top 6, checklist, and 80-slide quick-jump list.
+/// notes, Q&A Top 6, checklist, and 77-slide quick-jump list.
 class PresenterWindowScreen extends StatefulWidget {
   /// Creates a [PresenterWindowScreen].
   ///
@@ -748,10 +748,10 @@ class _PresenterWindowScreenState extends State<PresenterWindowScreen> {
             PresenterSectionEntry(number: '01', title: '왜 Dart', startPage: 17),
             PresenterSectionEntry(number: '02', title: '동작 원리', startPage: 20),
             PresenterSectionEntry(number: '03', title: '멀티 · DAG', startPage: 31),
-            PresenterSectionEntry(number: '04', title: 'Tool', startPage: 59),
-            PresenterSectionEntry(number: '05', title: 'MCP · A2A · 평가', startPage: 65),
-            PresenterSectionEntry(number: '06', title: 'adk web · UI', startPage: 76),
-            PresenterSectionEntry(number: '07', title: '마무리', startPage: 79),
+            PresenterSectionEntry(number: '04', title: 'Tool', startPage: 56),
+            PresenterSectionEntry(number: '05', title: 'MCP · A2A · 평가', startPage: 62),
+            PresenterSectionEntry(number: '06', title: 'adk web · UI', startPage: 73),
+            PresenterSectionEntry(number: '07', title: '마무리', startPage: 76),
           ];
 
     return Container(
@@ -1004,13 +1004,18 @@ class _PresenterWindowScreenState extends State<PresenterWindowScreen> {
                                     ),
                                   ),
                                 ),
-                                const Spacer(),
-                                Text(
-                                  '[${nextNote.sectionLabel}]',
-                                  style: DeckText.mono(
-                                    11.0,
-                                    color: const Color(0xFF94A3B8),
-                                    weight: FontWeight.w600,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '[${nextNote.sectionLabel}]',
+                                    textAlign: TextAlign.right,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: DeckText.mono(
+                                      11.0,
+                                      color: const Color(0xFF94A3B8),
+                                      weight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ],

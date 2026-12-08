@@ -1105,125 +1105,60 @@ await for (final event in runner.runAsync(
       ),
       TalkStop(
         id: 'adk_2_overview',
-        label: 'ADK 1.x vs 2.0',
+        label: '1.x vs 2.0 선택 기준',
         card: const TalkCard(
-          'ADK 2.0, 기존 ADK와 무엇이 달라졌나요?',
-          '모든 흐름을 LLM 판단에만 맡기지 않고, 순서와 분기, 승인은 코드 그래프로 고정하고 추론만 LLM에 맡기는 Workflow 런타임이 추가되었습니다.',
+          '1.x 패턴 vs 2.0 Workflow DAG: 언제 무엇을 쓸까요?',
+          '앞의 15~16장에서 본 ADK 2.0 DAG 개념을 바탕으로, 실무에서 1.x 패턴과 2.0 그래프를 선택하는 기준만 정리하고 바로 실전 코드로 넘어갑니다.',
           [
             FactFlow(
               [
                 FlowStep(
-                  '1. 1.x vs 2.0',
-                  '설계 방식 변화',
-                  DeckPalette.indigo,
-                  headline: '1단계: 트리 조합(1.x)에서 그래프 워크플로우(2.0)로 전환',
-                  dataFlow: '핵심 철학: 예측 가능한 제어 흐름은 코드(Graph), 유연한 판단만 LLM(AgentNode)',
+                  '1. ADK 1.x 패턴',
+                  '5줄 트리 조합',
+                  DeckPalette.cyan,
+                  headline: 'Sequential · Parallel · Loop로 충분한 경우',
+                  dataFlow: '고정 순서 · 단순 팬아웃 · 품질 개선 반복 -> 최소 코드로 빠르게 구성',
                   details: [
-                    'ADK 1.x: Sequential, Parallel, Loop 중심 -> 조건 분기와 중단 후 재개에 한계',
-                    'ADK 2.0: Workflow DAG(Directed Acyclic Graph)로 실행 경로를 고정해 지연 시간과 토큰 비용 절감',
-                    '단순 검증이나 API 호출은 LLM 없이 FunctionNode/ToolNode로 직접 실행',
+                    '단계가 일직선이거나 병렬 결과를 단순히 합치는 파이프라인',
+                    '초안-검수처럼 명확한 maxIterations / escalate 반복 루프',
                   ],
                 ),
                 FlowStep(
-                  '2. 2.0 신규 기능',
-                  '핵심 빌딩 블록',
-                  DeckPalette.emerald,
-                  headline: '2단계: 실서비스를 위한 ADK 2.0 주요 신기능',
-                  dataFlow: 'adk-python 2.16.0 호환 기준 (adk_dart 2026.12.4) Workflow DAG, ManagedAgent, 자동 평가',
+                  '2. ADK 2.0 DAG',
+                  'Workflow 그래프',
+                  DeckPalette.indigo,
+                  headline: 'Workflow DAG(Directed Acyclic Graph)가 필요한 경우',
+                  dataFlow: 'adk-python 2.16.0 호환 (adk_dart 2026.12.4) · 결정적 제어 + 중단 복원',
                   details: [
-                    '역할 분리 노드와 조건 분기: FunctionNode, ToolNode, AgentNode, JoinNode + RouteMap',
-                    '실패 재시도와 중단 지점 재개: RetryConfig, Timeout, ReplayManager로 멈춘 단계부터 재개',
-                    '확장과 자동 평가: WorkflowTool 재사용, ManagedAgent(+RemoteMcpServer), adk eval 반복 평가',
+                    '병렬 실행 후 특정 지점 합류(JoinNode) 및 조건부 분기(RouteMap)',
+                    '사람 승인(HITL) 대기·장애 시 멈춘 노드부터 재개(RetryConfig · ReplayManager)',
                   ],
                 ),
               ],
-              highlightActiveBeat: true,
             ),
             FactRow(
-              '1.x vs 2.0',
-              '간단한 파이프라인은 Sequential/Parallel/Loop, 조건 분기·합류·승인 복원은 Workflow 2.0 DAG',
+              '선택 기준',
+              '단순 파이프라인은 1.x (5줄) · 분기·합류·승인 복원이 필요하면 2.0 Workflow DAG',
               accent: true,
               accentColor: DeckPalette.indigo,
             ),
           ],
-          eyebrow: 'ADK 2.0 핵심 변화 · 1.x vs 2.0',
-          codeTitle: 'adk_2_workflow_preview.dart',
-          codeSnippet: '''// ADK 2.0: 순수 코드 노드(FunctionNode) + LLM 노드(AgentNode) + 조건 분기/복원
-final validate = FunctionNode(name: 'validate', function: checkInput);
-final review = AgentNode(name: 'review', agent: reviewerAgent);
-final workflow = Workflow(
-  name: 'release_v2',
-  nodes: [validate, review, joinNode, approvalGate],
-  edges: [Edge(fromNode: validate, toNode: review)],
-); // RetryConfig · ReplayManager · WorkflowTool · ManagedAgent 지원''',
-          codeHighlights: {
-            0: [1, 2, 3],
-            1: [4, 5, 6, 7, 8],
-          },
-          beatNotes: {
-            0: 'ADK 2.0은 정해진 흐름은 코드(FunctionNode)로, 판단이 필요한 곳만 LLM(AgentNode)으로 분리합니다',
-            1: '조건 분기(RouteMap), 중단 재개(ReplayManager), WorkflowTool, ManagedAgent, 자동 평가가 추가되었습니다',
-          },
+          eyebrow: 'ADK 1.x vs 2.0 · 실무 선택 기준',
         ),
         beats: [
           TalkBeat(
             shot: Shot.rightFramed(
-              eye: vm.Vector3(33.0, 10.5, -13.0),
-              subject: vm.Vector3(35.0, 2.5, -26.3),
+              eye: vm.Vector3(33.5, 10.3, -13.0),
+              subject: vm.Vector3(35.8, 2.6, -26.3),
               fov: 42,
               rightBias: 0.45,
             ),
-            fly: 1.2,
+            fly: 1.1,
             cardDisplay: TalkCardDisplay.conceptOnly,
             stepIndex: 0,
             district: DistrictId.orchestration,
             pins: [
-              TalkPin(vm.Vector3(34.9, 3.6, -26.3), '1.x 트리 -> 2.0 DAG 그래프', order: 1, color: DeckPalette.indigo),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(33.0, 10.5, -13.0),
-              subject: vm.Vector3(35.0, 2.5, -26.3),
-              fov: 42,
-              rightBias: 0.45,
-            ),
-            fly: 0.45,
-            cardDisplay: TalkCardDisplay.codeOnly,
-            stepIndex: 0,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(34.9, 3.6, -26.3), '1.x 트리 -> 2.0 DAG 그래프', order: 1, color: DeckPalette.indigo),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(36.0, 10.0, -13.2),
-              subject: vm.Vector3(37.5, 2.8, -26.3),
-              fov: 41,
-              rightBias: 0.45,
-            ),
-            fly: 1.0,
-            cardDisplay: TalkCardDisplay.conceptOnly,
-            stepIndex: 1,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
-            ],
-          ),
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(36.0, 10.0, -13.2),
-              subject: vm.Vector3(37.5, 2.8, -26.3),
-              fov: 41,
-              rightBias: 0.45,
-            ),
-            fly: 0.45,
-            cardDisplay: TalkCardDisplay.codeOnly,
-            stepIndex: 1,
-            district: DistrictId.orchestration,
-            pins: [
-              TalkPin(vm.Vector3(38.1, 4.5, -26.3), 'FunctionNode · RouteMap · ReplayManager', order: 2, color: DeckPalette.emerald),
+              TalkPin(vm.Vector3(35.5, 3.8, -26.3), '1.x 패턴 vs 2.0 Workflow DAG', order: 1, color: DeckPalette.indigo),
             ],
           ),
         ],

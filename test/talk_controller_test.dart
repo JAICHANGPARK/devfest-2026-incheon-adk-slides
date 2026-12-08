@@ -889,8 +889,8 @@ void main() {
       final dagIdx = talk.section.stops.indexWhere((s) => s.id == 'workflow_dag');
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
-      expect(talk.section.stops[adk2Idx].beats.length, 4);
-      expect(talk.totalBeats, 80);
+      expect(talk.section.stops[adk2Idx].beats.length, 1);
+      expect(talk.totalBeats, 77);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -2278,12 +2278,12 @@ final agent = Agent(name: 'dash');
       expect(rackMat.metallicFactor, equals(0.8));
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 80 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 77 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 80);
+      expect(kSpeakerNotes.length, 77);
       expect(kPreTalkChecklist, isNotEmpty);
       expect(kExpectedQa.length, 6);
 
@@ -2371,12 +2371,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 80'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 80)'), findsOneWidget);
+      expect(find.text('1 / 77'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 77)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 80'), findsOneWidget);
+      expect(find.text('2 / 77'), findsOneWidget);
       expect(find.text('발표자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -2420,7 +2420,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 80);
+          expect(stateJson['total'], 77);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;
@@ -3396,7 +3396,7 @@ ADK_WEB_PORT=8000
             home: PresenterWindowScreen(
               initialState: const PresenterViewState(
                 globalBeatIndex: 0,
-                totalBeats: 80,
+                totalBeats: 77,
                 sectionIndex: 0,
                 sectionNumber: '00',
                 sectionTitle: '시작하며',
@@ -3407,9 +3407,9 @@ ADK_WEB_PORT=8000
         );
         await tester.pump();
 
-        expect(find.text('01 / 80'), findsOneWidget);
+        expect(find.text('01 / 77'), findsOneWidget);
         expect(find.text('00:00'), findsOneWidget);
-        expect(find.textContaining('다음 슬라이드 · 2 / 80'), findsOneWidget);
+        expect(find.textContaining('다음 슬라이드 · 2 / 77'), findsOneWidget);
 
         // Start timer and advance 2 seconds.
         await tester.tap(find.text('시작'));
@@ -3451,8 +3451,8 @@ ADK_WEB_PORT=8000
         await tester.pump();
         expect(find.text('발표 전 1분 체크리스트'), findsOneWidget);
 
-        // Switch to 전체 슬라이드 (80) tab and jump to Page 3.
-        await tester.tap(find.text('전체 슬라이드 (80)'));
+        // Switch to 전체 슬라이드 (77) tab and jump to Page 3.
+        await tester.tap(find.text('전체 슬라이드 (77)'));
         await tester.pump();
         await tester.tap(find.text('AI Agent란? 일반 LLM과 무엇이 다를까요?'));
         await tester.pump();

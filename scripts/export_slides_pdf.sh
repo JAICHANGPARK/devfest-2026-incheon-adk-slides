@@ -16,6 +16,7 @@ NO_PUB_FLAG=""
 if [[ -f "$ROOT_DIR/.dart_tool/package_config.json" ]]; then
   NO_PUB_FLAG="--no-pub"
 fi
+rm -rf "$HOME/Library/Containers/dev.adklabs.adkDart3dSlides/Data/tmp/adk_slides_capture/deck"
 CAPTURE_PIXEL_RATIO="${CAPTURE_PIXEL_RATIO:-2.0}"
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NO_PROXY=127.0.0.1,localhost \
   flutter run -d macos $NO_PUB_FLAG \
