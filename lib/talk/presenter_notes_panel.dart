@@ -19,6 +19,7 @@ class PresenterNotesPanel extends StatefulWidget {
     required this.onClose,
     this.dockLeft = false,
     this.onToggleDock,
+    this.onOpenNativeWindow,
   });
 
   /// Slide deck controller providing the active beat index.
@@ -35,6 +36,9 @@ class PresenterNotesPanel extends StatefulWidget {
 
   /// Optional callback to toggle left/right docking.
   final VoidCallback? onToggleDock;
+
+  /// Optional callback to pop out into the native macOS Presenter View window.
+  final VoidCallback? onOpenNativeWindow;
 
   @override
   State<PresenterNotesPanel> createState() => _PresenterNotesPanelState();
@@ -344,6 +348,14 @@ class _PresenterNotesPanelState extends State<PresenterNotesPanel> {
                   accent: const Color(0xFF38BDF8),
                   onTap: () => unawaited(srv.start()),
                 ),
+                if (widget.onOpenNativeWindow != null) ...[
+                  const SizedBox(width: 4),
+                  _MiniActionBtn(
+                    label: '별도 창 열기',
+                    accent: DeckPalette.emerald,
+                    onTap: widget.onOpenNativeWindow!,
+                  ),
+                ],
               ],
             )
           : Column(

@@ -32,6 +32,7 @@ import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
 import 'package:adk_dart_3d_slides/talk/presenter_companion_server.dart';
 import 'package:adk_dart_3d_slides/talk/presenter_notes_panel.dart';
+import 'package:adk_dart_3d_slides/talk/presenter_window_app.dart';
 import 'package:adk_dart_3d_slides/talk/speaker_notes.dart';
 import 'package:adk_dart_3d_slides/talk/talk_controller.dart';
 import 'package:adk_dart_3d_slides/talk/talk_models.dart';
@@ -3379,6 +3380,86 @@ ADK_WEB_PORT=8000
         );
         expect(localRuntime.streamedAnswer, contains('지어낸 답이 만점을 받았습니다'));
         expect(localRuntime.streamedAnswer, contains('s7'));
+      },
+    );
+
+    testWidgets(
+      'PresenterWindowScreen renders timer with reset, live/next preview, Q&A Top 6, and slide jump',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 820);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final actions = <Map<String, Object?>>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: PresenterWindowScreen(
+              initialState: const PresenterViewState(
+                globalBeatIndex: 0,
+                totalBeats: 80,
+                sectionIndex: 0,
+                sectionNumber: '00',
+                sectionTitle: '시작하며',
+              ),
+              onAction: actions.add,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('01 / 80'), findsOneWidget);
+        expect(find.text('00:00'), findsOneWidget);
+        expect(find.textContaining('다음 슬라이드 · 2 / 80'), findsOneWidget);
+
+        // Start timer and advance 2 seconds.
+        await tester.tap(find.text('시작'));
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.text('00:02'), findsOneWidget);
+
+        // Shift +1분 -> 01:02, then 리셋 -> 00:00.
+        await tester.tap(find.text('+1분'));
+        await tester.pump();
+        expect(find.text('01:02'), findsOneWidget);
+
+        await tester.tap(find.text('리셋'));
+        await tester.pump();
+        expect(find.text('00:00'), findsOneWidget);
+
+        // Slide control actions.
+        await tester.tap(find.text('다음 →'));
+        await tester.tap(find.text('← 이전'));
+        await tester.tap(find.text('전체 맵 (O)'));
+        await tester.tap(find.text('블랙아웃 (B)'));
+        expect(
+          actions.map((a) => a['action']).toList(),
+          equals(<String>['next', 'back', 'overview', 'blank']),
+        );
+
+        // Switch to Q&A Top 6 tab.
+        await tester.tap(find.text('예상 Q&A Top 6'));
+        await tester.pump();
+        expect(find.textContaining('Q1.'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.textContaining('Q6.'),
+          240,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(find.textContaining('Q6.'), findsOneWidget);
+
+        // Switch to 체크리스트 · 외부 연결 tab.
+        await tester.tap(find.text('체크리스트 · 외부 연결'));
+        await tester.pump();
+        expect(find.text('발표 전 1분 체크리스트'), findsOneWidget);
+
+        // Switch to 전체 슬라이드 (80) tab and jump to Page 3.
+        await tester.tap(find.text('전체 슬라이드 (80)'));
+        await tester.pump();
+        await tester.tap(find.text('AI Agent란? 일반 LLM과 무엇이 다를까요?'));
+        await tester.pump();
+        expect(
+          actions.last,
+          equals(<String, Object?>{'action': 'jump', 'page': 3}),
+        );
       },
     );
   });

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -16,6 +17,8 @@ import 'demo/live_adk_panel.dart';
 import 'talk/intro_slides.dart';
 import 'talk/presenter_companion_server.dart';
 import 'talk/presenter_notes_panel.dart';
+import 'talk/presenter_window_app.dart';
+import 'talk/presenter_window_bridge.dart';
 import 'talk/talk_controller.dart';
 import 'talk/talk_overlay.dart';
 import 'theme/deck_theme.dart';
@@ -75,6 +78,13 @@ void main() {
   runApp(const AdkDart3dSlidesApp());
 }
 
+/// Secondary macOS window entrypoint hosting the dedicated Presenter View.
+@pragma('vm:entry-point')
+void presenterMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const PresenterWindowApp());
+}
+
 /// Interactive 3D presentation app for DevFest 2026 Incheon (Session 3 · adk_dart).
 class AdkDart3dSlidesApp extends StatelessWidget {
   const AdkDart3dSlidesApp({super.key});
@@ -126,12 +136,16 @@ class _SlidesStageState extends State<_SlidesStage> {
   late final TalkController _talk;
   late final DemoAdkRuntime _adkRuntime;
   late final PresenterCompanionServer _presenterServer;
+  late final PresenterWindowBridge _presenterWindow;
   final FocusNode _liveInputFocus = FocusNode();
   final FocusNode _phoneInputFocus = FocusNode();
   final GlobalKey _captureKey = GlobalKey();
   bool _pointerOnWidgetSurface = false;
   _EntryPhoneZoomTarget _entryPhoneZoom = _EntryPhoneZoomTarget.none;
   bool _notesDockLeft = false;
+  Timer? _previewCaptureTimer;
+  Timer? _previewFollowUpTimer;
+  bool _capturingPreview = false;
 
   @override
   void initState() {
@@ -139,6 +153,13 @@ class _SlidesStageState extends State<_SlidesStage> {
     _world = World3D();
     _talk = TalkController(_world);
     _presenterServer = PresenterCompanionServer(_talk);
+    _presenterWindow = PresenterWindowBridge(
+      _talk,
+      _presenterServer,
+      onRunScenario: () =>
+          _runScenario(_talk.card.runnableScenario ?? DemoScenarioId.streamSingle),
+      onRequestPreview: () => _schedulePreviewCapture(immediate: true),
+    );
     _adkRuntime = DemoAdkRuntime(onAgentPulse: _world.triggerAgentPulse);
     _world.attachBeforePhoneWidget(const BeforeServerPhoneWidget());
     _world.attachEntryPhoneWidget(
@@ -302,8 +323,11 @@ class _SlidesStageState extends State<_SlidesStage> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _talk.removeListener(_onTalkChanged);
+    _previewCaptureTimer?.cancel();
+    _previewFollowUpTimer?.cancel();
     _liveInputFocus.dispose();
     _phoneInputFocus.dispose();
+    _presenterWindow.dispose();
     _presenterServer.dispose();
     _adkRuntime.dispose();
     _talk.dispose();
@@ -325,7 +349,70 @@ class _SlidesStageState extends State<_SlidesStage> {
       final scenario = _talk.card.runnableScenario ?? DemoScenarioId.streamSingle;
       _adkRuntime.runScenario(scenario, customPrompt: preset);
     }
+    if (_presenterWindow.isOpen && _captureTag.isEmpty) {
+      _schedulePreviewCapture();
+    }
     if (mounted) setState(() {});
+  }
+
+  void _schedulePreviewCapture({bool immediate = false}) {
+    if (!_presenterWindow.isOpen || _captureTag.isNotEmpty) return;
+    _previewCaptureTimer?.cancel();
+    _previewCaptureTimer = Timer(
+      Duration(milliseconds: immediate ? 60 : 350),
+      () => unawaited(_capturePreviewSnapshot()),
+    );
+    _previewFollowUpTimer?.cancel();
+    if (_world.director.inFlight || !immediate) {
+      _previewFollowUpTimer = Timer(
+        const Duration(milliseconds: 1500),
+        () => unawaited(_capturePreviewSnapshot()),
+      );
+    }
+  }
+
+  Future<void> _capturePreviewSnapshot() async {
+    if (!mounted ||
+        !_presenterWindow.isOpen ||
+        _captureTag.isNotEmpty ||
+        _capturingPreview) {
+      return;
+    }
+    final ctx = _captureKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    final renderObj = ctx.findRenderObject();
+    if (renderObj is! RenderRepaintBoundary) return;
+    _capturingPreview = true;
+    try {
+      final image = await renderObj.toImage(pixelRatio: 0.45);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (byteData != null && mounted && _presenterWindow.isOpen) {
+        _presenterWindow.sendPreviewPng(byteData.buffer.asUint8List());
+      }
+    } catch (_) {
+      // Ignore transient capture errors during layout transitions.
+    } finally {
+      _capturingPreview = false;
+    }
+  }
+
+  Future<void> _togglePresenterView() async {
+    if (_presenterWindow.isSupported) {
+      if (_presenterWindow.isOpen) {
+        await _presenterWindow.close();
+        return;
+      }
+      if (_talk.notesVisible) {
+        _talk.toggleNotes();
+      }
+      final ok = await _presenterWindow.open();
+      if (ok) {
+        _schedulePreviewCapture(immediate: true);
+        return;
+      }
+    }
+    _talk.toggleNotes();
   }
 
   bool _shouldPause3dScene() {
@@ -437,7 +524,11 @@ class _SlidesStageState extends State<_SlidesStage> {
     }
 
     if (key == LogicalKeyboardKey.keyN) {
-      _talk.toggleNotes();
+      if (HardwareKeyboard.instance.isShiftPressed) {
+        _talk.toggleNotes();
+      } else {
+        unawaited(_togglePresenterView());
+      }
       return true;
     }
 
@@ -601,16 +692,22 @@ class _SlidesStageState extends State<_SlidesStage> {
                   ),
 
                   // 2D Presentation HUD Overlay (Top bar, World pins, TalkCard, Footer).
-                  TalkOverlay(
-                    talk: _talk,
-                    camera: _world.director.camera,
-                    onRunScenario: _runScenario,
-                    runtime: _adkRuntime,
-                    liveInputFocus: _liveInputFocus,
-                    disableNativeWebView:
-                        _captureTag.isNotEmpty ||
-                        _talk.adkWebStudioFadeOpacity <= 0.95,
-                    hideAdkWebStudio: showUnscaledAdkWeb,
+                  ListenableBuilder(
+                    listenable: _presenterWindow,
+                    builder: (context, _) => TalkOverlay(
+                      talk: _talk,
+                      camera: _world.director.camera,
+                      onRunScenario: _runScenario,
+                      runtime: _adkRuntime,
+                      liveInputFocus: _liveInputFocus,
+                      disableNativeWebView:
+                          _captureTag.isNotEmpty ||
+                          _talk.adkWebStudioFadeOpacity <= 0.95,
+                      hideAdkWebStudio: showUnscaledAdkWeb,
+                      notesActiveOverride:
+                          _talk.notesVisible || _presenterWindow.isOpen,
+                      onToggleNotes: () => unawaited(_togglePresenterView()),
+                    ),
                   ),
 
                   // Close-up toggle pill for the interactive 3D smartphone on Page 14 (`why_adk_dart`).
@@ -747,6 +844,22 @@ class _SlidesStageState extends State<_SlidesStage> {
                           talk: _talk,
                           companionServer: _presenterServer,
                           dockLeft: dockLeft,
+                          onOpenNativeWindow: _presenterWindow.isSupported
+                              ? () {
+                                  if (_talk.notesVisible) {
+                                    _talk.toggleNotes();
+                                  }
+                                  unawaited(
+                                    _presenterWindow.open().then((ok) {
+                                      if (ok) {
+                                        _schedulePreviewCapture(
+                                          immediate: true,
+                                        );
+                                      }
+                                    }),
+                                  );
+                                }
+                              : null,
                           onToggleDock: () {
                             setState(() {
                               _notesDockLeft = !_notesDockLeft;

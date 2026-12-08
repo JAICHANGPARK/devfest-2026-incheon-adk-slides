@@ -437,7 +437,7 @@ const String _presenterHtml = r'''<!DOCTYPE html>
   <main>
     <div class="tabs">
       <button id="tabNoteBtn" class="active" onclick="switchTab('note')">현재 슬라이드 노트</button>
-      <button id="tabQaBtn" onclick="switchTab('qa')">체크리스트 · 예상 Q&amp;A Top 5</button>
+      <button id="tabQaBtn" onclick="switchTab('qa')">체크리스트 · 예상 Q&amp;A Top 6</button>
     </div>
 
     <section id="noteView">

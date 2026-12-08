@@ -220,7 +220,224 @@ private final class AdkWebPlatformViewFactory: NSObject, FlutterPlatformViewFact
   }
 }
 
+private final class PresenterWindowController: NSObject, NSWindowDelegate {
+  private weak var mainWindow: NSWindow?
+  private let mainChannel: FlutterMethodChannel
+  private var presenterWindow: NSWindow?
+  private var presenterEngine: FlutterEngine?
+  private var presenterChannel: FlutterMethodChannel?
+  private var latestState: [String: Any]?
+  private var latestPreview: FlutterStandardTypedData?
+  private var peerReady = false
+  private var mainWindowCloseObserver: NSObjectProtocol?
+
+  init(mainWindow: NSWindow, messenger: FlutterBinaryMessenger) {
+    self.mainWindow = mainWindow
+    self.mainChannel = FlutterMethodChannel(
+      name: "adk_slides/presenter_window",
+      binaryMessenger: messenger
+    )
+    super.init()
+
+    mainChannel.setMethodCallHandler { [weak self] call, result in
+      self?.handleMainCall(call, result: result)
+    }
+
+    mainWindowCloseObserver = NotificationCenter.default.addObserver(
+      forName: NSWindow.willCloseNotification,
+      object: mainWindow,
+      queue: .main
+    ) { [weak self] _ in
+      self?.closePresenterWindow()
+    }
+  }
+
+  deinit {
+    if let observer = mainWindowCloseObserver {
+      NotificationCenter.default.removeObserver(observer)
+    }
+    mainChannel.setMethodCallHandler(nil)
+    closePresenterWindow()
+  }
+
+  private func handleMainCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "open":
+      if let state = call.arguments as? [String: Any] {
+        latestState = state
+      }
+      result(openPresenterWindow())
+    case "close":
+      closePresenterWindow()
+      result(true)
+    case "isOpen":
+      result(presenterWindow != nil)
+    case "updateState":
+      if let state = call.arguments as? [String: Any] {
+        latestState = state
+        if peerReady {
+          presenterChannel?.invokeMethod("onStateUpdate", arguments: state)
+        }
+      }
+      result(nil)
+    case "updatePreview":
+      if let preview = call.arguments as? FlutterStandardTypedData {
+        latestPreview = preview
+        if peerReady {
+          presenterChannel?.invokeMethod("onPreviewUpdate", arguments: preview)
+        }
+      }
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func openPresenterWindow() -> Bool {
+    if let existing = presenterWindow {
+      existing.makeKeyAndOrderFront(nil)
+      if peerReady, let state = latestState {
+        presenterChannel?.invokeMethod("onStateUpdate", arguments: state)
+      }
+      return true
+    }
+
+    let project = FlutterDartProject()
+    let engine = FlutterEngine(
+      name: "adk_presenter_window",
+      project: project,
+      allowHeadlessExecution: true
+    )
+    let viewController = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
+
+    let peerChannel = FlutterMethodChannel(
+      name: "adk_slides/presenter_window_peer",
+      binaryMessenger: engine.binaryMessenger
+    )
+    peerChannel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else {
+        result(nil)
+        return
+      }
+      switch call.method {
+      case "ready":
+        self.peerReady = true
+        var payload: [String: Any] = [:]
+        if let state = self.latestState {
+          payload["state"] = state
+        }
+        if let preview = self.latestPreview {
+          payload["preview"] = preview
+        }
+        result(payload)
+      case "action":
+        self.mainChannel.invokeMethod("onPresenterAction", arguments: call.arguments)
+        result(true)
+      case "closeSelf":
+        DispatchQueue.main.async { [weak self] in
+          self?.presenterWindow?.close()
+        }
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
+    guard engine.run(withEntrypoint: "presenterMain") else {
+      peerChannel.setMethodCallHandler(nil)
+      engine.shutDownEngine()
+      return false
+    }
+
+    let targetFrame = computeInitialFrame()
+    let window = NSWindow(
+      contentRect: targetFrame,
+      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      backing: .buffered,
+      defer: false
+    )
+    window.title = "발표자 뷰 · ADK Dart (DevFest 2026 인천)"
+    window.backgroundColor = NSColor(
+      calibratedRed: 0.043,
+      green: 0.071,
+      blue: 0.125,
+      alpha: 1.0
+    )
+    window.minSize = NSSize(width: 900, height: 620)
+    window.isReleasedWhenClosed = false
+    window.contentViewController = viewController
+    window.delegate = self
+
+    self.presenterEngine = engine
+    self.presenterChannel = peerChannel
+    self.presenterWindow = window
+
+    window.makeKeyAndOrderFront(nil)
+    return true
+  }
+
+  private func computeInitialFrame() -> NSRect {
+    let screens = NSScreen.screens
+    if screens.count > 1,
+       let secondary = screens.first(where: { $0 != mainWindow?.screen }) ?? NSScreen.main {
+      let visible = secondary.visibleFrame
+      let width = min(1280.0, visible.width - 40.0)
+      let height = min(820.0, visible.height - 40.0)
+      let originX = visible.origin.x + (visible.width - width) * 0.5
+      let originY = visible.origin.y + (visible.height - height) * 0.5
+      return NSRect(x: originX, y: originY, width: width, height: height)
+    }
+
+    let visible = mainWindow?.screen?.visibleFrame
+      ?? NSScreen.main?.visibleFrame
+      ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+    let width = min(1200.0, visible.width - 40.0)
+    let height = min(780.0, visible.height - 40.0)
+    let mainFrame = mainWindow?.frame ?? visible
+    let offsetX = min(
+      visible.maxX - width - 16.0,
+      max(visible.minX + 20.0, mainFrame.minX + 60.0)
+    )
+    let offsetY = min(
+      visible.maxY - height - 20.0,
+      max(visible.minY + 20.0, mainFrame.minY + 30.0)
+    )
+    return NSRect(x: offsetX, y: offsetY, width: width, height: height)
+  }
+
+  private func closePresenterWindow() {
+    if let window = presenterWindow {
+      window.close()
+    } else {
+      teardownPresenterResources(notifyMain: false)
+    }
+  }
+
+  private func teardownPresenterResources(notifyMain: Bool) {
+    peerReady = false
+    presenterChannel?.setMethodCallHandler(nil)
+    presenterChannel = nil
+    presenterWindow?.contentViewController = nil
+    presenterWindow?.delegate = nil
+    presenterWindow = nil
+    presenterEngine?.shutDownEngine()
+    presenterEngine = nil
+    if notifyMain {
+      mainChannel.invokeMethod("onClosed", arguments: nil)
+    }
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    guard (notification.object as? NSWindow) === presenterWindow else {
+      return
+    }
+    teardownPresenterResources(notifyMain: true)
+  }
+}
+
 class MainFlutterWindow: NSWindow {
+  private var presenterWindowController: PresenterWindowController?
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     var windowFrame = self.frame
@@ -235,6 +452,10 @@ class MainFlutterWindow: NSWindow {
     registrar.register(
       AdkWebPlatformViewFactory(messenger: registrar.messenger),
       withId: "adk_web_view"
+    )
+    self.presenterWindowController = PresenterWindowController(
+      mainWindow: self,
+      messenger: flutterViewController.engine.binaryMessenger
     )
 
     super.awakeFromNib()

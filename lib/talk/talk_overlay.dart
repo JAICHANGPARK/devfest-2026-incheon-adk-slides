@@ -27,6 +27,8 @@ class TalkOverlay extends StatelessWidget {
     this.liveInputFocus,
     this.disableNativeWebView = false,
     this.hideAdkWebStudio = false,
+    this.notesActiveOverride,
+    this.onToggleNotes,
   });
 
   final TalkController talk;
@@ -36,6 +38,8 @@ class TalkOverlay extends StatelessWidget {
   final FocusNode? liveInputFocus;
   final bool disableNativeWebView;
   final bool hideAdkWebStudio;
+  final bool? notesActiveOverride;
+  final VoidCallback? onToggleNotes;
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +319,11 @@ class TalkOverlay extends StatelessWidget {
                 height: 74,
                 child: Opacity(
                   opacity: chromeAlpha,
-                  child: _BottomRouteBar(talk: talk),
+                  child: _BottomRouteBar(
+                    talk: talk,
+                    notesActiveOverride: notesActiveOverride,
+                    onToggleNotes: onToggleNotes,
+                  ),
                 ),
               ),
 
@@ -1364,9 +1372,15 @@ class _WorldPinsLayer extends StatelessWidget {
 
 /// Minimalist bottom route bar: dotted stop trail (`●──●──◉──○`) + crisp tools.
 class _BottomRouteBar extends StatelessWidget {
-  const _BottomRouteBar({required this.talk});
+  const _BottomRouteBar({
+    required this.talk,
+    this.notesActiveOverride,
+    this.onToggleNotes,
+  });
 
   final TalkController talk;
+  final bool? notesActiveOverride;
+  final VoidCallback? onToggleNotes;
 
   @override
   Widget build(BuildContext context) {
@@ -1471,10 +1485,12 @@ class _BottomRouteBar extends StatelessWidget {
             const SizedBox(width: 8),
           ],
           _QuietLink(
-            label: talk.notesVisible ? '노트 닫기 (N)' : '노트 (N)',
-            active: talk.notesVisible,
+            label: (notesActiveOverride ?? talk.notesVisible)
+                ? '발표자 뷰 닫기 (N)'
+                : '발표자 뷰 (N)',
+            active: notesActiveOverride ?? talk.notesVisible,
             color: DeckPalette.indigo,
-            onTap: talk.toggleNotes,
+            onTap: onToggleNotes ?? talk.toggleNotes,
           ),
           const SizedBox(width: 8),
           _QuietLink(
@@ -1617,7 +1633,7 @@ class _HelpModal extends StatelessWidget {
       ('Home / End', '현재 섹션 처음 / 끝'),
       ('O', '전체 3D 맵 토글'),
       ('L', '우측 라이브 데모 패널 토글'),
-      ('N', '발표자 노트 패널 토글 (듀얼 모니터 지원)'),
+      ('N', '발표자 뷰 별도 창 토글 (Shift+N: 인앱 오버레이)'),
       ('R', '현재 슬라이드 코드 실행'),
       ('B / .', '화면 가리기 / 복귀 (블랙아웃)'),
       ('마우스 드래그', '3D 씬 자유 회전'),
