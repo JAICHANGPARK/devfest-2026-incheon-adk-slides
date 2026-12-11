@@ -37,14 +37,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_scene: ^0.24.6
   vector_math: ^2.1.4
-  flutter_adk: ^2026.12.1
+  flutter_adk: ^2026.12.11
   http: ^1.2.2
-
-dependency_overrides:
-  # Tracks latest adk_dart main while pub.dev .pubignore excludes lib/src/examples/.
-  adk_dart:
-    git:
-      url: https://github.com/adk-labs/adk_dart.git
 
 dev_dependencies:
   flutter_test:

@@ -196,7 +196,7 @@ await for (final event in InMemoryRunner(agent: toolDash, autoCreateSession: tru
           codeTitle: 'mcp_and_a2a.dart',
           runnableCode: '''final pyAgent = RemoteA2aAgent(
   name: 'python_dash',
-  agentCard: 'https://py-agent.example/.well-known/agent.json',
+  agentCard: 'https://py-agent.example/.well-known/agent-card.json',
 );
 final goAgent = RemoteA2aAgent(name: 'go_dash', agentCard: goUrl);
 final coordinator = SequentialAgent(

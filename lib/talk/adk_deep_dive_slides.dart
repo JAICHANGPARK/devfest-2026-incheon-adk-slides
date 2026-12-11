@@ -1229,7 +1229,7 @@ class _Adk2OverviewDiagram extends StatelessWidget {
           ],
         ),
         _DiagramBox(
-          title: '운영 확장 · adk-python 2.16.0 호환 (adk_dart 2026.12.4)',
+          title: '운영 확장 · adk-python 2.16.1 호환 (adk_dart 2026.12.11)',
           subtitle: 'WorkflowTool · ManagedAgent · adk eval(18개 지표 · 반복 집계)',
         ),
       ],

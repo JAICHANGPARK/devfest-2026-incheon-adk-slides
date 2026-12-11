@@ -1128,7 +1128,7 @@ await for (final event in runner.runAsync(
                   'Workflow 그래프',
                   DeckPalette.indigo,
                   headline: 'Workflow DAG(Directed Acyclic Graph)가 필요한 경우',
-                  dataFlow: 'adk-python 2.16.0 호환 (adk_dart 2026.12.4) · 결정적 제어 + 중단 복원',
+                  dataFlow: 'adk-python 2.16.1 호환 (adk_dart 2026.12.11) · 결정적 제어 + 중단 복원',
                   details: [
                     '병렬 실행 후 특정 지점 합류(JoinNode) 및 조건부 분기(RouteMap)',
                     '사람 승인(HITL) 대기·장애 시 멈춘 노드부터 재개(RetryConfig · ReplayManager)',
@@ -1616,7 +1616,7 @@ await for (final event in runner.runAsync(
                   'Agent Card',
                   'JSON-RPC · SSE',
                   DeckPalette.magenta,
-                  headline: '2단계 · /.well-known/agent.json 조회 및 표준 통신',
+                  headline: '2단계 · /.well-known/agent-card.json 조회 및 표준 통신',
                   details: [
                     '원격 에이전트의 능력·스킬 명세(AgentCard)를 자동 탐색해 라우팅에 활용',
                     '내장 순수 Dart HttpA2aClient(VM·Web 분기)가 JSON-RPC 2.0(message/send)과 SSE(message/stream)로 진행 상태를 실시간 수신',
@@ -1647,7 +1647,7 @@ await for (final event in runner.runAsync(
           },
           beatNotes: const <int, String>{
             0: 'Step 1: Dart 앱의 coordinator_dash가 RemoteA2aAgent(pyAgent · goAgent)로 위임',
-            1: 'Step 2: RemoteA2aAgent가 /.well-known/agent.json(AgentCard)을 조회해 연결',
+            1: 'Step 2: RemoteA2aAgent가 /.well-known/agent-card.json(AgentCard)을 조회해 연결',
             2: 'Step 3: Python · Go 백엔드 응답을 로컬 Stream<Event>로 통합해 UI 렌더링',
           },
         ),
@@ -1791,7 +1791,7 @@ await for (final event in runner.runAsync(
               accentColor: DeckPalette.emerald,
             ),
           ],
-          eyebrow: '품질 검증 · ADK EVAL (2026.12.4)',
+          eyebrow: '품질 검증 · ADK EVAL (2026.12.11)',
           codeTitle: 'agent_eval_test.dart',
           codeSnippet: '''// 1) Dart CI 테스트(dart test)로 프롬프트·모델 변경 시 품질 저하 자동 차단
 final summaries = await AgentEvaluator.evaluate(
@@ -1802,8 +1802,8 @@ final summaries = await AgentEvaluator.evaluate(
 // 2) CLI 실행: adk eval my_agent test/evals/devfest.evalset.json
 // 3) 웹 UI 실행: adk web -> Evals 탭에서 클릭 한 번으로 비교 및 채점''',
           codeHighlights: <int, List<int>>{
-            0: <int>[1, 2, 3, 4],
-            1: <int>[4, 6, 7],
+            0: <int>[1, 2, 3, 4, 5, 6],
+            1: <int>[5, 7, 8],
           },
           beatNotes: <int, String>{
             0: '1단계: ADK 기본 평가 지표 18개(도구 순서, 정확도, 멀티턴, 속도)와 실무 활용 3가지',
@@ -1898,7 +1898,7 @@ final summaries = await AgentEvaluator.evaluate(
             FactRow('2) 실행 & 접속', 'adk web --port 8000 .  ->  http://127.0.0.1:8000/dev-ui', accent: true, accentColor: DeckPalette.emerald),
             FactRow('3) Dart 직접 실행', 'agent.dart(rootAgent/app) 자동 인식, Events·Trace·Eval UI'),
           ],
-          eyebrow: 'ADK WEB 개발 UI (2026.12.4)',
+          eyebrow: 'ADK WEB 개발 UI (2026.12.11)',
           codeTitle: 'adk_web_quickstart.sh',
           codeSnippet: '''# 1) CLI 전역 설치 및 에이전트 생성 (Gemini 4)
 dart pub global activate adk

@@ -1,5 +1,5 @@
 /// Typed speaker notes, action cues, pre-talk checklist, and Q&A bank
-/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 63 slide beats.
+/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 77 slide beats.
 library;
 
 /// A single slide's presenter note entry.
@@ -15,7 +15,7 @@ class SpeakerNote {
     this.demoTip,
   });
 
-  /// 1-based global slide page (`1..63`).
+  /// 1-based global slide page (`1..77`).
   final int page;
 
   /// Section label shown in the presenter header.
@@ -66,7 +66,7 @@ class QaItem {
   };
 }
 
-/// Returns the [SpeakerNote] for a 0-based global beat index (`0..53`),
+/// Returns the [SpeakerNote] for a 0-based global beat index (`0..76`),
 /// clamped safely within range.
 SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
   final clamped = globalBeatIndex.clamp(0, kSpeakerNotes.length - 1);
@@ -91,7 +91,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   QaItem(
     question: 'Q2. adk_dart와 공식 Google ADK(Python) 간 호환성 수준은 어느 정도인가요?',
     answer:
-        'adk_dart 2026.12.4 기준으로 공식 adk-python 2.16.0 스펙에 맞춰 포팅되어 있어요. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG, JoinNode, RouteMap, ReplayManager), ManagedAgent, OpenAPIToolset(\$ref), FunctionTool VM 리플렉션 스키마 추론, McpToolset, 순수 Dart HttpA2aClient(JSON-RPC/SSE), GCS V4 Signer·RAG 업로드 같은 클라우드 클라이언트, adk eval(평가 지표 18개, 반복 집계 6가지), agent.dart 직접 실행(adk run/web), Web/WASM 호환 adk_core까지 같은 스펙으로 동작합니다.',
+        'adk_dart 2026.12.11 기준으로 공식 adk-python 2.16.1 스펙에 맞춰 포팅되어 있어요. LlmAgent, Sequential/Parallel/LoopAgent, ADK 2.0 Workflow(DAG, JoinNode, RouteMap, ReplayManager, Graph 검증), ManagedAgent, OpenAPIToolset(\$ref), FunctionTool VM 리플렉션 스키마 추론, McpToolset, 순수 Dart HttpA2aClient(JSON-RPC/SSE·FileUriPolicy 보안), 순수 Dart Gemini Live API WebSocket(BidiGenerateContent), GCS V4 Signer·RAG 업로드 같은 클라우드 클라이언트, adk eval(평가 지표 18개, 반복 집계 6가지), agent.dart 직접 실행(adk run/web), Web/WASM 호환 adk_core, AGENTS.md·Dart Package Skills 내장까지 같은 스펙으로 동작합니다.',
   ),
   QaItem(
     question: 'Q3. 모바일 앱 안에 API 키를 직접 넣으면 위험하지 않나요?',
@@ -277,9 +277,9 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     title: 'Flutter 앱에 AI 에이전트 붙이기: Before & After',
     durationLabel: '1분 10초',
     cue: '회의실 밖으로 나와 why_adk_dart 3D 게이트 앞 이동. 우측 3D 공간에 직접 배치된 3D 스마트폰 위젯(WidgetComponent · 카운터 앱 / ADK 챗봇) 시연.',
-    demoTip: '우측 하단 [Before 폰 가까이 보기]로 REST 왕복 확인 -> [3D 폰 가까이 보기] 클릭 -> 카운터 + 버튼 2번 클릭 -> [ADK 챗봇] 탭 프리셋 클릭 -> 완료 후 Esc로 입력 포커스 해제!',
+    demoTip: '우측 하단 [Before 폰 가까이 보기]로 REST 왕복 확인 -> [After 폰 가까이 보기] 클릭 -> 카운터 + 버튼 2번 클릭 -> [ADK 챗봇] 탭 프리셋 클릭 -> 완료 후 Esc로 입력 포커스 해제!',
     script:
-        '이제 회의실 밖으로 나와서 왜 Dart에서 ADK를 쓰는지 Before & After로 보여드릴게요.\n\n왼쪽 Before처럼 예전에는 Flutter UI 뒤에 Python이나 Node 서버를 따로 띄워야 했고, 중간에서 HTTP 직렬화랑 스트리밍 프록시도 매번 맞춰줘야 했죠. 우측 하단 Before 폰 가까이 보기로 당겨 보시면 실제 REST 요청·응답 왕복 지연을 보실 수 있어요.\n\n반면 오른쪽 After를 보시면, 3D 공간 안에 실제로 클릭되는 Flutter 스마트폰 위젯이 들어가 있습니다. 3D 폰 가까이 보기로 당겨서 제가 + 버튼을 누르면 3D 씬 안의 스마트폰이랑 Dash가 같이 반응하고, 아래 ADK 챗봇 탭에서 현재 카운터 몇 번 눌렀어? 나 세션 3 요약해줘 하고 물으면 별도 서버 없이 앱 내부 adk_dart가 바로 답해 줍니다. 3D 화면 안 텍스트도 그대로 드래그해서 복사하실 수 있어요.',
+        '이제 회의실 밖으로 나와서 왜 Dart에서 ADK를 쓰는지 Before & After로 보여드릴게요.\n\n왼쪽 Before처럼 예전에는 Flutter UI 뒤에 Python이나 Node 서버를 따로 띄워야 했고, 중간에서 HTTP 직렬화랑 스트리밍 프록시도 매번 맞춰줘야 했죠. 우측 하단 Before 폰 가까이 보기로 당겨 보시면 실제 REST 요청·응답 왕복 지연을 보실 수 있어요.\n\n반면 오른쪽 After를 보시면, 3D 공간 안에 실제로 클릭되는 Flutter 스마트폰 위젯이 들어가 있습니다. After 폰 가까이 보기로 당겨서 제가 + 버튼을 누르면 3D 씬 안의 스마트폰이랑 Dash가 같이 반응하고, 아래 ADK 챗봇 탭에서 현재 카운터 몇 번 눌렀어? 나 세션 3 요약해줘 하고 물으면 별도 서버 없이 앱 내부 adk_dart가 바로 답해 줍니다. 3D 화면 안 텍스트도 그대로 드래그해서 복사하실 수 있어요.',
   ),
   SpeakerNote(
     page: 18,
@@ -297,7 +297,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: '5개 패키지 클로즈업 (Beat 2).',
     script:
-        '그래서 쓰실 때는 목적에 맞게 골라 담으시면 돼요. 터미널 CLI(adk create, adk run, adk web, adk api_server, adk eval, adk deploy)나 서버 백엔드라면 adk랑 adk_dart를, Flutter 앱이라면 flutter_adk를, MCP 클라이언트(Streamable HTTP·VM Stdio)만 따로 붙이고 싶다면 adk_mcp만 골라서 pub add 하시면 바로 시작할 수 있습니다.',
+        '그래서 쓰실 때는 목적에 맞게 골라 담으시면 돼요. 터미널 CLI(adk create, adk run, adk web, adk api_server, adk eval, adk deploy)나 서버 백엔드라면 adk랑 adk_dart를, Flutter 앱이라면 flutter_adk를, MCP 클라이언트(Streamable HTTP·VM Stdio)만 따로 붙이고 싶다면 adk_mcp를, 온디바이스 추론이 필요하면 adk_litertlm까지 골라서 pub add 하시면 바로 시작할 수 있습니다.',
   ),
   SpeakerNote(
     page: 20,
@@ -626,10 +626,10 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     sectionLabel: '03 멀티 에이전트 · DAG',
     title: 'Workflow DAG · 3단계 승인 게이트 & 실행',
     durationLabel: '25초',
-    cue: '코드 카드 7·10번 줄(approvalGate, 실행) 하이라이트. 시간 여유 시 R 실행.',
+    cue: '코드 카드 7·10번 줄(approvalDash, 실행) 하이라이트. 시간 여유 시 R 실행.',
     demoTip: 'R 키로 Workflow DAG의 병렬 실행 -> JoinNode -> HITL 승인 복원 흐름을 시연할 수 있습니다.',
     script:
-        '7·10번 줄을 보시면 approvalGate가 사람 승인을 기다리면서 중간 상태를 저장해 뒀다가, 승인 이벤트가 들어오면 멈췄던 지점부터 그대로 재개하는 걸 확인하실 수 있어요.',
+        '7·10번 줄을 보시면 approvalDash가 사람 승인을 기다리면서 중간 상태를 저장해 뒀다가, 승인 이벤트가 들어오면 멈췄던 지점부터 그대로 재개하는 걸 확인하실 수 있어요.',
   ),
   SpeakerNote(
     page: 56,
@@ -720,16 +720,16 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '35초',
     cue: 'Beat 2 (AgentCard / SSE).',
     script:
-        'RemoteA2aAgent는 표준 경로인 /.well-known/agent.json에서 상대 에이전트가 뭘 할 수 있는지 적힌 AgentCard를 자동으로 읽어와요. 그리고 내장된 순수 Dart HttpA2aClient(VM·Web 분기 지원)가 JSON-RPC 2.0(message/send)이랑 SSE(message/stream)로 진행 상태를 실시간으로 받아옵니다.',
+        'RemoteA2aAgent는 표준 경로인 /.well-known/agent-card.json에서 상대 에이전트가 뭘 할 수 있는지 적힌 AgentCard를 자동으로 읽어와요. 그리고 내장된 순수 Dart HttpA2aClient(VM·Web 분기 지원)가 JSON-RPC 2.0(message/send)이랑 SSE(message/stream)로 진행 상태를 실시간으로 받아오고 FileUriPolicy 기본 거부 정책으로 파일 URI 보안까지 챙깁니다.',
   ),
   SpeakerNote(
     page: 66,
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'A2A · 2단계 RemoteA2aAgent 카드 조회 코드',
     durationLabel: '15초',
-    cue: '코드 카드 1~4번 줄(RemoteA2aAgent, agentCardUrl) 하이라이트.',
+    cue: '코드 카드 1~4번 줄(RemoteA2aAgent, agentCard) 하이라이트.',
     script:
-        '1~4번 줄처럼 RemoteA2aAgent에 agentCardUrl만 적어주면 내부 HttpA2aClient가 AgentCard 조회랑 JSON-RPC/SSE 통신을 알아서 처리해 줍니다.',
+        '1~4번 줄처럼 RemoteA2aAgent에 agentCard URL만 적어주면 내부 HttpA2aClient가 AgentCard 조회랑 JSON-RPC/SSE 통신을 알아서 처리해 줍니다.',
   ),
   SpeakerNote(
     page: 67,
@@ -764,9 +764,9 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'adk eval · 1단계 Dart CI 테스트(dart test) 코드',
     durationLabel: '20초',
-    cue: 'adk eval 코드 카드 열림. 1~4번 줄(AgentEvaluator.evaluate) 하이라이트.',
+    cue: 'adk eval 코드 카드 열림. 2~6번 줄(AgentEvaluator.evaluate) 하이라이트.',
     script:
-        '1~4번 줄처럼 일반 dart test 안에서 AgentEvaluator.evaluate()를 호출해 두면, 미리 정한 기준 점수 밑으로 떨어질 때 CI 빌드를 자동으로 막을 수 있어요.',
+        '2~6번 줄처럼 일반 dart test 안에서 AgentEvaluator.evaluate()를 호출해 두면, 미리 정한 기준 점수 밑으로 떨어질 때 CI 빌드를 자동으로 막을 수 있어요.',
   ),
   SpeakerNote(
     page: 71,
@@ -783,9 +783,9 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     sectionLabel: '05 MCP · A2A · 평가',
     title: 'adk eval · 2단계 CLI 반복 실행 코드',
     durationLabel: '20초',
-    cue: '코드 카드 4·6~7번 줄(adk eval --num_runs) 하이라이트.',
+    cue: '코드 카드 5·7~8번 줄(numRuns: 5, CLI, adk web Evals) 하이라이트.',
     script:
-        '6~7번 줄의 adk eval --num_runs CLI 명령으로 여러 번 반복 실행해서 이 6가지 집계 결과를 한눈에 비교해 보실 수 있어요.',
+        '5번 줄 numRuns: 5 설정이나 7~8번 줄의 adk eval CLI · adk web Evals 탭으로 여러 번 반복 실행해서 이 6가지 집계 결과를 한눈에 비교해 보실 수 있어요.',
   ),
   SpeakerNote(
     page: 73,
@@ -794,7 +794,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     durationLabel: '45초',
     cue: '송도 도시에서 대기권을 뚫고 지구 상공 우주선 함교로 이륙. Beat 1 (함교 전경 + adk web 실행법).',
     script:
-        '평가까지 끝냈으면 이제 브라우저에서 바로 디버깅해 볼 차례죠. 이번에는 지구를 벗어나서 우주선 관제실로 올라가 볼게요.\n\nADK 공식 개발 웹 서버인 adk web을 띄우는 방법은 정말 간단합니다. dart pub global activate adk로 CLI 설치하고, adk create my_agent로 프로젝트 만든 다음 adk web --port 8000 . 만 치면 끝이에요. 최신 2026.12.4에서는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 짠 agent.dart도 바로 인식해서 띄워 줍니다.',
+        '평가까지 끝냈으면 이제 브라우저에서 바로 디버깅해 볼 차례죠. 이번에는 지구를 벗어나서 우주선 관제실로 올라가 볼게요.\n\nADK 공식 개발 웹 서버인 adk web을 띄우는 방법은 정말 간단합니다. dart pub global activate adk로 CLI 설치하고, adk create my_agent로 프로젝트 만든 다음 adk web --port 8000 . 만 치면 끝이에요. 최신 2026.12.11에서는 YAML(root_agent.yaml)뿐만 아니라 순수 Dart 코드로 짠 agent.dart도 바로 인식하고, dotSrc 그래프와 다크 모드까지 지원합니다.',
   ),
   SpeakerNote(
     page: 74,
@@ -821,7 +821,7 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
     title: '지금 바로 시작하기 · Q&A',
     durationLabel: '1분 00초 + Q&A 5분',
     cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
-    demoTip: 'Q&A 중 [Q&A · 체크] 탭에서 예상 Q&A Top 6를 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
+    demoTip: 'Q&A 중 발표자 뷰의 [예상 Q&A Top 6] 탭(인앱은 [Q&A · 체크])에서 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
     script:
         '자, 이제 정리할게요. 이제 Dart와 Flutter 개발자분들도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 만드실 수 있습니다.\n\n관심 있으신 분들은 dart pub add adk_dart나 flutter pub add flutter_adk로 프로젝트에 추가해 보시고, CLI는 dart pub global activate adk로 설치해서 adk create my_agent -> cd my_agent -> adk run . / adk web . 으로 바로 실행해 보세요. 궁금한 점 있으시면 편하게 손 들어 주세요!',
   ),

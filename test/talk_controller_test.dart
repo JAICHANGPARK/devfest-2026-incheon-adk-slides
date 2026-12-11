@@ -2308,7 +2308,7 @@ final agent = Agent(name: 'dash');
       }
     });
 
-    test('Section 05 includes adk_eval stop with 4 beats and 2026.12.4 parity metadata', () {
+    test('Section 05 includes adk_eval stop with 4 beats and 2026.12.11 parity metadata', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
@@ -2316,7 +2316,7 @@ final agent = Agent(name: 'dash');
       expect(talk.section.stops.map((s) => s.id), contains('adk_eval'));
       final evalStop = talk.section.stops.firstWhere((s) => s.id == 'adk_eval');
       expect(evalStop.beats.length, 4);
-      expect(evalStop.card.eyebrow, contains('2026.12.4'));
+      expect(evalStop.card.eyebrow, contains('2026.12.11'));
       expect(evalStop.card.codeSnippet, contains('AgentEvaluator.evaluate'));
       expect(evalStop.card.codeSnippet, contains('adk eval'));
 
@@ -2336,7 +2336,7 @@ final agent = Agent(name: 'dash');
       talk.jumpToSection(3);
       final adk2Stop = talk.section.stops.firstWhere((s) => s.id == 'adk_2_overview');
       final flow = adk2Stop.card.facts.whereType<FactFlow>().first;
-      expect(flow.steps[1].dataFlow, contains('2026.12.4'));
+      expect(flow.steps[1].dataFlow, contains('2026.12.11'));
     });
 
     testWidgets('PresenterNotesPanel renders live synced notes, timer, font controls, and Q&A tab', (tester) async {

@@ -2,22 +2,21 @@
 # See https://dart.dev/tools/pub/glossary#lockfile
 packages:
   adk_dart:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "."
-      ref: HEAD
-      resolved-ref: d70384eb66a7e51bfe9853eba69f8be8699065c6
-      url: "https://github.com/adk-labs/adk_dart.git"
-    source: git
-    version: "2026.12.1"
+      name: adk_dart
+      sha256: cc5c1a2d0f68e19f78f254cea2733b9c1aa1147d28ac2d5848027d334671cff4
+      url: "https://pub.dev"
+    source: hosted
+    version: "2026.12.11"
   adk_mcp:
     dependency: transitive
     description:
       name: adk_mcp
-      sha256: "1fce8cbdbda72d2b76e874fe63036baa293d752d870fac341fcc618ad205d0aa"
+      sha256: e7cb6dac64d5846c82da62d8f4f266e12879327573ecf3e812e6a7c04ffe5cc5
       url: "https://pub.dev"
     source: hosted
-    version: "2026.12.1"
+    version: "2026.12.11"
   archive:
     dependency: transitive
     description:
@@ -179,10 +178,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_adk
-      sha256: f120f43a3860edda0d7b5aaa413d26fca944d2f37fb79e4f0b859e2c2d13de29
+      sha256: "6877e4fcdaac02005546d5f41fb438144b26e717daf9738de706fc346b3eb72a"
       url: "https://pub.dev"
     source: hosted
-    version: "2026.12.1"
+    version: "2026.12.11"
   flutter_gpu:
     dependency: transitive
     description: flutter
