@@ -26,7 +26,10 @@ import 'package:adk_dart_3d_slides/demo/local_llm_studio_view.dart';
 import 'package:adk_dart_3d_slides/demo/offline_prompt_router.dart';
 import 'package:adk_dart_3d_slides/demo/web_search_tool.dart';
 import 'package:adk_dart_3d_slides/main.dart'
-    show isTextInputFocused, shouldPause3dSceneForStudio;
+    show
+        isTextInputFocused,
+        shouldPause3dSceneForStudio,
+        shouldThrottlePreviewTick;
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slides.dart';
@@ -3531,6 +3534,21 @@ ADK_WEB_PORT=8000
       ]) {
         expect(File('assets/fonts/$fileName').existsSync(), isTrue);
       }
+    });
+
+    test('shouldThrottlePreviewTick captures periodically across 60Hz ticks without starving', () {
+      var lastCaptureMs = 0;
+      var captures = 0;
+      for (var t = 16; t <= 5000; t += 16) {
+        if (shouldThrottlePreviewTick(
+          elapsedMs: t,
+          lastCaptureMs: lastCaptureMs,
+        )) {
+          lastCaptureMs = t;
+          captures++;
+        }
+      }
+      expect(captures, greaterThanOrEqualTo(20));
     });
   });
 }

@@ -77,6 +77,14 @@ bool shouldPause3dSceneForStudio({
       !notesVisible;
 }
 
+/// Returns `true` when enough time has elapsed since the previous Presenter
+/// View preview capture to emit another throttled frame during a transition.
+bool shouldThrottlePreviewTick({
+  required int elapsedMs,
+  required int lastCaptureMs,
+  int minIntervalMs = 220,
+}) => (elapsedMs - lastCaptureMs) >= minIntervalMs;
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const AdkDart3dSlidesApp());
@@ -148,8 +156,12 @@ class _SlidesStageState extends State<_SlidesStage> {
   bool _pointerOnWidgetSurface = false;
   _EntryPhoneZoomTarget _entryPhoneZoom = _EntryPhoneZoomTarget.none;
   bool _notesDockLeft = false;
-  Timer? _previewCaptureTimer;
-  Timer? _previewFollowUpTimer;
+  Timer? _previewSettleTimer;
+  final Stopwatch _previewClock = Stopwatch()..start();
+  String _lastPreviewStateSig = '';
+  bool _previewCaptureQueued = false;
+  bool _wasPreviewTransitioning = false;
+  int _lastPreviewCaptureMs = 0;
   bool _capturingPreview = false;
 
   @override
@@ -328,8 +340,8 @@ class _SlidesStageState extends State<_SlidesStage> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _talk.removeListener(_onTalkChanged);
-    _previewCaptureTimer?.cancel();
-    _previewFollowUpTimer?.cancel();
+    _previewSettleTimer?.cancel();
+    _previewClock.stop();
     _liveInputFocus.dispose();
     _phoneInputFocus.dispose();
     _presenterWindow.dispose();
@@ -355,32 +367,65 @@ class _SlidesStageState extends State<_SlidesStage> {
       _adkRuntime.runScenario(scenario, customPrompt: preset);
     }
     if (_presenterWindow.isOpen && _captureTag.isEmpty) {
-      _schedulePreviewCapture();
+      final sig = _currentPreviewStateSig();
+      if (sig != _lastPreviewStateSig) {
+        _lastPreviewStateSig = sig;
+        _schedulePreviewCapture(immediate: true);
+      }
     }
     if (mounted) setState(() {});
   }
 
+  String _currentPreviewStateSig() =>
+      '${_talk.globalBeatIndex}|${_talk.isOverview}|${_talk.isBlank}|'
+      '${_talk.showLivePanel}|${_talk.helpVisible}|${_talk.notesVisible}|'
+      '${_entryPhoneZoom.index}';
+
+  bool _isPreviewTransitioning() {
+    if (_world.director.inFlight) return true;
+    if (_talk.hudCardOpacity < 0.99) return true;
+    final intro = _talk.introFadeOpacity;
+    if (intro > 0.01 && intro < 0.99) return true;
+    final deep = _talk.deepDiveFadeOpacity;
+    if (deep > 0.01 && deep < 0.99) return true;
+    final local = _talk.localStudioFadeOpacity;
+    if (local > 0.01 && local < 0.99) return true;
+    final adkWeb = _talk.adkWebStudioFadeOpacity;
+    if (adkWeb > 0.01 && adkWeb < 0.99) return true;
+    if (_talk.isIntro2d && _talk.beatElapsed < 1.25) return true;
+    return false;
+  }
+
   void _schedulePreviewCapture({bool immediate = false}) {
     if (!_presenterWindow.isOpen || _captureTag.isNotEmpty) return;
-    _previewCaptureTimer?.cancel();
-    _previewCaptureTimer = Timer(
-      Duration(milliseconds: immediate ? 60 : 350),
-      () => unawaited(_capturePreviewSnapshot()),
-    );
-    _previewFollowUpTimer?.cancel();
-    if (_world.director.inFlight || !immediate) {
-      _previewFollowUpTimer = Timer(
-        const Duration(milliseconds: 1500),
+    if (immediate) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _presenterWindow.isOpen) {
+          unawaited(_capturePreviewSnapshot());
+        }
+      });
+      _previewSettleTimer?.cancel();
+      _previewSettleTimer = Timer(
+        const Duration(milliseconds: 380),
         () => unawaited(_capturePreviewSnapshot()),
       );
+      return;
+    }
+    if (!_capturingPreview &&
+        shouldThrottlePreviewTick(
+          elapsedMs: _previewClock.elapsedMilliseconds,
+          lastCaptureMs: _lastPreviewCaptureMs,
+        )) {
+      unawaited(_capturePreviewSnapshot());
     }
   }
 
   Future<void> _capturePreviewSnapshot() async {
-    if (!mounted ||
-        !_presenterWindow.isOpen ||
-        _captureTag.isNotEmpty ||
-        _capturingPreview) {
+    if (!mounted || !_presenterWindow.isOpen || _captureTag.isNotEmpty) {
+      return;
+    }
+    if (_capturingPreview) {
+      _previewCaptureQueued = true;
       return;
     }
     final ctx = _captureKey.currentContext;
@@ -388,8 +433,9 @@ class _SlidesStageState extends State<_SlidesStage> {
     final renderObj = ctx.findRenderObject();
     if (renderObj is! RenderRepaintBoundary) return;
     _capturingPreview = true;
+    _lastPreviewCaptureMs = _previewClock.elapsedMilliseconds;
     try {
-      final image = await renderObj.toImage(pixelRatio: 0.45);
+      final image = await renderObj.toImage(pixelRatio: 0.42);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (byteData != null && mounted && _presenterWindow.isOpen) {
@@ -399,6 +445,14 @@ class _SlidesStageState extends State<_SlidesStage> {
       // Ignore transient capture errors during layout transitions.
     } finally {
       _capturingPreview = false;
+      if (_previewCaptureQueued && mounted && _presenterWindow.isOpen) {
+        _previewCaptureQueued = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _presenterWindow.isOpen) {
+            unawaited(_capturePreviewSnapshot());
+          }
+        });
+      }
     }
   }
 
@@ -462,6 +516,10 @@ class _SlidesStageState extends State<_SlidesStage> {
       _EntryPhoneZoomTarget.none => _talk.beat.shot,
     };
     _world.flyTo(shot, fly: 0.85);
+    if (_presenterWindow.isOpen) {
+      _lastPreviewStateSig = _currentPreviewStateSig();
+      _schedulePreviewCapture(immediate: true);
+    }
   }
 
   void _runScenario(DemoScenarioId scenario) {
@@ -660,6 +718,15 @@ class _SlidesStageState extends State<_SlidesStage> {
                         if (_shouldPause3dScene()) return;
                         _world.update(dt);
                         _talk.tick(dt);
+                        if (_presenterWindow.isOpen && _captureTag.isEmpty) {
+                          final transitioning = _isPreviewTransitioning();
+                          if (transitioning) {
+                            _schedulePreviewCapture(immediate: false);
+                          } else if (_wasPreviewTransitioning) {
+                            _schedulePreviewCapture(immediate: true);
+                          }
+                          _wasPreviewTransitioning = transitioning;
+                        }
                         if (mounted) setState(() {});
                       },
                       loadingBuilder: (context, progress) => Center(
