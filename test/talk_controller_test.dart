@@ -3462,6 +3462,63 @@ ADK_WEB_PORT=8000
         );
       },
     );
+
+    testWidgets(
+      'TalkOverlay hides presenter notes button and N shortcut when enablePresenterNotes is false',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final host = _FakeFlightHost();
+        final talk = TalkController(host);
+        talk.jumpToSection(1);
+        talk.settleForCapture();
+        final cam = PerspectiveCamera(
+          position: talk.beat.shot.eye,
+          target: talk.beat.shot.target,
+          fovRadiansY: talk.beat.shot.fovRadians,
+          fovNear: 0.2,
+          fovFar: 400.0,
+        );
+
+        Widget buildWithFlag(bool enabled) => MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 1600,
+              height: 900,
+              child: TalkOverlay(
+                talk: talk,
+                camera: cam,
+                enablePresenterNotes: enabled,
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(buildWithFlag(false));
+        await tester.pump();
+        expect(find.text('발표자 뷰 (N)'), findsNothing);
+        expect(find.text('발표자 뷰 닫기 (N)'), findsNothing);
+
+        talk.toggleHelp();
+        await tester.pump();
+        expect(find.text('발표 컨트롤 단축키'), findsOneWidget);
+        expect(
+          find.text('발표자 뷰 별도 창 토글 (Shift+N: 인앱 오버레이)'),
+          findsNothing,
+        );
+
+        await tester.pumpWidget(buildWithFlag(true));
+        await tester.pump();
+        expect(find.text('발표자 뷰 (N)'), findsOneWidget);
+        expect(
+          find.text('발표자 뷰 별도 창 토글 (Shift+N: 인앱 오버레이)'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }
 

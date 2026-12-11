@@ -30,6 +30,10 @@ const String _capturePixelRatioRaw = String.fromEnvironment(
   'CAPTURE_PIXEL_RATIO',
   defaultValue: '2.0',
 );
+const bool kEnablePresenterNotes = bool.fromEnvironment(
+  'ENABLE_PRESENTER_NOTES',
+  defaultValue: true,
+);
 
 /// Returns `true` when any [TextField] or [EditableText] currently owns focus,
 /// including inputs hosted inside dialogs or `flutter_scene` `WidgetComponent`s.
@@ -81,6 +85,7 @@ void main() {
 /// Secondary macOS window entrypoint hosting the dedicated Presenter View.
 @pragma('vm:entry-point')
 void presenterMain() {
+  if (!kEnablePresenterNotes) return;
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const PresenterWindowApp());
 }
@@ -398,6 +403,7 @@ class _SlidesStageState extends State<_SlidesStage> {
   }
 
   Future<void> _togglePresenterView() async {
+    if (!kEnablePresenterNotes) return;
     if (_presenterWindow.isSupported) {
       if (_presenterWindow.isOpen) {
         await _presenterWindow.close();
@@ -523,7 +529,7 @@ class _SlidesStageState extends State<_SlidesStage> {
       return true;
     }
 
-    if (key == LogicalKeyboardKey.keyN) {
+    if (kEnablePresenterNotes && key == LogicalKeyboardKey.keyN) {
       if (HardwareKeyboard.instance.isShiftPressed) {
         _talk.toggleNotes();
       } else {
@@ -707,6 +713,7 @@ class _SlidesStageState extends State<_SlidesStage> {
                       notesActiveOverride:
                           _talk.notesVisible || _presenterWindow.isOpen,
                       onToggleNotes: () => unawaited(_togglePresenterView()),
+                      enablePresenterNotes: kEnablePresenterNotes,
                     ),
                   ),
 
@@ -826,7 +833,8 @@ class _SlidesStageState extends State<_SlidesStage> {
                   ),
 
                   // In-app Presenter Notes teleprompter drawer (`N`).
-                  ListenableBuilder(
+                  if (kEnablePresenterNotes)
+                    ListenableBuilder(
                     listenable: _talk,
                     builder: (context, _) {
                       if (!_talk.notesVisible) {

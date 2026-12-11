@@ -29,6 +29,7 @@ class TalkOverlay extends StatelessWidget {
     this.hideAdkWebStudio = false,
     this.notesActiveOverride,
     this.onToggleNotes,
+    this.enablePresenterNotes = true,
   });
 
   final TalkController talk;
@@ -40,6 +41,7 @@ class TalkOverlay extends StatelessWidget {
   final bool hideAdkWebStudio;
   final bool? notesActiveOverride;
   final VoidCallback? onToggleNotes;
+  final bool enablePresenterNotes;
 
   @override
   Widget build(BuildContext context) {
@@ -323,6 +325,7 @@ class TalkOverlay extends StatelessWidget {
                     talk: talk,
                     notesActiveOverride: notesActiveOverride,
                     onToggleNotes: onToggleNotes,
+                    enablePresenterNotes: enablePresenterNotes,
                   ),
                 ),
               ),
@@ -355,7 +358,10 @@ class TalkOverlay extends StatelessWidget {
             // Keyboard shortcut reference (`H`).
             if (talk.helpVisible)
               Positioned.fill(
-                child: _HelpModal(onClose: talk.toggleHelp),
+                child: _HelpModal(
+                  onClose: talk.toggleHelp,
+                  enablePresenterNotes: enablePresenterNotes,
+                ),
               ),
           ],
         );
@@ -1376,11 +1382,13 @@ class _BottomRouteBar extends StatelessWidget {
     required this.talk,
     this.notesActiveOverride,
     this.onToggleNotes,
+    this.enablePresenterNotes = true,
   });
 
   final TalkController talk;
   final bool? notesActiveOverride;
   final VoidCallback? onToggleNotes;
+  final bool enablePresenterNotes;
 
   @override
   Widget build(BuildContext context) {
@@ -1484,15 +1492,17 @@ class _BottomRouteBar extends StatelessWidget {
             ),
             const SizedBox(width: 8),
           ],
-          _QuietLink(
-            label: (notesActiveOverride ?? talk.notesVisible)
-                ? '발표자 뷰 닫기 (N)'
-                : '발표자 뷰 (N)',
-            active: notesActiveOverride ?? talk.notesVisible,
-            color: DeckPalette.indigo,
-            onTap: onToggleNotes ?? talk.toggleNotes,
-          ),
-          const SizedBox(width: 8),
+          if (enablePresenterNotes) ...[
+            _QuietLink(
+              label: (notesActiveOverride ?? talk.notesVisible)
+                  ? '발표자 뷰 닫기 (N)'
+                  : '발표자 뷰 (N)',
+              active: notesActiveOverride ?? talk.notesVisible,
+              color: DeckPalette.indigo,
+              onTap: onToggleNotes ?? talk.toggleNotes,
+            ),
+            const SizedBox(width: 8),
+          ],
           _QuietLink(
             label: talk.isOverview ? '돌아가기 (O)' : '전체 맵 (O)',
             active: talk.isOverview,
@@ -1620,20 +1630,22 @@ class _OverviewBanner extends StatelessWidget {
 }
 
 class _HelpModal extends StatelessWidget {
-  const _HelpModal({required this.onClose});
+  const _HelpModal({required this.onClose, this.enablePresenterNotes = true});
 
   final VoidCallback onClose;
+  final bool enablePresenterNotes;
 
   @override
   Widget build(BuildContext context) {
-    const shortcuts = <(String, String)>[
+    final shortcuts = <(String, String)>[
       ('→ / Space / PageDown', '다음 슬라이드 / 스텝'),
       ('← / Backspace / PageUp', '이전 슬라이드 / 스텝'),
       ('0 – 7', '섹션 00~07 바로 이동'),
       ('Home / End', '현재 섹션 처음 / 끝'),
       ('O', '전체 3D 맵 토글'),
       ('L', '우측 라이브 데모 패널 토글'),
-      ('N', '발표자 뷰 별도 창 토글 (Shift+N: 인앱 오버레이)'),
+      if (enablePresenterNotes)
+        ('N', '발표자 뷰 별도 창 토글 (Shift+N: 인앱 오버레이)'),
       ('R', '현재 슬라이드 코드 실행'),
       ('B / .', '화면 가리기 / 복귀 (블랙아웃)'),
       ('마우스 드래그', '3D 씬 자유 회전'),
