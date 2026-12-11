@@ -967,9 +967,10 @@ class AdkCodeBlock extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: DeckText.mono(
+                    style: DeckText.code(
                       compact ? 14.5 : 15.5,
                       color: const Color(0xFFCBD5E1),
+                      weight: FontWeight.w600,
                       letterSpacing: 0.2,
                     ),
                   ),
@@ -1066,7 +1067,7 @@ class _CodeLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseStyle = DeckText.mono(
+    final baseStyle = DeckText.code(
       fontSize,
       color: const Color(0xFFF1F5F9),
       weight: FontWeight.w400,

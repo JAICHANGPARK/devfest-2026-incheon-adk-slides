@@ -3519,6 +3519,19 @@ ADK_WEB_PORT=8000
         );
       },
     );
+
+    test('DeckText.code uses bundled JetBrains Mono while DeckText.mono stays SF Mono', () {
+      expect(DeckText.code(16).fontFamily, 'JetBrains Mono');
+      expect(DeckText.mono(16).fontFamily, 'SF Mono');
+      for (final fileName in const [
+        'JetBrainsMono-Regular.ttf',
+        'JetBrainsMono-Medium.ttf',
+        'JetBrainsMono-SemiBold.ttf',
+        'JetBrainsMono-Bold.ttf',
+      ]) {
+        expect(File('assets/fonts/$fileName').existsSync(), isTrue);
+      }
+    });
   });
 }
 

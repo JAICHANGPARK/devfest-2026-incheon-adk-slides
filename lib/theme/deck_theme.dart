@@ -43,6 +43,16 @@ abstract final class DeckText {
     'monospace',
   ];
 
+  static const List<String> _codeFallbacks = <String>[
+    'JetBrains Mono',
+    'Apple SD Gothic Neo',
+    'Pretendard',
+    'Noto Sans KR',
+    'SF Mono',
+    'Menlo',
+    'monospace',
+  ];
+
   static TextStyle display(
     double size, {
     Color color = DeckPalette.ink,
@@ -85,5 +95,21 @@ abstract final class DeckText {
     height: height,
     fontFamily: 'SF Mono',
     fontFamilyFallback: _monoFallbacks,
+  );
+
+  static TextStyle code(
+    double size, {
+    Color color = const Color(0xFFF1F5F9),
+    FontWeight weight = FontWeight.w400,
+    double letterSpacing = 0.0,
+    double height = 1.34,
+  }) => TextStyle(
+    fontSize: size,
+    color: color,
+    fontWeight: weight,
+    letterSpacing: letterSpacing,
+    height: height,
+    fontFamily: 'JetBrains Mono',
+    fontFamilyFallback: _codeFallbacks,
   );
 }

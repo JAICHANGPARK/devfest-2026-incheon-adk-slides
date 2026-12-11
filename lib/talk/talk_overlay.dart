@@ -1031,7 +1031,7 @@ class _ActiveStepDetailPanel extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     step.apiSignature!,
-                    style: DeckText.mono(
+                    style: DeckText.code(
                       13.5,
                       color: const Color(0xFFE2E8F0),
                       weight: FontWeight.w500,
