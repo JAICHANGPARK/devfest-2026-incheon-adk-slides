@@ -1,6 +1,6 @@
 # Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기
 
-> **GDG DevFest 2026 인천 · 세션 3 (15:10–15:50 · 104–106호)**  
+> **GDG DevFest 2026 인천 · 세션 3 (15:10–15:50 · 102–103호)**  
 > **발표자**: 박제창 (Google Developer Expert Dart & Flutter · GDG Golang Korea · Flutter Seoul · `adk_dart` 제작/메인테이너)  
 > **웹 슬라이드 (GitHub Pages)**: <https://jaichangpark.github.io/devfest-2026-incheon-adk-slides/>
 
@@ -41,7 +41,7 @@ flutter run -d macos --release \
 
 *(기본 모델은 `gemini-4-hydrogen`이며, `L` 라이브 러너 설정에서 `gemini-4-hydrogen` · `gemini-4-argon` · `gemini-4-neon` · `gemini-4-carbon` 선택 및 **자동 폴백(기본 8초 타임아웃 · 오류 시 로컬 `InMemoryRunner` 자동 전환)** 설정을 지원합니다. API 키가 없어도 macOS/VM에서는 실제 `flutter_adk`가 로컬 폴백 러너로 바로 동작합니다.)*
 
-### 2. Web 빌드 및 GitHub Pages 배포 (`gh-pages`)
+### 3. Web 빌드 및 GitHub Pages 배포 (`gh-pages`)
 
 브라우저 환경에서는 `dart:ffi`/`dart:io` 의존성을 분리한 웹 전용 런타임으로 컴파일되어, `flutter_scene` WebGL2 3D 렌더링과 동일한 Dash 에이전트 트레이스 · Gemini REST 연동을 지원합니다.
 
@@ -67,7 +67,7 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
 | `Home` / `End` | 현재 섹션 처음 / 끝 |
 | `O` | 전체 3D 맵 토글 |
 | `L` | 우측 `flutter_adk` 라이브 데모 패널 토글 |
-| `N` | 발표자 노트 패널 토글 (듀얼 모니터 브라우저 뷰 지원) |
+| `N` | 발표자 뷰 별도 창 토글 (macOS 멀티윈도우 · 타이머/리셋/실시간 미리보기, `Shift+N`: 인앱 오버레이) |
 | `R` | 현재 슬라이드 코드 실행 (해당 Dash 반응) |
 | `B` / `.` | 화면 가리기 / 복귀 (블랙아웃) |
 | `H` | 단축키 도움말 |
@@ -85,13 +85,13 @@ flutter build web --release --base-href /devfest-2026-incheon-adk-slides/
    - 왜 ADK가 필요한가? (직접 LLM API 구현 vs ADK Code-First)
    - ADK(`adk.dev`) 아키텍처 개요 (`Agent`, `Tool`, `Session/State`, `Runner`, `Event`)
    - `adk_dart` 개발 배경: Python · JS/TS · Java · Kotlin · Go 공식 SDK는 있지만 Dart/Flutter용 패키지가 없어 직접 구현
-   - 3D 노트북 줌아웃으로 **ADK City** 진입
+   - 3D 노트북 줌아웃으로 **ADK City** 진입 & 회의실 딥다이브 (`Agent`, `Tool`, `Session/State/Memory`, `Scope·ID`, `Runner`, `ADK 2.0`, `Why DAG?`)
 1. **`01` 왜 Dart인가**: 이중 스택 제거 & Dart 단일 코드베이스로 UI · 에이전트 통합
-2. **`02` 기본 동작 원리**: ADK 실행 파이프라인 도식 + 라인 하이라이트 기반 첫 번째 에이전트 코드 분석 및 실행
-3. **`03` 멀티 에이전트 · DAG**: `SequentialAgent`, `ParallelAgent`, `LoopAgent`, ADK 2.0 `Workflow` DAG (`JoinNode`, HITL)
+2. **`02` 기본 동작 원리**: ADK 실행 파이프라인 도식 + 라인 하이라이트 기반 첫 번째 에이전트 코드 분석 및 실행 + 로컬 Gemma 4
+3. **`03` 멀티 에이전트 · DAG**: `SequentialAgent`, `ParallelAgent`, `LoopAgent`, `1.x vs 2.0 선택 기준`, ADK 2.0 `Workflow` DAG (`JoinNode`, HITL)
 4. **`04` Tool · OpenAPI**: LLM-Runner 간 Tool Calling 파이프라인 + `FunctionTool`(VM 조건부 리플렉션 스키마 추론), `OpenAPI $ref`, `SkillToolset`
 5. **`05` MCP · A2A · 평가**: `adk_mcp` (`Streamable HTTP` vs `Stdio`), `A2A` (순수 Dart `HttpA2aClient` · `RemoteA2aAgent`로 다른 언어(Python/Go) 에이전트 연동), **`adk eval` (18종 내장 메트릭 · `pass@k` / `pass^k` · `AgentEvaluator` CI 자동화)**
-6. **`06` `adk web` (우주선) & Flutter 통합**: 송도 상공 우주선 관제실 모니터에서 `adk web` (`/dev-ui` · `WKWebView` / 내장 `adk_dart` 콘솔) 시연 + `flutter_adk` (`material_ui` · Web/WASM `adk_core` · 위젯 43종 · 컨트롤러 7개 · 순수 Dart `adk_litertlm`) (`2026.12.3` 기준)
+6. **`06` `adk web` (우주선) & Flutter 통합**: 송도 상공 우주선 관제실 모니터에서 `adk web` (`/dev-ui` · `WKWebView` / 내장 `adk_dart` 콘솔) 시연 + `flutter_adk` (`material_ui` · Web/WASM `adk_core` · 위젯 43종 · 컨트롤러 7개 · 순수 Dart `adk_litertlm`) (`adk_dart 2026.12.11` / `adk-python 2.16.1` 기준)
 7. **`07` 마무리 · Q&A**: 패키지·CLI 빠른 시작 정리 + 현장 Q&A (밤하늘 Dash 불꽃놀이 · 144대 LED 드론쇼 · 루프탑 노트북 덮기 피날레)
 
 > 발표 진행 흐름(`00`~`07`)에 따라 3D 도시의 시간대가 **아침 -> 낮 -> 노을 -> 밤하늘(Dash 불꽃놀이 + 144대 `ADK`·`Dash`·`GDG`·`DEVFEST` LED 드론쇼)**로 자연스럽게 전환되며, 마지막 `마무리` 비트에서 루프탑 카페 노트북으로 돌아가 덮개를 닫으며 발표를 마칩니다.
