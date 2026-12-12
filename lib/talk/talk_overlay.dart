@@ -218,11 +218,22 @@ class TalkOverlay extends StatelessWidget {
               Positioned.fill(
                 child: IgnorePointer(
                   ignoring: !talk.isIntro2d,
-                  child: Opacity(
-                    opacity: introAlpha,
-                    child: IntroSlideView(
-                      page: talk.activeIntroPage,
-                      time: talk.introSlideTime,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragEnd: (details) {
+                      final vx = details.primaryVelocity ?? 0.0;
+                      if (vx < -260) {
+                        talk.next();
+                      } else if (vx > 260) {
+                        talk.back();
+                      }
+                    },
+                    child: Opacity(
+                      opacity: introAlpha,
+                      child: IntroSlideView(
+                        page: talk.activeIntroPage,
+                        time: talk.introSlideTime,
+                      ),
                     ),
                   ),
                 ),

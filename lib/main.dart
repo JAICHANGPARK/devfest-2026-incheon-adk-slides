@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -84,6 +85,41 @@ bool shouldThrottlePreviewTick({
   required int lastCaptureMs,
   int minIntervalMs = 220,
 }) => (elapsedMs - lastCaptureMs) >= minIntervalMs;
+
+/// Computes a safe [SceneView.pixelRatio] on Web so mobile Safari (`devicePixelRatio`
+/// up to 3.0 inside a `1600x900` `FittedBox`) never allocates a `4800x2700`
+/// WebGL2 framebuffer and triggers iOS Jetsam OOM crashes. Returns `null` on
+/// native desktop/mobile to preserve full Retina quality.
+double? computeScenePixelRatio({
+  required Size viewportSize,
+  required double devicePixelRatio,
+  required bool isWeb,
+  Size canvasSize = DeckLayout.canvasSize,
+}) {
+  if (!isWeb) return null;
+  if (viewportSize.width <= 0 ||
+      viewportSize.height <= 0 ||
+      canvasSize.width <= 0 ||
+      canvasSize.height <= 0) {
+    return 0.5;
+  }
+  final fitScale = math.min(
+    viewportSize.width / canvasSize.width,
+    viewportSize.height / canvasSize.height,
+  );
+  final isMobile = viewportSize.shortestSide < 640.0;
+  final maxPhysicalWidth = isMobile ? 960.0 : 1920.0;
+  final rawRatio = fitScale * devicePixelRatio;
+  final maxRatio = maxPhysicalWidth / canvasSize.width;
+  return rawRatio.clamp(0.35, maxRatio).toDouble();
+}
+
+/// Returns `true` on phone/tablet Web viewports where touch navigation controls
+/// should be rendered at native resolution outside the `1600x900` `FittedBox`.
+bool shouldShowMobileDeckControls({
+  required Size viewportSize,
+  required bool isWeb,
+}) => isWeb && (viewportSize.shortestSide < 640.0 || viewportSize.width < 900.0);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -195,7 +231,9 @@ class _SlidesStageState extends State<_SlidesStage> {
     final texReady = Future.wait<void>(<Future<void>>[
       Scene.initializeStaticResources(),
       introReady,
-    ]).then((_) => _world.initTextures());
+    ]).then((_) => _world.initTextures()).catchError((Object error) {
+      debugPrint('World3D init error: $error');
+    });
     if (_captureTag.isNotEmpty) {
       Future.wait<void>(<Future<void>>[texReady, introReady]).then((_) {
         _runSlideCapture(_captureTag);
@@ -649,8 +687,101 @@ class _SlidesStageState extends State<_SlidesStage> {
     return null;
   }
 
+  void _showMobileSectionPicker() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '섹션 이동 (${_talk.globalBeatIndex + 1} / ${_talk.totalBeats})',
+                    style: DeckText.display(16, weight: FontWeight.w800),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(sheetCtx).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _talk.sections.length,
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: DeckPalette.line.withValues(alpha: 0.6)),
+                  itemBuilder: (_, idx) {
+                    final sec = _talk.sections[idx];
+                    final active = idx == _talk.sectionIndex;
+                    return ListTile(
+                      dense: true,
+                      selected: active,
+                      leading: Text(
+                        sec.number,
+                        style: DeckText.mono(
+                          13,
+                          color: active ? DeckPalette.cyan : DeckPalette.inkDim,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                      title: Text(
+                        sec.title,
+                        style: DeckText.body(
+                          14,
+                          color: active ? DeckPalette.cyan : DeckPalette.ink,
+                          weight: active ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        sec.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DeckText.body(12, color: DeckPalette.inkDim),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        _talk.jumpToSection(idx);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final isMobileWeb = shouldShowMobileDeckControls(
+      viewportSize: media.size,
+      isWeb: kIsWeb,
+    );
+    final scenePixelRatio = computeScenePixelRatio(
+      viewportSize: media.size,
+      devicePixelRatio: media.devicePixelRatio,
+      isWeb: kIsWeb,
+    );
+    if (isMobileWeb) {
+      _world.applyMobileWebQuality(true);
+    }
+    final isPortraitMobile =
+        isMobileWeb && media.size.height > media.size.width;
     final showUnscaledAdkWeb =
         _captureTag.isEmpty &&
         _talk.adkWebStudioFadeOpacity > 0.95 &&
@@ -714,6 +845,8 @@ class _SlidesStageState extends State<_SlidesStage> {
                       _world.scene,
                       camera: _world.director.camera,
                       autoTick: !pause3dScene,
+                      pixelRatio: scenePixelRatio,
+                      maxFrameRate: isMobileWeb ? 30.0 : null,
                       onTick: (_, dt) {
                         if (_shouldPause3dScene()) return;
                         _world.update(dt);
@@ -983,6 +1116,178 @@ class _SlidesStageState extends State<_SlidesStage> {
                 );
               },
             ),
+          if (isPortraitMobile)
+            Positioned(
+              top: 10,
+              left: 12,
+              right: 12,
+              child: SafeArea(
+                bottom: false,
+                child: IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'DevFest 2026 인천 · ADK Dart  |  가로 회전 권장',
+                        style: DeckText.body(
+                          11.5,
+                          color: Colors.white,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (isMobileWeb)
+            ListenableBuilder(
+              listenable: _talk,
+              builder: (context, _) {
+                if (_talk.isBlank) return const SizedBox.shrink();
+                return Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 10,
+                  child: SafeArea(
+                    top: false,
+                    child: _MobileDeckControlBar(
+                      page: _talk.globalBeatIndex + 1,
+                      total: _talk.totalBeats,
+                      sectionLabel: '${_talk.section.number} ${_talk.section.title}',
+                      onPrev: _talk.back,
+                      onNext: _talk.next,
+                      onPickSection: _showMobileSectionPicker,
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileDeckControlBar extends StatelessWidget {
+  const _MobileDeckControlBar({
+    required this.page,
+    required this.total,
+    required this.sectionLabel,
+    required this.onPrev,
+    required this.onNext,
+    required this.onPickSection,
+  });
+
+  final int page;
+  final int total;
+  final String sectionLabel;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final VoidCallback onPickSection;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: DeckPalette.line),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1F0F172A),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            height: 44,
+            child: OutlinedButton(
+              onPressed: page > 1 ? onPrev : null,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                '← 이전',
+                style: DeckText.body(13, weight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: InkWell(
+              onTap: onPickSection,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: DeckPalette.bgDeep,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '$page / $total',
+                      style: DeckText.mono(
+                        13,
+                        color: DeckPalette.cyan,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      sectionLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DeckText.body(
+                        11,
+                        color: DeckPalette.inkDim,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            height: 44,
+            child: FilledButton(
+              onPressed: page < total ? onNext : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: DeckPalette.cyan,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                '다음 →',
+                style: DeckText.body(
+                  13,
+                  color: Colors.white,
+                  weight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

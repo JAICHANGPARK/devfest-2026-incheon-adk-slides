@@ -27,8 +27,10 @@ import 'package:adk_dart_3d_slides/demo/offline_prompt_router.dart';
 import 'package:adk_dart_3d_slides/demo/web_search_tool.dart';
 import 'package:adk_dart_3d_slides/main.dart'
     show
+        computeScenePixelRatio,
         isTextInputFocused,
         shouldPause3dSceneForStudio,
+        shouldShowMobileDeckControls,
         shouldThrottlePreviewTick;
 import 'package:adk_dart_3d_slides/talk/adk_deep_dive_slides.dart';
 import 'package:adk_dart_3d_slides/talk/intro_slide_view.dart';
@@ -3611,6 +3613,75 @@ ADK_WEB_PORT=8000
         tester.view.resetDevicePixelRatio();
       },
     );
+
+    test('computeScenePixelRatio and shouldShowMobileDeckControls cap WebGL2 memory on mobile Safari', () {
+      // Native macOS/desktop keeps null (default full Retina resolution) and hides mobile touch bar.
+      expect(
+        computeScenePixelRatio(
+          viewportSize: const Size(1440, 900),
+          devicePixelRatio: 2.0,
+          isWeb: false,
+        ),
+        isNull,
+      );
+      expect(
+        shouldShowMobileDeckControls(
+          viewportSize: const Size(390, 844),
+          isWeb: false,
+        ),
+        isFalse,
+      );
+
+      // iPhone Pro portrait (390x844 @ 3.0x) caps framebuffer width <= 960px (ratio <= 0.6)
+      // instead of allocating 1600*3 = 4800px wide.
+      final iphonePortrait = computeScenePixelRatio(
+        viewportSize: const Size(390, 844),
+        devicePixelRatio: 3.0,
+        isWeb: true,
+      );
+      expect(iphonePortrait, isNotNull);
+      expect(iphonePortrait!, lessThanOrEqualTo(0.6));
+      expect(iphonePortrait * 1600.0, lessThanOrEqualTo(960.0));
+      expect(
+        shouldShowMobileDeckControls(
+          viewportSize: const Size(390, 844),
+          isWeb: true,
+        ),
+        isTrue,
+      );
+
+      // iPhone Pro landscape (844x390 @ 3.0x) also caps <= 960px wide and keeps mobile touch bar.
+      final iphoneLandscape = computeScenePixelRatio(
+        viewportSize: const Size(844, 390),
+        devicePixelRatio: 3.0,
+        isWeb: true,
+      );
+      expect(iphoneLandscape, isNotNull);
+      expect(iphoneLandscape!, lessThanOrEqualTo(0.6));
+      expect(
+        shouldShowMobileDeckControls(
+          viewportSize: const Size(844, 390),
+          isWeb: true,
+        ),
+        isTrue,
+      );
+
+      // Desktop Web (1440x900 @ 2.0x) caps <= 1920px wide (ratio <= 1.2) and hides mobile touch bar.
+      final desktopWeb = computeScenePixelRatio(
+        viewportSize: const Size(1440, 900),
+        devicePixelRatio: 2.0,
+        isWeb: true,
+      );
+      expect(desktopWeb, isNotNull);
+      expect(desktopWeb!, lessThanOrEqualTo(1.2));
+      expect(
+        shouldShowMobileDeckControls(
+          viewportSize: const Size(1440, 900),
+          isWeb: true,
+        ),
+        isFalse,
+      );
+    });
   });
 }
 

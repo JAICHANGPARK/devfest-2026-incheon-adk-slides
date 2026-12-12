@@ -91,8 +91,23 @@ class World3D implements CameraFlightHost {
   double _entryPhoneTapPulse = 0.0;
   DistrictId activeDistrict = DistrictId.overview;
   SpaceFlightMode _spaceFlightMode = SpaceFlightMode.padReady;
+  bool _mobileWebQualityApplied = false;
   late vm.Vector3 _guidePos = dashPerchFor(DistrictId.overview);
   double _guideYaw = 0.2;
+
+  /// Reduces shadow/MSAA/bloom overhead on mobile WebKit/Chromium browsers so
+  /// 3D scenes stay within mobile GPU & Safari Jetsam memory limits.
+  void applyMobileWebQuality(bool isMobileWeb) {
+    if (!kIsWeb || !isMobileWeb || _mobileWebQualityApplied) return;
+    _mobileWebQualityApplied = true;
+    scene.antiAliasingMode = AntiAliasingMode.none;
+    final light = scene.directionalLight;
+    if (light != null) {
+      light.shadowCascadeCount = 1;
+      light.shadowMapResolution = 512;
+    }
+    scene.postProcess.bloom.enabled = false;
+  }
 
   /// Current smoothed time-of-day progress (`0.0` morning -> `1.0` night).
   double get dayProgress => _currentDayProgress;
@@ -172,6 +187,14 @@ class World3D implements CameraFlightHost {
     return component;
   }
 
+  Future<void> _safeInitStep(String label, Future<void> Function() task) async {
+    try {
+      await task();
+    } catch (error) {
+      debugPrint('World3D: $label skipped ($error)');
+    }
+  }
+
   /// Loads HDRI sky environment IBL, PBR textures, laptop texture, instanced
   /// trees & props, gym equipment, and `dash.glb`.
   Future<void> initTextures() async {
@@ -181,29 +204,60 @@ class World3D implements CameraFlightHost {
     snowfall.init();
     boilerSteam.init(_handles.boilerSteamSources);
     boilerSteam.update(0.016, spaceFactor: 0.0, nightFactor: 0.0);
-    await Future.wait<void>(<Future<void>>[
-      _loadSkyEnvironment(),
-      desk.bakeSlideTexture(),
-      conferenceRoom.bakeMonitorTexture(),
-      dataCenterRoom.bakeLaptopScreenTexture(),
-      spaceStation.initTextures(),
-      _handles.entryPhoneApp != null && !hasInteractiveEntryPhone
-          ? _handles.entryPhoneApp!.syncTextureIfNeeded(force: true)
-          : Future<void>.value(),
-      _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
-          Future<void>.value(),
-      _handles.evalBoardDisplay?.syncTextureIfNeeded(force: true) ??
-          Future<void>.value(),
-      _handles.plazaDeviceScreens?.bakeAll() ?? Future<void>.value(),
-      pbrAssets.loadTextures(),
-      cityModels.populate(scene, _handles, glbCatalog),
-      cityTraffic.init(cityModels, glbCatalog),
-      dataCenterRoom.loadGlbAssets(glbCatalog),
-      desk.loadGlbAssets(glbCatalog),
-      conferenceRoom.loadGlbAssets(glbCatalog),
-      dashLife.attachGymProps(cityModels),
-      _loadOfficialDashes(),
-    ]);
+
+    final steps = <(String, Future<void> Function())>[
+      ('sky', _loadSkyEnvironment),
+      ('desk_slide', desk.bakeSlideTexture),
+      ('conference_monitor', conferenceRoom.bakeMonitorTexture),
+      ('data_center_laptop', dataCenterRoom.bakeLaptopScreenTexture),
+      ('space_station', spaceStation.initTextures),
+      (
+        'entry_phone',
+        () => _handles.entryPhoneApp != null && !hasInteractiveEntryPhone
+            ? _handles.entryPhoneApp!.syncTextureIfNeeded(force: true)
+            : Future<void>.value(),
+      ),
+      (
+        'tools_display',
+        () => _handles.toolsPipelineDisplay?.syncTextureIfNeeded(force: true) ??
+            Future<void>.value(),
+      ),
+      (
+        'eval_board',
+        () => _handles.evalBoardDisplay?.syncTextureIfNeeded(force: true) ??
+            Future<void>.value(),
+      ),
+      (
+        'plaza_screens',
+        () => _handles.plazaDeviceScreens?.bakeAll() ?? Future<void>.value(),
+      ),
+      ('pbr_textures', pbrAssets.loadTextures),
+      ('city_models', () => cityModels.populate(scene, _handles, glbCatalog)),
+      ('city_traffic', () => cityTraffic.init(cityModels, glbCatalog)),
+      ('data_center_glb', () => dataCenterRoom.loadGlbAssets(glbCatalog)),
+      ('desk_glb', () => desk.loadGlbAssets(glbCatalog)),
+      ('conference_glb', () => conferenceRoom.loadGlbAssets(glbCatalog)),
+      ('gym_props', () => dashLife.attachGymProps(cityModels)),
+      ('official_dashes', _loadOfficialDashes),
+    ];
+
+    if (!kIsWeb) {
+      await Future.wait<void>(<Future<void>>[
+        for (final (label, task) in steps) _safeInitStep(label, task),
+      ]);
+      return;
+    }
+
+    // Batch texture/GLB loading on Web so Page 1 stays responsive on mobile
+    // Safari (`dart2js`) without a 17-way parallel RAM/main-thread spike.
+    const batchSize = 3;
+    for (var i = 0; i < steps.length; i += batchSize) {
+      final end = math.min(i + batchSize, steps.length);
+      await Future.wait<void>(<Future<void>>[
+        for (var j = i; j < end; j++) _safeInitStep(steps[j].$1, steps[j].$2),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+    }
   }
 
   Future<void> _loadSkyEnvironment() async {
