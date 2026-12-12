@@ -80,6 +80,7 @@ class DemoAdkRuntime extends ChangeNotifier {
   String _activeUserPrompt = '';
   int _inAppCounter = 0;
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
+  final List<LocalChatTurn> _localChatTurns = <LocalChatTurn>[];
 
   String get apiKey => _apiKey;
   String get model => _model;
@@ -104,6 +105,27 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   int get inAppCounter => _inAppCounter;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
+  List<LocalChatTurn> get localChatTurns =>
+      List<LocalChatTurn>.unmodifiable(_localChatTurns);
+  String? get localLlmSessionId =>
+      _localChatTurns.isEmpty ? null : 'web_local_session';
+
+  /// Clears the Slide 30 Local Gemma 4 multi-turn thread.
+  void resetLocalChatSession() {
+    if (_running && _activeScenario == DemoScenarioId.localLlm) {
+      cancelRun(notify: false);
+    }
+    _localChatTurns.clear();
+    if (_activeScenario == DemoScenarioId.localLlm) {
+      _traces.clear();
+      _streamedAnswer = '';
+      _activeUserPrompt = '';
+      _finalAnswerAuthor = null;
+      _lastRunUsedFallback = false;
+      _lastFallbackReason = null;
+    }
+    notifyListeners();
+  }
 
   /// Updates the live in-app Flutter counter value exposed via `get_counter_state`.
   void setInAppCounter(int count) {
@@ -206,6 +228,10 @@ class DemoAdkRuntime extends ChangeNotifier {
     _runGeneration += 1;
     _running = false;
     _activeAgentId = null;
+    if (_localChatTurns.isNotEmpty && _localChatTurns.last.isStreaming) {
+      _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+          .copyWith(isStreaming: false);
+    }
     if (notify) {
       _traces.add(
         AdkTraceEntry(
@@ -260,6 +286,18 @@ class DemoAdkRuntime extends ChangeNotifier {
           timestamp: DateTime.now(),
         ),
       );
+    if (scenario == DemoScenarioId.localLlm) {
+      if (_localChatTurns.isNotEmpty &&
+          _localChatTurns.last.isStreaming &&
+          _localChatTurns.last.answer.isEmpty) {
+        _localChatTurns[_localChatTurns.length - 1] = LocalChatTurn(
+          userPrompt: prompt,
+          isStreaming: true,
+        );
+      } else {
+        _localChatTurns.add(LocalChatTurn(userPrompt: prompt, isStreaming: true));
+      }
+    }
     notifyListeners();
 
     final buffers = <String, StringBuffer>{};
@@ -292,6 +330,14 @@ class DemoAdkRuntime extends ChangeNotifier {
       }
     } finally {
       if (_runGeneration == runId) {
+        if (scenario == DemoScenarioId.localLlm && _localChatTurns.isNotEmpty) {
+          _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+              .copyWith(
+                answer: _streamedAnswer,
+                usedFallback: _lastRunUsedFallback,
+                isStreaming: false,
+              );
+        }
         _activeAgentId = null;
         _running = false;
         notifyListeners();
@@ -431,6 +477,10 @@ class DemoAdkRuntime extends ChangeNotifier {
       'FunctionResponse',
       'web_search → ${jsonEncode(res)}',
     );
+    if (_localChatTurns.isNotEmpty) {
+      _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+          .copyWith(webSearchData: Map<String, Object?>.from(res));
+    }
     await _streamFinalText(
       'gemma_dash',
       formatWebSearchMarkdown(res),
@@ -764,6 +814,26 @@ class DemoAdkRuntime extends ChangeNotifier {
           ? const Duration(seconds: 30)
           : _liveTimeout;
       final uri = Uri.parse('$base/chat/completions');
+      final messages = <Object?>[
+        <String, String>{
+          'role': 'system',
+          'content':
+              '한국어 개발자 톤으로 간결한 마크다운으로 답변하세요. 이전 대화 맥락을 기억하고 이어서 답변하세요. 현재 인앱 카운터는 $_inAppCounter회입니다.',
+        },
+        if (scenario == DemoScenarioId.localLlm)
+          for (var i = 0; i < _localChatTurns.length - 1; i++) ...[
+            <String, String>{
+              'role': 'user',
+              'content': _localChatTurns[i].userPrompt,
+            },
+            if (_localChatTurns[i].answer.trim().isNotEmpty)
+              <String, String>{
+                'role': 'assistant',
+                'content': _localChatTurns[i].answer,
+              },
+          ],
+        <String, String>{'role': 'user', 'content': prompt},
+      ];
       final res = await http
           .post(
             uri,
@@ -773,14 +843,7 @@ class DemoAdkRuntime extends ChangeNotifier {
             },
             body: jsonEncode(<String, Object?>{
               'model': _localModel,
-              'messages': <Object?>[
-                <String, String>{
-                  'role': 'system',
-                  'content':
-                      '한국어 개발자 톤으로 간결한 마크다운으로 답변하세요. 현재 인앱 카운터는 $_inAppCounter회입니다.',
-                },
-                <String, String>{'role': 'user', 'content': prompt},
-              ],
+              'messages': messages,
             }),
           )
           .timeout(localTimeout);
@@ -845,6 +908,14 @@ class DemoAdkRuntime extends ChangeNotifier {
       buf.write(text.substring(i, end));
       _finalAnswerAuthor = author;
       _streamedAnswer = formatFinalAnswerMarkdown(_activeScenario, buffers);
+      if (_activeScenario == DemoScenarioId.localLlm &&
+          _localChatTurns.isNotEmpty) {
+        _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+            .copyWith(
+              answer: _streamedAnswer,
+              usedFallback: _lastRunUsedFallback,
+            );
+      }
       notifyListeners();
       if (end < text.length) {
         await Future<void>.delayed(const Duration(milliseconds: 22));

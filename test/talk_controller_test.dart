@@ -3682,7 +3682,158 @@ ADK_WEB_PORT=8000
         isFalse,
       );
     });
+
+    testWidgets(
+      'LocalLlmStudioView preserves multi-turn ADK Session history and resets cleanly on 새 대화',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final capturedContentsLengths = <int>[];
+        final seenHistoryTexts = <List<String>>[];
+
+        final runtime = io_runtime.DemoAdkRuntime(
+          initialProvider: LiveModelProvider.localOpenAi,
+          initialLocalBaseUrl: 'http://localhost:1234/v1',
+          initialLocalModel: 'google/gemma-4-e2b',
+          readProcessEnv: false,
+          autoFallback: false,
+          liveLlmBuilder: (model, apiKey) => _MultiTurnRecordingLlm(
+            model: model,
+            onRequest: (req) {
+              capturedContentsLengths.add(req.contents.length);
+              seenHistoryTexts.add(
+                req.contents
+                    .expand((c) => c.parts.map((p) => p.text ?? ''))
+                    .where((t) => t.trim().isNotEmpty)
+                    .toList(),
+              );
+            },
+          ),
+        );
+        addTearDown(runtime.dispose);
+
+        final uiRuntime = DemoAdkRuntime(
+          initialProvider: LiveModelProvider.gemini,
+          readProcessEnv: false,
+          autoFallback: true,
+        );
+        addTearDown(uiRuntime.dispose);
+
+        final focus = FocusNode();
+        addTearDown(focus.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: LocalLlmStudioView(
+                runtime: uiRuntime,
+                inputFocusNode: focus,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // Turn 1 (IO runtime verifies ADK Session + LlmRequest.contents history)
+        await tester.runAsync(
+          () => runtime.runScenario(
+            DemoScenarioId.localLlm,
+            customPrompt: '내 이름은 제창이야',
+          ),
+        );
+        final firstSessionId = runtime.localLlmSessionId;
+        expect(firstSessionId, isNotNull);
+        expect(runtime.localChatTurns.length, 1);
+        expect(capturedContentsLengths.last, 1);
+
+        // Turn 2: must reuse the same sessionId and include Turn 1 user+model history
+        await tester.runAsync(
+          () => runtime.runScenario(
+            DemoScenarioId.localLlm,
+            customPrompt: '내 이름이 뭐였지?',
+          ),
+        );
+
+        expect(runtime.localLlmSessionId, firstSessionId);
+        expect(runtime.localChatTurns.length, 2);
+        expect(capturedContentsLengths.last, greaterThanOrEqualTo(3));
+        expect(seenHistoryTexts.last.join(' '), contains('내 이름은 제창이야'));
+        expect(seenHistoryTexts.last.join(' '), contains('내 이름이 뭐였지?'));
+
+        // UI multi-turn check via conditional-export DemoAdkRuntime
+        await tester.runAsync(
+          () => uiRuntime.runScenario(
+            DemoScenarioId.localLlm,
+            customPrompt: '내 이름은 제창이야',
+          ),
+        );
+        await tester.pump();
+        await tester.runAsync(
+          () => uiRuntime.runScenario(
+            DemoScenarioId.localLlm,
+            customPrompt: '내 이름이 뭐였지?',
+          ),
+        );
+        await tester.pump();
+
+        expect(uiRuntime.localChatTurns.length, 2);
+        expect(find.text('내 이름은 제창이야'), findsOneWidget);
+        expect(find.text('내 이름이 뭐였지?'), findsAtLeastNWidgets(1));
+        expect(find.text('새 대화'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Tap 새 대화 -> clears turns and resets ADK session
+        await tester.tap(find.text('새 대화'));
+        await tester.pump();
+        expect(uiRuntime.localChatTurns, isEmpty);
+
+        runtime.resetLocalChatSession();
+        expect(runtime.localChatTurns, isEmpty);
+        expect(runtime.localLlmSessionId, isNull);
+
+        // Next turn starts a brand-new session with only 1 content item
+        await tester.runAsync(
+          () => runtime.runScenario(
+            DemoScenarioId.localLlm,
+            customPrompt: '새 세션 첫 질문',
+          ),
+        );
+        expect(runtime.localChatTurns.length, 1);
+        expect(runtime.localLlmSessionId, isNot(equals(firstSessionId)));
+        expect(capturedContentsLengths.last, 1);
+      },
+    );
   });
+}
+
+class _MultiTurnRecordingLlm extends BaseLlm {
+  _MultiTurnRecordingLlm({
+    required super.model,
+    required this.onRequest,
+  });
+
+  final void Function(LlmRequest request) onRequest;
+
+  @override
+  Stream<LlmResponse> generateContent(
+    LlmRequest request, {
+    bool stream = false,
+  }) async* {
+    onRequest(request);
+    final lastPrompt = request.contents.last.parts
+        .map((p) => p.text ?? '')
+        .join(' ')
+        .trim();
+    yield LlmResponse(
+      content: Content.modelText(
+        'turn=${request.contents.length} reply=$lastPrompt',
+      ),
+      turnComplete: true,
+    );
+  }
 }
 
 class _HungCancelLlm extends BaseLlm {

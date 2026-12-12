@@ -62,3 +62,35 @@ class AdkTraceEntry {
   final DateTime timestamp;
   final bool isPartial;
 }
+
+/// Represents a single user+assistant turn in the Slide 30 Local Gemma 4
+/// multi-turn conversation thread.
+class LocalChatTurn {
+  const LocalChatTurn({
+    required this.userPrompt,
+    this.answer = '',
+    this.webSearchData,
+    this.usedFallback = false,
+    this.isStreaming = false,
+  });
+
+  final String userPrompt;
+  final String answer;
+  final Map<String, Object?>? webSearchData;
+  final bool usedFallback;
+  final bool isStreaming;
+
+  LocalChatTurn copyWith({
+    String? userPrompt,
+    String? answer,
+    Map<String, Object?>? webSearchData,
+    bool? usedFallback,
+    bool? isStreaming,
+  }) => LocalChatTurn(
+    userPrompt: userPrompt ?? this.userPrompt,
+    answer: answer ?? this.answer,
+    webSearchData: webSearchData ?? this.webSearchData,
+    usedFallback: usedFallback ?? this.usedFallback,
+    isStreaming: isStreaming ?? this.isStreaming,
+  );
+}

@@ -498,6 +498,9 @@ class DemoAdkRuntime extends ChangeNotifier {
   String _activeUserPrompt = '';
   int _inAppCounter = 0;
   final List<AdkTraceEntry> _traces = <AdkTraceEntry>[];
+  InMemorySessionService _localLlmSessionService = InMemorySessionService();
+  String? _localLlmSessionId;
+  final List<LocalChatTurn> _localChatTurns = <LocalChatTurn>[];
 
   String get apiKey => _apiKey;
   String get model => _model;
@@ -522,6 +525,28 @@ class DemoAdkRuntime extends ChangeNotifier {
   String get activeUserPrompt => _activeUserPrompt;
   int get inAppCounter => _inAppCounter;
   List<AdkTraceEntry> get traces => List<AdkTraceEntry>.unmodifiable(_traces);
+  List<LocalChatTurn> get localChatTurns =>
+      List<LocalChatTurn>.unmodifiable(_localChatTurns);
+  String? get localLlmSessionId => _localLlmSessionId;
+
+  /// Clears the Slide 30 Local Gemma 4 multi-turn ADK [Session] and thread.
+  void resetLocalChatSession() {
+    if (_running && _activeScenario == DemoScenarioId.localLlm) {
+      cancelRun(notify: false);
+    }
+    _localLlmSessionService = InMemorySessionService();
+    _localLlmSessionId = null;
+    _localChatTurns.clear();
+    if (_activeScenario == DemoScenarioId.localLlm) {
+      _traces.clear();
+      _streamedAnswer = '';
+      _activeUserPrompt = '';
+      _finalAnswerAuthor = null;
+      _lastRunUsedFallback = false;
+      _lastFallbackReason = null;
+    }
+    notifyListeners();
+  }
 
   /// Updates the live in-app Flutter counter value exposed via `get_counter_state`.
   void setInAppCounter(int count) {
@@ -638,6 +663,11 @@ class DemoAdkRuntime extends ChangeNotifier {
       completer.complete();
     }
 
+    if (_localChatTurns.isNotEmpty && _localChatTurns.last.isStreaming) {
+      _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+          .copyWith(isStreaming: false);
+    }
+
     if (notify) {
       _traces.add(
         AdkTraceEntry(
@@ -700,6 +730,18 @@ class DemoAdkRuntime extends ChangeNotifier {
           timestamp: DateTime.now(),
         ),
       );
+    if (scenario == DemoScenarioId.localLlm) {
+      if (_localChatTurns.isNotEmpty &&
+          _localChatTurns.last.isStreaming &&
+          _localChatTurns.last.answer.isEmpty) {
+        _localChatTurns[_localChatTurns.length - 1] = LocalChatTurn(
+          userPrompt: prompt,
+          isStreaming: true,
+        );
+      } else {
+        _localChatTurns.add(LocalChatTurn(userPrompt: prompt, isStreaming: true));
+      }
+    }
     notifyListeners();
 
     try {
@@ -738,6 +780,14 @@ class DemoAdkRuntime extends ChangeNotifier {
       }
     } finally {
       if (_runGeneration == runId) {
+        if (scenario == DemoScenarioId.localLlm && _localChatTurns.isNotEmpty) {
+          _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+              .copyWith(
+                answer: _streamedAnswer,
+                usedFallback: _lastRunUsedFallback,
+                isStreaming: false,
+              );
+        }
         _activeAgentId = null;
         _running = false;
         notifyListeners();
@@ -756,15 +806,46 @@ class DemoAdkRuntime extends ChangeNotifier {
       prompt,
       forceOffline: forceOffline,
     );
-    final InMemoryRunner runner = InMemoryRunner(
-      agent: rootAgent,
-      appName: 'devfest_2026_incheon_slides',
-    );
-    final Session session = await runner.sessionService.createSession(
-      appName: runner.appName,
-      userId: 'devfest_audience',
-      sessionId: 's_${scenario.name}_${DateTime.now().millisecondsSinceEpoch}',
-    );
+    final Runner runner;
+    final Session session;
+    if (scenario == DemoScenarioId.localLlm) {
+      runner = Runner(
+        appName: 'devfest_2026_incheon_slides',
+        agent: rootAgent,
+        sessionService: _localLlmSessionService,
+      );
+      if (_localLlmSessionId == null) {
+        final created = await _localLlmSessionService.createSession(
+          appName: runner.appName,
+          userId: 'devfest_audience',
+          sessionId: 's_localLlm_${DateTime.now().millisecondsSinceEpoch}',
+        );
+        _localLlmSessionId = created.id;
+      }
+      final existing = await _localLlmSessionService.getSession(
+        appName: runner.appName,
+        userId: 'devfest_audience',
+        sessionId: _localLlmSessionId!,
+      );
+      session =
+          existing ??
+          await _localLlmSessionService.createSession(
+            appName: runner.appName,
+            userId: 'devfest_audience',
+            sessionId: _localLlmSessionId!,
+          );
+    } else {
+      final inMemory = InMemoryRunner(
+        agent: rootAgent,
+        appName: 'devfest_2026_incheon_slides',
+      );
+      runner = inMemory;
+      session = await inMemory.sessionService.createSession(
+        appName: runner.appName,
+        userId: 'devfest_audience',
+        sessionId: 's_${scenario.name}_${DateTime.now().millisecondsSinceEpoch}',
+      );
+    }
     if (_runGeneration != runId) return;
 
     final Map<String, StringBuffer> agentBuffers = <String, StringBuffer>{};
@@ -1244,7 +1325,7 @@ class DemoAdkRuntime extends ChangeNotifier {
         instruction:
             '당신은 로컬 LM Studio/Ollama(Gemma 4)에서 실행 중인 ADK 에이전트 gemma_dash입니다.\n'
             '규칙:\n'
-            '1. 이름 질문, 인사, 자기소개, 일반 개념·코드 질문에는 도구를 호출하지 말고 한국어 Markdown으로 바로 답변하세요.\n'
+            '1. 이름 질문, 인사, 자기소개, 일반 개념·코드 질문에는 도구를 호출하지 말고 한국어 Markdown으로 바로 답변하세요. 이전 대화 맥락과 사용자 정보를 기억하고 자연스럽게 이어서 답변하세요.\n'
             '2. GDG DevFest 2026 인천 행사 일정, 세션, 연사, 룸, 시간대, 핸즈온, 키노트 질문에는 get_devfest_session_info 도구를 호출해 32개 공식 세션을 검색하고 정리하세요.\n'
             '3. 맛집·장소 추천, 최신 릴리즈·뉴스, 패키지 버전 등 실시간 외부 정보가 필요한 질문에는 web_search 도구를 호출하고 결과를 한국어 Markdown으로 요약하세요.',
         tools: <Object>[sessionInfoTool, webSearchTool, ...optionalLiveMcp],
@@ -1484,6 +1565,12 @@ class DemoAdkRuntime extends ChangeNotifier {
             timestamp: DateTime.now(),
           ),
         );
+        if (_activeScenario == DemoScenarioId.localLlm &&
+            fr.name == 'web_search' &&
+            _localChatTurns.isNotEmpty) {
+          _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+              .copyWith(webSearchData: Map<String, Object?>.from(fr.response));
+        }
       } else if (part.text != null && part.text!.isNotEmpty) {
         if (part.thought) {
           if (event.partial == true &&
@@ -1532,6 +1619,14 @@ class DemoAdkRuntime extends ChangeNotifier {
             _activeScenario,
             agentBuffers,
           );
+          if (_activeScenario == DemoScenarioId.localLlm &&
+              _localChatTurns.isNotEmpty) {
+            _localChatTurns[_localChatTurns.length - 1] = _localChatTurns.last
+                .copyWith(
+                  answer: _streamedAnswer,
+                  usedFallback: _lastRunUsedFallback,
+                );
+          }
         }
       }
     }

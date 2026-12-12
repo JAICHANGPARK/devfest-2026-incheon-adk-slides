@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/deck_theme.dart';
@@ -28,9 +26,12 @@ class LocalLlmStudioView extends StatefulWidget {
 
 class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
   final TextEditingController _promptCtrl = TextEditingController();
+  final ScrollController _chatScrollCtrl = ScrollController();
   late final TextEditingController _urlCtrl;
   late final TextEditingController _modelCtrl;
 
+  int _lastTurnCount = 0;
+  int _lastAnswerLength = 0;
   bool _showCode = true;
   bool _probing = false;
   bool? _serverReachable;
@@ -70,14 +71,31 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
           : widget.runtime.localBaseUrl,
     );
     _modelCtrl = TextEditingController(text: widget.runtime.localModel);
+    widget.runtime.addListener(_onRuntimeChanged);
   }
 
   @override
   void dispose() {
+    widget.runtime.removeListener(_onRuntimeChanged);
+    _chatScrollCtrl.dispose();
     _promptCtrl.dispose();
     _urlCtrl.dispose();
     _modelCtrl.dispose();
     super.dispose();
+  }
+
+  void _onRuntimeChanged() {
+    final turns = widget.runtime.localChatTurns;
+    final turnCount = turns.length;
+    final answerLen = turns.isEmpty ? 0 : turns.last.answer.length;
+    if (turnCount != _lastTurnCount || answerLen != _lastAnswerLength) {
+      _lastTurnCount = turnCount;
+      _lastAnswerLength = answerLen;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_chatScrollCtrl.hasClients) return;
+        _chatScrollCtrl.jumpTo(_chatScrollCtrl.position.maxScrollExtent);
+      });
+    }
   }
 
   void _applyConfig(LiveModelProvider provider) {
@@ -155,20 +173,6 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
     return '로컬 Gemma 4(gemma_dash)가 질문을 분석하고 응답을 생성하고 있습니다...';
   }
 
-  Map<String, Object?>? _extractLatestWebSearch(List<AdkTraceEntry> traces) {
-    for (final t in traces.reversed) {
-      if (t.kind != 'FunctionResponse') continue;
-      if (!t.summary.startsWith('web_search')) continue;
-      final idx = t.summary.indexOf('{');
-      if (idx < 0) continue;
-      try {
-        final parsed = jsonDecode(t.summary.substring(idx));
-        if (parsed is Map<String, Object?>) return parsed;
-      } catch (_) {}
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -176,7 +180,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
       builder: (context, _) {
         final rt = widget.runtime;
         final spec = DemoScenarios.of(DemoScenarioId.localLlm);
-        final webSearchData = _extractLatestWebSearch(rt.traces);
+        final turns = rt.localChatTurns;
         final modelChoices = <String>{
           ...kPresetLocalModels,
           ..._discoveredModels,
@@ -571,6 +575,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                           children: [
                             Expanded(
                               child: ListView(
+                                controller: _chatScrollCtrl,
                                 padding: const EdgeInsets.fromLTRB(
                                   28,
                                   22,
@@ -578,14 +583,13 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                   20,
                                 ),
                                 children: [
-                                  if (rt.activeUserPrompt.isEmpty &&
-                                      rt.streamedAnswer.isEmpty)
+                                  if (turns.isEmpty)
                                     _EmptyStudioHero(
                                       isRunning: rt.isRunning,
                                       onRunDefault: () =>
                                           _runPrompt(spec.defaultPrompt),
                                     ),
-                                  if (rt.activeUserPrompt.isNotEmpty) ...[
+                                  for (var i = 0; i < turns.length; i++) ...[
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: Container(
@@ -603,7 +607,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                           ),
                                         ),
                                         child: Text(
-                                          rt.activeUserPrompt,
+                                          turns[i].userPrompt,
                                           style: DeckText.body(
                                             19.5,
                                             color: Colors.white,
@@ -613,121 +617,135 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                       ),
                                     ),
                                     const SizedBox(height: 16),
-                                  ],
-                                  if (webSearchData != null) ...[
-                                    _WebSearchResultCard(data: webSearchData),
-                                    const SizedBox(height: 16),
-                                  ],
-                                  if (rt.isRunning &&
-                                      rt.streamedAnswer.isEmpty) ...[
-                                    Row(
-                                      children: [
-                                        const SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.4,
-                                            color: DeckPalette.emerald,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Text(
-                                            _runningStatusText(rt.traces),
-                                            style: DeckText.body(
-                                              18.0,
-                                              color: DeckPalette.inkDim,
-                                              weight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        OutlinedButton.icon(
-                                          onPressed: rt.cancelRun,
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: const Color(
-                                              0xFFDC2626,
-                                            ),
-                                            side: const BorderSide(
-                                              color: Color(0xFFFCA5A5),
-                                            ),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 8,
-                                            ),
-                                          ),
-                                          icon: const Icon(
-                                            Icons.stop_circle_outlined,
-                                            size: 18,
-                                          ),
-                                          label: Text(
-                                            '정지',
-                                            style: DeckText.display(
-                                              14.5,
-                                              color: const Color(0xFFDC2626),
-                                              weight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                  if (rt.streamedAnswer.isNotEmpty)
-                                    Container(
-                                      padding: const EdgeInsets.all(22),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(
-                                          color: const Color(0xFFE2E8F0),
-                                        ),
+                                    if (turns[i].webSearchData != null) ...[
+                                      _WebSearchResultCard(
+                                        data: turns[i].webSearchData!,
                                       ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                      const SizedBox(height: 16),
+                                    ],
+                                    if (turns[i].isStreaming &&
+                                        turns[i].answer.isEmpty &&
+                                        rt.isRunning) ...[
+                                      Row(
                                         children: [
-                                          Row(
-                                            children: [
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                  vertical: 4,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFECFDF5),
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                ),
-                                                child: Text(
-                                                  'gemma_dash · Markdown 응답',
-                                                  style: DeckText.mono(
-                                                    15.0,
-                                                    color: DeckPalette.emerald,
-                                                    weight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ),
-                                              const Spacer(),
-                                              Text(
-                                                rt.isRunning
-                                                    ? '스트리밍 중...'
-                                                    : '완료',
-                                                style: DeckText.mono(
-                                                  14.0,
-                                                  color: DeckPalette.inkMuted,
-                                                ),
-                                              ),
-                                            ],
+                                          const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.4,
+                                              color: DeckPalette.emerald,
+                                            ),
                                           ),
-                                          const SizedBox(height: 14),
-                                          AdkMarkdownView(
-                                            markdown: rt.streamedAnswer,
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(
+                                              _runningStatusText(rt.traces),
+                                              style: DeckText.body(
+                                                18.0,
+                                                color: DeckPalette.inkDim,
+                                                weight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          OutlinedButton.icon(
+                                            onPressed: rt.cancelRun,
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: const Color(
+                                                0xFFDC2626,
+                                              ),
+                                              side: const BorderSide(
+                                                color: Color(0xFFFCA5A5),
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.stop_circle_outlined,
+                                              size: 18,
+                                            ),
+                                            label: Text(
+                                              '정지',
+                                              style: DeckText.display(
+                                                14.5,
+                                                color: const Color(0xFFDC2626),
+                                                weight: FontWeight.w700,
+                                              ),
+                                            ),
                                           ),
                                         ],
                                       ),
-                                    ),
+                                      const SizedBox(height: 16),
+                                    ],
+                                    if (turns[i].answer.isNotEmpty) ...[
+                                      Container(
+                                        padding: const EdgeInsets.all(22),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFE2E8F0),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 4,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(
+                                                      0xFFECFDF5,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    'gemma_dash · Markdown 응답',
+                                                    style: DeckText.mono(
+                                                      15.0,
+                                                      color: DeckPalette.emerald,
+                                                      weight: FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const Spacer(),
+                                                Text(
+                                                  (turns[i].isStreaming &&
+                                                          rt.isRunning)
+                                                      ? '스트리밍 중...'
+                                                      : '완료',
+                                                  style: DeckText.mono(
+                                                    14.0,
+                                                    color: DeckPalette.inkMuted,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 14),
+                                            AdkMarkdownView(
+                                              markdown: turns[i].answer,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (i < turns.length - 1)
+                                        const SizedBox(height: 18),
+                                    ],
+                                  ],
                                 ],
                               ),
                             ),
@@ -760,7 +778,7 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                       ),
                                       decoration: InputDecoration(
                                         hintText:
-                                            '질문을 입력해 보세요 (일반 질문 -> 바로 응답 · 맛집/최신 정보 -> web_search 자동 호출)',
+                                            '후속 질문을 이어서 입력해 보세요 · 이전 대화 맥락이 ADK Session에 유지됩니다',
                                         hintStyle: DeckText.body(
                                           16.5,
                                           color: DeckPalette.inkMuted,
@@ -783,6 +801,34 @@ class _LocalLlmStudioViewState extends State<LocalLlmStudioView> {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
+                                  if (!rt.isRunning && turns.isNotEmpty) ...[
+                                    OutlinedButton.icon(
+                                      onPressed: rt.resetLocalChatSession,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: DeckPalette.inkDim,
+                                        side: const BorderSide(
+                                          color: DeckPalette.line,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 16,
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.add_comment_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        '새 대화',
+                                        style: DeckText.display(
+                                          15.5,
+                                          color: DeckPalette.inkDim,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
                                   if (!rt.isRunning &&
                                       rt.activeUserPrompt.isNotEmpty) ...[
                                     OutlinedButton.icon(
