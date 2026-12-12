@@ -828,7 +828,7 @@ Map<String, Object?> searchDevfestTimetable({
   String room = '',
   String time = '',
   String level = '',
-  int limit = 8,
+  int limit = 12,
 }) {
   final q = query.trim();
   final lower = q.toLowerCase();
@@ -868,7 +868,7 @@ Map<String, Object?> searchDevfestTimetable({
     if (roomFilter.isNotEmpty && s.room != roomFilter) return false;
     if (timeFilter.isNotEmpty && !s.start.startsWith(timeFilter)) return false;
     if (levelFilter.isNotEmpty && s.level != levelFilter) return false;
-    if (wantsHandsOn && s.durationMinutes != 90) return false;
+    if (wantsHandsOn && tokens.isEmpty && s.durationMinutes != 90) return false;
     return true;
   }).toList();
 
@@ -900,7 +900,10 @@ Map<String, Object?> searchDevfestTimetable({
 
   final scored = <(DevfestSessionRecord, int)>[];
   for (final session in filtered) {
-    final score = _scoreSession(session, tokens);
+    var score = _scoreSession(session, tokens);
+    if (wantsHandsOn && session.durationMinutes == 90) {
+      score += 35;
+    }
     if (score > 0) {
       scored.add((session, score));
     }
@@ -1112,7 +1115,7 @@ String formatDevfestTimetableMarkdown(Map<String, Object?> data) {
 /// Converts DevFest timetable search results into the standard `web_search`
 /// tool payload shape so both `web_search` and offline fallback return real sessions.
 Map<String, Object?> buildDevfestWebSearchPayload(String query) {
-  final data = searchDevfestTimetable(query: query, limit: 6);
+  final data = searchDevfestTimetable(query: query, limit: 10);
   final mode = (data['mode'] as String? ?? 'search').trim();
   final results = <Map<String, String>>[];
 

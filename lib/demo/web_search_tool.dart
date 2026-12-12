@@ -142,15 +142,55 @@ Future<Map<String, Object?>?> _searchPubDev(
       final datePart = published.length >= 10
           ? published.substring(0, 10)
           : published;
+      final capabilityHint = switch (targetPkg) {
+        'flutter_adk' =>
+          'Flutter UI 위젯 43종(AdkChatView · AdkDevStudioView · AdkWorkflowGraphView), 컨트롤러 7개, Web/WASM 호환 adk_core, adk_litertlm 온디바이스 추론 지원.',
+        'adk_mcp' =>
+          '순수 Dart MCP(Model Context Protocol) 클라이언트·서버 구현체. Streamable HTTP와 Stdio 트랜스포트로 McpToolset 연동.',
+        _ =>
+          'Google ADK(adk-python 2.16.1) 스펙을 순수 Dart로 포팅한 AI 에이전트 프레임워크. Agent · FunctionTool · Session/State/Memory · Runner(Stream<Event>) · ADK 2.0 Workflow(DAG) · MCP · A2A · adk eval(18종 메트릭) · adk web 지원.',
+      };
       results.add(<String, String>{
-        'title': '$targetPkg v$version (pub.dev)',
-        'snippet': _clipSnippet(
-          '배포일 $datePart · $desc',
-          220,
-        ),
+        'title': '$targetPkg v$version (pub.dev · $datePart)',
+        'snippet': _clipSnippet('$desc $capabilityHint', 360),
         'url': 'https://pub.dev/packages/$targetPkg',
       });
     }
+
+    if (targetPkg == 'adk_dart') {
+      try {
+        final flutterAdkRes = await http
+            .get(Uri.parse('https://pub.dev/api/packages/flutter_adk'))
+            .timeout(timeout);
+        if (flutterAdkRes.statusCode == 200) {
+          final decoded =
+              jsonDecode(flutterAdkRes.body) as Map<String, Object?>;
+          final latest = decoded['latest'] as Map<String, Object?>?;
+          final version = (latest?['version'] as String? ?? '').trim();
+          final published = (latest?['published'] as String? ?? '').trim();
+          final datePart = published.length >= 10
+              ? published.substring(0, 10)
+              : published;
+          results.add(<String, String>{
+            'title': 'flutter_adk v$version (pub.dev · $datePart)',
+            'snippet': _clipSnippet(
+              'adk_dart 기반 Flutter 통합 패키지. AdkChatView 등 위젯 43종, 컨트롤러 7개, Web/WASM 호환 adk_core, adk_litertlm 온디바이스 Gemma 4 지원.',
+              360,
+            ),
+            'url': 'https://pub.dev/packages/flutter_adk',
+          });
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (lower.contains('flutter') || lower.contains('릴리즈')) {
+    results.add(const <String, String>{
+      'title': 'Flutter 3.x (Impeller 3D · WebAssembly(WASM) · 단일 Dart 코드베이스)',
+      'snippet':
+          '모바일·macOS 데스크톱·WebAssembly(WASM) 타깃을 단일 Dart 코드베이스로 지원하며 Impeller GPU 렌더링과 flutter_adk 에이전트 UI 통합을 제공합니다.',
+      'url': 'https://docs.flutter.dev/release/whats-new',
+    });
   }
 
   final searchTerm = lower.contains('flutter') && !lower.contains('adk')

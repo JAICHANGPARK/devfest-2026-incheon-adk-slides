@@ -1325,9 +1325,9 @@ class DemoAdkRuntime extends ChangeNotifier {
         instruction:
             '당신은 로컬 LM Studio/Ollama(Gemma 4)에서 실행 중인 ADK 에이전트 gemma_dash입니다.\n'
             '규칙:\n'
-            '1. 이름 질문, 인사, 자기소개, 일반 개념·코드 질문에는 도구를 호출하지 말고 한국어 Markdown으로 바로 답변하세요. 이전 대화 맥락과 사용자 정보를 기억하고 자연스럽게 이어서 답변하세요.\n'
-            '2. GDG DevFest 2026 인천 행사 일정, 세션, 연사, 룸, 시간대, 핸즈온, 키노트 질문에는 get_devfest_session_info 도구를 호출해 32개 공식 세션을 검색하고 정리하세요.\n'
-            '3. 맛집·장소 추천, 최신 릴리즈·뉴스, 패키지 버전 등 실시간 외부 정보가 필요한 질문에는 web_search 도구를 호출하고 결과를 한국어 Markdown으로 요약하세요.',
+            '1. 이전 대화 맥락과 도구 결과를 기억하고 후속 질문에도 한국어 Markdown으로 자연스럽게 이어서 답변하세요. 이름 질문·인사·일반 대화에는 도구를 호출하지 마세요.\n'
+            '2. GDG DevFest 2026 인천 행사 일정, 세션, 연사, 룸, 시간대, 핸즈온, 키노트 질문에는 get_devfest_session_info 도구를 호출해 반환된 모든 세션을 빠뜨리지 말고 시간·룸·연사·제목과 함께 정리하세요.\n'
+            '3. adk_dart·flutter_adk·Flutter 최신 릴리즈·맛집/장소 추천·외부 정보가 필요한 질문(후속 질문 포함)에는 web_search 도구를 호출하고 결과를 한국어 Markdown으로 요약하세요.',
         tools: <Object>[sessionInfoTool, webSearchTool, ...optionalLiveMcp],
       ),
       DemoScenarioId.sequential => SequentialAgent(

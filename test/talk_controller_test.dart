@@ -3806,6 +3806,41 @@ ADK_WEB_PORT=8000
         expect(capturedContentsLengths.last, 1);
       },
     );
+
+    test('searchDevfestTimetable returns both ADK (s13) and 90-min hands-on sessions for union query', () async {
+      final unionRes = searchDevfestTimetable(
+        query: 'DevFest 2026 인천에서 ADK나 핸즈온 세션 뭐가 있는지 찾아줘',
+      );
+      final unionSessions =
+          (unionRes['sessions'] as List<Object?>).cast<Map<String, Object?>>();
+      expect(unionSessions.length, greaterThanOrEqualTo(4));
+      expect(unionSessions.any((s) => s['id'] == 's13'), isTrue);
+      expect(unionSessions.any((s) => s['durationMinutes'] == 90), isTrue);
+
+      final handsOnOnly = searchDevfestTimetable(query: '핸즈온 세션 알려줘');
+      final handsOnSessions =
+          (handsOnOnly['sessions'] as List<Object?>).cast<Map<String, Object?>>();
+      expect(handsOnSessions, isNotEmpty);
+      expect(
+        handsOnSessions.every((s) => s['durationMinutes'] == 90),
+        isTrue,
+      );
+
+      final webRes = await executeWebSearch(
+        '최신 Flutter 릴리즈와 adk_dart 패키지 정보',
+        allowNetwork: false,
+      );
+      final webItems =
+          (webRes['results'] as List<Object?>).cast<Map<String, Object?>>();
+      expect(
+        webItems.any(
+          (r) =>
+              (r['title'] ?? '').toString().contains('adk_dart') &&
+              (r['snippet'] ?? '').toString().contains('ADK'),
+        ),
+        isTrue,
+      );
+    });
   });
 }
 
