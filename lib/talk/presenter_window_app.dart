@@ -40,7 +40,7 @@ class PresenterViewState {
   /// Creates a [PresenterViewState].
   const PresenterViewState({
     this.globalBeatIndex = 0,
-    this.totalBeats = 77,
+    this.totalBeats = 76,
     this.sectionIndex = 0,
     this.sectionNumber = '00',
     this.sectionTitle = '시작하며',
@@ -165,7 +165,7 @@ class _PresenterScrollBehavior extends MaterialScrollBehavior {
 
 /// Dedicated Presenter View screen featuring live slide preview, next-slide
 /// preview, presentation timer with reset/±1m controls, wall clock, speaker
-/// notes, Q&A Top 6, checklist, and 77-slide quick-jump list.
+/// notes, Q&A Top 6, checklist, and 76-slide quick-jump list.
 class PresenterWindowScreen extends StatefulWidget {
   /// Creates a [PresenterWindowScreen].
   ///

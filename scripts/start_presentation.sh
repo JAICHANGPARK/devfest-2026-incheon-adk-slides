@@ -21,7 +21,7 @@ for arg in "$@"; do
 Usage: ./scripts/start_presentation.sh [options]
 
 Reads GEMINI_API_KEY / GEMINI_MODEL / ADK_WEB_PORT from .env.local (or .env / shell env)
-and starts both the 74/77 adk web server and the macOS 3D presentation app together.
+and starts both the 74/76 adk web server and the macOS 3D presentation app together.
 
 Options:
   --release   Run Flutter macOS app in release mode (default)

@@ -330,18 +330,16 @@ class TalkOverlay extends StatelessWidget {
                 ),
               ),
 
-            // Clean closing sign-off pill after the rooftop laptop lid closes.
+            // Closing Quick Start + Q&A + Dual QR overlay after the rooftop laptop lid closes.
             if (talk.closingBannerOpacity > 0.01)
               Positioned(
-                top: 44,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Opacity(
-                    opacity: talk.closingBannerOpacity,
-                    child: SelectionArea(
-                      child: _ClosingSignOffBanner(),
-                    ),
+                top: 26,
+                left: 36,
+                right: 36,
+                child: Opacity(
+                  opacity: talk.closingBannerOpacity,
+                  child: SelectionArea(
+                    child: _ClosingSignOffBanner(card: talk.card),
                   ),
                 ),
               ),
@@ -1710,57 +1708,298 @@ class _HelpModal extends StatelessWidget {
 }
 
 class _ClosingSignOffBanner extends StatelessWidget {
+  const _ClosingSignOffBanner({required this.card});
+
+  final TalkCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        final isWide = maxWidth >= 1360;
+        final isCompact = maxWidth < 1040;
+        final leftWidth = isWide
+            ? 590.0
+            : (!isCompact ? 500.0 : (maxWidth * 0.54).clamp(240.0, 500.0));
+        final rightWidth = isWide
+            ? 448.0
+            : (!isCompact ? 392.0 : (maxWidth * 0.43).clamp(200.0, 392.0));
+        final qrSize = isWide ? 152.0 : (!isCompact ? 126.0 : 96.0);
+        final cardPadding = isWide
+            ? const EdgeInsets.symmetric(horizontal: 28, vertical: 22)
+            : const EdgeInsets.symmetric(horizontal: 20, vertical: 18);
+
+        final infoRows = <({String label, String value, bool isCode, Color? accent})>[
+          (
+            label: '패키지',
+            value: 'dart pub add adk_dart  /  flutter pub add flutter_adk',
+            isCode: true,
+            accent: const Color(0xFF7DD3FC),
+          ),
+          (
+            label: 'CLI',
+            value: 'adk create my_agent -> adk run . / adk web .',
+            isCode: true,
+            accent: const Color(0xFFCBD5E1),
+          ),
+          (
+            label: '오픈소스',
+            value: 'github.com/adk-labs/adk_dart  |  adk.dev',
+            isCode: false,
+            accent: const Color(0xFF5EEAD4),
+          ),
+          (
+            label: '발표자',
+            value: '박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul',
+            isCode: false,
+            accent: const Color(0xFFE2E8F0),
+          ),
+        ];
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: leftWidth,
+              child: _ClosingGlassCard(
+                padding: cardPadding,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      card.eyebrow ?? 'GDG DEVFEST 2026 인천 · QUICK START · Q&A',
+                      style: DeckText.mono(
+                        isWide ? 12.0 : 11.0,
+                        color: const Color(0xFF7DD3FC),
+                        weight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      card.title,
+                      style: DeckText.display(
+                        isWide ? 30.0 : (isCompact ? 22.0 : 26.0),
+                        color: Colors.white,
+                        weight: FontWeight.w800,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Dart와 Flutter로 끝내는 AI 에이전트 개발 · ADK Dart',
+                      style: DeckText.body(
+                        isWide ? 14.5 : 13.0,
+                        color: const Color(0xFFCBD5E1),
+                        weight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
+                    const SizedBox(height: 12),
+                    for (var i = 0; i < infoRows.length; i++) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: isCompact ? 58 : 70,
+                            child: Text(
+                              infoRows[i].label,
+                              style: DeckText.body(
+                                isWide ? 13.0 : 12.0,
+                                color: const Color(0xFF94A3B8),
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              infoRows[i].value,
+                              style: infoRows[i].isCode
+                                  ? DeckText.code(
+                                      isWide ? 12.5 : 11.5,
+                                      color: infoRows[i].accent!,
+                                      weight: FontWeight.w600,
+                                      height: 1.35,
+                                    )
+                                  : DeckText.body(
+                                      isWide ? 13.0 : 12.0,
+                                      color: infoRows[i].accent!,
+                                      weight: FontWeight.w600,
+                                      height: 1.35,
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (i < infoRows.length - 1) const SizedBox(height: 8),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: rightWidth,
+              child: _ClosingGlassCard(
+                padding: cardPadding,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'QR 코드로 바로 연결 · 발표 영상 다시보기',
+                      style: DeckText.mono(
+                        isWide ? 12.0 : 11.0,
+                        color: const Color(0xFF7DD3FC),
+                        weight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _ClosingQrTile(
+                            assetPath: 'assets/images/linkedin_qr.png',
+                            qrSize: qrSize,
+                            title: 'LinkedIn',
+                            subtitle: '박제창 · 프로필 연결',
+                            caption: 'linkedin.com/in/park-jaichang',
+                            isCompact: isCompact,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _ClosingQrTile(
+                            assetPath: 'assets/images/youtube_talk_qr.png',
+                            qrSize: qrSize,
+                            title: '발표 영상 (YouTube)',
+                            subtitle: '전체 발표 영상 다시보기',
+                            caption: 'youtu.be/75k5dS2EWgk',
+                            isCompact: isCompact,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ClosingGlassCard extends StatelessWidget {
+  const _ClosingGlassCard({
+    required this.padding,
+    required this.child,
+  });
+
+  final EdgeInsets padding;
+  final Widget child;
+
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 38, vertical: 20),
+          padding: padding,
           decoration: BoxDecoration(
-            color: const Color(0xFF0A1124).withValues(alpha: 0.78),
-            borderRadius: BorderRadius.circular(18),
+            color: const Color(0xFF0A1124).withValues(alpha: 0.84),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.18),
               width: 1.0,
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'GDG DEVFEST 2026 인천',
-                style: DeckText.mono(
-                  12.5,
-                  color: const Color(0xFF7DD3FC),
-                  weight: FontWeight.w700,
-                  letterSpacing: 1.0,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '감사합니다',
-                style: DeckText.display(
-                  34,
-                  color: Colors.white,
-                  weight: FontWeight.w800,
-                  height: 1.15,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Dart와 Flutter로 끝내는 AI 에이전트 개발 · ADK Dart',
-                style: DeckText.body(
-                  16,
-                  color: const Color(0xFFCBD5E1),
-                  weight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
+          child: child,
         ),
       ),
+    );
+  }
+}
+
+class _ClosingQrTile extends StatelessWidget {
+  const _ClosingQrTile({
+    required this.assetPath,
+    required this.qrSize,
+    required this.title,
+    required this.subtitle,
+    required this.caption,
+    required this.isCompact,
+  });
+
+  final String assetPath;
+  final double qrSize;
+  final String title;
+  final String subtitle;
+  final String caption;
+  final bool isCompact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          padding: EdgeInsets.all(isCompact ? 7 : 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Image.asset(
+            assetPath,
+            width: qrSize,
+            height: qrSize,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.none,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: DeckText.body(
+            isCompact ? 13.0 : 14.5,
+            color: Colors.white,
+            weight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: DeckText.body(
+            isCompact ? 11.0 : 12.0,
+            color: const Color(0xFFCBD5E1),
+            weight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          caption,
+          textAlign: TextAlign.center,
+          style: DeckText.mono(
+            isCompact ? 10.0 : 10.5,
+            color: const Color(0xFF7DD3FC),
+            weight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }

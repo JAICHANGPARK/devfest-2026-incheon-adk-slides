@@ -893,7 +893,7 @@ void main() {
       expect(adk2Idx, greaterThanOrEqualTo(0));
       expect(dagIdx, adk2Idx + 1);
       expect(talk.section.stops[adk2Idx].beats.length, 1);
-      expect(talk.totalBeats, 77);
+      expect(talk.totalBeats, 76);
     });
 
     test('Flight interpolates start to end pose smoothly with arc lift', () {
@@ -1044,11 +1044,8 @@ void main() {
       expect(talk.dayProgress, greaterThanOrEqualTo(0.94));
 
       talk.jumpToSection(7);
-      expect(talk.section.stops.length, 2);
-      expect(talk.section.stops.map((s) => s.id), ['thanks', 'closing']);
-      expect(talk.section.stops.first.label, isNot(contains('감사합니다')));
-      expect(talk.section.stops.first.card.title, isNot(contains('감사합니다')));
-      talk.lastInSection();
+      expect(talk.section.stops.length, 1);
+      expect(talk.section.stops.map((s) => s.id), ['closing']);
       expect(talk.stop.id, 'closing');
       expect(talk.isDeskClosing, isTrue);
       expect(talk.dayProgress, 1.0);
@@ -1065,7 +1062,7 @@ void main() {
       expect(talk.closingBannerOpacity, 1.0);
       expect(talk.chromeOpacity, 0.0);
 
-      // Stepping backward reopens the lid cleanly.
+      // Stepping backward returns to Section 06 and reopens the lid cleanly.
       talk.back();
       expect(talk.isDeskClosing, isFalse);
       expect(talk.laptopLidCloseProgress, 0.0);
@@ -2281,12 +2278,12 @@ final agent = Agent(name: 'dash');
       expect(rackMat.metallicFactor, equals(0.8));
     });
 
-    test('kSpeakerNotes aligns 1:1 with all 77 beats and TalkController supports notes & global jump', () {
+    test('kSpeakerNotes aligns 1:1 with all 76 beats and TalkController supports notes & global jump', () {
       final host = _FakeFlightHost();
       final talk = TalkController(host);
 
       expect(kSpeakerNotes.length, talk.totalBeats);
-      expect(kSpeakerNotes.length, 77);
+      expect(kSpeakerNotes.length, 76);
       expect(kPreTalkChecklist, isNotEmpty);
       expect(kExpectedQa.length, 6);
 
@@ -2304,7 +2301,7 @@ final agent = Agent(name: 'dash');
       talk.toggleNotes();
       expect(talk.notesVisible, isTrue);
 
-      for (final idx in const <int>[0, 13, 26, 55, 70, 76]) {
+      for (final idx in const <int>[0, 13, 26, 55, 70, 75]) {
         talk.jumpToGlobalBeat(idx);
         expect(talk.globalBeatIndex, idx);
         expect(speakerNoteForIndex(idx).page, idx + 1);
@@ -2374,12 +2371,12 @@ final agent = Agent(name: 'dash');
       );
 
       expect(find.text('발표자 노트'), findsOneWidget);
-      expect(find.text('1 / 77'), findsOneWidget);
-      expect(find.textContaining('다음 슬라이드 (2 / 77)'), findsOneWidget);
+      expect(find.text('1 / 76'), findsOneWidget);
+      expect(find.textContaining('다음 슬라이드 (2 / 76)'), findsOneWidget);
 
       talk.next();
       await tester.pump();
-      expect(find.text('2 / 77'), findsOneWidget);
+      expect(find.text('2 / 76'), findsOneWidget);
       expect(find.text('발표자 소개'), findsOneWidget);
 
       await tester.tap(find.text('A+'));
@@ -2423,7 +2420,7 @@ final agent = Agent(name: 'dash');
               jsonDecode(await utf8.decoder.bind(stateRes).join())
                   as Map<String, dynamic>;
           expect(stateJson['page'], 1);
-          expect(stateJson['total'], 77);
+          expect(stateJson['total'], 76);
 
           final actionReq = await client.postUrl(baseUrl.resolve('/api/action'));
           actionReq.headers.contentType = ContentType.json;
@@ -3399,7 +3396,7 @@ ADK_WEB_PORT=8000
             home: PresenterWindowScreen(
               initialState: const PresenterViewState(
                 globalBeatIndex: 0,
-                totalBeats: 77,
+                totalBeats: 76,
                 sectionIndex: 0,
                 sectionNumber: '00',
                 sectionTitle: '시작하며',
@@ -3410,9 +3407,9 @@ ADK_WEB_PORT=8000
         );
         await tester.pump();
 
-        expect(find.text('01 / 77'), findsOneWidget);
+        expect(find.text('01 / 76'), findsOneWidget);
         expect(find.text('00:00'), findsOneWidget);
-        expect(find.textContaining('다음 슬라이드 · 2 / 77'), findsOneWidget);
+        expect(find.textContaining('다음 슬라이드 · 2 / 76'), findsOneWidget);
 
         // Start timer and advance 2 seconds.
         await tester.tap(find.text('시작'));
@@ -3454,8 +3451,8 @@ ADK_WEB_PORT=8000
         await tester.pump();
         expect(find.text('발표 전 1분 체크리스트'), findsOneWidget);
 
-        // Switch to 전체 슬라이드 (77) tab and jump to Page 3.
-        await tester.tap(find.text('전체 슬라이드 (77)'));
+        // Switch to 전체 슬라이드 (76) tab and jump to Page 3.
+        await tester.tap(find.text('전체 슬라이드 (76)'));
         await tester.pump();
         await tester.tap(find.text('AI Agent란? 일반 LLM과 무엇이 다를까요?'));
         await tester.pump();
@@ -3550,6 +3547,70 @@ ADK_WEB_PORT=8000
       }
       expect(captures, greaterThanOrEqualTo(20));
     });
+
+    testWidgets(
+      'Merged closing slide (76/76) renders Quick Start info and LinkedIn/YouTube QR cards without overflow',
+      (tester) async {
+        for (final size in const <Size>[Size(1600, 900), Size(1280, 720)]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+
+          final host = _FakeFlightHost();
+          final talk = TalkController(host);
+          talk.jumpToGlobalBeat(talk.totalBeats - 1);
+          talk.settleForCapture();
+          expect(talk.globalBeatIndex, 75);
+          expect(talk.closingBannerOpacity, 1.0);
+          final cam = PerspectiveCamera(
+            position: talk.beat.shot.eye,
+            target: talk.beat.shot.target,
+            fovRadiansY: talk.beat.shot.fovRadians,
+            fovNear: 0.2,
+            fovFar: 400.0,
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: size.width,
+                  height: size.height,
+                  child: TalkOverlay(
+                    talk: talk,
+                    camera: cam,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.text('감사합니다 · 지금 바로 시작하기'), findsOneWidget);
+          expect(
+            find.text('dart pub add adk_dart  /  flutter pub add flutter_adk'),
+            findsOneWidget,
+          );
+          expect(
+            find.text('github.com/adk-labs/adk_dart  |  adk.dev'),
+            findsOneWidget,
+          );
+          expect(find.text('LinkedIn'), findsOneWidget);
+          expect(find.text('발표 영상 (YouTube)'), findsOneWidget);
+
+          final images = tester.widgetList<Image>(find.byType(Image)).toList();
+          final assetPaths = images
+              .map((img) => img.image)
+              .whereType<AssetImage>()
+              .map((a) => a.assetName)
+              .toSet();
+          expect(assetPaths, contains('assets/images/linkedin_qr.png'));
+          expect(assetPaths, contains('assets/images/youtube_talk_qr.png'));
+          expect(tester.takeException(), isNull);
+        }
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      },
+    );
   });
 }
 

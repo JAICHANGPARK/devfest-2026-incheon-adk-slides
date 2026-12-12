@@ -29,7 +29,7 @@ Antigravity, Gemini CLI, Claude Code, Codex, Cursor 같은 AI 코딩 에이전�
 | **발표 현장 풀 세팅** (발표 앱 + `adk web`) | `".env.local 확인 후 ./scripts/start_presentation.sh 로 발표 앱과 adk web을 같이 띄워 줘."` | `.env.local` 로드 후 `:8000` `adk web` + macOS `--release` 동시 기동 |
 | **로컬 Gemma 4 데모까지 점검** | `"발표 앱을 실행하고 LM Studio(1234) 또는 Ollama(11434)에 Gemma 4 서버가 떠 있는지도 확인해 줘."` | `./scripts/start_presentation.sh` + 로컬 엔드포인트(`localhost:1234/v1` · `localhost:11434/v1`) 연결 확인 |
 | **브라우저(Chrome)에서 실행** (Windows · Linux 포함) | `"이 발표 앱을 Chrome WASM 모드로 실행해 줘."` | `flutter run -d chrome --wasm` (또는 [GitHub Pages 웹 슬라이드](https://jaichangpark.github.io/devfest-2026-incheon-adk-slides/) 바로 열기) |
-| **PDF 내보내기 / GitHub Pages 배포** | `"77장 PDF를 생성해 줘."` / `"gh-pages로 웹 배포해 줘."` | `./scripts/export_slides_pdf.sh` (`exports/devfest-2026-incheon-adk-slides.pdf`) · `./scripts/deploy_gh_pages.sh` |
+| **PDF 내보내기 / GitHub Pages 배포** | `"76장 PDF를 생성해 줘."` / `"gh-pages로 웹 배포해 줘."` | `./scripts/export_slides_pdf.sh` (`exports/devfest-2026-incheon-adk-slides.pdf`) · `./scripts/deploy_gh_pages.sh` |
 
 ### AI 에이전트용 실행 규칙 (Agent Quick Reference)
 

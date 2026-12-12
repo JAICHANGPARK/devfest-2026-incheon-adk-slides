@@ -1,5 +1,5 @@
 /// Typed speaker notes, action cues, pre-talk checklist, and Q&A bank
-/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 77 slide beats.
+/// synchronized 1:1 with `docs/SPEAKER_SCRIPT.md` across all 76 slide beats.
 library;
 
 /// A single slide's presenter note entry.
@@ -15,7 +15,7 @@ class SpeakerNote {
     this.demoTip,
   });
 
-  /// 1-based global slide page (`1..77`).
+  /// 1-based global slide page (`1..76`).
   final int page;
 
   /// Section label shown in the presenter header.
@@ -75,8 +75,8 @@ SpeakerNote speakerNoteForIndex(int globalBeatIndex) {
 
 /// Pre-talk 1-minute stage checklist.
 const List<String> kPreTalkChecklist = <String>[
-  '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e2b-it 로드 후 30/77 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 74/77 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
-  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 77 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
+  '네트워크 / API Key / 로컬 Gemma 4 / adk web: 라이브 Gemini 시연 시 L -> 설정(톱니)에서 GEMINI_API_KEY 확인. LM Studio(:1234)에 google/gemma-4-e2b-it 로드 후 30/76 스튜디오 "서버 확인" 점검, adk web(:8000) 시연 시 74/76 모니터에서 "연결 확인" 점검 (모두 미연결 시 로컬 InMemoryRunner 자동 폴백).',
+  '초기 슬라이드 위치 · 입력 포커스 해제: 1 / 76 타이틀 확인 및 → / Space 동작 테스트. 채팅창·3D 폰·우주선 모니터 입력창 포커스 시 Esc 또는 빈 배경 클릭으로 포커스 해제 후 슬라이드 이동.',
   '발표자 뷰 / 듀얼 모니터: N 키로 별도 macOS 발표자 뷰 창(타이머·리셋·실시간 미리보기·노트)을 열 수 있으며(Shift+N은 인앱 오버레이), 아이패드나 브라우저 연동이 필요하면 발표자 뷰 내 체크리스트 탭에서 로컬 서버(http://127.0.0.1:4848)를 켤 수 있음.',
   '해상도 / 폰트: 16:9 프로젝터(1920x1080 또는 전체화면) 권장. 좌측 카드와 우측 3D·라이브 패널이 겹치지 않고 뒷자리까지 선명하게 보임.',
 ];
@@ -115,7 +115,7 @@ const List<QaItem> kExpectedQa = <QaItem>[
   ),
 ];
 
-/// Complete 77-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
+/// Complete 76-page speaker script synchronized with `docs/SPEAKER_SCRIPT.md`.
 const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 1,
@@ -818,20 +818,11 @@ const List<SpeakerNote> kSpeakerNotes = <SpeakerNote>[
   SpeakerNote(
     page: 76,
     sectionLabel: '07 마무리 · Q&A',
-    title: '지금 바로 시작하기 · Q&A',
-    durationLabel: '1분 00초 + Q&A 5분',
-    cue: '야경 도시 + dart pub add adk_dart / flutter pub add flutter_adk, adk create -> adk run -> adk web, github.com/adk-labs/adk_dart.',
+    title: '지금 바로 시작하기 · Q&A · 감사합니다',
+    durationLabel: '1분 15초 + Q&A 5분',
+    cue: '루프탑 카페 노트북 덮개 클로징 + 좌측 Quick Start · Q&A 카드 + 우측 LinkedIn · YouTube 발표 영상 QR 2종.',
     demoTip: 'Q&A 중 발표자 뷰의 [예상 Q&A Top 6] 탭(인앱은 [Q&A · 체크])에서 바로 참고할 수 있습니다. 시선 집중이 필요하면 B 키로 블랙아웃.',
     script:
-        '자, 이제 정리할게요. 이제 Dart와 Flutter 개발자분들도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 만드실 수 있습니다.\n\n관심 있으신 분들은 dart pub add adk_dart나 flutter pub add flutter_adk로 프로젝트에 추가해 보시고, CLI는 dart pub global activate adk로 설치해서 adk create my_agent -> cd my_agent -> adk run . / adk web . 으로 바로 실행해 보세요. 궁금한 점 있으시면 편하게 손 들어 주세요!',
-  ),
-  SpeakerNote(
-    page: 77,
-    sectionLabel: '07 마무리 · Q&A',
-    title: '감사합니다 (노트북 클로징)',
-    durationLabel: '15초',
-    cue: 'Q&A 종료 후 마지막 키(→)로 루프탑 카페 노트북 덮개가 닫히며 마무리.',
-    script:
-        '끝까지 함께해 주셔서 정말 감사합니다. 발표 끝나고도 LinkedIn이나 행사장 로비에서 편하게 이야기 나눴으면 좋겠습니다. 감사합니다!',
+        '자, 이제 정리할게요. 이제 Dart와 Flutter 개발자분들도 익숙한 단일 언어와 코드베이스로 AI 에이전트부터 ADK 2.0 워크플로우, MCP·A2A 협업, adk eval 정량 평가, adk web 디버깅, 멀티플랫폼 UI까지 직접 만드실 수 있습니다.\n\n관심 있으신 분들은 dart pub add adk_dart나 flutter pub add flutter_adk로 프로젝트에 추가해 보시고, CLI는 dart pub global activate adk로 설치해서 adk create my_agent -> adk run . / adk web . 으로 바로 실행해 보세요. 오른쪽 QR 코드로 LinkedIn 연결과 전체 발표 영상 다시보기도 가능하니 편하게 스캔해 주시고, 궁금한 점 있으시면 질문해 주세요. 끝까지 함께해 주셔서 감사합니다!',
   ),
 ];

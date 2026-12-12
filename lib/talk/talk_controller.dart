@@ -112,7 +112,7 @@ class TalkController extends ChangeNotifier {
       [0.72],
       [0.80, 0.86],
       [0.92, 0.96],
-      [0.98, 1.00],
+      [1.00],
     ];
     if (_sectionIndex < 0 || _sectionIndex >= sectionStops.length) {
       return 0.5;

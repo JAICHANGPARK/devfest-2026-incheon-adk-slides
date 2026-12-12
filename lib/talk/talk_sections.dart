@@ -1987,10 +1987,10 @@ adk web --port 8000 .
     badges: const ['adk_dart', 'flutter_adk', 'Q&A'],
     stops: [
       TalkStop(
-        id: 'thanks',
-        label: '요약 · Q&A',
+        id: 'closing',
+        label: '요약 · Q&A · 마무리',
         card: const TalkCard(
-          '지금 바로 시작하기 · Q&A',
+          '감사합니다 · 지금 바로 시작하기',
           '단일 Dart·Flutter 코드베이스로 AI 에이전트부터 워크플로우·평가·UI까지 바로 시작해 보세요.',
           [
             FactRow('패키지 설치', 'dart pub add adk_dart   /   flutter pub add flutter_adk', accent: true, accentColor: DeckPalette.cyan),
@@ -1998,37 +1998,13 @@ adk web --port 8000 .
             FactRow('오픈소스', 'github.com/adk-labs/adk_dart   |   adk.dev', accent: true, accentColor: DeckPalette.emerald),
             FactRow('발표자', '박제창 · GDE Dart & Flutter / GDG Golang Korea / Flutter Seoul'),
           ],
-          eyebrow: 'QUICK START · Q&A',
-        ),
-        beats: [
-          TalkBeat(
-            shot: Shot.rightFramed(
-              eye: vm.Vector3(-18.0, 18.5, 54.0),
-              subject: vm.Vector3(-22.0, 21.5, -36.0),
-              fov: 48.0,
-              rightBias: 0.34,
-              drift: 0.25,
-            ),
-            fly: 2.2,
-            chapter: true,
-            district: DistrictId.overview,
-            pins: _cityOverviewPins,
-          ),
-        ],
-      ),
-      TalkStop(
-        id: 'closing',
-        label: '마무리',
-        card: const TalkCard(
-          '발표를 마칩니다',
-          'Dart와 Flutter로 끝내는 AI 에이전트 개발: ADK Dart 소개와 실전 활용기',
-          [],
-          eyebrow: 'GDG DEVFEST 2026 인천',
+          eyebrow: 'GDG DEVFEST 2026 인천 · QUICK START · Q&A',
         ),
         beats: [
           TalkBeat(
             shot: DeskScene.closingLaptopShot,
             fly: 2.4,
+            chapter: true,
             showCard: false,
             district: DistrictId.overview,
             overlayMode: SlideOverlayMode.deskClosing,
