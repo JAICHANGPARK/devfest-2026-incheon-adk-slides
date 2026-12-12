@@ -12,21 +12,21 @@
 
 Antigravity, Gemini CLI, Claude Code, Codex, Cursor 같은 AI 코딩 에이전트에게 아래 프롬프트를 그대로 복사해 붙여 넣으면 별도 설명 없이도 발표 앱을 바로 실행할 수 있습니다.
 
-### 바로 복붙해서 쓰는 발표자용 프롬프트 (발표 직전 풀 세팅)
+### 바로 복붙해서 쓰는 실행 프롬프트
 
 ```text
-이 저장소의 DevFest 2026 인천 발표자료를 발표 직전 상태로 실행해 줘.
-1. .env.local 파일이 있고 GEMINI_API_KEY가 설정되어 있는지만 확인해 줘 (키 값은 절대 출력하지 말 것).
+이 저장소의 DevFest 2026 인천 발표 앱을 실행해 줘.
+1. .env.local 파일이 있고 GEMINI_API_KEY가 설정되어 있는지만 확인해 줘 (키 값은 절대 출력하지 말 것, 없으면 오프라인 폴백 모드로 진행).
 2. ./scripts/start_presentation.sh 를 실행해서 74번 슬라이드 adk web 서버(http://127.0.0.1:8000/dev-ui/)와 macOS 3D 발표 앱(--release)을 함께 띄워 줘.
-3. adk web 응답 여부를 확인한 뒤, 발표자 뷰(N)와 주요 단축키만 짧게 안내해 줘.
+3. adk web 응답 여부를 확인한 뒤, 주요 단축키만 짧게 안내해 줘.
 ```
 
 ### 상황별 AI 요청 프롬프트
 
 | 상황 | 복사해서 붙여 넣을 프롬프트 | 내부 실행 동작 |
 | :--- | :--- | :--- |
-| **API 키 없이 빠르게 로컬 실행** (청중 · 처음 실행) | `"API 키 없이 이 발표 앱을 macOS에서 바로 실행해 줘."` | `./scripts/start_presentation.sh --no-web` (또는 `flutter run -d macos --release`), 키가 없으면 내장 `InMemoryRunner` 자동 폴백 |
-| **발표 현장 풀 세팅** (발표 앱 + `adk web`) | `".env.local 확인 후 ./scripts/start_presentation.sh 로 발표 앱과 adk web을 같이 띄워 줘."` | `.env.local` 로드 후 `:8000` `adk web` + macOS `--release` 동시 기동 |
+| **API 키 없이 빠르게 로컬 실행** (처음 실행하는 분) | `"API 키 없이 이 발표 앱을 macOS에서 바로 실행해 줘."` | `./scripts/start_presentation.sh --no-web` (또는 `flutter run -d macos --release`), 키가 없으면 내장 `InMemoryRunner` 자동 폴백 |
+| **풀 실행** (발표 앱 + `adk web`) | `".env.local 확인 후 ./scripts/start_presentation.sh 로 발표 앱과 adk web을 같이 띄워 줘."` | `.env.local` 로드 후 `:8000` `adk web` + macOS `--release` 동시 기동 |
 | **로컬 Gemma 4 데모까지 점검** | `"발표 앱을 실행하고 LM Studio(1234) 또는 Ollama(11434)에 Gemma 4 서버가 떠 있는지도 확인해 줘."` | `./scripts/start_presentation.sh` + 로컬 엔드포인트(`localhost:1234/v1` · `localhost:11434/v1`) 연결 확인 |
 | **브라우저(Chrome)에서 실행** (Windows · Linux 포함) | `"이 발표 앱을 Chrome WASM 모드로 실행해 줘."` | `flutter run -d chrome --wasm` (또는 [GitHub Pages 웹 슬라이드](https://jaichangpark.github.io/devfest-2026-incheon-adk-slides/) 바로 열기) |
 | **PDF 내보내기 / GitHub Pages 배포** | `"76장 PDF를 생성해 줘."` / `"gh-pages로 웹 배포해 줘."` | `./scripts/export_slides_pdf.sh` (`exports/devfest-2026-incheon-adk-slides.pdf`) · `./scripts/deploy_gh_pages.sh` |
@@ -42,14 +42,6 @@ AI 에이전트가 `"이 발표자료 실행해줘"` 같은 짧은 요청만 받
 - **로컬 LLM (Gemma 4) 엔드포인트**: LM Studio `http://localhost:1234/v1` (기본 `google/gemma-4-e2b-it`) 또는 Ollama `http://localhost:11434/v1` (`gemma4:e2b`, `gemma4:e4b`).
 - **Web / GitHub Pages 주의사항**: 수동 배포 대신 `./scripts/deploy_gh_pages.sh` 사용을 권장합니다 (`--wasm --release --dart-define=ENABLE_PRESENTER_NOTES=false` 빌드 및 `flutter_scene_generated/.gitignore` 자동 정리로 3D 셰이더 누락 방지).
 - **샌드박스 프록시 환경**: AI 에이전트 셸에 `http_proxy` / `https_proxy`가 잡혀 있으면 `env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY NO_PROXY=127.0.0.1,localhost`를 붙여 `flutter`, `dart`, `curl`을 실행하세요 (`start_presentation.sh`와 `deploy_gh_pages.sh`에는 이미 반영되어 있습니다).
-
-### 발표 당일 무대 오르기 전 1분 체크리스트
-
-1. AI에게 위 **발표자용 프롬프트** 전달 (또는 터미널에서 `./scripts/start_presentation.sh` 실행).
-2. 3D 발표 앱 창을 외부 프로젝터/모니터로 이동해 전체화면으로 배치.
-3. `N` 키로 **발표자 뷰 별도 창**을 열어 노트북 화면에 두고 타이머 리셋 버튼 확인.
-4. `1`번 슬라이드(타이틀) 확인 후 `→` / `←` 키와 `B`(블랙아웃) 동작 점검.
-5. 현장 네트워크가 불안정해도 20초 타임아웃 후 내장 `InMemoryRunner`로 자동 폴백됨을 기억.
 
 ---
 
