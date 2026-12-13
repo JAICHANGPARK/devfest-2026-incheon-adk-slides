@@ -29,7 +29,12 @@ load_presentation_env() {
       fi
       [[ -z "$value" || "$value" == "YOUR_API_KEY" || "$value" == *"YOUR_API_KEY"* ]] && continue
       case "$key" in
-        GEMINI_API_KEY|GOOGLE_API_KEY|GEMINI_MODEL|ADK_WEB_PORT)
+        ADK_WEB_PORT)
+          if [[ -z "${ADK_WEB_PORT:-}" ]]; then
+            export "ADK_WEB_PORT=$value"
+          fi
+          ;;
+        GEMINI_API_KEY|GOOGLE_API_KEY|GEMINI_MODEL)
           if [[ "$is_local" -eq 1 || -z "${!key:-}" ]]; then
             export "$key=$value"
             if [[ "$is_local" -eq 1 && "$key" == "GEMINI_API_KEY" ]]; then
@@ -99,7 +104,158 @@ import 'package:adk_dart/adk_dart.dart';
 import 'devfest_timetable_catalog.dart';
 
 const String _defaultGeminiModel = 'gemini-4-hydrogen';
-const Duration _liveTimeout = Duration(seconds: 20);
+const String _defaultLmStudioBaseUrl = 'http://127.0.0.1:1234/v1';
+const Duration _defaultLiveTimeout = Duration(seconds: 8);
+const Duration _localLlmTimeout = Duration(seconds: 25);
+
+Duration _resolveLiveTimeout(Map<String, String> dotEnv) {
+  final String raw =
+      (Platform.environment['ADK_LIVE_TIMEOUT_SECONDS'] ??
+              dotEnv['ADK_LIVE_TIMEOUT_SECONDS'] ??
+              '')
+          .trim();
+  final int? seconds = int.tryParse(raw);
+  if (seconds != null && seconds > 0) {
+    return Duration(seconds: seconds);
+  }
+  return _defaultLiveTimeout;
+}
+
+/// Wraps [source] with a non-blocking idle timeout so stalled `async*`
+/// generators emit [TimeoutException] immediately without waiting for `cancel()`.
+Stream<T> _streamWithHardTimeout<T>(Stream<T> source, Duration timeout) {
+  final StreamController<T> controller = StreamController<T>();
+  StreamSubscription<T>? sub;
+  Timer? timer;
+
+  void resetTimer() {
+    timer?.cancel();
+    timer = Timer(timeout, () {
+      if (!controller.isClosed) {
+        controller.addError(
+          TimeoutException('Stream timed out after ${timeout.inSeconds}s', timeout),
+        );
+        unawaited(controller.close());
+      }
+      final StreamSubscription<T>? currentSub = sub;
+      if (currentSub != null) {
+        unawaited(currentSub.cancel());
+      }
+    });
+  }
+
+  controller.onListen = () {
+    resetTimer();
+    sub = source.listen(
+      (T event) {
+        if (!controller.isClosed) {
+          resetTimer();
+          controller.add(event);
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        timer?.cancel();
+        if (!controller.isClosed) {
+          controller.addError(error, stackTrace);
+        }
+      },
+      onDone: () {
+        timer?.cancel();
+        if (!controller.isClosed) {
+          unawaited(controller.close());
+        }
+      },
+      cancelOnError: false,
+    );
+  };
+
+  controller.onCancel = () {
+    timer?.cancel();
+    final StreamSubscription<T>? currentSub = sub;
+    if (currentSub != null) {
+      unawaited(currentSub.cancel());
+    }
+  };
+
+  return controller.stream;
+}
+
+bool _isLoopbackHost(String host) {
+  final String lower = host.toLowerCase();
+  return lower == '127.0.0.1' || lower == 'localhost' || lower == '::1';
+}
+
+Future<String?> _discoverLocalLmStudioModel({
+  required String baseUrl,
+  String? preferredModel,
+}) async {
+  final String preferred = (preferredModel ?? '').trim();
+  final Uri? base = Uri.tryParse(baseUrl.trim());
+  if (base == null || !base.hasScheme || base.host.isEmpty) {
+    return null;
+  }
+  final String normalizedPath = base.path.endsWith('/')
+      ? '${base.path}models'
+      : '${base.path}/models';
+  final Uri modelsUri = base.replace(path: normalizedPath, query: null);
+
+  final HttpClient client = HttpClient()
+    ..connectionTimeout = const Duration(milliseconds: 1500);
+  client.findProxy = (Uri uri) {
+    if (_isLoopbackHost(uri.host)) {
+      return 'DIRECT';
+    }
+    return HttpClient.findProxyFromEnvironment(uri);
+  };
+  try {
+    final HttpClientRequest req = await client
+        .getUrl(modelsUri)
+        .timeout(const Duration(milliseconds: 1500));
+    final HttpClientResponse res = await req.close().timeout(
+      const Duration(milliseconds: 1500),
+    );
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      return null;
+    }
+    final String body = await res
+        .transform(utf8.decoder)
+        .join()
+        .timeout(const Duration(milliseconds: 1500));
+    final Object? decoded = jsonDecode(body);
+    if (decoded is! Map<String, Object?>) {
+      return null;
+    }
+    final Object? rawData = decoded['data'];
+    if (rawData is! List<Object?>) {
+      return null;
+    }
+    final List<String> modelIds = <String>[];
+    for (final Object? entry in rawData) {
+      if (entry is Map<String, Object?>) {
+        final String id = (entry['id'] ?? '').toString().trim();
+        if (id.isNotEmpty) {
+          modelIds.add(id);
+        }
+      }
+    }
+    if (modelIds.isEmpty) {
+      return null;
+    }
+    if (preferred.isNotEmpty && modelIds.contains(preferred)) {
+      return preferred;
+    }
+    for (final String id in modelIds) {
+      if (!id.toLowerCase().contains('embed')) {
+        return id;
+      }
+    }
+    return modelIds.first;
+  } catch (_) {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
 
 Map<String, String> _readDotEnvNearAgent() {
   final Map<String, String> out = <String, String>{};
@@ -331,32 +487,92 @@ class _DevFestFallbackLlm extends BaseLlm {
 class _ResilientDevFestLlm extends BaseLlm {
   _ResilientDevFestLlm({
     required this.primary,
+    required super.model,
     required this.timeout,
-  }) : super(model: primary.model);
+    required this.localBaseUrl,
+    required this.localModelOverride,
+    this.localTimeout = _localLlmTimeout,
+  });
 
-  final BaseLlm primary;
+  final BaseLlm? primary;
   final Duration timeout;
+  final String localBaseUrl;
+  final String localModelOverride;
+  final Duration localTimeout;
+
+  String _summarizeError(Object error) {
+    if (error is TimeoutException) {
+      return '응답 시간 초과(${timeout.inSeconds}초)';
+    }
+    return error.toString().split('\n').first;
+  }
 
   @override
   Stream<LlmResponse> generateContent(
     LlmRequest request, {
     bool stream = false,
   }) async* {
-    try {
-      await for (final LlmResponse chunk
-          in primary.generateContent(request, stream: stream).timeout(timeout)) {
-        yield chunk;
+    String? fallbackReason;
+    if (primary != null) {
+      bool yieldedPrimary = false;
+      try {
+        await for (final LlmResponse chunk in _streamWithHardTimeout(
+          primary!.generateContent(request, stream: stream),
+          timeout,
+        )) {
+          yieldedPrimary = true;
+          yield chunk;
+        }
+        return;
+      } catch (error) {
+        if (yieldedPrimary) {
+          rethrow;
+        }
+        fallbackReason = _summarizeError(error);
+        stderr.writeln(
+          '[devfest_incheon_agent] Primary Gemini failed ($fallbackReason); trying local LM Studio / offline fallback.',
+        );
       }
-      return;
-    } catch (error) {
-      final String reason = error is TimeoutException
-          ? '응답 시간 초과(${timeout.inSeconds}초)'
-          : error.toString().split('\n').first;
-      yield* _DevFestFallbackLlm(
-        model: model,
-        fallbackReason: reason,
-      ).generateContent(request, stream: stream);
     }
+
+    final String? discoveredModel = await _discoverLocalLmStudioModel(
+      baseUrl: localBaseUrl,
+      preferredModel: localModelOverride,
+    );
+    if (discoveredModel != null) {
+      final LiteLlm localLlm = LiteLlm(
+        model: discoveredModel,
+        baseUrl: localBaseUrl,
+        apiKey: 'lm-studio',
+      );
+      bool yieldedLocal = false;
+      try {
+        await for (final LlmResponse chunk in _streamWithHardTimeout(
+          localLlm.generateContent(request, stream: stream),
+          localTimeout,
+        )) {
+          yieldedLocal = true;
+          yield chunk;
+        }
+        return;
+      } catch (error) {
+        if (yieldedLocal) {
+          rethrow;
+        }
+        final String localReason = _summarizeError(error);
+        fallbackReason = fallbackReason == null
+            ? 'LM Studio($discoveredModel): $localReason'
+            : '$fallbackReason / LM Studio($discoveredModel): $localReason';
+        stderr.writeln(
+          '[devfest_incheon_agent] Local LM Studio failed ($localReason); using offline tool fallback.',
+        );
+      }
+    }
+
+    yield* _DevFestFallbackLlm(
+      model: model,
+      fallbackReason: fallbackReason,
+    ).generateContent(request, stream: stream);
   }
 }
 
@@ -364,19 +580,35 @@ Agent _buildRootAgent() {
   final Map<String, String> dotEnv = _readDotEnvNearAgent();
   final String apiKey = _resolveApiKey(dotEnv);
   final String modelName = _resolveModel(dotEnv);
+  final Duration liveTimeout = _resolveLiveTimeout(dotEnv);
+  final String localBaseUrl =
+      (Platform.environment['LM_STUDIO_BASE_URL'] ??
+              dotEnv['LM_STUDIO_BASE_URL'] ??
+              _defaultLmStudioBaseUrl)
+          .trim();
+  final String localModelOverride =
+      (Platform.environment['LM_STUDIO_MODEL'] ??
+              dotEnv['LM_STUDIO_MODEL'] ??
+              '')
+          .trim();
 
-  final BaseLlm resolvedModel = apiKey.isNotEmpty
-      ? _ResilientDevFestLlm(
-          primary: Gemini(
-            model: modelName,
-            environment: <String, String>{
-              'GEMINI_API_KEY': apiKey,
-              'GOOGLE_API_KEY': apiKey,
-            },
-          ),
-          timeout: _liveTimeout,
+  final BaseLlm? primaryGemini = apiKey.isNotEmpty
+      ? Gemini(
+          model: modelName,
+          environment: <String, String>{
+            'GEMINI_API_KEY': apiKey,
+            'GOOGLE_API_KEY': apiKey,
+          },
         )
-      : _DevFestFallbackLlm(model: modelName);
+      : null;
+
+  final BaseLlm resolvedModel = _ResilientDevFestLlm(
+    primary: primaryGemini,
+    model: modelName,
+    timeout: liveTimeout,
+    localBaseUrl: localBaseUrl,
+    localModelOverride: localModelOverride,
+  );
 
   final FunctionTool sessionInfoTool = FunctionTool(
     name: 'get_devfest_session_info',
